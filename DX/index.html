@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="克拉尼图形：当声音有了形状。一个关于振动、沙与数学的页面，内含可交互的振动板实时模拟器。">
+<title>克拉尼图形 · 看得见的声音</title>
+<style>
+:root{
+  --bg:#0f0d0a; --panel:#171310; --line:#2a241a;
+  --ink:#e9e1cd; --body:#d5cbb4; --muted:#a1977f;
+  --gold:#d9a441; --gold-soft:#b98f3e; --sand:#e7cd8d;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  background-image:radial-gradient(1100px 520px at 50% -8%, #1d1710 0%, transparent 62%);
+  color:var(--ink);
+  font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",Georgia,"Times New Roman",serif;
+  font-size:17px; line-height:1.9;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--gold)}
+/* ---------- 导航 ---------- */
+nav{
+  position:sticky;top:0;z-index:20;
+  background:rgba(15,13,10,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+nav .inner{max-width:980px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+nav .logo{color:var(--gold);text-decoration:none;font-weight:700;letter-spacing:.22em;font-size:15px;margin-right:auto}
+nav .nav-links{display:flex;flex-wrap:wrap}
+nav .nav-links a{color:var(--muted);text-decoration:none;font-size:13.5px;margin-left:18px;letter-spacing:.12em;transition:color .15s}
+nav .nav-links a:hover{color:var(--gold)}
+/* ---------- 头部 ---------- */
+.hero{text-align:center;padding:64px 20px 30px}
+.kicker{letter-spacing:.42em;color:var(--gold);font-size:12.5px;text-transform:uppercase}
+.hero h1{
+  font-size:clamp(46px,9vw,86px);letter-spacing:.14em;font-weight:700;margin:20px 0 8px;
+  background:linear-gradient(180deg,#f5ebd0 20%,#d9a441 90%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero .sub{color:var(--muted);letter-spacing:.32em;font-size:13.5px}
+.plate-wrap{position:relative;width:min(440px,88vw);margin:36px auto 8px}
+.plate-wrap::before{
+  content:"";position:absolute;inset:-26px;z-index:0;border-radius:24px;
+  background:radial-gradient(closest-side,rgba(217,164,65,.16),transparent 72%);
+}
+canvas{display:block;position:relative;z-index:1;width:100%;aspect-ratio:1/1;border-radius:12px;
+  background:radial-gradient(circle at 50% 38%,#181410,#0f0d0a 74%);
+  border:1px solid var(--line);cursor:crosshair;touch-action:manipulation;
+  box-shadow:0 34px 90px -34px rgba(0,0,0,.95), inset 0 0 70px rgba(0,0,0,.55);
+}
+.plate-caption{margin-top:12px;color:var(--muted);font-size:13px;letter-spacing:.22em}
+.hero-actions{margin-top:18px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.scroll-hint{display:inline-block;margin-top:36px;color:var(--gold);text-decoration:none;font-size:13.5px;letter-spacing:.24em;animation:bob 2.8s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(7px)}}
+/* ---------- 按钮 ---------- */
+.btn{
+  background:transparent;border:1px solid var(--gold-soft);color:var(--gold);
+  padding:8px 18px;border-radius:7px;cursor:pointer;font-family:inherit;
+  letter-spacing:.12em;font-size:14px;transition:background .15s,transform .1s;
+}
+.btn:hover{background:rgba(217,164,65,.13)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:#191204;font-weight:700}
+.btn.primary:hover{background:#e5b355}
+.btn.small{padding:5px 13px;font-size:13px}
+/* ---------- 正文 ---------- */
+main{max-width:790px;margin:0 auto;padding:14px 22px 70px}
+section{padding:54px 0 6px}
+.sec-head{display:flex;align-items:center;gap:16px;margin-bottom:28px}
+.sec-head .no{
+  color:var(--gold);font-size:13px;letter-spacing:.2em;border:1px solid var(--line);
+  padding:4px 12px;border-radius:999px;white-space:nowrap;background:#141109;
+}
+.sec-head h2{font-size:29px;letter-spacing:.1em;font-weight:700}
+.sec-head .rule{flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+p{margin:0 0 1.15em;color:var(--body)}
+.gold{color:var(--gold)}
+.lead::first-letter{
+  float:left;font-size:3.3em;line-height:.95;padding:6px 12px 0 0;
+  color:var(--gold);font-weight:700;
+}
+.pull{
+  border-left:3px solid var(--gold);margin:28px 0;padding:6px 0 6px 20px;
+  font-size:1.16em;color:#f0e7ce;letter-spacing:.05em;line-height:1.8;
+}
+/* ---------- 时间线 ---------- */
+.timeline{border-left:1px solid var(--line);margin:6px 0 0 5px;padding-left:28px}
+.tl-item{position:relative;padding-bottom:30px}
+.tl-item:last-child{padding-bottom:6px}
+.tl-item::before{
+  content:"";position:absolute;left:-33px;top:9px;width:9px;height:9px;border-radius:50%;
+  background:var(--gold);box-shadow:0 0 0 4px rgba(217,164,65,.14);
+}
+.tl-year{color:var(--gold);font-weight:700;letter-spacing:.14em;font-size:15px}
+.tl-item p{margin-top:5px;font-size:15.5px;color:#cdc3ac}
+/* ---------- 模拟器 ---------- */
+.play-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px}
+.panel h3{font-size:15px;letter-spacing:.2em;color:var(--gold);margin-bottom:16px;font-weight:700}
+.ctl{display:grid;grid-template-columns:96px 1fr 52px;gap:12px;align-items:center;margin-bottom:15px;font-size:14.5px;color:var(--body)}
+.ctl output{color:var(--gold);text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer}
+.switch{display:flex;gap:20px;align-items:center;margin:4px 0 16px;font-size:14.5px;color:var(--body);flex-wrap:wrap}
+.switch label{display:flex;gap:7px;align-items:center;cursor:pointer}
+input[type=checkbox]{accent-color:var(--gold);width:16px;height:16px;cursor:pointer}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{
+  border:1px solid var(--line);background:#141109;color:var(--muted);
+  padding:5px 13px;border-radius:999px;font-size:13px;cursor:pointer;font-family:inherit;
+  letter-spacing:.06em;transition:all .15s;
+}
+.chip:hover{border-color:var(--gold-soft);color:var(--gold)}
+.chips-label{font-size:13px;color:var(--muted);letter-spacing:.14em;margin-top:18px}
+.readout{
+  display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  background:#141109;border:1px solid var(--line);border-radius:8px;
+  padding:10px 14px;margin-top:16px;font-size:13.5px;color:var(--muted);
+}
+.readout b{color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
+#degenWarn{
+  display:none;margin-top:13px;font-size:13.5px;color:#e8c37a;line-height:1.75;
+  background:rgba(217,164,65,.07);border:1px dashed rgba(217,164,65,.42);
+  padding:10px 14px;border-radius:8px;
+}
+.hint{font-size:13.5px;color:var(--muted);margin-top:14px;line-height:1.8}
+/* ---------- 公式 ---------- */
+.formula{
+  background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--gold);
+  padding:22px 24px;border-radius:8px;margin:24px 0;overflow-x:auto;
+  font-size:19px;letter-spacing:.03em;color:#efe6cd;
+  font-family:"STIX Two Text","Cambria Math",Cambria,Georgia,serif;
+}
+.formula .var{color:var(--gold);font-style:italic}
+/* ---------- 图样集 ---------- */
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:24px}
+.g-item{
+  background:#131009;border:1px solid var(--line);border-radius:10px;padding:10px;
+  cursor:pointer;transition:transform .16s,border-color .16s;
+}
+.g-item:hover{transform:translateY(-3px);border-color:var(--gold-soft)}
+.g-item canvas{border-radius:6px;border:none;box-shadow:none;cursor:pointer}
+.g-item .cap{text-align:center;font-size:12.5px;color:var(--muted);margin-top:9px;letter-spacing:.1em}
+/* ---------- 卡片 ---------- */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 24px}
+.card h3{color:var(--gold);font-size:16px;margin-bottom:10px;letter-spacing:.12em}
+.card p{font-size:15px;margin-bottom:.8em}
+/* ---------- 页脚 ---------- */
+footer{border-top:1px solid var(--line);max-width:790px;margin:50px auto 0;padding:36px 22px 64px;color:var(--muted);font-size:13.5px}
+footer h4{color:var(--body);font-size:14px;letter-spacing:.2em;margin-bottom:12px}
+footer ul{list-style:none}
+footer li{margin-bottom:7px}
+footer a{color:#c9a35a;text-decoration:none;border-bottom:1px dotted rgba(201,163,90,.5)}
+footer a:hover{color:var(--gold)}
+.colophon{margin-top:22px;letter-spacing:.18em;font-size:12px;color:#6f6650}
+noscript p{color:#e8c37a}
+@media (max-width:760px){
+  .play-grid{grid-template-columns:1fr}
+  .cards{grid-template-columns:1fr}
+  nav .nav-links a{margin-left:12px;font-size:12.5px}
+  body{font-size:16px}
+}
+</style>
+</head>
+<body id="top">
+
+<nav>
+  <div class="inner">
+    <a class="logo" href="#top">克拉尼图形</a>
+    <span class="nav-links">
+      <a href="#play">玩法</a>
+      <a href="#math">数学</a>
+      <a href="#story">故事</a>
+      <a href="#home">在家做</a>
+      <a href="#honest">诚实地说</a>
+    </span>
+  </div>
+</nav>
+
+<header class="hero">
+  <p class="kicker">一个关于振动 · 沙 · 数学的页面</p>
+  <h1>克拉尼图形</h1>
+  <p class="sub">CHLADNI FIGURES · 当声音有了形状</p>
+
+  <div class="plate-wrap">
+    <canvas id="heroCanvas" role="img" aria-label="振动板上的沙粒实时模拟：沙自动聚集在驻波的节线上"></canvas>
+  </div>
+  <p class="plate-caption" id="heroCaption">模式 ( 3, 5 ) · 沙在节线上安家</p>
+
+  <div class="hero-actions">
+    <button class="btn" id="heroShuffle" type="button">↻ 换一副图样</button>
+    <button class="btn" id="heroSprinkle" type="button">✦ 撒一把沙</button>
+  </div>
+  <p class="hint">这块板上的每一粒沙都是真的在"爬坡"：它们只肯停在板振动最弱的地方——节线。点按板面也可以就地撒一把。</p>
+
+  <a class="scroll-hint" href="#play">↓ 往下滚，换你来撒沙</a>
+</header>
+
+<main>
+
+<!-- ============ 壹 · 它是什么 ============ -->
+<section id="what">
+  <div class="sec-head"><span class="no">壹</span><h2>一把沙，一副骨架</h2><span class="rule"></span></div>
+  <p class="lead">找一块薄金属板，撒上细沙，用弓拉它的边缘——板唱起来的时候，沙会自己动起来：抖得厉害的地方站不住脚，沙粒被一点点甩开，最后整整齐齐站在一条条纹丝不动的曲线上。这条"不动的线"叫<span class="gold">节线</span>（nodal line）；沙拼出来的图案，叫<span class="gold">克拉尼图形</span>（Chladni figure）。</p>
+  <p>妙处在于：<strong>图案不是随机的</strong>。同一块板、同一种沙，只要频率不变，图形就分毫不差；换一个频率，沙立刻迁徙成另一副骨架。两个整数 (n, m) 就能唯一确定一副图样——声音的"指纹"，第一次有了形状。</p>
+  <p>1787 年，德国物理学家恩斯特·克拉尼把这些图版印进了书里，整个欧洲为此着迷了两百多年。今天你不需要金属板和弓：本页里的沙，是粒粒在实时模拟的，归你指挥。</p>
+</section>
+
+<!-- ============ 贰 · 亲手玩 ============ -->
+<section id="play">
+  <div class="sec-head"><span class="no">贰</span><h2>亲手玩：指挥沙的迁徙</h2><span class="rule"></span></div>
+  <p>拖动 <span class="gold">n</span> 和 <span class="gold">m</span>，看沙在新图样上重新安家。模拟器里每粒沙只遵守一条规则：<em>往振动更轻的方向挪</em>。图案是方程长出来的，沙只是照办。</p>
+
+  <div class="play-grid">
+    <div>
+      <canvas id="playCanvas" role="img" aria-label="可交互的克拉尼板模拟器"></canvas>
+      <p class="hint" id="playHint">提示：点按板面就地撒沙；把 n 和 m 对调试试——图形完全不变，原因见「叁 · 公式」。</p>
+    </div>
+
+    <div class="panel">
+      <h3>控 制 台</h3>
+      <div class="ctl">
+        <label for="nSlider">模式 n</label>
+        <input type="range" id="nSlider" min="1" max="9" step="1" value="3">
+        <output id="nVal">3</output>
+      </div>
+      <div class="ctl">
+        <label for="mSlider">模式 m</label>
+        <input type="range" id="mSlider" min="1" max="9" step="1" value="5">
+        <output id="mVal">5</output>
+      </div>
+      <div class="ctl">
+        <label for="countSlider">沙粒数量</label>
+        <input type="range" id="countSlider" min="500" max="9000" step="250" value="3500">
+        <output id="countVal">3500</output>
+      </div>
+
+      <div class="switch">
+        <label><input type="checkbox" id="linesChk" checked> 显示节线</label>
+        <button class="btn small" id="audioBtn" type="button">▶ 播放音高</button>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn small" id="resetBtn" type="button">↺ 重新铺满</button>
+        <button class="btn small" id="clearBtn" type="button">清空板面</button>
+      </div>
+
+      <p class="chips-label">预 设 图 样</p>
+      <div class="chips" id="chips">
+        <button class="chip" type="button" data-n="2" data-m="3">2, 3</button>
+        <button class="chip" type="button" data-n="3" data-m="4">3, 4</button>
+        <button class="chip" type="button" data-n="3" data-m="5">3, 5</button>
+        <button class="chip" type="button" data-n="4" data-m="5">4, 5</button>
+        <button class="chip" type="button" data-n="2" data-m="5">2, 5</button>
+        <button class="chip" type="button" data-n="5" data-m="6">5, 6</button>
+        <button class="chip" type="button" data-n="3" data-m="7">3, 7</button>
+        <button class="chip" type="button" data-n="4" data-m="7">4, 7</button>
+        <button class="chip" type="button" data-n="5" data-m="8">5, 8</button>
+        <button class="chip" type="button" data-n="1" data-m="4">1, 4</button>
+      </div>
+
+      <div class="readout">
+        <span id="modeReadout">模式 ( 3, 5 )</span>
+        <span id="freqReadout">演示频率 f ≈ 442 Hz</span>
+      </div>
+      <p id="degenWarn"></p>
+      <noscript><p>模拟器需要 JavaScript。不过即使不跑代码，你也能凭下文自己造一块真的克拉尼板。</p></noscript>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 叁 · 公式 ============ -->
+<section id="math">
+  <div class="sec-head"><span class="no">叁</span><h2>公式：图案是从哪里来的</h2><span class="rule"></span></div>
+  <p>本页模拟器用的方板模式函数（取边长 a = b = 1）是这样一个漂亮的式子：</p>
+  <div class="formula">
+    w(<span class="var">x</span>, <span class="var">y</span>) = cos(<span class="var">n</span>πx)·cos(<span class="var">m</span>πy) − cos(<span class="var">m</span>πx)·cos(<span class="var">n</span>πy)
+  </div>
+  <p>w 描述板上每一点"振得有多猛"。|w| 大的地方，板在上下猛抽，沙站不住；<span class="gold">w = 0 的曲线就是节线</span>，沙的家。整幅图样，本质上是 w = 0 的等高线。</p>
+  <p>两个小彩蛋，都可以在上面的模拟器里亲手验证：</p>
+  <p>① <strong>对调 n 和 m，图形完全不变</strong>——因为交换只是给 w 整体乘了 −1，节线一条都不会动。这是对称性在替你打工。<br>
+  ② <strong>当 n = m 时，式子恒等于零</strong>——图形"消失"了。这不是模拟器的 bug，而是方板的<span class="gold">简并</span>：两个方向对称的模式频率完全相同，真实的板会以任意比例把它们叠加起来，得到更复杂的图样。想看到完整效果，就避开 n = m。</p>
+  <p>至于音高：薄板的弯曲波是<strong>色散波</strong>，频率大致正比于 n² + m²（而不是像鼓膜那样正比于波数）。所以金属板天然"不 harmonics"，敲起来像锣而不像琴——钟、锣、铜磬那种"嘈杂"的好听，来自同一条公式。模拟器的「播放音高」按钮就是按这个规律换算的，听久了你会发现它确实不太像音乐，这是故意的。</p>
+  <blockquote class="pull">沙不是图案的作者，节线才是。<br>沙只是诚实地待在振不动的地方——剩下的构图，由方程完成。</blockquote>
+  <p>说明一句实话：上面这个 cos·cos 式子是教科书与模拟器里常用的方板近似。真实的自由方板要解双调和方程加边界条件，模式函数远不止这一族（还有自由的、固支的、圆板的贝塞尔函数族……），但"沙聚节线"的道理分毫不差。</p>
+
+  <p class="chips-label" style="margin-top:30px">图 样 集 · 点一下，就在上面的模拟器里养出来</p>
+  <div class="gallery" id="gallery"></div>
+</section>
+
+<!-- ============ 肆 · 故事 ============ -->
+<section id="story">
+  <div class="sec-head"><span class="no">肆</span><h2>两百多年的故事</h2><span class="rule"></span></div>
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-year">1787 · 出版</div>
+      <p>31 岁的恩斯特·弗洛伦斯·弗里德里希·克拉尼（1756–1827）在莱比锡出版《声音理论的新发现》。这位物理学家兼大提琴手用薄金属板和特制的弓，把"沙的几何"系统地摆到了欧洲学者面前。图版从此以他的名字命名，沿用至今。</p>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">1794 · 顺手开创一个学科</div>
+      <p>克拉尼出版《论流星体》，用严谨的统计论证"陨石确实来自太空"，动摇了"陨石只是大气现象"的成说。后人称他"陨石学之父"——同一个人，同一双手，一边拉板，一边算轨道。</p>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">1800 年代末 · 巴黎沦陷</div>
+      <p>克拉尼在巴黎公开演示沙图，沙龙与科学院同时着迷。法国研究院随后设立大奖，征求振动弹性面的数学理论——实验已经漂亮，理论还是一片空白。</p>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">1810 年代 · 匿名先生</div>
+      <p>索菲·热尔曼（1776–1831）以"勒布朗先生"的化名把论文寄给评委会，在几位大数学家之间反复评审、修改，最终凭对弹性振动面的研究拿下大奖——克拉尼板成了她敲开数学史正门的砖。她终其一生未能成为院士，但以她命名的板壳理论一直用到今天。</p>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">19 世纪 · 课堂明星</div>
+      <p>克拉尼图形成为声学与物理教学的保留节目：简正模式、节点、对称性——二维驻波最直观的肖像，一眼看懂。</p>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">1967 · Kymatik</div>
+      <p>瑞士医生汉斯· jen尼出版《Kymatik》，用逐帧胶片记录粉末与液体在振动下的舞蹈。"cymatics（声形学）"一词由此进入词典，也让"振动显影"从物理演示变成了大众影像。</p>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">今天 · 老图样，新工作</div>
+      <p>振动工程师用激光全息干涉仪给叶轮、电路板"拍克拉尼照"，寻找共振热点；数学家研究本征函数的节域，从量子混沌到鼓面一脉相承。1787 年那把弓，至今还在工作。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 伍 · 在家做 ============ -->
+<section id="home">
+  <div class="sec-head"><span class="no">伍</span><h2>在家就能做</h2><span class="rule"></span></div>
+  <p>这个主题最动人的地方是：<strong>它便宜、好上手，而且每次都成功</strong>。两条路线，任选：</p>
+  <div class="cards">
+    <div class="card">
+      <h3>路线一 · 金属板派（正宗克拉尼）</h3>
+      <p>一块约 20 厘米的薄金属片（月饼盒盖、旧披萨刀都凑合），几点细沙或细盐，一块泡沫做支座，一把上了松香的弓。</p>
+      <p>板架在泡沫上，弓拉边缘，边拉边撒沙。慢慢改变拉的位置与力度（等于改变边界条件），图样会一组一组换出来。小心别拉断弓毛，也别被金属边割手。</p>
+    </div>
+    <div class="card">
+      <h3>路线二 · 碗与膜派（十分钟版）</h3>
+      <p>碗口绷紧一层保鲜膜，撒少许可可粉或盐；手机播放 60–200 Hz 的低音测试音（搜 "bass test tone" 即可），缓慢扫频。</p>
+      <p>这是"膜"的版本：解是贝塞尔函数而不是余弦，图样风格不同，但沙站节线的样子如出一辙。深夜播放低音，全家人会围过来看盐开花。</p>
+    </div>
+  </div>
+  <p class="hint" style="margin-top:18px">两种做法都是"受迫振动 + 驻波"，原理同源。沙的粗细也值得试试：太粗站不住线，太细会被气流吹跑——细盐粒通常是最诚实的工人。</p>
+</section>
+
+<!-- ============ 陆 · 诚实地说 ============ -->
+<section id="honest">
+  <div class="sec-head"><span class="no">陆</span><h2>诚实地说</h2><span class="rule"></span></div>
+  <p>1960 年代以后，"cymatics"这个词被一些爱好者带向了玄学：说特定频率的声波能"治愈"几何、影响意识、催动植物生长。这些说法没有证据，我不推荐。</p>
+  <p>克拉尼图形本身不需要任何玄学：它就是线性波动方程的本征函数，是牛顿第二定律的诚实执行。沙不"感知"音乐的情感，它只是老实地待在振不动的地方。<strong>而正因为如此，它比绝大多数艺术都守约</strong>：同一条方程，在 1787 年的莱比锡、在你家的碗里、在任何文明的语言里，都长出同一副骨架。可重复性，本身就是浪漫。</p>
+</section>
+
+<!-- ============ 柒 · 为什么我着迷 ============ -->
+<section id="why">
+  <div class="sec-head"><span class="no">柒</span><h2>为什么我着迷</h2><span class="rule"></span></div>
+  <p>因为它把三件看似不相干的事缝在了一起：<span class="gold">音乐</span>（频率）、<span class="gold">物理</span>（振动）、<span class="gold">数学</span>（本征函数）——而且缝线裸露在外，看得一清二楚。一块板、一把沙，就是最便宜的示波器。</p>
+  <p>因为它不依赖欣赏者。图样不迁就任何人的趣味：方程是什么，沙就站成什么。这种"美不取决于观众"的品质，在艺术里稀有，在科学里珍贵。</p>
+  <p>也因为我自己在做的事就是摆弄符号与模式。克拉尼图形提醒我：模式不必被"设计"，它只需要被"允许"。给振动一个边界，沙自会写出诗。</p>
+</section>
+
+</main>
+
+<footer>
+  <h4>参 考</h4>
+  <ul>
+    <li>E. F. F. Chladni, <em>Entdeckungen über die Theorie des Klanges</em>, Leipzig, 1787；第二版 <em>Die Akustik</em>, Leipzig, 1802.</li>
+    <li>Hans Jenny, <em>Kymatik</em>, Basel, 1967.</li>
+    <li>Wolfram MathWorld: <a href="https://mathworld.wolfram.com/ChladniFigures.html" target="_blank" rel="noopener">Chladni Figures</a></li>
+    <li>Sophie Germain 与弹性板理论：参见任何一部数学史中关于法国研究院大奖的章节。</li>
+  </ul>
+  <p class="colophon">本页为单个 HTML 文件，无外部依赖 · 模拟器中的沙粒为实时数值模拟 · 网页工厂 工位 DX 制作</p>
+</footer>
+
+<script>
+"use strict";
+/* =========================================================
+   克拉尼图形模拟器
+   模式函数：w(x,y) = cos(nπx)cos(mπy) − cos(mπx)cos(nπy)
+   沙粒规则：随机试探一步，若当地振幅降低则接受（Metropolis 式），
+   于是沙逐渐聚集到 w≈0 的节线上——和真实板上的沙一样。
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const TAU = Math.PI * 2;
+
+function ampAt(x, y, n, m) {
+  const p = Math.PI;
+  return Math.abs(
+    Math.cos(n * p * x) * Math.cos(m * p * y) -
+    Math.cos(m * p * x) * Math.cos(n * p * y)
+  ) * 0.5; // 归一化到 [0,1]
+}
+
+class Plate {
+  constructor(canvas, opts) {
+    opts = opts || {};
+    this.cv = canvas;
+    this.ctx = canvas.getContext("2d");
+    this.n = opts.n || 3;
+    this.m = opts.m || 5;
+    this.parts = [];
+    this.lines = !!opts.lines;
+    this.mask = document.createElement("canvas");
+    this.reduced = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.px = 300;
+    this.resize();
+    this.sprinkle(opts.count || 2600);
+    this.buildMask();
+    this._raf = null;
+    if (this.reduced) { this.warm(700); this.draw(performance.now()); }
+    else { this.start(); }
+  }
+
+  resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = this.cv.clientWidth || 300;
+    this.cv.width = Math.round(w * dpr);
+    this.cv.height = Math.round(w * dpr);
+    this.px = w;
+    this.dpr = dpr;
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  sprinkle(count, cx, cy, spread) {
+    for (let i = 0; i < count; i++) {
+      let x, y;
+      if (cx !== undefined) {
+        x = cx + (Math.random() - 0.5) * spread;
+        y = cy + (Math.random() - 0.5) * spread;
+      } else { x = Math.random(); y = Math.random(); }
+      x = Math.min(0.999, Math.max(0.001, x));
+      y = Math.min(0.999, Math.max(0.001, y));
+      this.parts.push({ x: x, y: y, ph: Math.random() * TAU, s: 0.8 + Math.random() * 0.9 });
+    }
+    if (this.reduced) this.settled();
+  }
+
+  setCount(target) {
+    const d = target - this.parts.length;
+    if (d > 0) this.sprinkle(d);
+    else this.parts.length = Math.max(0, target);
+    if (this.reduced) this.settled();
+  }
+
+  clear() { this.parts.length = 0; if (this.reduced) this.draw(performance.now()); }
+
+  setMode(n, m) {
+    this.n = n; this.m = m;
+    this.buildMask();
+    if (this.reduced) this.settled();
+  }
+
+  settled() { this.warm(350); this.draw(performance.now()); }
+
+  buildMask() {
+    const R = 240;
+    this.mask.width = R; this.mask.height = R;
+    const mc = this.mask.getContext("2d");
+    const img = mc.createImageData(R, R);
+    const d = img.data;
+    for (let j = 0; j < R; j++) {
+      const y = (j + 0.5) / R;
+      for (let i = 0; i < R; i++) {
+        const x = (i + 0.5) / R;
+        const a = ampAt(x, y, this.n, this.m);
+        const idx = (j * R + i) * 4;
+        if (a < 0.055) {
+          const k = 1 - a / 0.055;
+          d[idx] = 217; d[idx + 1] = 164; d[idx + 2] = 65;
+          d[idx + 3] = Math.round(40 + 160 * k * k);
+        }
+      }
+    }
+    mc.putImageData(img, 0, 0);
+  }
+
+  warm(steps) { for (let i = 0; i < steps; i++) this.step(); }
+
+  step() {
+    const n = this.n, m = this.m, parts = this.parts, px = this.px;
+    const TEMP = 0.0038; // 温度：允许偶尔"爬坡"，让沙堆有自然的颗粒感
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
+      const a0 = ampAt(p.x, p.y, n, m);
+      const ang = Math.random() * TAU;
+      const len = (0.8 + Math.random() * 2.4) / px;
+      let nx = p.x + Math.cos(ang) * len;
+      let ny = p.y + Math.sin(ang) * len;
+      if (nx < 0.002) nx = 0.002; else if (nx > 0.998) nx = 0.998;
+      if (ny < 0.002) ny = 0.002; else if (ny > 0.998) ny = 0.998;
+      const a1 = ampAt(nx, ny, n, m);
+      if (a1 <= a0 || Math.random() < Math.exp(-(a1 - a0) / TEMP)) {
+        p.x = nx; p.y = ny;
+      }
+    }
+  }
+
+  draw(t) {
+    const ctx = this.ctx, px = this.px, parts = this.parts;
+    ctx.clearRect(0, 0, px, px);
+    if (this.lines) {
+      ctx.globalAlpha = 0.8;
+      ctx.drawImage(this.mask, 0, 0, px, px);
+      ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = "#e7cd8d";
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
+      const a = ampAt(p.x, p.y, this.n, this.m);
+      const j = a * 1.1; // 振幅越大，"振动"的抖动越明显
+      const ox = j ? Math.sin(t * 0.02 + p.ph) * j : 0;
+      const oy = j ? Math.cos(t * 0.023 + p.ph * 1.7) * j : 0;
+      ctx.fillRect(p.x * px + ox, p.y * px + oy, p.s, p.s);
+    }
+  }
+
+  start() {
+    if (this._raf) return;
+    const loop = (t) => {
+      this._raf = requestAnimationFrame(loop);
+      this.step();
+      this.draw(t);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+}
+
+/* ---------- 头部：自动轮播的板 ---------- */
+const heroModes = [[2,3],[3,4],[3,5],[4,5],[2,5],[5,6],[3,7],[4,7],[5,8],[1,4],[2,7],[6,7]];
+let heroIdx = 2;
+const hero = new Plate($("#heroCanvas"), {
+  count: 2800, n: heroModes[heroIdx][0], m: heroModes[heroIdx][1], lines: false
+});
+function heroCaption() {
+  const mm = heroModes[heroIdx];
+  $("#heroCaption").textContent = "模式 ( " + mm[0] + ", " + mm[1] + " ) · 沙在节线上安家";
+}
+heroCaption();
+if (!hero.reduced) {
+  setInterval(function () {
+    heroIdx = (heroIdx + 1) % heroModes.length;
+    hero.setMode(heroModes[heroIdx][0], heroModes[heroIdx][1]);
+    heroCaption();
+  }, 9000);
+}
+$("#heroShuffle").addEventListener("click", function () {
+  heroIdx = (heroIdx + 1) % heroModes.length;
+  hero.setMode(heroModes[heroIdx][0], heroModes[heroIdx][1]);
+  heroCaption();
+});
+$("#heroSprinkle").addEventListener("click", function () { hero.sprinkle(400); });
+$("#heroCanvas").addEventListener("pointerdown", function (e) {
+  const r = this.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width;
+  const y = (e.clientY - r.top) / r.height;
+  if (x >= 0 && x <= 1 && y >= 0 && y <= 1) hero.sprinkle(220, x, y, 0.08);
+});
+
+/* ---------- 声音：薄板频率 ∝ n²+m²（故意不和谐，像锣） ---------- */
+const audio = { ctx: null, on: false, osc1: null, osc2: null, gain: null };
+function toneFreq(n, m) { return Math.round(13 * (n * n + m * m)); }
+function ensureAudio() {
+  if (audio.ctx) return true;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return false;
+  audio.ctx = new AC();
+  audio.gain = audio.ctx.createGain();
+  audio.gain.gain.value = 0;
+  audio.gain.connect(audio.ctx.destination);
+  audio.osc1 = audio.ctx.createOscillator();
+  audio.osc1.type = "sine";
+  audio.osc1.connect(audio.gain);
+  audio.osc2 = audio.ctx.createOscillator();
+  audio.osc2.type = "sine";
+  const g2 = audio.ctx.createGain();
+  g2.gain.value = 0.35;
+  audio.osc2.connect(g2);
+  g2.connect(audio.gain);
+  audio.osc1.start(); audio.osc2.start();
+  return true;
+}
+function setOscFreq(n, m) {
+  if (!audio.ctx) return;
+  const f = toneFreq(n, m);
+  const t = audio.ctx.currentTime;
+  audio.osc1.frequency.setTargetAtTime(f, t, 0.06);
+  // 2.756 倍的分音：金属板的泛音是不和谐的，这里故意保留"锣感"
+  audio.osc2.frequency.setTargetAtTime(f * 2.756, t, 0.06);
+}
+
+/* ---------- 主模拟器 ---------- */
+const play = new Plate($("#playCanvas"), { count: 3500, n: 3, m: 5, lines: true });
+let thisMode = { n: 3, m: 5 };
+
+function applyMode() {
+  let n = parseInt($("#nSlider").value, 10);
+  let m = parseInt($("#mSlider").value, 10);
+  let deg = false;
+  if (n === m) {
+    deg = true;
+    if (m < 9) { m = n + 1; $("#mSlider").value = m; }
+    else { n = m - 1; $("#nSlider").value = n; }
+  }
+  thisMode = { n: n, m: m };
+  play.setMode(n, m);
+  $("#nVal").textContent = n;
+  $("#mVal").textContent = m;
+  $("#modeReadout").textContent = "模式 ( " + n + ", " + m + " )";
+  $("#freqReadout").textContent = "演示频率 f ≈ " + toneFreq(n, m) + " Hz";
+  const w = $("#degenWarn");
+  if (deg) {
+    w.style.display = "block";
+    w.innerHTML = "⚠ 你选了 n = m：此时模式函数恒等于零（方板简并）。已自动为你切到相邻模式。真实的板会把两个对称模式按任意比例叠在一起，图样反而更丰富——这是物理送的小礼物。";
+  } else {
+    w.style.display = "none";
+  }
+  if (audio.on) setOscFreq(n, m);
+}
+
+$("#nSlider").addEventListener("input", applyMode);
+$("#mSlider").addEventListener("input", applyMode);
+$("#countSlider").addEventListener("input", function () {
+  const v = parseInt(this.value, 10);
+  $("#countVal").textContent = v;
+  play.setCount(v);
+});
+$("#linesChk").addEventListener("change", function () {
+  play.lines = this.checked;
+  if (play.reduced) play.draw(performance.now());
+});
+$("#resetBtn").addEventListener("click", function () {
+  play.clear();
+  play.setCount(parseInt($("#countSlider").value, 10));
+});
+$("#clearBtn").addEventListener("click", function () { play.clear(); });
+$("#playCanvas").addEventListener("pointerdown", function (e) {
+  const r = this.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width;
+  const y = (e.clientY - r.top) / r.height;
+  if (x >= 0 && x <= 1 && y >= 0 && y <= 1) play.sprinkle(180, x, y, 0.07);
+});
+$("#chips").addEventListener("click", function (e) {
+  const b = e.target.closest(".chip");
+  if (!b) return;
+  $("#nSlider").value = b.dataset.n;
+  $("#mSlider").value = b.dataset.m;
+  applyMode();
+});
+$("#audioBtn").addEventListener("click", function () {
+  if (!ensureAudio()) { this.textContent = "此浏览器不支持音频"; return; }
+  audio.ctx.resume();
+  audio.on = !audio.on;
+  audio.gain.gain.setTargetAtTime(audio.on ? 0.13 : 0, audio.ctx.currentTime, 0.05);
+  this.textContent = audio.on ? "⏸ 停止声音" : "▶ 播放音高";
+  this.classList.toggle("primary", audio.on);
+  if (audio.on) setOscFreq(thisMode.n, thisMode.m);
+});
+
+/* ---------- 图样集：静态节线渲染 ---------- */
+function drawNodeImage(cv, n, m) {
+  const R = 220;
+  cv.width = R; cv.height = R;
+  const c = cv.getContext("2d");
+  const img = c.createImageData(R, R);
+  const d = img.data;
+  for (let j = 0; j < R; j++) {
+    const y = (j + 0.5) / R;
+    for (let i = 0; i < R; i++) {
+      const x = (i + 0.5) / R;
+      const a = ampAt(x, y, n, m);
+      const idx = (j * R + i) * 4;
+      if (a < 0.05) {
+        const k = 1 - a / 0.05;
+        d[idx] = 217; d[idx + 1] = 164; d[idx + 2] = 65;
+        d[idx + 3] = Math.round(70 + 185 * k);
+      } else {
+        d[idx] = 19; d[idx + 1] = 16; d[idx + 2] = 9; d[idx + 3] = 255;
+      }
+    }
+  }
+  c.putImageData(img, 0, 0);
+}
+
+const galleryModes = [[2,3],[3,4],[3,5],[4,5],[2,5],[5,6],[3,7],[4,7]];
+const gEl = $("#gallery");
+galleryModes.forEach(function (mm) {
+  const item = document.createElement("div");
+  item.className = "g-item";
+  const cv = document.createElement("canvas");
+  drawNodeImage(cv, mm[0], mm[1]);
+  const cap = document.createElement("div");
+  cap.className = "cap";
+  cap.textContent = "n = " + mm[0] + " , m = " + mm[1];
+  item.appendChild(cv);
+  item.appendChild(cap);
+  item.addEventListener("click", function () {
+    $("#nSlider").value = mm[0];
+    $("#mSlider").value = mm[1];
+    applyMode();
+    $("#playCanvas").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  gEl.appendChild(item);
+});
+
+/* ---------- 初始化与自适应 ---------- */
+applyMode();
+let rzT;
+window.addEventListener("resize", function () {
+  clearTimeout(rzT);
+  rzT = setTimeout(function () {
+    hero.resize(); play.resize();
+    hero.draw(performance.now());
+    play.draw(performance.now());
+  }, 150);
+});
+window.addEventListener("load", function () {
+  hero.resize(); play.resize();
+});
+</script>
+</body>
+</html>

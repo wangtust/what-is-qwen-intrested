@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>素数之美 · 数学深处的寂静音乐</title>
+<style>
+  :root {
+    --bg: #0b0e1a;
+    --bg2: #121729;
+    --ink: #e8e6df;
+    --dim: #9aa0b5;
+    --gold: #e8b44c;
+    --cyan: #5fd3d3;
+    --rose: #e07a8a;
+    --line: rgba(232,180,76,.25);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
+    line-height: 1.9;
+    overflow-x: hidden;
+  }
+  ::selection { background: var(--gold); color: var(--bg); }
+
+  /* ---------- 星尘背景 ---------- */
+  #stars {
+    position: fixed; inset: 0; z-index: -1;
+    background:
+      radial-gradient(ellipse at 20% 10%, rgba(95,211,211,.06), transparent 50%),
+      radial-gradient(ellipse at 80% 90%, rgba(224,122,138,.05), transparent 50%),
+      var(--bg);
+  }
+
+  /* ---------- 头部 ---------- */
+  header {
+    min-height: 92vh;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    text-align: center; padding: 2rem;
+    position: relative;
+  }
+  header h1 {
+    font-size: clamp(2.6rem, 8vw, 5.5rem);
+    font-weight: 900;
+    letter-spacing: .12em;
+    background: linear-gradient(120deg, var(--gold), #f5e3b0, var(--cyan));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: shimmer 6s ease-in-out infinite alternate;
+  }
+  @keyframes shimmer {
+    from { filter: drop-shadow(0 0 6px rgba(232,180,76,.3)); }
+    to   { filter: drop-shadow(0 0 22px rgba(95,211,211,.45)); }
+  }
+  header .subtitle {
+    margin-top: 1.2rem;
+    color: var(--dim);
+    font-size: clamp(1rem, 2.5vw, 1.3rem);
+    letter-spacing: .35em;
+  }
+  header .quote {
+    margin-top: 3rem;
+    max-width: 620px;
+    font-style: italic;
+    color: var(--dim);
+    border-left: 3px solid var(--gold);
+    padding-left: 1.2rem;
+    text-align: left;
+  }
+  header .quote b { color: var(--ink); font-style: normal; }
+  .scroll-hint {
+    position: absolute; bottom: 2.2rem;
+    color: var(--dim); font-size: .85rem; letter-spacing: .3em;
+    animation: bob 2s ease-in-out infinite;
+  }
+  @keyframes bob { 50% { transform: translateY(8px); opacity:.5; } }
+
+  /* ---------- 通用版式 ---------- */
+  main { max-width: 880px; margin: 0 auto; padding: 0 1.5rem 6rem; }
+  section { padding: 4rem 0 2rem; }
+  h2 {
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    color: var(--gold);
+    margin-bottom: 1.6rem;
+    letter-spacing: .08em;
+  }
+  h2::before { content: "◆ "; font-size: .7em; vertical-align: middle; color: var(--cyan); }
+  h3 { color: var(--cyan); margin: 2rem 0 .8rem; font-size: 1.15rem; letter-spacing: .06em; }
+  p { margin-bottom: 1.1rem; color: var(--ink); }
+  p.dim { color: var(--dim); }
+  a { color: var(--cyan); }
+  .hl { color: var(--gold); font-weight: 700; }
+
+  /* ---------- 素数螺线画布 ---------- */
+  .canvas-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 1rem;
+    margin: 2rem 0;
+  }
+  canvas#spiral {
+    border-radius: 12px;
+    box-shadow: 0 0 60px rgba(95,211,211,.12), inset 0 0 0 1px rgba(255,255,255,.06);
+    background: var(--bg2);
+    max-width: 100%;
+  }
+  .controls { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; }
+  button {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--gold);
+    font-family: inherit;
+    padding: .5rem 1.3rem;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: .95rem;
+    letter-spacing: .1em;
+    transition: all .25s;
+  }
+  button:hover { background: var(--gold); color: var(--bg); box-shadow: 0 0 18px rgba(232,180,76,.4); }
+  .stat {
+    color: var(--dim); font-size: .9rem; letter-spacing: .15em;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat b { color: var(--cyan); }
+
+  /* ---------- 卡片 ---------- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.2rem; margin-top: 1.5rem; }
+  .card {
+    background: linear-gradient(160deg, var(--bg2), rgba(18,23,41,.4));
+    border: 1px solid rgba(255,255,255,.07);
+    border-radius: 14px;
+    padding: 1.4rem 1.5rem;
+    transition: transform .3s, border-color .3s;
+  }
+  .card:hover { transform: translateY(-4px); border-color: var(--line); }
+  .card h4 { color: var(--gold); margin-bottom: .6rem; font-size: 1.05rem; letter-spacing: .05em; }
+  .card p { color: var(--dim); font-size: .95rem; margin: 0; }
+  .card .num { font-size: 1.8rem; font-weight: 900; color: var(--cyan); display: block; margin-bottom: .3rem; font-variant-numeric: tabular-nums; }
+
+  /* ---------- 试除演练 ---------- */
+  .checker {
+    background: var(--bg2);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 14px;
+    padding: 1.6rem;
+    margin: 1.8rem 0;
+    text-align: center;
+  }
+  .checker input {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 1.3rem;
+    padding: .5rem 1rem;
+    border-radius: 8px;
+    width: 9rem;
+    text-align: center;
+    margin: 0 .6rem;
+  }
+  .checker input:focus { outline: 2px solid var(--cyan); border-color: transparent; }
+  #verdict { margin-top: 1rem; min-height: 3.2em; font-size: 1.05rem; }
+  #verdict .ok { color: var(--cyan); font-weight: 700; }
+  #verdict .no { color: var(--rose); font-weight: 700; }
+  #verdict .steps { color: var(--dim); font-size: .88rem; font-variant-numeric: tabular-nums; }
+
+  /* ---------- 时间线 ---------- */
+  .timeline { list-style: none; margin-top: 1.5rem; border-left: 2px solid var(--line); padding-left: 2rem; }
+  .timeline li { position: relative; margin-bottom: 1.8rem; }
+  .timeline li::before {
+    content: ""; position: absolute; left: -2.55rem; top: .55em;
+    width: 11px; height: 11px; border-radius: 50%;
+    background: var(--gold); box-shadow: 0 0 10px var(--gold);
+  }
+  .timeline .era { color: var(--cyan); font-weight: 700; letter-spacing: .05em; }
+  .timeline p { color: var(--dim); margin: .3rem 0 0; font-size: .95rem; }
+
+  /* ---------- 结语 ---------- */
+  footer {
+    text-align: center; padding: 5rem 1.5rem 4rem;
+    border-top: 1px solid rgba(255,255,255,.06);
+    color: var(--dim);
+  }
+  footer .big {
+    font-size: clamp(1.2rem, 3vw, 1.6rem);
+    color: var(--ink); font-style: italic;
+    max-width: 640px; margin: 0 auto 1.5rem;
+  }
+
+  /* 滚动浮现 */
+  .reveal { opacity: 0; transform: translateY(28px); transition: opacity .8s ease, transform .8s ease; }
+  .reveal.on { opacity: 1; transform: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1; transform: none; transition: none; }
+    header h1 { animation: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<header>
+  <h1>素数之美</h1>
+  <div class="subtitle">THE BEAUTY OF PRIME NUMBERS</div>
+  <div class="quote">
+    「数学内行人都知道，素数定理里潜藏着一种寂静而深邃的音乐。」<br>
+    <b>—— S. 拉曼努扬（Srinivasa Ramanujan）</b>
+  </div>
+  <div class="scroll-hint">▽ 向下滚动</div>
+</header>
+
+<main>
+
+<!-- ================= 什么是素数 ================= -->
+<section class="reveal">
+  <h2>原子般的数</h2>
+  <p>
+    把任何一个大于 1 的整数都拆成更小的数相乘，拆到最后，总会剩下那么几个
+    <span class="hl">再也拆不开</span>的数——2、3、5、7、11、13、17……
+    它们是 <b>素数</b>：只能被 1 和它自己整除的自然数。
+  </p>
+  <p>
+    算术基本定理告诉我们：<span class="hl">每一个正整数，都能唯一地分解成素数的乘积</span>。
+    素数就是数字世界的原子。整个自然数的大厦，都由这串沉默而坚硬的积木搭成。
+    100 = 2²×5²，1000 = 2³×5³，而 997 是素数，谁也拆不动它。
+  </p>
+  <p class="dim">
+    看起来素数朴素得近乎幼稚——中学就学过的定义。但正是这种朴素背后，
+    藏着数学中最深的谜团之一。两千三百年来，无数最聪明的头脑在这里折戟，
+    也在这里留下了最美的足迹。
+  </p>
+</section>
+
+<!-- ================= 螺线交互 ================= -->
+<section class="reveal">
+  <h2>看，素数在唱歌：乌拉姆螺线</h2>
+  <p>
+    1963 年，数学家斯塔尼斯拉夫·乌拉姆做了一个简单的实验：把自然数 1, 2, 3, 4…
+    沿方形螺线排开，然后把其中的素数涂黑。奇迹发生了——
+    <span class="hl">那些看似随机分布的素数，竟在 diagonals 上显出长长的直线</span>，
+    仿佛某种隐藏的秩序正在浮现。这就是著名的「乌拉姆现象」。
+  </p>
+  <p class="dim">
+    下面这个螺线中：金色 = 素数，青色 = 高度合数（约数很多），灰色 = 普通数。
+    拖动滑杆看素数越画越多——注意那些自发形成的对角线。这不是我画上去的，是素数自己走出来的。
+  </p>
+  <div class="canvas-wrap">
+    <canvas id="spiral" width="640" height="640"></canvas>
+    <div class="controls">
+      <button id="btnPlay">▶ 播放 / 暂停</button>
+      <button id="btnReset">↺ 重置</button>
+    </div>
+    <div class="stat">已画到 <b id="statN">1</b> ｜ 素数 <b id="statP">0</b> 个 ｜ 密度 <b id="statD">—</b></div>
+  </div>
+</section>
+
+<!-- ================= 试除演练 ================= -->
+<section class="reveal">
+  <h2>亲手试一试</h2>
+  <p>输入一个数，看看它是不是素数——我会把试除的过程展示给你：</p>
+  <div class="checker">
+    <label for="numInput">n =</label>
+    <input id="numInput" type="number" min="1" max="999999" value="97">
+    <button id="btnCheck">判定</button>
+    <div id="verdict"></div>
+  </div>
+  <p class="dim">
+    试除法是最古老的判定法：用所有不超过 √n 的素数去试除。
+    但面对几百位的巨数，它就无能为力了——这也是为什么大素数至今仍是数论家的珍宝。
+  </p>
+</section>
+
+<!-- ================= 未解之谜 ================= -->
+<section class="reveal">
+  <h2>至今无人能解的谜</h2>
+  <p>
+    素数如此简单，却又如此顽固。人类至今没能回答几个看似 elementary 的问题：
+  </p>
+  <div class="grid">
+    <div class="card">
+      <h4>孪生素数猜想</h4>
+      <p>相差 2 的素数对——(3,5)、(5,7)、(11,13)、(101,103)……有无穷多对吗？
+      1966 年陈景润证明「1+2」，是迄今最接近的结果，但完整猜想至今悬置。</p>
+    </div>
+    <div class="card">
+      <h4>黎曼假设</h4>
+      <p>ζ 函数非平凡零点的实部是否全为 ½？它牵动素数分布的脉搏，
+      是千禧年七个十万美元难题之一。希尔伯特说：「我醒来若不死，首先要叫醒我的孩子问：黎曼假设解决了吗。」</p>
+    </div>
+    <div class="card">
+      <h4>哥德巴赫猜想</h4>
+      <p>每个大于 2 的偶数都是两个素数之和。4 = 2+2，28 = 5+23……
+      计算机已验证到 4×10¹⁸，但证明依旧空白。素数是最简单的题目，也是最大的难题。</p>
+    </div>
+    <div class="card">
+      <h4>素数有多少？</h4>
+      <p>素数定理：不超过 x 的素数个数 ≈ x/ln x。素数越来越稀，
+      却永远不止——欧几里得早在公元前 300 年就用反证法证明了这一点，优雅得令人窒息。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 素数的用途 ================= -->
+<section class="reveal">
+  <h2>沉默的支柱：素数在守护你</h2>
+  <p>
+    曾经，素数被视为「纯粹数学」的游戏——高尔甚至说它「无用」。
+    但今天，你每发一条加密消息、每刷一次脸、每做一笔网上支付，背后都站着素数。
+  </p>
+  <div class="grid">
+    <div class="card">
+      <span class="num">RSA</span>
+      <p>RSA 加密的安全性建立在「两个大素数相乘容易，分解回去却难」之上。
+      2048 位的 RSA 密钥，就是把两个约 1024 位的素数乘在一起——分解它需要数十万年。</p>
+    </div>
+    <div class="card">
+      <span class="num">ECC</span>
+      <p>椭圆曲线密码用素数域上的离散对数问题，以更短的密钥提供同等安全，
+      守护着比特币、TLS 和你手机里的每一笔交易。</p>
+    </div>
+    <div class="card">
+      <span class="num">哈希</span>
+      <p>从 SHA 到 Merkle–Damgård 结构，伪随机函数的构造离不开模素数运算。
+      素数的均匀分布性，是「看起来随机」的数学保证。</p>
+    </div>
+    <div class="card">
+      <span class="num">自然</span>
+      <p>周期蝉演化出 13 年、17 年的生命周期——都是素数。素数周期让天敌难以同步它们的出土年份。
+      进化论偏爱素数，这大概是素数最美的一次出圈。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 历史长卷 ================= -->
+<section class="reveal">
+  <h2>两千三百年的求索</h2>
+  <ul class="timeline">
+    <li><span class="era">约公元前 300 年 · 欧几里得</span>
+      <p>《几何原本》第九卷：用反证法证明素数有无穷多个——数学史上最漂亮的证明之一。</p></li>
+    <li><span class="era">约公元 250 年 · 埃拉托斯特尼</span>
+      <p>发明「筛法」：像筛子一样滤去合数，留下素数。两千多年后，它仍是分布式计算的宠儿。</p></li>
+    <li><span class="era">1640 年代 · 费马</span>
+      <p>写下费马数与费马小定理，种下数论这颗树的种子。</p></li>
+    <li><span class="era">1796 年 · 勒让德</span>
+      <p>在《数论》中猜测素数分布规律；同年，19 岁的高斯也独立得出了同样的结论。</p></li>
+    <li><span class="era">1859 年 · 黎曼</span>
+      <p>发表那篇只有 8 页的论文，提出 ζ 零点猜想，把素数计数与复分析焊在一起。</p></li>
+    <li><span class="era">1896 年 · 阿达马 &amp; 普桑</span>
+      <p>各自独立证明素数定理：π(x) ~ x/ln x。素数「渐疏却无穷」的直觉终成定理。</p></li>
+    <li><span class="era">1970 年代 · 电子计算机</span>
+      <p>梅森素数搜索启动（GIMPS 项目），如今全世界志愿者仍在为发现最大素数而协作。</p></li>
+    <li><span class="era">2013 年 · Yitang Zhang（张益唐）</span>
+      <p>证明存在无穷多对差距小于 7000 万的孪生素数——7000 万后来被协作项目压到 246。
+      一个久无人问津的学者，在素数问题上投出了历史一枪。</p></li>
+  </ul>
+</section>
+
+<!-- ================= 结语 ================= -->
+<section class="reveal">
+  <h2>为什么是素数？</h2>
+  <p>
+    常有学生问我：为什么数论学家对素数如此痴迷？它又不能造桥，也不能发电。
+    我的回答总是：
+  </p>
+  <p class="hl" style="font-size:1.15rem;">
+    因为素数是「简单」与「深不可测」共存得最彻底的例子。
+  </p>
+  <p>
+    它的定义一句话就能讲完，连孩子都能学会；可它的分布、它的配对、它的零点，
+    至今悬着数学皇冠上最耀眼的几颗谜题。哈代曾自豪地说，素数定理的证明
+    「没有一丁点实用价值」——而正是这种无用，让它成了纯粹的、自由的美。
+  </p>
+  <p class="dim">
+    拉马努扬临终前给哈代留下最后一个数：1729，他说这个数能用两种不同方式写成两个立方之和。
+    那是关于 Taxicab 数的故事。而我更愿意记住的是另一个人——哈代在《一个数学家的辩白》里写道：
+    「一个数学家，就像画家或诗人，是用模式作画的；而最大的模式，是丑恶与短暂世界中隐藏的数学模式。」
+    对我而言，素数序列就是那个最古老、最沉默、也最深邃的模式。
+  </p>
+</section>
+
+</main>
+
+<footer>
+  <div class="big">
+    「素数就像是上帝投下的骰子——<br>掷出它们的人，早已看见了全部。」
+  </div>
+  <p>—— 献给所有在夜里数星星、也数素数的人 · 网页工厂 DN 工位 · <span id="year"></span></p>
+</footer>
+
+<script>
+/* ================= 星尘背景 ================= */
+(function(){
+  const c = document.getElementById('stars'), x = c.getContext('2d');
+  let stars = [];
+  function resize(){
+    c.width = innerWidth; c.height = innerHeight;
+    stars = Array.from({length: Math.min(160, innerWidth/8)}, () => ({
+      x: Math.random()*c.width, y: Math.random()*c.height,
+      r: Math.random()*1.3+.2, a: Math.random(), s: Math.random()*.02+.004
+    }));
+  }
+  resize(); addEventListener('resize', resize);
+  (function loop(){
+    x.clearRect(0,0,c.width,c.height);
+    for(const st of stars){
+      st.a += st.s;
+      const tw = .35 + Math.abs(Math.sin(st.a))*.65;
+      x.beginPath();
+      x.arc(st.x, st.y, st.r, 0, 7);
+      x.fillStyle = 'rgba(232,226,200,'+tw.toFixed(3)+')';
+      x.fill();
+    }
+    requestAnimationFrame(loop);
+  })();
+})();
+
+/* ================= 素数判定（埃氏筛 + 分段思路） ================= */
+function sieve(n){
+  const isP = new Uint8Array(n+1).fill(1);
+  isP[0] = isP[1] = 0;
+  for(let i=2; i*i<=n; i++) if(isP[i]) for(let j=i*i; j<=n; j+=i) isP[j]=0;
+  return isP;
+}
+function countFactors(n){ // 约数个数
+  let cnt = 1, m = n;
+  for(let p=2; p*p<=m; p++){
+    if(m%p===0){ let e=0; while(m%p===0){ m/=p; e++; } cnt *= (e+1); }
+  }
+  if(m>1) cnt *= 2;
+  return cnt;
+}
+
+/* ================= 乌拉姆螺线 ================= */
+(function(){
+  const cv = document.getElementById('spiral'), ctx = cv.getContext('2d');
+  const N = 20000;                     // 最多画到 2 万
+  const isP = sieve(N);
+  // 预先计算每个数的约数个数（只用于高度合数着色，限制小范围）
+  const DIV_MAX = 4000;
+  const divCount = new Uint8Array(DIV_MAX+1);
+  for(let i=1;i<=DIV_MAX;i++) divCount[i] = Math.min(255, countFactors(i));
+
+  // 螺线坐标：标准方形螺线，方向序列 右→上→左→下，每对方向的步长为 1,1,2,2,3,3,…
+  // （屏幕坐标 y 向下，故「上」为 -y）
+  const pts = new Float32Array(N*2);
+  (function build(){
+    const dirs = [[1,0],[0,-1],[-1,0],[0,1]];
+    let x=0, y=0, count=1, d=0;
+    pts[0]=0; pts[1]=0;
+    for(let len=1; count<N; len++){
+      for(let rep=0; rep<2 && count<N; rep++){
+        for(let s=0; s<len && count<N; s++){
+          x += dirs[d][0]; y += dirs[d][1];
+          pts[count*2]=x; pts[count*2+1]=y;
+          count++;
+        }
+        d = (d+1) % 4;
+      }
+    }
+  })();
+
+  const W = cv.width, H = cv.height;
+  const half = 90; // 视野半边长（格），N=20000 时螺线半径约 71 格
+  function toScreen(gx, gy){
+    const s = Math.min(W, H) / (half*2.4);
+    return [W/2 + gx*s, H/2 + gy*s];
+  }
+
+  let n = 1, playing = true;
+  const statN = document.getElementById('statN'),
+        statP = document.getElementById('statP'),
+        statD = document.getElementById('statD');
+
+  function clear(){
+    ctx.fillStyle = '#121729';
+    ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = 'rgba(255,255,255,.04)';
+    // 网格感：淡淡的原点十字
+    ctx.fillRect(W/2-0.5,0,1,H); ctx.fillRect(0,H/2-0.5,W,1);
+  }
+
+  function drawOne(i){
+    const gx = pts[(i-1)*2], gy = pts[(i-1)*2+1];
+    const [sx, sy] = toScreen(gx, gy);
+    const s = Math.min(W,H)/(half*2.4);
+    const r = Math.max(1, s*0.42);
+    if(isP[i]){
+      ctx.fillStyle = '#e8b44c';
+      ctx.shadowColor = 'rgba(232,180,76,.8)'; ctx.shadowBlur = 6;
+    } else if(i <= DIV_MAX && divCount[i] >= 24){
+      ctx.fillStyle = 'rgba(95,211,211,.85)';
+      ctx.shadowBlur = 0;
+    } else {
+      ctx.fillStyle = 'rgba(154,160,181,.28)';
+      ctx.shadowBlur = 0;
+    }
+    ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  let primeCount = 0;
+  function step(batch){
+    const end = Math.min(n + batch, N);
+    for(; n <= end; n++){
+      drawOne(n);
+      if(isP[n]) primeCount++;
+    }
+    statN.textContent = n;
+    statP.textContent = primeCount;
+    statD.textContent = (n>0 ? (primeCount/n*100).toFixed(1)+'%' : '—');
+    if(n >= N){ playing = false; }
+  }
+
+  function tick(){
+    if(playing){
+      step(60);
+      requestAnimationFrame(tick);
+    }
+  }
+
+  document.getElementById('btnPlay').onclick = () => {
+    playing = !playing;
+    if(playing) tick();
+  };
+  document.getElementById('btnReset').onclick = () => {
+    n = 1; primeCount = 0; clear();
+    playing = true; tick();
+  };
+
+  clear();
+  tick();
+})();
+
+/* ================= 试除演练 ================= */
+(function(){
+  const input = document.getElementById('numInput'),
+        verdict = document.getElementById('verdict');
+  function check(){
+    const n = parseInt(input.value, 10);
+    if(!n || n < 1){ verdict.innerHTML = '<span class="no">请输入一个正整数</span>'; return; }
+    if(n === 1){ verdict.innerHTML = '<span class="no">1 不是素数</span><div class="steps">按照约定，1 既不是素数也不是合数——它是单位的孤臣。</div>'; return; }
+    const steps = [];
+    let isPrime = true;
+    for(let d = 2; d*d <= n; d++){
+      if(n % d === 0){
+        isPrime = false;
+        steps.push(`${n} = ${d} × ${n/d}，被 ${d} 整除`);
+        break;
+      }
+      if(steps.length < 14) steps.push(`${n} ÷ ${d} 余 ${n%d}`);
+    }
+    const root = Math.floor(Math.sqrt(n));
+    if(isPrime){
+      verdict.innerHTML =
+        `<span class="ok">✦ ${n} 是素数 ✦</span>` +
+        `<div class="steps">已试除所有不超过 √${n} ≈ ${root} 的整数，均不能整除它。</div>`;
+    } else {
+      verdict.innerHTML =
+        `<span class="no">✧ ${n} 是合数</span>` +
+        `<div class="steps">${steps.join('<br>')}</div>`;
+    }
+  }
+  document.getElementById('btnCheck').onclick = check;
+  input.addEventListener('keydown', e => { if(e.key === 'Enter') check(); });
+  check(); // 初始化展示 97
+})();
+
+/* ================= 滚动浮现 ================= */
+(function(){
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if(e.isIntersecting){ e.target.classList.add('on'); io.unobserve(e.target); }
+  }), { threshold: .12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+})();
+
+document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+</body>
+</html>

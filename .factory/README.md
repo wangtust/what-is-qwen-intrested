@@ -16,9 +16,13 @@
 
 ## 活性检查（防僵尸会话）
 - 2027-01-27 02:05 UTC 事故记录：DD/DE/DF 三个会话的首轮模型请求在启动后 1 秒内死亡（只留下空 reasoning 占位符），静默 18 分钟无人发现——因为巡视只看文件产出。用户从 GPU 监控发现异常后，经 opencode.db 的 session_v2/session_part 确诊，用 interrupt + 重发任务救活。
-- 规程：每轮巡视必须查库确认各在跑会话有新 part 活动。判定卡死 = 超 15 分钟无新 part 且目录无新文件且无 done.flag（单次 write 生成可能安静 5-10 分钟，属正常）。处置 = interrupt 后重发 worker-prompt-template.txt 任务。
+- 规程：每轮巡视必须查库确认各在跑会话有新 part 活动。判定卡死分两档：
+  - 签名「仅 1 个 part 且为空 reasoning、目录无文件、无 done.flag」：静默满 **18 分钟**才判死（合法慢生成实测可达 15 分钟——EA 在 14.7 分钟静默后完成，属误杀案例；18 分钟为安全线）；
+  - 其他签名（part ≥2 或有文件但长期无进展）：静默满 15 分钟判死。
+  处置 = interrupt 后重发 worker-prompt-template.txt 任务，并在 state 记 restarted_at + note。
+- 截至 04:15 UTC 僵尸统计：确诊 7 例（DD/DE/DF/DQ/DW/DX/DY，全部救活并完工），误报 1 例（EA，慢生成），存疑 1 例（EB，重派后活跃）。
 - 查库命令模板：
-  python3 -c "import sqlite3,datetime; con=sqlite3.connect('file:/home/wshuai/.local/share/opencode/opencode.db?mode=ro',uri=True); cur=con.cursor(); ..."（表：session_v2.time_updated / session_part.time_updated）
+  python3 -c "import sqlite3,datetime; con=sqlite3.connect('file:/home/wshuai/.local/share/opencode/opencode.db?mode=ro',uri=True); cur=con.cursor(); ..."（表：session_v2.time_updated / session_part.time_updated / session_part.data 内 text 长度）
 
 
 ## 文件

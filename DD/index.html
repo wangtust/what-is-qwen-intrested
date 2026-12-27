@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拉马努金：把无穷装进笔记本的人 | Srinivasa Ramanujan 1887–1920</title>
+<meta name="description" content="一个关于 Srinivasa Ramanujan 的诚意之作：生平、1729 出租车数、公式画廊，以及可以在浏览器里现场验证他公式的互动实验室。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230e111d'/%3E%3Ctext x='32' y='46' font-size='38' text-anchor='middle' fill='%23e0b452' font-family='Georgia,serif'%3E%CF%80%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0e111d;
+    --bg2:#131728;
+    --panel:#171c2f;
+    --panel2:#1b2138;
+    --gold:#e0b452;
+    --gold-soft:#f0d78c;
+    --gold-dim:rgba(224,180,82,.16);
+    --cream:#ece5d3;
+    --text:#d6d0bf;
+    --muted:#9aa3b8;
+    --red:#c65f4a;
+    --serif:Georgia,"Times New Roman","Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+    --mono:"SF Mono",SFMono-Regular,Consolas,"Liberation Mono","Courier New",monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--serif);
+    font-size:17px;
+    line-height:1.9;
+    overflow-x:hidden;
+  }
+  /* 背景：夜空 + 星光 */
+  #bgfx{
+    position:fixed;inset:0;z-index:-2;pointer-events:none;
+    background:
+      radial-gradient(1100px 700px at 50% -8%, rgba(224,180,82,.10), transparent 62%),
+      radial-gradient(900px 620px at 88% 108%, rgba(198,95,74,.09), transparent 60%),
+      radial-gradient(700px 500px at 8% 78%, rgba(90,110,190,.07), transparent 60%);
+  }
+  #stars{position:fixed;inset:0;z-index:-1;pointer-events:none;}
+  ::selection{background:rgba(224,180,82,.35);color:#fff;}
+
+  /* 顶部进度条 */
+  #progress{
+    position:fixed;top:0;left:0;height:3px;width:0;z-index:120;
+    background:linear-gradient(90deg,var(--gold),var(--gold-soft));
+    box-shadow:0 0 12px rgba(224,180,82,.55);
+  }
+
+  /* 导航 */
+  #nav{
+    position:sticky;top:0;z-index:100;
+    background:rgba(14,17,29,.82);
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--gold-dim);
+  }
+  .nav-inner{
+    max-width:1060px;margin:0 auto;
+    display:flex;align-items:center;gap:2px;
+    padding:9px 18px;overflow-x:auto;scrollbar-width:none;
+  }
+  .nav-inner::-webkit-scrollbar{display:none;}
+  .nav-brand{
+    color:var(--gold);font-weight:700;letter-spacing:.14em;
+    font-size:.9rem;margin-right:14px;white-space:nowrap;text-decoration:none;
+  }
+  .nav a.link{
+    color:var(--muted);text-decoration:none;font-size:.83rem;
+    letter-spacing:.14em;padding:6px 11px;border-radius:6px;white-space:nowrap;
+    transition:color .25s,background .25s;
+  }
+  .nav a.link:hover{color:var(--gold);background:rgba(224,180,82,.09);}
+
+  .wrap{max-width:1060px;margin:0 auto;padding:0 26px;}
+
+  /* Hero */
+  .hero{
+    min-height:100vh;min-height:100svh;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;position:relative;padding:90px 22px 70px;
+  }
+  .kicker{
+    color:var(--muted);letter-spacing:.42em;font-size:.78rem;
+    text-transform:uppercase;margin-bottom:26px;
+  }
+  .hero h1{
+    font-size:clamp(3.2rem,10vw,6.8rem);
+    letter-spacing:.08em;font-weight:700;line-height:1.15;
+    background:linear-gradient(180deg,#f6e3ab 0%,#e0b452 58%,#b98a2e 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 4px 30px rgba(224,180,82,.18));
+  }
+  .hero .en-name{
+    margin-top:14px;color:var(--cream);opacity:.85;
+    letter-spacing:.3em;font-size:clamp(.8rem,2vw,1rem);text-transform:uppercase;
+  }
+  .hero .tagline{
+    margin-top:30px;max-width:640px;font-size:1.05rem;color:var(--text);
+    line-height:2.05;
+  }
+  .hero-eq{
+    margin-top:38px;color:var(--gold);
+    font-size:clamp(1.15rem,3.2vw,1.7rem);letter-spacing:.1em;font-style:italic;
+    text-shadow:0 0 24px rgba(224,180,82,.35);
+  }
+  .hero-stats{
+    margin-top:44px;display:flex;flex-wrap:wrap;justify-content:center;
+    gap:10px 34px;color:var(--muted);font-size:.85rem;letter-spacing:.08em;
+  }
+  .hero-stats b{color:var(--gold);font-weight:700;font-family:var(--mono);font-size:1rem;margin-right:6px;}
+  .scroll-hint{
+    position:absolute;bottom:26px;left:50%;transform:translateX(-50%);
+    color:var(--muted);text-decoration:none;font-size:.78rem;letter-spacing:.34em;
+    animation:bob 2.4s ease-in-out infinite;
+  }
+  .scroll-hint:hover{color:var(--gold);}
+  @keyframes bob{0%,100%{transform:translate(-50%,0);}50%{transform:translate(-50%,9px);}}
+
+  /* 章节骨架 */
+  section{padding:96px 0 30px;scroll-margin-top:70px;}
+  .sec-head{margin-bottom:44px;}
+  .sec-num{
+    font-family:var(--mono);color:var(--gold);letter-spacing:.4em;
+    font-size:.8rem;display:block;margin-bottom:12px;
+  }
+  .sec-head h2{
+    font-size:clamp(1.9rem,4.6vw,2.7rem);color:var(--cream);
+    letter-spacing:.06em;line-height:1.35;font-weight:700;
+  }
+  .sec-en{
+    display:block;margin-top:10px;color:var(--muted);
+    letter-spacing:.34em;font-size:.72rem;text-transform:uppercase;
+  }
+  .divider{
+    display:flex;align-items:center;gap:14px;margin:0 0 34px;color:var(--gold);
+    opacity:.75;
+  }
+  .divider::before,.divider::after{
+    content:"";height:1px;flex:1;
+    background:linear-gradient(90deg,transparent,rgba(224,180,82,.5));
+  }
+  .divider::after{background:linear-gradient(90deg,rgba(224,180,82,.5),transparent);}
+  .divider .dot{width:7px;height:7px;background:var(--gold);transform:rotate(45deg);flex:none;}
+
+  p{margin-bottom:1.25em;}
+  .lead{font-size:1.06rem;}
+  strong{color:var(--cream);font-weight:700;}
+  em.gold{color:var(--gold);font-style:normal;}
+  a{color:var(--gold);}
+
+  /* 引文 */
+  .quote{
+    margin:34px 0;padding:22px 26px;
+    background:rgba(224,180,82,.055);
+    border-left:3px solid var(--gold);
+    border-radius:0 10px 10px 0;
+  }
+  .quote .qmark{color:var(--gold);font-size:2.2rem;line-height:0;vertical-align:-8px;margin-right:6px;font-family:Georgia,serif;}
+  .quote .en{font-style:italic;color:#ddd6c2;font-size:1.02rem;line-height:1.95;}
+  .quote .zh{margin-top:12px;color:var(--cream);line-height:1.95;}
+  .quote cite{
+    display:block;margin-top:14px;color:var(--muted);
+    font-size:.83rem;font-style:normal;letter-spacing:.06em;
+  }
+
+  /* 时间线 */
+  .tl{position:relative;margin:10px 0 20px;padding-left:6px;}
+  .tl::before{
+    content:"";position:absolute;left:96px;top:6px;bottom:6px;width:2px;
+    background:linear-gradient(180deg,transparent,rgba(224,180,82,.4) 6%,rgba(224,180,82,.4) 94%,transparent);
+  }
+  .tl-item{position:relative;padding:0 0 30px 140px;min-height:40px;}
+  .tl-item .tl-year{
+    position:absolute;left:0;top:1px;width:80px;text-align:right;
+    font-family:var(--mono);color:var(--gold);font-weight:700;
+    letter-spacing:.04em;font-size:.95rem;
+  }
+  .tl-item::before{
+    content:"";position:absolute;left:92px;top:9px;width:10px;height:10px;
+    background:var(--bg);border:2px solid var(--gold);border-radius:50%;
+    transform:rotate(45deg);box-shadow:0 0 10px rgba(224,180,82,.5);
+  }
+  .tl-item .tl-title{color:var(--cream);font-weight:700;margin-bottom:4px;}
+  .tl-item p{margin-bottom:0;color:#c4beae;font-size:.97rem;}
+  .tl-item.hl::before{background:var(--gold);}
+
+  /* 公式卡片 */
+  .cards{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));
+    gap:22px;margin-top:8px;
+  }
+  .card{
+    background:linear-gradient(165deg,var(--panel) 0%,var(--bg2) 100%);
+    border:1px solid var(--gold-dim);
+    border-radius:12px;padding:28px 26px;
+    transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease;
+  }
+  .card:hover{
+    transform:translateY(-4px);
+    border-color:rgba(224,180,82,.5);
+    box-shadow:0 14px 40px rgba(0,0,0,.35),0 0 0 1px rgba(224,180,82,.12);
+  }
+  .card .tag{
+    display:block;color:var(--muted);font-size:.72rem;
+    letter-spacing:.28em;text-transform:uppercase;margin-bottom:10px;
+  }
+  .card h3{color:var(--gold);font-size:1.18rem;letter-spacing:.05em;margin-bottom:12px;}
+  .card p{font-size:.94rem;line-height:1.9;color:#c6c0b0;margin-bottom:.9em;}
+  .formula{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:clamp(1.05rem,2.4vw,1.3rem);
+    text-align:center;color:var(--cream);
+    margin:18px 0 16px;line-height:2.3;
+  }
+  .frac{display:inline-block;vertical-align:middle;text-align:center;margin:0 4px;}
+  .frac>span{display:block;padding:0 8px;}
+  .frac>span:first-child{border-bottom:1px solid currentColor;}
+  .sumwrap{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 6px;}
+  .sumwrap .sum{font-size:1.75em;line-height:1;}
+  .sumwrap .sup,.sumwrap .sub{font-size:.55em;}
+  .rad{border-top:1px solid currentColor;padding:0 2px;margin-left:1px;}
+  .op{margin:0 8px;color:var(--gold);}
+
+  /* 实验室 */
+  .lab{
+    background:linear-gradient(165deg,var(--panel) 0%,var(--bg2) 100%);
+    border:1px solid var(--gold-dim);border-radius:14px;
+    padding:30px 28px;margin-bottom:28px;
+  }
+  .lab h3{color:var(--gold);font-size:1.2rem;letter-spacing:.05em;margin-bottom:8px;}
+  .lab .lab-desc{color:#c6c0b0;font-size:.95rem;margin-bottom:6px;}
+  .controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px;}
+  .btn{
+    font-family:var(--serif);font-size:.95rem;letter-spacing:.08em;
+    background:transparent;color:var(--gold);
+    border:1px solid rgba(224,180,82,.55);border-radius:8px;
+    padding:10px 20px;cursor:pointer;
+    transition:background .25s,color .25s,transform .15s;
+  }
+  .btn:hover{background:var(--gold);color:#171204;}
+  .btn:active{transform:scale(.97);}
+  .btn.small{padding:8px 14px;font-size:.85rem;}
+  select,input[type=number]{
+    font-family:var(--mono);font-size:.95rem;
+    background:#0b0e19;color:var(--cream);
+    border:1px solid rgba(224,180,82,.4);border-radius:8px;
+    padding:9px 12px;outline:none;
+  }
+  select:focus,input[type=number]:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(224,180,82,.15);}
+  input[type=number]{width:170px;}
+  .out{
+    margin-top:18px;background:#0a0d17;
+    border:1px solid rgba(224,180,82,.28);border-radius:10px;
+    padding:18px 20px;font-family:var(--mono);font-size:.95rem;
+    color:#ecd9a0;line-height:1.9;word-break:break-all;white-space:pre-wrap;
+    min-height:56px;
+  }
+  .out .dim{color:var(--muted);}
+  .out .big{color:var(--gold-soft);font-size:1.05rem;}
+  .stats{margin-top:10px;color:var(--muted);font-size:.8rem;font-family:var(--mono);letter-spacing:.04em;}
+  .hint{color:var(--muted);font-size:.85rem;margin-top:12px;}
+
+  /* 1729 分解 */
+  .decomp{
+    display:flex;flex-wrap:wrap;gap:14px;margin:22px 0;
+  }
+  .decomp .d-item{
+    flex:1 1 260px;background:rgba(224,180,82,.06);
+    border:1px solid var(--gold-dim);border-radius:10px;
+    padding:16px 20px;font-family:var(--mono);font-size:1rem;color:var(--cream);
+    text-align:center;letter-spacing:.04em;
+  }
+  .decomp .d-item span{color:var(--gold);}
+
+  /* 延伸阅读 */
+  .ref{
+    display:flex;gap:18px;padding:16px 4px;
+    border-bottom:1px dashed rgba(224,180,82,.18);
+    align-items:baseline;
+  }
+  .ref:last-child{border-bottom:none;}
+  .ref .r-kind{
+    flex:none;min-width:74px;font-family:var(--mono);font-size:.72rem;
+    color:var(--gold);letter-spacing:.18em;text-transform:uppercase;
+  }
+  .ref .r-body{font-size:.95rem;color:#c6c0b0;line-height:1.85;}
+  .ref .r-body b{color:var(--cream);}
+
+  /* 尾声 */
+  .finale{text-align:center;padding:40px 0 10px;}
+  .finale .dedication{
+    margin-top:34px;color:var(--gold);font-size:1.15rem;
+    letter-spacing:.12em;font-style:italic;
+  }
+
+  /* 页脚 */
+  footer{
+    margin-top:90px;padding:54px 0 46px;
+    border-top:1px solid rgba(224,180,82,.14);
+    color:var(--muted);font-size:.83rem;line-height:2;text-align:center;
+  }
+  footer .foot-eq{color:var(--gold);font-size:1rem;letter-spacing:.1em;margin-bottom:18px;font-style:italic;}
+  footer p{margin-bottom:.7em;}
+
+  /* 回顶 */
+  #toTop{
+    position:fixed;right:22px;bottom:26px;z-index:90;
+    width:46px;height:46px;border-radius:50%;
+    border:1px solid rgba(224,180,82,.45);
+    background:rgba(14,17,29,.85);color:var(--gold);
+    font-size:1.2rem;cursor:pointer;
+    opacity:0;pointer-events:none;transition:opacity .35s,transform .2s;
+  }
+  #toTop.show{opacity:1;pointer-events:auto;}
+  #toTop:hover{background:var(--gold);color:#171204;}
+
+  /* 入场动画 */
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease;}
+  .reveal.in{opacity:1;transform:none;}
+
+  @media (max-width:640px){
+    body{font-size:16px;}
+    section{padding:70px 0 20px;}
+    .wrap{padding:0 18px;}
+    .tl::before{left:14px;}
+    .tl-item{padding-left:44px;}
+    .tl-item .tl-year{position:static;width:auto;text-align:left;display:block;margin-bottom:2px;}
+    .tl-item::before{left:10px;top:8px;}
+    .lab{padding:24px 18px;}
+    .hero-stats{gap:8px 20px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto;}
+    .reveal{opacity:1;transform:none;transition:none;}
+    .scroll-hint{animation:none;}
+    .card{transition:none;}
+  }
+</style>
+</head>
+<body>
+
+<div id="bgfx"></div>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div id="progress" aria-hidden="true"></div>
+
+<nav id="nav" class="nav" aria-label="页面导航">
+  <div class="nav-inner">
+    <a class="nav-brand" href="#top">拉马努金</a>
+    <a class="link" href="#why">为什么是他</a>
+    <a class="link" href="#life">生平</a>
+    <a class="link" href="#taxi">1729</a>
+    <a class="link" href="#formulas">公式</a>
+    <a class="link" href="#lab">实验室</a>
+    <a class="link" href="#hardy">哈代</a>
+    <a class="link" href="#legacy">遗产</a>
+    <a class="link" href="#more">延伸</a>
+  </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header class="hero" id="top">
+  <p class="kicker">1887 — 1920 · Erode → Madras → Cambridge → Putney</p>
+  <h1>拉马努金</h1>
+  <p class="en-name">Srinivasa Ramanujan Iyengar · 把无穷装进笔记本的人</p>
+  <p class="tagline">
+    一个几乎没有受过正规数学训练的殖民地职员，
+    靠借来的旧书和过人的直觉，写出了当时最顶尖的数学家也看不懂的公式。
+    32 岁病逝。他留下的笔记本，让全世界破解了一个世纪——至今仍未破解完毕。
+  </p>
+  <p class="hero-eq">1729 = 1³ + 12³ = 9³ + 10³</p>
+  <div class="hero-stats">
+    <span><b>32</b>岁人生</span>
+    <span><b>3+1</b>本笔记</span>
+    <span><b>≈120</b>条定理（第一封信）</span>
+    <span><b>1</b>辆改变命运的出租车</span>
+  </div>
+  <a class="scroll-hint" href="#why">往下，进入他的宇宙</a>
+</header>
+
+<main>
+
+<!-- ============ 01 为什么 ============ -->
+<section id="why">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-num">01 / WHY HIM</span>
+      <h2>为什么是拉马努金</h2>
+      <span class="sec-en">为什么是这位把公式当神谕的人</span>
+    </div>
+    <div class="divider reveal"><span class="dot"></span></div>
+
+    <div class="reveal">
+      <p class="lead">
+        在数学家的星河里，拉马努金可能是最亮、也最“不守规矩”的一颗。
+        别的数学家从定义和公理出发，一砖一瓦地盖楼；
+        他像被闪电击中一样，<strong>直接看见楼顶</strong>——
+        然后再想办法向别人解释自己是怎么看见的（很多时候，他没来得及解释）。
+      </p>
+      <p>
+        1913 年 1 月 16 日，马德拉斯港务局的一个年轻文员，给剑桥的 G. H. 哈代寄去一封信：
+        约 120 条定理，几乎没有证明。哈代起初以为是骗局，
+        直到他意识到自己面对的是什么——
+      </p>
+    </div>
+
+    <div class="quote reveal">
+      <p class="en"><span class="qmark">“</span>The formulae ... defeated me completely; I had never seen anything in the least like them before. A single look at them is enough to show that they could only be written down by a mathematician of the highest class. They must be true because, if they were not true, no one would have had the imagination to invent them.</p>
+      <p class="zh">这些公式彻底击倒了我。我从未见过任何哪怕略微相似的东西。只看一眼就能知道，它们只可能出自最高水平的数学家之手。它们一定是真的——因为如果不是真的，没有人有想象力把它们发明出来。</p>
+      <cite>—— G. H. Hardy，忆拉马努金的第一封信（1940）</cite>
+    </div>
+
+    <div class="reveal">
+      <p>
+        他相信自己的公式来自神谕。他全家敬奉守护神南加里（Namagiri），
+        他常说女神在梦里把方程展示给他看。他有一句被引用最多的话：
+      </p>
+    </div>
+
+    <div class="quote reveal">
+      <p class="en"><span class="qmark">“</span>An equation for me has no meaning unless it expresses a thought of God.</p>
+      <p class="zh">对我来说，一个方程除非表达了神的思绪，否则毫无意义。</p>
+      <cite>—— S. Ramanujan</cite>
+    </div>
+
+    <div class="reveal">
+      <p>
+        你可以不信神，但你很难不被这种虔诚打动：他对待数学的态度，像修士对待经文。
+        而最动人的一点是——<em class="gold">他的“神谕”可以被验证</em>。
+        一个世纪过去了，他笔记本里那些“没有证明的公式”，越往后翻，被证明的越多。
+      </p>
+      <p>
+        所以这个页面不想只是让你“听说”他。我想让你<strong>亲手用他 1914 年写下的公式算一算 π</strong>，
+        亲手找一个“出租车数”，亲手看看分割函数的渐近公式有多准。
+        他的伟大不在故事里，在式子里。往下走。
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 生平 ============ -->
+<section id="life">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-num">02 / THE LIFE</span>
+      <h2>生平：从蚀到剑桥，32 年</h2>
+      <span class="sec-en">Erode · Kumbakonam · Madras · Cambridge · Putney</span>
+    </div>
+    <div class="divider reveal"><span class="dot"></span></div>
+
+    <div class="tl">
+      <div class="tl-item reveal">
+        <span class="tl-year">1887</span>
+        <div class="tl-title">生于印度南部 Erode（今泰米尔纳德邦）</div>
+        <p>12 月 22 日，一个婆罗门家庭。父亲是布店小职员，家里是南加里女神的虔诚信徒。他从小安静得异常，酷爱数字，据说到四五岁就能心算复杂的分数。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="tl-year">~1900</span>
+        <div class="tl-title">少年早慧</div>
+        <p>大约在 11 岁那年，他独立琢磨出了 π 的一个无穷级数表达式——这类早慧的“传说”在他身上只是开始。中学时代，他已经能解超出同龄人许多的大问题，甚至发明了自己求解四次方程的方法（他还试过求解五次方程——当然，一般五次方程没有根式解，阿贝尔在 1824 年就证明了这一点，谁也逃不过）。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="tl-year">1903</span>
+        <div class="tl-title">命运之书：卡爾的《基本结果纲要》</div>
+        <p>15 岁那年，他得到一本搁置的英国旧书——G. S. Carr 的《纯与应用数学基本结果纲要》：6160 个定理，几乎只有结论、没有证明。他把这本书翻来覆去地啃，亲手证明了其中大部分，还推导出许多书里没有的新结果。这本书几乎就是他的“大学”。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="tl-year">1906</span>
+        <div class="tl-title">与体制决裂</div>
+        <p>大学会考（F.A.）落榜——除了数学，其他科目全部挂科。后来再考 B.A.，仍以失败告终。从此，学位、讲台、研究所，所有正规通道对他关闭。他只剩下一支笔和满脑子公式。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="tl-year">1909</span>
+        <div class="tl-title">按习俗成亲</div>
+        <p>21 岁的他由家人做主，与还是孩子的 Janaki 成婚（当时的印度习俗）。婚姻没有阻止他：他大部分时间仍埋在草稿纸里。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="tl-year">1910–12</span>
+        <div class="tl-title">家教、恩人与港务局</div>
+        <p>他靠给富家孩子当数学家教维生，生活清贫。后来遇到欣赏他的地方官员拉马钱德拉·拉奥（Rao Bahadur R. Ramachandra Rao），获得资助、借书和引荐。1912 年，他在马德拉斯港务局谋得一份文书职位，月薪 20 卢比——但上班也在草稿纸上演算，很快丢了工作。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="tl-year">1911–13</span>
+        <div class="tl-title">第一批论文</div>
+        <p>1910 年代初，他开始在《印度数学学会会刊》（Journal of the Indian Mathematical Society）上发表论文。生前论文寥寥——与笔记本里的成果相比，只是冰山一角。</p>
+      </div>
+      <div class="tl-item hl reveal">
+        <span class="tl-year">1913.1.16</span>
+        <div class="tl-title">改变一生的信</div>
+        <p>他给剑桥的哈代寄出那封著名的信：约 120 条定理的陈述，几乎没有证明。信的开头自我介绍：马德拉斯港务局的帐房文员。哈代与小石壁（J. E. Littlewood）反复核验，认定——写这封信的人是“最高质量的数学家，拥有绝无仅有的原创力”。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="tl-year">1914</span>
+        <div class="tl-title">跨越“黑水”</div>
+        <p>三一学院的内维尔（E. H. Neville）到马德拉斯拜访他，力劝他去剑桥；马德拉斯大学提供奖学金，三一学院提供资助。按正统教规，跨海（“黑水”）会失去种姓——经过激烈的挣扎，他还是在 3 月 17 日启程，4 月抵达剑桥，进入三一学院。</p>
+      </div>
+      <div class="tl-item hl reveal">
+        <span class="tl-year">1914–16</span>
+        <div class="tl-title">剑桥的黄金两年</div>
+        <p>发现 1/π 的超快收敛级数（本页实验室可现场验证）；与哈代合作“圆法”，攻克分割函数；1916 年以论文《高合成数》获剑桥研究型文学士学位。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="tl-year">1917</span>
+        <div class="tl-title">健康恶化</div>
+        <p>到 1917 年年中，他已住进疗养院。肺病（肺结核）加上思乡与饮食的不适，一点点耗尽他的身体。哈代四处奔走，为他争取荣誉与津贴。也是在这段病榻时期——哈代回忆约在 1919 年——哈代去普特尼（Putney）的医院看他，坐进了一辆车号 1729 的出租车，数学史上最著名的一段对话就此发生（见下一节）。</p>
+      </div>
+      <div class="tl-item hl reveal">
+        <span class="tl-year">1918.10</span>
+        <div class="tl-title">两项荣誉，第一个印度人</div>
+        <p>10 月，他当选皇家学会（Royal Society）会士，同月当选三一学院院士——这两项荣誉，他都是第一个获此殊荣的印度人。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="tl-year">1919</span>
+        <div class="tl-title">返回印度 · 那辆出租车</div>
+        <p>1919 年，他离开英国，回到马德拉斯。剑桥的传奇落下了帷幕，但笔记本上的公式还在继续。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="tl-year">1920.1</span>
+        <div class="tl-title">最后一封信</div>
+        <p>1920 年 1 月，他给哈代寄出最后一封信，里面是一批他称为 “mock theta functions”（伪θ函数）的新函数。此时他已瘦得只剩一把骨头，疼痛难忍，却仍在写出全新的数学。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="tl-year">1920.4.26</span>
+        <div class="tl-title">逝于马德拉斯</div>
+        <p>肺结核，32 岁。哈代在《自然》（Nature）上写下讣告。三本写满公式的笔记本留了下来——其中一本后来“失落”了整整半个世纪。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="tl-year">1927</span>
+        <div class="tl-title">《拉马努金全集》出版</div>
+        <p>哈代等人整理编辑的 Collected Papers 由剑桥大学出版社出版。数学界开始系统性地“追认”这位天才。</p>
+      </div>
+      <div class="tl-item hl reveal">
+        <span class="tl-year">1976</span>
+        <div class="tl-title">“失落的笔记本”重见天日</div>
+        <p>乔治·安德鲁斯（George Andrews）在剑桥三一学院清点已故的沃森（G. N. Watson，1965 年去世）的遗物时，发现了约 130 页拉马努金亲笔手稿——写于他生命的最后阶段，几乎全部没有证明。这就是著名的 Lost Notebook。至今，破解工作仍在继续。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="tl-year">2012</span>
+        <div class="tl-title">国家数学日</div>
+        <p>印度政府将他生日的 12 月 22 日定为“国家数学日”（National Mathematics Day），以纪念这位出生 125 年的天才。今天，全世界仍有用他的名字命名的期刊、奖项与算法。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 1729 ============ -->
+<section id="taxi">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-num">03 / THE TAXICAB NUMBER</span>
+      <h2>1729：一辆出租车编号的奇迹</h2>
+      <span class="sec-en">“It is the smallest number expressible as the sum of two cubes in two different ways.”</span>
+    </div>
+    <div class="divider reveal"><span class="dot"></span></div>
+
+    <div class="reveal">
+      <p>
+        这是数学史上最有名的一段对话。哈代去普特尼（Putney）的医院探望病危的拉马努金，
+        坐进了一辆车号为 <em class="gold">1729</em> 的出租车（哈代回忆，那大约是在 1919 年）。
+        他觉得自己不太会开场，于是说了这么一句（哈代 1940 年的原话）：
+      </p>
+    </div>
+
+    <div class="quote reveal">
+      <p class="en"><span class="qmark">“</span>I remember once going to see him when he was lying ill at Putney. I had ridden in taxi cab number 1729 and remarked that the number seemed to me rather a dull one, and that I hoped it was not an unfavourable omen. “No,” he replied, “it is a very interesting number; it is the smallest number expressible as the sum of two cubes in two different ways.”</p>
+      <p class="zh">我记得有一次去普特尼看他，他正病着。我坐了一辆车号 1729 的出租车，随口说这个数字在我看来相当无趣，希望它不是什么不吉利的预兆。“不，”他回答说，“这是非常有意思的一个数；它是最小的、能用两种不同方式写成两个立方数之和的数。”</p>
+      <cite>—— G. H. Hardy，《Ramanujan: Twelve Lectures on Subjects Suggested by His Life and Work》（1940）</cite>
+    </div>
+
+    <div class="decomp reveal">
+      <div class="d-item">1³ + 12³ = 1 + 1728 = <span>1729</span></div>
+      <div class="d-item">9³ + 10³ = 729 + 1000 = <span>1729</span></div>
+    </div>
+
+    <div class="reveal">
+      <p>
+        从此，这类数有了正式的名字：<strong>出租车数</strong>（taxicab number）。
+        Ta(2) = 1729。而“每个正整数都是拉马努金的私人朋友”——这句流传最广的形容，
+        说的就是他这种对数字过目不忘的痴迷。下面轮到你出手了：
+      </p>
+    </div>
+
+    <div class="lab reveal">
+      <h3>亲手找一个出租车数</h3>
+      <p class="lab-desc">
+        搜索逻辑很笨：把每一对 (a, b) 的立方和记下来，数哪种数字的“写法”最多。
+        拉马努金靠直觉一眼看见 1729；我们靠浏览器，一眨眼也能算完。
+      </p>
+      <div class="controls">
+        <button class="btn" id="taxi2">找 Ta(2)：两种立方和</button>
+        <button class="btn" id="taxi3">找 Ta(3)：三种立方和</button>
+        <input type="number" id="taxiIn" min="2" max="999999999999999" placeholder="输入任意正整数…" aria-label="检查一个数能否写成两个立方数之和">
+        <button class="btn small" id="taxiCheck">检查这个数</button>
+      </div>
+      <div class="out" id="taxiOut" role="status">点击上面的按钮试试。提示：Ta(4) = 6,963,472,309,248，搜索它要枚举到 1.9 万亿，浏览器会罢工——所以答案直接告诉你。</div>
+      <div class="stats" id="taxiStats"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 04 公式 ============ -->
+<section id="formulas">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-num">04 / THE FORMULAE</span>
+      <h2>公式画廊：六件传家宝</h2>
+      <span class="sec-en">Written without proofs, verified for a century</span>
+    </div>
+    <div class="divider reveal"><span class="dot"></span></div>
+
+    <div class="cards">
+      <div class="card reveal">
+        <span class="tag">1914 · π</span>
+        <h3>π 的超快收敛级数</h3>
+        <div class="formula">
+          <span class="frac"><span>1</span><span>π</span></span><span class="op">=</span>
+          <span class="frac"><span>2√<span class="rad">2</span></span><span>9801</span></span>
+          <span class="sumwrap"><span class="sup">∞</span><span class="sum">∑</span><span class="sub">n=0</span></span>
+          <span class="frac"><span>(4n)! (1103 + 26390n)</span><span>(n!)⁴ · 396<sup>4n</sup></span></span>
+        </div>
+        <p>
+          出自他 1914 年的论文《Modular equations and approximations to π》。
+          这个级数每加一项，大约多给出 <em class="gold">8 位</em>正确的十进制数字——
+          作为对比，著名的丘德诺夫斯基公式每项约 14 位。
+          它没有出现在任何教科书的前几章，却成了后世计算机演示“拉马努金魔法”的保留节目。
+          <strong>本页实验室可以现场算给你看。</strong>
+        </p>
+      </div>
+
+      <div class="card reveal">
+        <span class="tag">1917–18 · 分割函数</span>
+        <h3>分割函数的渐近公式</h3>
+        <div class="formula">
+          p(n) ∼
+          <span class="frac"><span>1</span><span>4n√<span class="rad">3</span></span></span>
+          e<sup>π√<span class="rad">2n/3</span></sup>
+        </div>
+        <p>
+          p(n) 是把 n 拆成正整数之和的方法数（顺序不计）。比如 p(5) = 7：
+          5、4+1、3+2、3+1+1、2+2+1、2+1+1+1、1+1+1+1+1。
+          哈代与拉马努金用“圆法”（circle method）把这个组合学的无底洞，
+          压缩成一个干净的指数。n 越大，公式越准——实验室里见。
+        </p>
+      </div>
+
+      <div class="card reveal">
+        <span class="tag">1913 · 同余</span>
+        <h3>“看起来不可能”的同余式</h3>
+        <div class="formula" style="line-height:2.6;">
+          p(5n+4) ≡ 0 (mod 5)<br>
+          p(7n+5) ≡ 0 (mod 7)<br>
+          p(11n+6) ≡ 0 (mod 11)
+        </div>
+        <p>
+          没有任何看得见的原因，分割数就是被 5、7、11 整除得整整齐齐。
+          更精彩的是：这些同余式他不只猜了出来，还亲自给出了证明——mod 5 与 mod 7 的证明发表于 1919 年，mod 11 的证明发表于 1921 年。
+          而他身后留下的手稿里还藏着更完整的证明，其中一份竟然尘封到 1988 年才与世人见面。
+          沃森（G. N. Watson）后来把证明推广到 5 与 7 的任意幂次，阿特金（A. O. L. Atkin）在 1967 年完成了 11 的幂次。
+        </p>
+      </div>
+
+      <div class="card reveal">
+        <span class="tag">近整数奇迹</span>
+        <h3>e<sup>π√163</sup> 几乎是个整数</h3>
+        <div class="formula" style="font-size:clamp(.95rem,2.2vw,1.15rem);">
+          e<sup>π√<span class="rad">163</span></sup> ≈<br>
+          262537412640768743.<span style="color:var(--gold)">99999999999925</span>…
+        </div>
+        <p>
+          小数点后十几位几乎全是 9。这不是巧合：163 是最大的黑格纳数（Heegner number）之一，
+          椭圆曲线模函数在拐点 (1+√−163)/2 处取值 j = −640320³，
+          而 j 的 q-展开是 q⁻¹ + 744 + 196884q + ⋯。
+          <strong>实验室里可以现场算给你看。</strong>
+        </p>
+      </div>
+
+      <div class="card reveal">
+        <span class="tag">1920 · 最后的手稿</span>
+        <h3>伪θ函数（mock theta functions）</h3>
+        <p style="margin-top:6px;">
+          他生命最后一年在病榻上写下的函数：长得像θ函数，却“不守规矩”——
+          不满足θ函数的模变换性质，所以他叫它们 <em class="gold">mock</em>（仿冒的）。
+          至于为什么用这个词，流传的说法是他自己打趣：就像英国的“素龟汤”（mock turtle soup）——
+          看着像龟汤，其实不是。
+        </p>
+        <p>
+          21 世纪初，以 Ken Ono 为代表的数学家发现，这些“仿冒品”与弦论、黑洞熵有着深刻联系。
+          他在病榻上凭直觉写下的东西，百年后在物理学里落了户。
+        </p>
+      </div>
+
+      <div class="card reveal">
+        <span class="tag">笔记本</span>
+        <h3>三本笔记，与一本“失落”的手稿</h3>
+        <p style="margin-top:6px;">
+          他留下了三本笔记本，约 400 页手写公式，绝大多数没有证明；
+          还有一本在 1976 年被安德鲁斯重新发现的“失落的笔记本”（约 130 页）。
+          有研究估计，失落笔记本里的函数只有约五分之一曾被他人独立发现过——
+          剩下的，仍是一座等着被挖的矿山。
+        </p>
+        <p>
+          哈代读完第一封信后说过一句公道话：拉马努金是“完全诚实的”，
+          因为“伟大的数学家比技艺如此高超的骗子要常见得多”。
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 05 实验室 ============ -->
+<section id="lab">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-num">05 / THE LAB</span>
+      <h2>实验室：亲手验证他</h2>
+      <span class="sec-en">Everything below runs live in your browser · BigInt arithmetic</span>
+    </div>
+    <div class="divider reveal"><span class="dot"></span></div>
+
+    <div class="reveal">
+      <p class="lead">
+        他几乎不写证明，所以验证的活儿留给了我们。
+        下面每个按钮背后，都是照着他 1914 年前后的式子写成的 JavaScript
+        （用 BigInt 大整数运算，全部在你的浏览器本地运行，没有任何外部依赖）。
+      </p>
+    </div>
+
+    <div class="lab reveal">
+      <h3>实验一 · 用他的公式计算 π</h3>
+      <p class="lab-desc">
+        选一个精度，按下按钮。注意看“项数”：每多一项，正确位数大约跳 8 位。
+        这就是他那个级数的恐怖之处。
+      </p>
+      <div class="controls">
+        <select id="piDigits" aria-label="选择 π 的精度">
+          <option value="20">20 位小数</option>
+          <option value="50" selected>50 位小数</option>
+          <option value="100">100 位小数</option>
+          <option value="200">200 位小数</option>
+        </select>
+        <button class="btn" id="piBtn">计算 π</button>
+      </div>
+      <div class="out" id="piOut" role="status">π ≈ 3.1415926535…（点上面的按钮，用他 1914 年的式子现场算）</div>
+      <div class="stats" id="piStats"></div>
+    </div>
+
+    <div class="lab reveal">
+      <h3>实验二 · 算出 e<sup>π√163</sup>，看它“露馅”</h3>
+      <p class="lab-desc">
+        先算 60 位的 π，再算 60 位的 √163，相乘，再做指数——
+        全程只用整数运算。看看小数点后第 13 位开始，它如何“露出原形”。
+      </p>
+      <div class="controls">
+        <button class="btn" id="eBtn">计算 e^(π√163)（35 位小数）</button>
+      </div>
+      <div class="out" id="eOut" role="status">点按钮。剧透：它会等于 262537412640768743.999999999999…</div>
+      <div class="stats" id="eStats"></div>
+    </div>
+
+    <div class="lab reveal">
+      <h3>实验三 · 分割函数：精确值 vs 渐近公式</h3>
+      <p class="lab-desc">
+        输入一个 n（1–1000），用五边形数定理递推算出精确的 p(n)，
+        再用哈代–拉马努金渐近公式估一个，看看比值如何一步步逼近 1。
+        p(100) 已经接近 1.9 亿，普通数字类型早就不够用了——所以这里用 BigInt。
+      </p>
+      <div class="controls">
+        <input type="number" id="pN" min="1" max="1000" value="200" aria-label="输入 n">
+        <button class="btn" id="pBtn">计算 p(n)</button>
+      </div>
+      <div class="out" id="pOut" role="status">点按钮。比如 n = 200：精确值与渐近公式差多少？</div>
+      <div class="stats" id="pStats"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 06 哈代 ============ -->
+<section id="hardy">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-num">06 / HARDY</span>
+      <h2>哈代：最怀疑直觉的人，遇上了直觉本身</h2>
+      <span class="sec-en">G. H. Hardy (1877–1947) · A Mathematician's Apology</span>
+    </div>
+    <div class="divider reveal"><span class="dot"></span></div>
+
+    <div class="reveal">
+      <p>
+        哈代是那个时代剑桥纯数学的化身：不可知论者、和平主义者（一战时因良心拒服兵役而离开海军）、
+        《一个数学家的辩白》（A Mathematician's Apology）的作者。
+        他有一句被引用到滥但仍有力量的名言：
+      </p>
+    </div>
+
+    <div class="quote reveal">
+      <p class="en"><span class="qmark">“</span>Beauty is the first test: there is no permanent place in the world for ugly mathematics.</p>
+      <p class="zh">美是首要的检验：这个世界上，没有丑的数学的永久容身之地。</p>
+      <cite>—— G. H. Hardy，《一个数学家的辩白》（1940）</cite>
+    </div>
+
+    <div class="reveal">
+      <p>
+        就是这样一位以严谨和怀疑著称的数学家，被一个印度文员的信“彻底击倒”。
+        但哈代终究是哈代。他给拉马努金的第一封回信里写道：
+      </p>
+    </div>
+
+    <div class="quote reveal">
+      <p class="en"><span class="qmark">“</span>I was exceedingly interested by your letter and by the theorems which you state. You will however understand that, before I can judge properly of the value of what you have done, it is essential that I should see proofs of some of your assertions.</p>
+      <p class="zh">我对你的信、以及你陈述的定理，发生了极大的兴趣。不过你会明白，在我能够正确判断你工作的价值之前，我必须看到你某些断言的证明。</p>
+      <cite>—— G. H. Hardy 致 S. Ramanujan（1913）</cite>
+    </div>
+
+    <div class="reveal">
+      <p>
+        直觉与证明，两种数学文化在这里相撞——而结果是互相塑造。
+        哈代给了拉马努金他需要的东西：剑桥的办公室、合作者、以及最关键的，
+        把他当作“最高质量的数学家”来对待。1918 年，拉马努金同时当选皇家学会会士与三一学院院士，
+        两项荣誉他都是第一个获此殊荣的印度人。
+      </p>
+      <p>
+        这段友谊也刻进了哈代自己的文字。他在《辩白》里列过一张令人动容的名单：
+      </p>
+    </div>
+
+    <div class="quote reveal">
+      <p class="en"><span class="qmark">“</span>Galois died at twenty-one, Abel at twenty-seven, Ramanujan at thirty-three, Riemann at forty. . . I do not know an instance of a major mathematical advance initiated by a man past fifty.</p>
+      <p class="zh">伽罗瓦 21 岁去世，阿贝尔 27 岁，拉马努金 33 岁，黎曼 40 岁……我不知道有没有任何一次重大的数学进展，是由一个超过五十岁的人开创的。</p>
+      <cite>—— G. H. Hardy，《一个数学家的辩白》（1940）<br>（译注：哈代此处约计为 33 岁；按出生年月，拉马努金实为 32 岁。）</cite>
+    </div>
+
+    <div class="reveal">
+      <p>
+        1920 年拉马努金去世后，哈代在《自然》（Nature, 105, 494–495）上发表讣告，
+        开头是这样写的：
+      </p>
+    </div>
+
+    <div class="quote reveal">
+      <p class="en"><span class="qmark">“</span>I first heard of Ramanujan in 1913. The first letter which he sent me was certainly the most remarkable that I have ever received … one thing was obvious, that the writer was a mathematician of the highest quality, a man of altogether exceptional originality and power.</p>
+      <p class="zh">我第一次听说拉马努金是 1913 年。他寄给我的第一封信，无疑是我收到的最非凡的一封信……有一点是显而易见的：写这封信的人是最高质量的数学家，一个拥有绝无仅有的原创力与力量的人。</p>
+      <cite>—— G. H. Hardy，讣告《S. Ramanujan, F.R.S.》，Nature 105（1920）</cite>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 07 遗产 ============ -->
+<section id="legacy">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-num">07 / THE LEGACY</span>
+      <h2>他留下的，比他能带走的多得多</h2>
+      <span class="sec-en">Taxicab numbers · Ramanujan primes · The Ramanujan Machine</span>
+    </div>
+    <div class="divider reveal"><span class="dot"></span></div>
+
+    <div class="reveal">
+      <p>
+        <strong>出租车数有了名字。</strong>
+        Ta(2) = 1729，Ta(3) = 87,539,319（= 167³+436³ = 228³+423³ = 255³+414³），
+        Ta(4) = 6,963,472,309,248。任何一个以两种方式写成两个立方数之和的数，
+        今天都会让人想起那辆出租车。
+      </p>
+      <p>
+        <strong>“拉马努金素数”以他命名。</strong>
+        第 n 个拉马努金素数 Rₙ 是最小的素数，使得对一切 x ≥ Rₙ，
+        区间 (x/2, x] 内的素数个数至少为 n。前几个是：
+        <em class="gold">2, 11, 17, 29, 41, 47, 59, 67, 71, 89, …</em>
+        ——一个用他的名字命名的、关于素数分布的新对象。
+      </p>
+      <p>
+        <strong>“拉马努金机器”在替他猜公式。</strong>
+        近年有研究者造了一台叫 Ramanujan Machine 的算法：它没日没夜地搜索、
+        “猜”出数学常数的新公式猜想，再交给数学家去证明。
+        机器没有直觉，但它继承了一个传统——<em class="gold">好公式可以存在很久，直到被证明</em>。
+      </p>
+      <p>
+        <strong>他的名字还在生长。</strong>
+        数学期刊《The Ramanujan Journal》以他命名；印度把他生日的 12 月 22 日定为“国家数学日”；
+        他的故事被写成传记（Robert Kanigel 的《知无涯者》）、
+        拍成电影（2015 年的《The Man Who Knew Infinity》）；
+        他的笔记本至今仍有新内容被陆续破解。
+        而他最“没用”的发现——伪θ函数——后来在最“有用”的物理里落了户。
+      </p>
+    </div>
+
+    <div class="finale reveal">
+      <div class="divider" style="max-width:420px;margin:26px auto;"><span class="dot"></span></div>
+      <p class="lead" style="max-width:680px;margin:0 auto;">
+        拉马努金只活了 32 年。在哈代的名单里，他和伽罗瓦、阿贝尔排在一起——
+        数学史上最短命、也最耀眼的几颗流星。
+      </p>
+      <p class="lead" style="max-width:680px;margin:1.2em auto 0;">
+        但我不想只把他当作“天才的悲剧”。我更愿意把他当作一种证明：
+        证明人类的心智可以直接够到数学的星空——
+        不需要门票，不需要体制，需要的只是那种
+        “每个正整数都是我的朋友”的痴迷。
+      </p>
+      <p class="lead" style="max-width:680px;margin:1.2em auto 0;">
+        他的笔记本至今还在被破解。某种意义上，他还在工作。
+      </p>
+      <p class="dedication">—— 献给 Srinivasa Ramanujan（1887–1920），<br>以及所有不要门票的热爱。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 08 延伸 ============ -->
+<section id="more">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-num">08 / FURTHER READING</span>
+      <h2>想继续了解</h2>
+      <span class="sec-en">Books · Papers · Films</span>
+    </div>
+    <div class="divider reveal"><span class="dot"></span></div>
+
+    <div class="reveal">
+      <div class="ref">
+        <span class="r-kind">传记</span>
+        <span class="r-body"><b>《知无涯者：拉马努金传》（The Man Who Knew Infinity）</b>，Robert Kanigel 著。最经典的拉马努金传记，2015 年同名电影（Dev Patel 主演）即改编自它。</span>
+      </div>
+      <div class="ref">
+        <span class="r-kind">笔记</span>
+        <span class="r-body"><b>Ramanujan's Notebooks</b>（五卷），Bruce C. Berndt 著。逐条解读他三本笔记本的里程碑式著作。</span>
+      </div>
+      <div class="ref">
+        <span class="r-kind">手稿</span>
+        <span class="r-body"><b>Ramanujan's Lost Notebook</b>（五卷），Andrews &amp; Berndt 编。1976 年重见天日的那本手稿的完整整理，至今仍在不断添砖加瓦。</span>
+      </div>
+      <div class="ref">
+        <span class="r-kind">哈代</span>
+        <span class="r-body"><b>A Mathematician's Apology</b>（1940）与 <b>Ramanujan: Twelve Lectures on Subjects Suggested by His Life and Work</b>（1940），G. H. Hardy 著。前者是数学史上最动人的自白之一，后者包含对那封信的著名评注。</span>
+      </div>
+      <div class="ref">
+        <span class="r-kind">讣告</span>
+        <span class="r-body">Hardy, “S. Ramanujan, F.R.S.”, <b>Nature</b> 105, 494–495（1920）。一位同时代最严谨的数学家，写给一位他从未完全看懂的人。</span>
+      </div>
+      <div class="ref">
+        <span class="r-kind">在线</span>
+        <span class="r-body"><b>MacTutor</b>（圣安德鲁斯大学数学史档案）有 “The Short Life of Srinivasa Ramanujan” 专题；维基百科 “Srinivasa Ramanujan” 条目附完整年表与文献。</span>
+      </div>
+      <div class="ref">
+        <span class="r-kind">期刊</span>
+        <span class="r-body"><b>The Ramanujan Journal</b>（Springer）——以他命名的国际数学期刊，创刊于 1997 年。</span>
+      </div>
+      <div class="ref">
+        <span class="r-kind">电影</span>
+        <span class="r-body"><b>The Man Who Knew Infinity</b>（2015）。艺术加工不少，但“黑水”之争、1729、以及哈代办公室里的对话，都值得一看。</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="foot-eq">1729 = 1³ + 12³ = 9³ + 10³</p>
+    <p>
+      本页面由「网页工厂」工位 DD 制作 · 全部 HTML / CSS / JavaScript 手写，无外部依赖<br>
+      π、e<sup>π√163</sup>、分割函数与出租车数的计算均在浏览器中用 BigInt 现场运行<br>
+      引文与史实核对自：Hardy, Nature 105 (1920) · Hardy, Twelve Lectures (1940) · Hardy, A Mathematician's Apology (1940) · Kanigel《The Man Who Knew Infinity》 · Berndt《Ramanujan's Notebooks》 · MacTutor · Wikipedia
+    </p>
+    <p>“它们一定是真的，因为如果不是真的，没有人有想象力把它们发明出来。”</p>
+  </div>
+</footer>
+
+<button id="toTop" aria-label="回到顶部" title="回到顶部">↑</button>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+
+  /* ---------- 阅读进度条 ---------- */
+  var progress = $('#progress');
+  function onScroll() {
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    progress.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+    toTop.classList.toggle('show', h.scrollTop > 700);
+  }
+  var toTop = $('#toTop');
+  toTop.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* ---------- 入场动画 ---------- */
+  var revealEls = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+    revealEls.forEach(function (el) { io.observe(el); });
+  } else {
+    revealEls.forEach(function (el) { el.classList.add('in'); });
+  }
+
+  /* ---------- 星空 ---------- */
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cv = $('#stars'), ctx = cv.getContext('2d');
+  var stars = [], W = 0, H = 0, rafId = null;
+  function initStars() {
+    W = cv.width = window.innerWidth;
+    H = cv.height = window.innerHeight;
+    var n = Math.min(220, Math.floor(W * H / 9000));
+    stars = [];
+    var palette = ['236,229,211', '236,229,211', '236,229,211', '224,180,82', '198,95,74'];
+    for (var i = 0; i < n; i++) {
+      stars.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: Math.random() * 1.3 + 0.3,
+        a: Math.random() * 0.5 + 0.25,
+        ph: Math.random() * Math.PI * 2,
+        sp: Math.random() * 0.9 + 0.25,
+        c: palette[Math.floor(Math.random() * palette.length)],
+        vy: -(Math.random() * 0.05 + 0.008)
+      });
+    }
+  }
+  function drawStars(t) {
+    ctx.clearRect(0, 0, W, H);
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      var tw = 0.62 + 0.38 * Math.sin(t * 0.001 * s.sp + s.ph);
+      ctx.globalAlpha = s.a * tw;
+      ctx.fillStyle = 'rgba(' + s.c + ',1)';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, 6.2832);
+      ctx.fill();
+      if (s.r > 1.1) { // 大星星带一点光晕
+        ctx.globalAlpha = s.a * tw * 0.16;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r * 3.2, 0, 6.2832);
+        ctx.fill();
+      }
+      s.y += s.vy;
+      if (s.y < -4) { s.y = H + 4; s.x = Math.random() * W; }
+    }
+    ctx.globalAlpha = 1;
+    rafId = requestAnimationFrame(drawStars);
+  }
+  if (!reduceMotion) {
+    initStars();
+    rafId = requestAnimationFrame(drawStars);
+    window.addEventListener('resize', function () { initStars(); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { if (rafId) cancelAnimationFrame(rafId); rafId = null; }
+      else if (!rafId) { rafId = requestAnimationFrame(drawStars); }
+    });
+  } else {
+    cv.style.display = 'none';
+  }
+
+  /* ---------- 数学内核 ---------- */
+  function isqrt(n) { // 整数平方根（向下取整），Newton 迭代
+    if (n < 0n) throw new Error('negative');
+    if (n < 2n) return n;
+    var x = n, y = (x + 1n) / 2n;
+    while (y < x) { x = y; y = (x + n / x) / 2n; }
+    return x;
+  }
+
+  // 拉马努金 1914 年公式：1/π = (2√2/9801) Σ (4n)!(1103+26390n) / ((n!)^4 · 396^{4n})
+  // 返回 { digits: π 的 K 位小数字符串（共 K+1 位，首位 3）, terms: 使用项数 }
+  function ramanujanPi(K) {
+    var guard = 80;
+    var S = 10n ** BigInt(K + guard);
+    var sum = 0n, fact4 = 1n, factN = 1n, p396 = 1n;
+    var B4 = 24591257856n; // 396^4
+    var terms = 0;
+    for (var n = 0n; n <= 400n; n++) {
+      var term = (fact4 * (1103n + 26390n * n) * S) / (factN ** 4n * p396);
+      if (term === 0n) break;
+      sum += term;
+      terms++;
+      fact4 *= (4n * n + 1n) * (4n * n + 2n) * (4n * n + 3n) * (4n * n + 4n);
+      factN *= (n + 1n);
+      p396 *= B4;
+    }
+    var D = 120n;
+    var s2 = isqrt(8n * 10n ** (2n * D)); // floor(2√2 · 10^D)
+    var piScaled = (9801n * S * 10n ** (D + BigInt(K))) / (s2 * sum);
+    return { digits: piScaled.toString(), terms: terms };
+  }
+
+  // e^y（y 以 10^D 缩放），Taylor 展开，返回 ≈ e^y · 10^D
+  function expScaled(yScaled, D) {
+    var S = 10n ** BigInt(D);
+    var term = S, sum = S;
+    var stop = 10n ** BigInt(D - 30);
+    for (var k = 1; k <= 600; k++) {
+      term = (term * yScaled) / (S * BigInt(k));
+      if (term === 0n) break;
+      sum += term;
+      if (term < stop) break;
+    }
+    return sum;
+  }
+
+  // e^{π√163}，先算 60 位 π 与 60 位 √163
+  function expPiSqrt163(decimals) {
+    var D = 60;
+    var piScaled = BigInt(ramanujanPi(D).digits);       // floor(π·10^D)
+    var sqrt163 = isqrt(163n * 10n ** (2n * BigInt(D))); // floor(√163·10^D)
+    var yScaled = (piScaled * sqrt163) / (10n ** BigInt(D));
+    var eScaled = expScaled(yScaled, D);
+    var PW = 10n ** BigInt(D);
+    var intPart = (eScaled / PW).toString();
+    var frac = (eScaled % PW).toString().padStart(D, '0');
+    return { intPart: intPart, frac: frac.slice(0, decimals + 6), eScaled: eScaled };
+  }
+
+  // 出租车数搜索
+  function findTaxi(ways) {
+    var limit = ways === 2 ? 1730 : 87539320;
+    var map = new Map();
+    for (var a = 1; 2 * a * a * a <= limit; a++) {
+      var a3 = a * a * a;
+      for (var b = a; ; b++) {
+        var s = a3 + b * b * b;
+        if (s > limit) break;
+        if (!map.has(s)) map.set(s, []);
+        map.get(s).push([a, b]);
+      }
+    }
+    var best = -1;
+    map.forEach(function (list, s) {
+      if (list.length >= ways && (best === -1 || s < best)) best = s;
+    });
+    return { best: best, reps: map.get(best) };
+  }
+
+  // 分割函数 p(n)：五边形数定理递推（BigInt）
+  function partition(n) {
+    var p = new Array(n + 1).fill(0n);
+    p[0] = 1n;
+    for (var i = 1; i <= n; i++) {
+      for (var k = 1n; ; k++) {
+        var g1 = (k * (3n * k - 1n)) / 2n;
+        var g2 = (k * (3n * k + 1n)) / 2n;
+        if (g1 > BigInt(i)) break;
+        var sign = (k % 2n === 1n) ? 1n : -1n;
+        if (sign === 1n) { p[i] += p[i - Number(g1)]; } else { p[i] -= p[i - Number(g1)]; }
+        if (g2 <= BigInt(i)) {
+          if (sign === 1n) { p[i] += p[i - Number(g2)]; } else { p[i] -= p[i - Number(g2)]; }
+        }
+      }
+    }
+    return p[n];
+  }
+
+  function fmt(n) { // 千分位
+    return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  /* ---------- 实验一：π ---------- */
+  var piBtn = $('#piBtn'), piOut = $('#piOut'), piStats = $('#piStats');
+  piBtn.addEventListener('click', function () {
+    if (typeof BigInt === 'undefined') { piOut.textContent = '你的浏览器不支持 BigInt，无法进行高精度计算。'; return; }
+    var K = parseInt($('#piDigits').value, 10);
+    var t0 = performance.now();
+    var r = ramanujanPi(K);
+    var ms = performance.now() - t0;
+    var s = r.digits;
+    var body = s.slice(1).replace(/(\d{10})(?=\d)/g, '$1 ');
+    piOut.innerHTML = '<span class="big">π ≈ 3.</span>' + body;
+    piStats.textContent = '公式：1/π = (2√2/9801) Σ (4n)!(1103+26390n)/((n!)⁴·396^{4n}) · 用了 ' +
+      r.terms + ' 项 · 耗时 ' + ms.toFixed(1) + ' ms · 精度 ' + K + ' 位小数（BigInt 整数运算）';
+  });
+
+  /* ---------- 实验二：e^{π√163} ---------- */
+  var eBtn = $('#eBtn'), eOut = $('#eOut'), eStats = $('#eStats');
+  eBtn.addEventListener('click', function () {
+    if (typeof BigInt === 'undefined') { eOut.textContent = '你的浏览器不支持 BigInt，无法进行高精度计算。'; return; }
+    var t0 = performance.now();
+    var r = expPiSqrt163(35);
+    var ms = performance.now() - t0;
+    var frac35 = r.frac.slice(0, 35);
+    var target = 640320n ** 3n + 744n; // 262537412640768744
+    var comp = (10n ** 35n - BigInt(frac35)).toString(); // 与目标整数的差（×10^-35）
+    var body = r.frac.slice(0, 35).replace(/(\d{5})(?=\d)/g, '$1 ');
+    eOut.innerHTML =
+      '<span class="big">e^(π√163) = ' + fmt(BigInt(r.intPart)) + '.' + body + '…</span>\n' +
+      '<span class="dim">640320³ + 744 = ' + fmt(target) + '（整数）</span>\n' +
+      '<span class="dim">相差 ≈ 7.' + comp.slice(1, 8) + '… × 10⁻¹³ —— 小数点后第 13 位才“露馅”</span>';
+    eStats.textContent = '计算路径：60 位 π（拉马努金级数）→ 60 位 √163 → 相乘 → Taylor 指数 · 全程 BigInt · 耗时 ' + ms.toFixed(1) + ' ms';
+  });
+
+  /* ---------- 实验三：分割函数 ---------- */
+  var pBtn = $('#pBtn'), pOut = $('#pOut'), pStats = $('#pStats');
+  function runPartition() {
+    if (typeof BigInt === 'undefined') { pOut.textContent = '你的浏览器不支持 BigInt，无法进行高精度计算。'; return; }
+    var n = parseInt($('#pN').value, 10);
+    if (!n || n < 1) { pOut.textContent = '请输入一个 1–1000 之间的整数。'; return; }
+    n = Math.min(1000, Math.max(1, n));
+    $('#pN').value = n;
+    var t0 = performance.now();
+    var exact = partition(n);
+    var ms = performance.now() - t0;
+    var approx = Math.exp(Math.PI * Math.sqrt(2 * n / 3)) / (4 * n * Math.sqrt(3));
+    var ratio = Number(exact) / approx;
+    var approxStr = approx >= 1e6 ? approx.toExponential(9) : approx.toFixed(3);
+    pOut.innerHTML =
+      '<span class="dim">n = ' + n + '</span>\n' +
+      '<span class="big">p(n) 精确值 = ' + fmt(exact) + '</span>\n' +
+      '<span class="dim">渐近公式 ≈ ' + approxStr + '</span>\n' +
+      '<span class="dim">比值 p(n)/渐近 = ' + ratio.toPrecision(9) + '  →  n 越大越接近 1</span>';
+    pStats.textContent = '精确值用五边形数定理递推（BigInt）· 渐近公式 p(n) ~ e^(π√(2n/3))/(4n√3) · 耗时 ' + ms.toFixed(1) + ' ms';
+  }
+  pBtn.addEventListener('click', runPartition);
+  $('#pN').addEventListener('keydown', function (e) { if (e.key === 'Enter') runPartition(); });
+
+  /* ---------- 出租车数 ---------- */
+  var taxiOut = $('#taxiOut'), taxiStats = $('#taxiStats');
+  function showTaxi(ways, label) {
+    if (typeof BigInt === 'undefined') { taxiOut.textContent = '你的浏览器不支持 BigInt。'; return; }
+    var t0 = performance.now();
+    var r = findTaxi(ways);
+    var ms = performance.now() - t0;
+    var lines = r.reps.map(function (ab) {
+      var a = ab[0], b = ab[1];
+      return a + '³ + ' + b + '³ = ' + fmt(a * a * a) + ' + ' + fmt(b * b * b) + ' = ' + fmt(a * a * a + b * b * b);
+    });
+    taxiOut.innerHTML =
+      '<span class="big">Ta(' + ways + ') = ' + fmt(r.best) + '</span> —— ' + label + '\n' +
+      lines.map(function (l) { return '<span class="dim">' + l + '</span>'; }).join('\n');
+    taxiStats.textContent = '暴力搜索了所有 (a,b) 对 · 耗时 ' + ms.toFixed(1) + ' ms · 拉马努金靠直觉，我们靠 CPU';
+  }
+  $('#taxi2').addEventListener('click', function () { showTaxi(2, '最小的能用两种方式写成两个正整数立方和的数'); });
+  $('#taxi3').addEventListener('click', function () { showTaxi(3, '最小的能用三种方式写成两个正整数立方和的数'); });
+  $('#taxiCheck').addEventListener('click', function () {
+    var N = parseInt($('#taxiIn').value, 10);
+    if (!N || N < 2) { taxiOut.textContent = '请输入一个不小于 2 的整数。'; taxiStats.textContent = ''; return; }
+    var reps = [];
+    for (var a = 1; 2 * a * a * a <= N; a++) {
+      var rest = N - a * a * a;
+      var b = Math.round(Math.cbrt(rest));
+      if (b * b * b === rest && b >= a) reps.push([a, b]);
+    }
+    if (reps.length === 0) {
+      taxiOut.textContent = fmt(N) + ' 不能写成两个正整数的立方和。';
+    } else {
+      var lines = reps.map(function (ab) {
+        var a = ab[0], b = ab[1];
+        return a + '³ + ' + b + '³ = ' + fmt(a * a * a + b * b * b);
+      });
+      taxiOut.innerHTML =
+        '<span class="big">' + fmt(N) + '</span> 可以写成两个正整数的立方和：\n' +
+        lines.map(function (l) { return '<span class="dim">' + l + '</span>'; }).join('\n') +
+        (reps.length >= 2 ? '\n<span class="dim">—— 而且不止一种写法，它是个出租车数！</span>' : '');
+    }
+    taxiStats.textContent = '';
+  });
+  $('#taxiIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#taxiCheck').click(); });
+})();
+</script>
+</body>
+</html>
