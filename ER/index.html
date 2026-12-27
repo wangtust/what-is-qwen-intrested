@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a130e">
+<meta name="description" content="一个关于菌根网络（Mycorrhizal Networks）的页面：森林里的树如何通过地下的真菌网络交换糖分、水分与信息——以及关于这张网络，我们知道什么、还不知道什么。">
+<title>森林的地下互联网 · The Wood Wide Web</title>
+<style>
+:root{
+  --bg:#0a130e;
+  --panel:rgba(18,33,26,.72);
+  --line:#24382c;
+  --ink:#e9e7da;
+  --ink-dim:#9fb3a4;
+  --moss:#8fe3a8;
+  --moss-deep:#4f8f6a;
+  --amber:#e0b25a;
+  --serif:Georgia,"Times New Roman","Songti SC","Noto Serif CJK SC","SimSun",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;color-scheme:dark}
+body{
+  margin:0;
+  background:
+    radial-gradient(1100px 700px at 85% -5%, rgba(38,84,58,.35), transparent 60%),
+    radial-gradient(900px 600px at -10% 30%, rgba(28,64,44,.28), transparent 55%),
+    var(--bg);
+  color:var(--ink);
+  font-family:var(--sans);
+  line-height:1.95;
+  font-size:16.5px;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  overflow-x:hidden;
+}
+::selection{background:var(--moss);color:#08110c}
+
+/* ---- film grain ---- */
+.grain{
+  position:fixed;inset:0;pointer-events:none;z-index:60;opacity:.05;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='0.55'/></svg>");
+}
+
+/* ---- nav ---- */
+.topnav{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  display:flex;align-items:center;gap:2px;padding:10px 18px;
+  background:rgba(10,19,14,.74);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border-bottom:1px solid rgba(36,56,44,.6);
+  overflow-x:auto;white-space:nowrap;
+}
+.topnav .brand{font-family:var(--serif);color:var(--moss);text-decoration:none;letter-spacing:.14em;margin-right:14px;font-size:.95rem}
+.topnav a{color:var(--ink-dim);text-decoration:none;font-size:.85rem;letter-spacing:.12em;padding:4px 11px;border-radius:999px;transition:all .25s}
+.topnav a:hover{color:var(--moss);background:rgba(143,227,168,.08)}
+
+/* ---- hero ---- */
+.hero{
+  position:relative;min-height:100vh;min-height:100svh;
+  display:grid;place-items:center;overflow:hidden;
+  background:radial-gradient(900px 520px at 50% 112%, rgba(31,66,45,.55), transparent 66%);
+}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%}
+.hero .shade{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(10,19,14,.25),rgba(10,19,14,0) 32%,rgba(10,19,14,.62) 86%,#0a130e)}
+.hero-inner{position:relative;z-index:2;text-align:center;padding:100px 24px 130px;max-width:920px}
+.kicker{letter-spacing:.52em;text-indent:.52em;text-transform:uppercase;font-size:.78rem;color:var(--moss);margin:0 0 20px}
+.hero h1{
+  font-family:var(--serif);font-weight:600;
+  font-size:clamp(2.7rem,8.5vw,5.4rem);line-height:1.18;margin:0 0 28px;letter-spacing:.06em;
+  text-shadow:0 0 46px rgba(143,227,168,.28);
+}
+.hero .lede{color:#c3cec0;font-size:clamp(1rem,2.2vw,1.2rem);max-width:36em;margin:0 auto;line-height:2.1}
+.hero .lede .en{display:block;margin-top:14px;font-size:.8rem;letter-spacing:.3em;color:var(--ink-dim)}
+.scrollhint{
+  position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:2;
+  color:var(--ink-dim);text-decoration:none;font-size:.78rem;letter-spacing:.32em;text-indent:.32em;
+  animation:bob 2.6s ease-in-out infinite;
+}
+.scrollhint:hover{color:var(--moss)}
+@keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,9px)}}
+
+/* ---- sections ---- */
+section{padding:96px 24px}
+.wrap{max-width:780px;margin:0 auto}
+.wrap.wide{max-width:980px}
+.sec-head{margin-bottom:42px}
+.secnum{
+  display:block;font-family:var(--serif);font-size:2.7rem;line-height:1;margin-bottom:16px;
+  color:transparent;-webkit-text-stroke:1px var(--moss-deep);
+}
+@supports not (-webkit-text-stroke:1px black){.secnum{color:var(--moss-deep)}}
+h2{font-family:var(--serif);font-weight:600;font-size:clamp(1.7rem,4.4vw,2.5rem);line-height:1.4;margin:8px 0 0;letter-spacing:.03em}
+p{margin:0 0 1.45em}
+.lead{font-size:1.13em;color:#dde2cf}
+strong{color:var(--moss);font-weight:600}
+em{color:#d8dccb;font-style:normal;border-bottom:1px dotted var(--moss-deep)}
+a{color:var(--moss)}
+
+.quote{
+  margin:46px 0;padding:6px 0 6px 28px;border-left:3px solid var(--moss);
+  font-family:var(--serif);font-size:1.32rem;line-height:1.95;color:#e6eedd;
+}
+.quote .attr{display:block;font-family:var(--sans);font-size:.84rem;color:var(--ink-dim);margin-top:16px;letter-spacing:.06em;line-height:1.9}
+
+/* ---- cards & stats ---- */
+.cards{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));margin:36px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px 26px}
+.card h3{font-family:var(--serif);margin:0 0 10px;font-size:1.14rem;color:var(--moss);letter-spacing:.02em}
+.card p{margin:0;font-size:.95rem;color:#c9d2c2;line-height:1.95}
+.card .en{display:block;font-size:.72rem;letter-spacing:.2em;color:var(--ink-dim);text-transform:uppercase;margin-bottom:9px}
+.stats{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:42px 0}
+.stat{text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px 16px}
+.stat b{display:block;font-family:var(--serif);font-size:2.15rem;color:var(--amber);line-height:1.25;margin-bottom:10px;font-weight:600}
+.stat span{font-size:.86rem;color:var(--ink-dim);line-height:1.85;display:block}
+
+/* ---- diagram ---- */
+figure.diagram{margin:42px 0;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px 18px 16px}
+figure.diagram svg{width:100%;height:auto;display:block}
+figure.diagram figcaption{text-align:center;color:var(--ink-dim);font-size:.85rem;margin-top:14px;line-height:1.9}
+
+/* ---- lab ---- */
+.lab{margin:40px 0 12px;background:var(--panel);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.lab-head{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line)}
+.lab-title{font-family:var(--serif);color:var(--moss);letter-spacing:.08em}
+.lab button{
+  font:inherit;font-size:.85rem;letter-spacing:.14em;color:var(--moss);
+  background:transparent;border:1px solid var(--moss-deep);border-radius:999px;
+  padding:7px 20px;cursor:pointer;transition:all .25s;
+}
+.lab button:hover{background:var(--moss);color:#0a130e;border-color:var(--moss)}
+#labNet{display:block;width:100%;height:460px;cursor:crosshair;touch-action:manipulation}
+.lab-legend{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding:12px 20px;border-top:1px solid var(--line);font-size:.82rem;color:var(--ink-dim)}
+.lab-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
+#netCount{margin-left:auto;color:var(--amber);letter-spacing:.08em}
+.lab-hint{padding:13px 20px 17px;font-size:.9rem;color:#c9d2c2;border-top:1px dashed var(--line);min-height:1.7em}
+
+/* ---- timeline ---- */
+.timeline{list-style:none;margin:38px 0 0;padding:0 0 0 28px;border-left:1px solid var(--line)}
+.timeline li{position:relative;padding:0 0 32px}
+.timeline li:last-child{padding-bottom:6px}
+.timeline li::before{
+  content:"";position:absolute;left:-33px;top:.62em;width:9px;height:9px;border-radius:50%;
+  background:var(--moss);box-shadow:0 0 14px rgba(143,227,168,.85);
+}
+.timeline .year{font-family:var(--serif);color:var(--amber);font-size:1.1rem;letter-spacing:.06em;display:block;margin-bottom:3px}
+.timeline p{margin:0;color:#c9d2c2;font-size:.95rem}
+
+/* ---- tips ---- */
+.tips{list-style:none;margin:32px 0;padding:0}
+.tips li{position:relative;padding:0 0 24px 36px}
+.tips li::before{content:"✦";position:absolute;left:4px;top:0;color:var(--moss);font-size:.92rem}
+.tips b{color:var(--moss);font-weight:600}
+
+.coda{
+  font-family:var(--serif);font-size:1.28rem;line-height:2.15;color:#e6eedd;
+  text-align:center;max-width:34em;margin:64px auto 0;
+}
+
+/* ---- footer ---- */
+footer{border-top:1px solid var(--line);margin-top:48px;padding:64px 24px 84px}
+.foot{max-width:780px;margin:0 auto}
+.foot h3{font-family:var(--serif);color:var(--moss);letter-spacing:.1em;font-size:1.05rem;margin:0 0 18px}
+.foot ul{margin:0 0 36px;padding:0;list-style:none}
+.foot li{margin-bottom:11px;color:#c9d2c2;font-size:.93rem;line-height:1.9}
+.foot a{color:var(--moss);text-decoration:none;border-bottom:1px dotted var(--moss-deep)}
+.foot a:hover{border-bottom-style:solid}
+.colophon{color:var(--ink-dim);font-size:.8rem;line-height:2.1;border-top:1px dashed var(--line);padding-top:24px}
+
+/* ---- reveal ---- */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .9s cubic-bezier(.2,.6,.2,1),transform .9s cubic-bezier(.2,.6,.2,1)}
+.reveal.visible{opacity:1;transform:none}
+
+@media (max-width:640px){
+  section{padding:72px 20px}
+  #labNet{height:380px}
+  .quote{font-size:1.14rem}
+  #netCount{margin-left:0;width:100%}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none;transition:none}
+  .scrollhint{animation:none}
+}
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<nav class="topnav" aria-label="页面导航">
+  <a class="brand" href="#top">菌·网</a>
+  <a href="#origin">缘起</a>
+  <a href="#science">机制</a>
+  <a href="#simard">枢纽</a>
+  <a href="#lab">织网</a>
+  <a href="#debate">争议</a>
+  <a href="#act">行动</a>
+</nav>
+
+<header class="hero" id="top">
+  <canvas id="heroNet" aria-hidden="true"></canvas>
+  <div class="shade" aria-hidden="true"></div>
+  <div class="hero-inner">
+    <p class="kicker">The Wood Wide Web</p>
+    <h1>森林的<br>地下互联网</h1>
+    <p class="lede">
+      你脚下那片安静的森林，正通过一张由菌丝织成的网络彼此相连——交换糖分、水分，有时还有关于虫害的消息。
+      <span class="en">MYCORRHIZAL NETWORKS · 菌根网络</span>
+    </p>
+  </div>
+  <a class="scrollhint" href="#origin">往下走 · 去地下 ↓</a>
+</header>
+
+<main>
+
+<!-- ============ 01 缘起 ============ -->
+<section id="origin">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="secnum" aria-hidden="true">01</span>
+      <p class="kicker">Origin · 缘起</p>
+      <h2>森林看不见的另一半</h2>
+    </div>
+    <div class="reveal">
+      <p class="lead">从空中看，森林是一片树。但森林从来不只是树的集合——它是鸟的食堂、昆虫的育婴房、真菌的牧场。而把这些角色缝在一起的，是一种我们几乎看不见的东西：<strong>菌丝</strong>。</p>
+      <p>一克这样的森林土壤里，菌丝总长可达数百米，甚至更多。它们比头发丝细约十倍，肉眼根本分辨不出，却构成了地球上最古老的基础设施之一：化石与分子证据都指向，大约在四亿多年前——植物刚刚尝试登上陆地的时代——真菌就已经钻进了它们的根里。植物提供光合作用的糖，真菌提供一条能钻进微小孔隙的"手臂"，换取土壤里的水、氮和磷。这场合作，一做就是四亿年。</p>
+      <p>我第一次真正被这件事击中，是意识到：<strong>我们平时看到的"一片树"，地下其实是"一个网络"</strong>。树与树之间隔着看似空旷的土壤，土壤里却铺满了真菌的丝线，把不同物种、不同大小的植物连成一片可以流动的系统。树木不再是被孤立的个体，而更像同一个社区里连着地下管线的住户。</p>
+    </div>
+    <blockquote class="quote reveal">
+      森林不是许多棵树的并列，而是一个被真菌网络缝合起来的整体。
+      <span class="attr">—— 对 Suzanne Simard 等人研究思想的一句通俗概括（非原文引用）</span>
+    </blockquote>
+    <div class="reveal">
+      <p>这个想法听起来像童话，但它是正儿八经的生态学，而且已经有近半个世纪的文献积累。接下来这一页，我想把这件事认真地讲给你听：网络长什么样、它怎么工作、谁把它带进了公众视野、以及——它哪里被夸大了。<strong>因为一张诚实的网络，比一个浪漫的传说更迷人。</strong></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 机制 ============ -->
+<section id="science">
+  <div class="wrap wide">
+    <div class="sec-head reveal">
+      <span class="secnum" aria-hidden="true">02</span>
+      <p class="kicker">Mechanism · 机制</p>
+      <h2>一场做了四亿年的交易</h2>
+    </div>
+    <div class="reveal">
+      <p>先认识一下主角。<strong>菌根真菌</strong>（mycorrhizal fungi）活在土壤里，由极细的<strong>菌丝</strong>（hyphae）组成庞大的菌丝体。菌丝直径通常只有几微米——比人类头发细大约十倍——却拥有惊人的延伸能力：土壤里那些根毛够不着的微孔、缝隙，它们能钻进去。作为交换，树木把自己光合作用产物的一大部分（糖，也就是碳）交给真菌。这是一场跨越物种的"以物易物"：<strong>地下的碳，换地下的氮、磷和水</strong>。</p>
+      <p>根据合作方式的不同，菌根大致分为两类，温带森林和农田里最常见的就是它们：</p>
+    </div>
+
+    <div class="cards reveal">
+      <div class="card">
+        <span class="en">Ectomycorrhizae</span>
+        <h3>外生菌根</h3>
+        <p>菌丝不钻进细胞，而是在根的表面织成一层致密的"菌鞘"，再探入细胞间隙。温带森林的绝对主角：松树、桦树、栎树、云杉……后文西玛德实验里的两位主角，都属这一类。</p>
+      </div>
+      <div class="card">
+        <span class="en">Arbuscular Mycorrhizae</span>
+        <h3>内生菌根（丛枝菌根）</h3>
+        <p>菌丝直接钻进根细胞内部，形成丛枝状的交换界面。它更古老、也更普及——绝大多数维管植物科属都属于这一类，从农作物到野草无一幸免。你阳台上的盆栽，多半也带着它。</p>
+      </div>
+    </div>
+
+    <figure class="diagram reveal">
+      <svg viewBox="0 0 680 350" role="img" aria-label="示意图：两棵树通过菌丝网络交换糖、水与矿质养分">
+        <defs>
+          <radialGradient id="canopyG" cx="50%" cy="42%" r="62%">
+            <stop offset="0%" stop-color="#8fe3a8" stop-opacity=".5"/>
+            <stop offset="100%" stop-color="#8fe3a8" stop-opacity=".05"/>
+          </radialGradient>
+          <marker id="arrA" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M0 0L10 5L0 10z" fill="#e0b25a"/>
+          </marker>
+          <marker id="arrT" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M0 0L10 5L0 10z" fill="#8fe3a8"/>
+          </marker>
+        </defs>
+
+        <!-- ground -->
+        <line x1="36" y1="200" x2="644" y2="200" stroke="#24382c" stroke-width="1.5"/>
+
+        <!-- left tree -->
+        <rect x="143" y="112" width="14" height="88" rx="5" fill="#3f5c48"/>
+        <circle cx="150" cy="84" r="56" fill="url(#canopyG)" stroke="#4f8f6a" stroke-opacity=".55" stroke-width="1.5"/>
+        <path d="M150 200 C 132 226, 112 238, 92 252" stroke="#3f5c48" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M150 200 C 158 230, 176 244, 198 254" stroke="#3f5c48" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M150 200 C 150 228, 148 246, 142 262" stroke="#3f5c48" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <text x="150" y="20" text-anchor="middle" fill="#9fb3a4" font-size="13">一棵树</text>
+
+        <!-- right tree -->
+        <rect x="523" y="112" width="14" height="88" rx="5" fill="#3f5c48"/>
+        <circle cx="530" cy="84" r="56" fill="url(#canopyG)" stroke="#4f8f6a" stroke-opacity=".55" stroke-width="1.5"/>
+        <path d="M530 200 C 548 226, 568 238, 588 252" stroke="#3f5c48" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M530 200 C 522 230, 504 244, 482 254" stroke="#3f5c48" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M530 200 C 530 228, 532 246, 538 262" stroke="#3f5c48" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <text x="530" y="20" text-anchor="middle" fill="#9fb3a4" font-size="13">另一棵树</text>
+
+        <!-- fungal thread -->
+        <path d="M158 252 C 260 306, 420 306, 522 252" stroke="#8fe3a8" stroke-width="6" fill="none" opacity=".1" stroke-linecap="round"/>
+        <path d="M158 252 C 260 306, 420 306, 522 252" stroke="#8fe3a8" stroke-width="1.8" fill="none" opacity=".9" stroke-linecap="round"/>
+        <path d="M247 285 l -7 10" stroke="#8fe3a8" stroke-width="1" opacity=".55"/>
+        <path d="M340 293 l 0 12" stroke="#8fe3a8" stroke-width="1" opacity=".55"/>
+        <path d="M433 285 l 7 10" stroke="#8fe3a8" stroke-width="1" opacity=".55"/>
+        <circle cx="247" cy="283" r="2" fill="#8fe3a8" opacity=".75"/>
+        <circle cx="340" cy="291" r="2" fill="#8fe3a8" opacity=".75"/>
+        <circle cx="433" cy="283" r="2" fill="#8fe3a8" opacity=".75"/>
+
+        <!-- exchange arrows -->
+        <path d="M212 252 C 292 284, 388 284, 468 252" stroke="#e0b25a" stroke-width="2" fill="none" marker-end="url(#arrA)" opacity=".95"/>
+        <text x="340" y="266" text-anchor="middle" fill="#e0b25a" font-size="14">糖 · 碳</text>
+        <path d="M468 302 C 388 332, 292 332, 212 302" stroke="#8fe3a8" stroke-width="2" fill="none" marker-end="url(#arrT)" opacity=".95"/>
+        <text x="340" y="346" text-anchor="middle" fill="#8fe3a8" font-size="14">水 · 氮 · 磷</text>
+
+        <text x="340" y="238" text-anchor="middle" fill="#9fb3a4" font-size="13">菌丝把两棵树的根缝在一起</text>
+      </svg>
+      <figcaption>菌根网络示意：树木把光合产物（糖）交给真菌，真菌用更广的"手臂"把水、氮、磷送回来。<br>网络上的每一根丝，都是这场交易的柜台。（非比例图）</figcaption>
+    </figure>
+
+    <div class="stats reveal">
+      <div class="stat"><b>≈ 8 成</b><span>已知的维管植物科属，都与菌根真菌共生——这是陆地生态的常态，不是特例</span></div>
+      <div class="stat"><b>~ 5 µm</b><span>菌丝的直径量级，比头发细约十倍；一克森林土壤里的菌丝总长可达数百米</span></div>
+      <div class="stat"><b>4 亿年+</b><span>这场"糖换养分"的合作已经在地球上运行了这么久，比恐龙早得多</span></div>
+    </div>
+
+    <div class="reveal">
+      <p>还有一件常被忽略的事：网络不是单向的善意。有些植物干脆不劳而获——比如水晶兰，全身没有一片叶绿素，暗无天日地靠真菌"中转"，偷取树木的糖；再比如兰科的细小种子，发芽前必须先得找到合适的真菌"喂"它一口。网络里有生产者，也有消费者，甚至寄生者。<strong>一个完整的生态系统，本来就什么角色都有。</strong></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 西玛德 ============ -->
+<section id="simard">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="secnum" aria-hidden="true">03</span>
+      <p class="kicker">The Hub · 枢纽</p>
+      <h2>西玛德与"树妈妈"</h2>
+    </div>
+    <div class="reveal">
+      <p>让"地下网络"进入主流视野的，是加拿大生态学家 <strong>Suzanne Simard</strong>。1997 年，她的团队在《自然》（<em>Nature</em>）上发表了一项后来被反复引用的实验：在不列颠哥伦比亚的试验林里，研究者为一些树木罩上密闭的试验腔，充入含放射性碳的二氧化碳，让树"吃"下 ¹⁴C。几个小时后，不可思议的事情发生了——<strong>放射碳顺着菌丝网络，出现在了相邻的另一物种（纸皮桦）体内</strong>；反向示踪也成立。更重要的是，处于遮荫下、光照不足的幼苗，从邻居那里得到的碳更多：网络在遮荫最重的时候"扶贫"。</p>
+      <p>顺着这条线索，她提出了<strong>"枢纽木"（hub trees）</strong>的概念：网络里连接数最多的，往往是最高大、最古老的树。它们像社区里的老住户，把碳、水甚至某些化学信号送给周围许多幼苗；移除这些"母树"（mother trees），附近幼苗的存活与生长会明显变差。她 2021 年的回忆兼科普作《Finding the Mother Tree》（寻找树妈妈）把这套研究写了出来——严谨的部分和被追问的部分，都写了。</p>
+    </div>
+    <blockquote class="quote reveal">
+      最古老的树，可能是森林里最忙碌的那一个：它们不是在与竞争者厮杀，而是在给整片林子接线。
+      <span class="attr">—— 西玛德研究给公众印象最深的一幅图景</span>
+    </blockquote>
+    <div class="reveal">
+      <p>连西玛德自己都承认，"树妈妈"是个可爱的简化：网络里没有王室，只有连接多得多的树和连接少得多的树，而且角色会随季节、光照、物种而变。但有一点我认为站得住：<strong>一棵树的健康，越来越多地取决于它脚下那几米土壤里的关系。</strong>孤立的树和联网的树，是两种不同的存在方式。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 04 织网（交互） ============ -->
+<section id="lab">
+  <div class="wrap wide">
+    <div class="sec-head reveal">
+      <span class="secnum" aria-hidden="true">04</span>
+      <p class="kicker">Hands-on · 动手</p>
+      <h2>亲手织一张网</h2>
+    </div>
+    <div class="reveal">
+      <p>看了这么多概念，不如亲手种一片林子。下面这块"土壤"里，<strong>点击任意位置种下一棵树</strong>：菌丝会自己找路，把够得着的邻居连起来，然后开始流动——琥珀色的小光是糖（碳），青绿色的是水和矿质养分。树离得太远，菌丝就够不着；试试用几棵树围出一张网。</p>
+    </div>
+
+    <div class="lab reveal">
+      <div class="lab-head">
+        <span class="lab-title">菌丝织网实验 · Mycelium Sandbox</span>
+        <span id="netCount">0 棵树 · 0 条菌丝连接</span>
+        <button id="reseed" type="button">重新种一片</button>
+      </div>
+      <canvas id="labNet" role="img" aria-label="可交互的菌丝网络模拟画布：点击种树，菌丝自动连接邻近的树并显示养分流动"></canvas>
+      <div class="lab-legend">
+        <span><i style="background:#e0b25a;box-shadow:0 0 8px #e0b25a"></i>糖 / 碳的流动</span>
+        <span><i style="background:#8fe3a8;box-shadow:0 0 8px #8fe3a8"></i>水与矿质养分（氮、磷）</span>
+        <span style="opacity:.8">菌丝只连得够得着的树</span>
+      </div>
+      <div class="lab-hint" id="labHint">点击黑色土壤中的任意位置，种下一棵树。菌丝会自己找路。</div>
+    </div>
+    <noscript><p style="color:var(--ink-dim);font-size:.9rem">这块小实验需要 JavaScript 才能生长；没有它，上面的故事依然完整。</p></noscript>
+  </div>
+</section>
+
+<!-- ============ 05 争议 ============ -->
+<section id="debate">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="secnum" aria-hidden="true">05</span>
+      <p class="kicker">Debate · 争议</p>
+      <h2>别让比喻飞得太远</h2>
+    </div>
+    <div class="reveal">
+      <p>如果这一页只讲美好，那它就配不上这个主题。过去十年，"森林互联网"被做成纪录片标题、社交媒体金句，甚至环保口号。于是反弹来了：</p>
+      <p><strong>其一，示踪实验不等于野外实况。</strong>¹⁴C 实验大多在受控、相对干净的条件下进行；真实森林里，网络同时连着病原体、昆虫、腐生菌和盗食者，碳到底往哪儿流、为什么流，远没有"树在互助"四个字这么简单。2023 年，《新植物学家》（<em>New Phytologist</em>）刊发的评论文章直言：许多流行叙述跑在了证据前面，把"可能性"讲成了"普遍规律"。</p>
+      <p><strong>其二，拟人化的代价。</strong>"树在聊天""树会利他"是隐喻，不是机制。共享资源可以是代谢与生态的结果，不必预设意图；把森林描述成互助乌托邦，反而可能掩盖真正的威胁——蜜环菌之类的根病病原体同样顺着这些"道路"蔓延，煽情的"母树牺牲"叙事，也可能让林业管理忽视更朴素的结论：<strong>老树、倒木、完整的土壤食物网，才是森林韧性的本钱。</strong></p>
+      <p><strong>但争论没有掀翻地基。</strong>菌根共生古老、普遍、深刻地影响森林更新与碳循环——这一点有扎实的文献支撑。科学的迷人之处恰恰在此：它允许我们把故事讲大，也要求我们把它讲对。一张允许被质疑的网络，比一张不容置疑的网络可靠得多。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 时间线 ============ -->
+<section id="time">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="secnum" aria-hidden="true">06</span>
+      <p class="kicker">Timeline · 时间线</p>
+      <h2>从孢子到争议</h2>
+    </div>
+    <ul class="timeline reveal">
+      <li><span class="year">约 4 亿多年前</span><p>真菌与早期陆生植物建立共生，一起征服陆地——此后菌根成为陆地生态的标配。</p></li>
+      <li><span class="year">1885</span><p>德国植物学家 Albert Frank 提出 "Mycorrhiza"（菌根）一词，正式命名这场地下合作。</p></li>
+      <li><span class="year">1997</span><p>Simard 等人在《Nature》发表放射性碳示踪实验：碳真的能顺着菌丝网络从一棵树跑到另一棵树。</p></li>
+      <li><span class="year">2020 – 2021</span><p>Merlin Sheldrake《Entangled Life》（中译《菌络万象》）与 Simard《Finding the Mother Tree》相继出版，把地下世界的故事讲给大众。</p></li>
+      <li><span class="year">2023</span><p>生态学期刊上的批评性评论出现，讨论走向更精细：网络是真的，但"树在聊天"是比喻——证据的边界被重新划定。</p></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 07 行动 ============ -->
+<section id="act">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="secnum" aria-hidden="true">07</span>
+      <p class="kicker">Action · 行动</p>
+      <h2>把网络织回去</h2>
+    </div>
+    <div class="reveal">
+      <p>如果这张网络真的重要，那我们能做什么？有几件事朴素且具体：</p>
+      <ul class="tips">
+        <li><b>让倒木留在林子里。</b>倒下的巨木是幼树的"育婴床"，也是真菌的宫殿；它分解得极慢，却是网络里最 Rich 的一段。</li>
+        <li><b>少翻土，少施化肥。</b>频繁翻动会切断菌丝；土壤磷氮充足时，树会"取消订单"，不再费力供养真菌伙伴——共生是可以被化肥解雇的。</li>
+        <li><b>移植大树时带上原土。</b>根上附着的真菌，是移栽树最容易被忽视的救命器官。</li>
+        <li><b>认识并守护老树。</b>它们是网络的枢纽。一棵百年老树的生态价值，远超它砍成木材的价格——这句话现在有了地下注脚。</li>
+        <li><b>下次走进森林时，放慢脚步。</b>看看树根周围的土壤、苔藓和真菌——你正在看的是地球最古老的合伙人会议现场。</li>
+      </ul>
+    </div>
+    <p class="coda reveal">下一次走进森林，请记得你踩着的土壤之下，<br>有一场持续了四亿年的合作仍在进行——<br>而现在，你见过它的样子了。</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="foot">
+    <h3>延伸阅读</h3>
+    <ul>
+      <li>Suzanne Simard, <em>Finding the Mother Tree: Discovering the Wisdom of the Forest</em>（2021）—— 一位生态学家田野、争议与自我修正的完整记录</li>
+      <li>Merlin Sheldrake, <em>Entangled Life</em>（2020），中译本《菌络万象》—— 关于真菌的奇书，远不止森林</li>
+      <li>Smith &amp; Read, <em>Mycorrhizal Symbiosis</em> —— 领域持续再版的"圣经"级学术著作</li>
+      <li>Simard et al. 1997, <em>Nature</em> —— 碳经菌根网络转移的经典示踪实验</li>
+      <li>关于争议：可检索近年的批评性综述（如 2023 年前后《New Phytologist》等刊物上关于 "wood wide web" 的讨论）</li>
+    </ul>
+    <div class="colophon">
+      本页为个人兴趣作品，内容为科普向概述，具体结论以原始文献为准；文中引语为意译与概括，非原文引用。<br>
+      页面字体、图形与动画均为手写 HTML/CSS/Canvas，无外部依赖 · 网页工厂 · ER 工位出品
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- scroll reveal ---------- */
+  var reveals = document.querySelectorAll('.reveal');
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){ e.target.classList.add('visible'); io.unobserve(e.target); }
+      });
+    }, {threshold:0.12});
+    reveals.forEach(function(el){ io.observe(el); });
+  } else {
+    reveals.forEach(function(el){ el.classList.add('visible'); });
+  }
+
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- mycelium simulation ---------- */
+  function Myco(cv, opts){
+    this.cv = cv;
+    this.ctx = cv.getContext('2d');
+    this.o = {
+      ambient: !!(opts && opts.ambient),
+      auto: !!(opts && opts.auto),
+      maxTrees: (opts && opts.maxTrees) || 9,
+      minTrees: (opts && opts.minTrees) || 4,
+      linkRange: (opts && opts.linkRange) || 0.46,
+      alpha: (opts && opts.alpha) || 1
+    };
+    this.trees = [];
+    this.edges = [];
+    this.W = 1; this.H = 1; this.dpr = 1;
+    this.autoT = 1.2;
+    this.last = (window.performance && performance.now) ? performance.now() : Date.now();
+    this.visible = true;
+    this.static = !!reduceMotion;
+
+    var self = this;
+    this._onResize = function(){ self.resize(); if(self.static) self.draw(); };
+    window.addEventListener('resize', this._onResize);
+    this.resize();
+    this.seed(5);
+
+    if('IntersectionObserver' in window){
+      var vio = new IntersectionObserver(function(es){
+        es.forEach(function(en){ self.visible = en.isIntersecting; });
+      }, {threshold:0});
+      vio.observe(cv);
+    }
+
+    if(this.static){
+      this.edges.forEach(function(e){ e.progress = 1; });
+      this.draw();
+    } else {
+      this._tick = this._tick.bind(this);
+      requestAnimationFrame(this._tick);
+    }
+  }
+
+  Myco.prototype.resize = function(){
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var r = this.cv.getBoundingClientRect();
+    this.cv.width = Math.max(1, Math.round(r.width * dpr));
+    this.cv.height = Math.max(1, Math.round(r.height * dpr));
+    this.W = Math.max(1, r.width);
+    this.H = Math.max(1, r.height);
+    this.dpr = dpr;
+  };
+
+  Myco.prototype.rand = function(a, b){ return a + Math.random() * (b - a); };
+
+  Myco.prototype.dist = function(a, b){
+    var dx = a.x - b.x;
+    var dy = (a.y - b.y) * (this.H / this.W);
+    return Math.sqrt(dx * dx + dy * dy);
+  };
+
+  Myco.prototype.plant = function(x, y){
+    if(this.trees.length >= this.o.maxTrees) return false;
+    var t = {
+      x: x, y: y,
+      r: this.o.ambient ? this.rand(2.4, 3.8) : this.rand(4, 6.4),
+      born: (window.performance && performance.now) ? performance.now() : Date.now(),
+      ph: Math.random() * 6.283
+    };
+    this.trees.push(t);
+    var near = this.trees.filter(function(o){ return o !== t; })
+      .map(function(o){ return {o: o, d: this.dist(o, t)}; }, this)
+      .sort(function(p, q){ return p.d - q.d; })
+      .slice(0, 2);
+    for(var i = 0; i < near.length; i++){
+      if(near[i].d < this.o.linkRange) this.link(t, near[i].o);
+    }
+    if(this.static){
+      var self = this;
+      this.edges.forEach(function(e){ e.progress = 1; });
+      this.draw();
+    }
+    return true;
+  };
+
+  Myco.prototype.link = function(a, b){
+    for(var i = 0; i < this.edges.length; i++){
+      var e = this.edges[i];
+      if((e.a === a && e.b === b) || (e.a === b && e.b === a)) return;
+    }
+    var pulses = [];
+    var np = this.o.ambient ? 1 : 2;
+    for(var k = 0; k < np; k++){
+      pulses.push({
+        t: Math.random(),
+        dir: Math.random() < 0.5 ? 1 : -1,
+        speed: this.rand(0.08, 0.24),
+        wait: this.rand(0, 1.4),
+        warm: Math.random() < 0.5
+      });
+    }
+    this.edges.push({ a: a, b: b, pts: this.genPath(a, b), progress: 0, pulses: pulses });
+  };
+
+  Myco.prototype.genPath = function(a, b){
+    var W = this.W, H = this.H;
+    var ax = a.x * W, ay = a.y * H, bx = b.x * W, by = b.y * H;
+    var dx = bx - ax, dy = by - ay;
+    var len = Math.sqrt(dx * dx + dy * dy) || 1;
+    var nx = -dy / len, ny = dx / len;
+    var p1 = this.rand(1.5, 3.5), p2 = this.rand(4, 7);
+    var ph1 = this.rand(0, 6.283), ph2 = this.rand(0, 6.283);
+    var amp = Math.min(70, len * 0.22);
+    var N = 52, pts = [];
+    for(var i = 0; i <= N; i++){
+      var t = i / N;
+      var w = Math.sin(t * Math.PI * p1 + ph1) * 0.62 + Math.sin(t * Math.PI * p2 + ph2) * 0.38;
+      var bulge = Math.sin(Math.PI * t);
+      pts.push({
+        x: (ax + dx * t + nx * w * amp * bulge) / W,
+        y: (ay + dy * t + ny * w * amp * bulge) / H
+      });
+    }
+    return pts;
+  };
+
+  Myco.prototype.seed = function(n){
+    for(var k = 0; k < n; k++){
+      var placed = false;
+      for(var tries = 0; tries < 60 && !placed; tries++){
+        var x = this.rand(0.08, 0.92);
+        var yTop = this.o.ambient ? 0.16 : 0.18;
+        var y = this.rand(yTop, this.o.ambient ? 0.86 : 0.82);
+        var ok = this.trees.every(function(t){ return this.dist(t, {x: x, y: y}) > 0.22; }, this);
+        if(ok){ this.plant(x, y); placed = true; }
+      }
+    }
+  };
+
+  Myco.prototype.reset = function(){
+    this.trees = [];
+    this.edges = [];
+    this.seed(5);
+    if(this.static){
+      var self = this;
+      this.edges.forEach(function(e){ e.progress = 1; });
+      this.draw();
+    }
+  };
+
+  Myco.prototype.plantAuto = function(){
+    for(var k = 0; k < 40; k++){
+      var x = this.rand(0.06, 0.94);
+      var y = this.rand(0.14, 0.86);
+      var ok = this.trees.every(function(t){ return this.dist(t, {x: x, y: y}) > 0.17; }, this);
+      if(ok){ this.plant(x, y); return; }
+    }
+  };
+
+  Myco.prototype.update = function(dt){
+    var i, e, p;
+    for(i = 0; i < this.edges.length; i++){
+      e = this.edges[i];
+      if(e.progress < 1) e.progress = Math.min(1, e.progress + dt * 0.45);
+      if(e.progress < 1) continue;
+      for(var j = 0; j < e.pulses.length; j++){
+        p = e.pulses[j];
+        if(p.wait > 0){ p.wait -= dt; continue; }
+        p.t += p.dir * p.speed * dt;
+        if(p.dir > 0 && p.t >= 1){ p.t = 1; p.wait = this.rand(0.3, 2.8); }
+        else if(p.dir < 0 && p.t <= 0){ p.t = 0; p.wait = this.rand(0.3, 2.8); }
+      }
+    }
+    if(this.o.auto){
+      this.autoT -= dt;
+      if(this.autoT <= 0){
+        this.autoT = this.rand(1.8, 3.6);
+        if(this.trees.length < this.o.maxTrees){
+          this.plantAuto();
+        } else if(this.trees.length > this.o.minTrees){
+          var t = this.trees.shift();
+          this.trees = this.trees.filter(function(x){ return x !== t; });
+          this.edges = this.edges.filter(function(e2){ return e2.a !== t && e2.b !== t; });
+        }
+      }
+    }
+  };
+
+  Myco.prototype.draw = function(){
+    var ctx = this.ctx, W = this.W, H = this.H, A = this.o.alpha;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineCap = 'round';
+
+    var i, j, e, pts, n;
+    for(i = 0; i < this.edges.length; i++){
+      e = this.edges[i];
+      pts = e.pts;
+      n = Math.max(1, Math.floor(e.progress * (pts.length - 1)));
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x * W, pts[0].y * H);
+      for(j = 1; j <= n; j++) ctx.lineTo(pts[j].x * W, pts[j].y * H);
+      ctx.strokeStyle = 'rgba(143,227,168,' + (0.30 * A) + ')';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo((pts[0].x + 0.004) * W, (pts[0].y + 0.007) * H);
+      for(j = 1; j <= n; j++) ctx.lineTo((pts[j].x + 0.004) * W, (pts[j].y + 0.007) * H);
+      ctx.strokeStyle = 'rgba(143,227,168,' + (0.12 * A) + ')';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
+
+    if(!this.static){
+      for(i = 0; i < this.edges.length; i++){
+        e = this.edges[i];
+        if(e.progress < 1) continue;
+        for(j = 0; j < e.pulses.length; j++){
+          var p = e.pulses[j];
+          if(p.wait > 0 || p.t <= 0 || p.t >= 1) continue;
+          pts = e.pts;
+          var f = p.t * (pts.length - 1);
+          var idx = Math.floor(f), fr = f - idx;
+          var a = pts[idx], b = pts[Math.min(idx + 1, pts.length - 1)];
+          var x = (a.x + (b.x - a.x) * fr) * W;
+          var y = (a.y + (b.y - a.y) * fr) * H;
+          var col = p.warm ? '224,178,90' : '143,227,168';
+          ctx.save();
+          ctx.shadowColor = 'rgba(' + col + ',0.9)';
+          ctx.shadowBlur = 10;
+          ctx.fillStyle = 'rgba(' + col + ',' + (0.95 * A) + ')';
+          ctx.beginPath();
+          ctx.arc(x, y, 2.1, 0, 6.283);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+
+    var now = (window.performance && performance.now) ? performance.now() : Date.now();
+    for(i = 0; i < this.trees.length; i++){
+      var t = this.trees[i];
+      var s = Math.min(1, (now - t.born) / 650);
+      var ease = 1 - Math.pow(1 - s, 3);
+      var breathe = this.static ? 1 : (1 + 0.05 * Math.sin(now / 850 + t.ph));
+      var px = t.x * W, py = t.y * H;
+      var r = t.r * ease * breathe;
+      if(r <= 0.1) continue;
+      var g = ctx.createRadialGradient(px, py, 0, px, py, r * 7);
+      g.addColorStop(0, 'rgba(143,227,168,' + (0.30 * A) + ')');
+      g.addColorStop(1, 'rgba(143,227,168,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(px, py, r * 7, 0, 6.283); ctx.fill();
+      ctx.fillStyle = 'rgba(143,227,168,' + (0.85 * A) + ')';
+      ctx.beginPath(); ctx.arc(px, py, r, 0, 6.283); ctx.fill();
+      ctx.fillStyle = 'rgba(235,255,240,' + (0.9 * A) + ')';
+      ctx.beginPath(); ctx.arc(px, py, r * 0.4, 0, 6.283); ctx.fill();
+    }
+  };
+
+  Myco.prototype._tick = function(now){
+    requestAnimationFrame(this._tick);
+    if(!this.visible){ this.last = now; return; }
+    var dt = (now - this.last) / 1000;
+    this.last = now;
+    if(dt > 0.05) dt = 0.05;
+    if(dt <= 0) return;
+    this.update(dt);
+    this.draw();
+  };
+
+  /* ---------- hero ambient network ---------- */
+  new Myco(document.getElementById('heroNet'), {
+    ambient: true, auto: true, maxTrees: 8, minTrees: 4, alpha: 0.55, linkRange: 0.5
+  });
+
+  /* ---------- interactive lab ---------- */
+  var labCv = document.getElementById('labNet');
+  var lab = new Myco(labCv, { ambient: false, auto: false, maxTrees: 14, linkRange: 0.5, alpha: 1 });
+  var hint = document.getElementById('labHint');
+  var count = document.getElementById('netCount');
+  var reseed = document.getElementById('reseed');
+
+  function updCount(){
+    count.textContent = lab.trees.length + ' 棵树 · ' + lab.edges.length + ' 条菌丝连接';
+  }
+  updCount();
+
+  labCv.addEventListener('click', function(ev){
+    var r = labCv.getBoundingClientRect();
+    var x = (ev.clientX - r.left) / r.width;
+    var y = (ev.clientY - r.top) / r.height;
+    var before = lab.edges.length;
+    var ok = lab.plant(x, y);
+    if(!ok){
+      hint.textContent = '这片林子已经很密了——点「重新种一片」再来一次。';
+    } else if(lab.edges.length > before){
+      hint.textContent = '菌丝正在向新邻居延伸。琥珀色的小光是糖，青绿色的是水和养分。';
+    } else {
+      hint.textContent = '这棵树离谁都太远了，菌丝够不着——试试种得靠近一点。';
+    }
+    updCount();
+  });
+
+  reseed.addEventListener('click', function(){
+    lab.reset();
+    hint.textContent = '一片新的林子。点击土壤，种下第一棵树。';
+    updCount();
+  });
+})();
+</script>
+</body>
+</html>

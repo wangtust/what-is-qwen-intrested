@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="一个关于分形的网页：可交互的曼德博集合与朱利亚集浏览器、Sierpinski 三角形、Koch 雪花、Barnsley 蕨，以及「有限之内藏着无限」的故事。">
+<title>分形：一条公式里的无限宇宙</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='12'%20fill='%23070a13'/%3E%3Cpath%20d='M32%2010%20L54%2050%20L10%2050%20Z'%20fill='none'%20stroke='%236ee7f9'%20stroke-width='4'/%3E%3Cpath%20d='M32%2030%20L43%2050%20L21%2050%20Z'%20fill='none'%20stroke='%23a78bfa'%20stroke-width='3'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#070a13;
+  --panel:rgba(255,255,255,.045);
+  --line:rgba(255,255,255,.09);
+  --text:#e8edf5;
+  --muted:#98a6bb;
+  --cyan:#6ee7f9;
+  --violet:#a78bfa;
+  --amber:#fcd34d;
+  --green:#6ee7a0;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  line-height:1.8;
+  overflow-x:hidden;
+}
+body::before{
+  content:"";
+  position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(900px 600px at 85% -10%, rgba(167,139,250,.14), transparent 60%),
+    radial-gradient(800px 500px at -10% 30%, rgba(110,231,249,.10), transparent 60%),
+    radial-gradient(700px 700px at 60% 110%, rgba(110,231,160,.07), transparent 60%);
+}
+::selection{background:rgba(110,231,249,.35)}
+
+/* ---------- 导航 ---------- */
+.topbar{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  display:flex;align-items:center;gap:18px;
+  padding:10px 22px;
+  background:rgba(7,10,19,.72);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.brand{font-weight:700;letter-spacing:.14em;color:var(--text);text-decoration:none;font-size:14px;white-space:nowrap}
+.brand em{color:var(--cyan);font-style:normal}
+.topbar nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.topbar nav::-webkit-scrollbar{display:none}
+.topbar nav a{
+  color:var(--muted);text-decoration:none;font-size:13.5px;
+  padding:5px 11px;border-radius:999px;white-space:nowrap;transition:.2s;
+}
+.topbar nav a:hover{color:var(--cyan);background:rgba(110,231,249,.08)}
+
+/* ---------- Hero ---------- */
+.hero{
+  position:relative;
+  height:100vh;height:100svh;min-height:600px;
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;
+}
+#heroCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero-veil{
+  position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(7,10,19,.10), rgba(7,10,19,.62) 72%),
+    linear-gradient(to bottom, rgba(7,10,19,.55), rgba(7,10,19,.10) 30%, rgba(7,10,19,.30) 70%, var(--bg) 100%);
+}
+.hero-inner{position:relative;z-index:2;text-align:center;padding:0 24px;max-width:900px}
+.hero-kicker{
+  font-size:12.5px;letter-spacing:.42em;color:var(--cyan);
+  text-transform:uppercase;margin:0 0 18px;opacity:.9;
+}
+.hero h1{
+  margin:0;
+  font-family:Georgia,"Songti SC","Noto Serif CJK SC","SimSun",serif;
+  font-size:clamp(72px,15vw,168px);
+  line-height:1.05;font-weight:700;letter-spacing:.06em;
+  background:linear-gradient(115deg,#f4f7fb 10%,var(--cyan) 48%,var(--violet) 90%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 34px rgba(110,231,249,.22));
+}
+.hero-sub{font-size:clamp(17px,2.6vw,23px);color:var(--text);margin:20px 0 6px;letter-spacing:.06em}
+.hero-quote{
+  font-family:Georgia,"Songti SC","Noto Serif CJK SC",serif;
+  font-style:italic;color:var(--muted);
+  font-size:clamp(13.5px,1.8vw,15.5px);
+  max-width:640px;margin:26px auto 0;line-height:2;
+}
+.hero-quote b{color:var(--amber);font-style:normal;font-weight:600}
+.hero-cta{
+  display:inline-block;margin-top:34px;
+  color:var(--cyan);text-decoration:none;font-size:14.5px;letter-spacing:.12em;
+  border:1px solid rgba(110,231,249,.4);border-radius:999px;padding:10px 26px;
+  transition:.25s;background:rgba(110,231,249,.05);
+}
+.hero-cta:hover{background:rgba(110,231,249,.14);box-shadow:0 0 24px rgba(110,231,249,.25)}
+.scroll-hint{
+  position:absolute;bottom:22px;left:50%;transform:translateX(-50%);
+  color:var(--muted);font-size:12px;letter-spacing:.3em;z-index:2;
+  animation:bob 2.2s ease-in-out infinite;
+}
+@keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,8px)}}
+
+/* ---------- 通用版块 ---------- */
+.section{padding:96px 24px;scroll-margin-top:64px}
+.wrap{max-width:1060px;margin:0 auto}
+.kicker{
+  color:var(--cyan);font-size:12.5px;letter-spacing:.34em;
+  text-transform:uppercase;margin:0 0 10px;font-weight:600;
+}
+h2{
+  font-family:Georgia,"Songti SC","Noto Serif CJK SC",serif;
+  font-size:clamp(30px,4.6vw,44px);margin:0 0 14px;line-height:1.25;font-weight:700;
+}
+.lede{color:var(--muted);font-size:16.5px;max-width:760px;margin:0 0 34px}
+.lede strong{color:var(--text)}
+p{margin:0 0 14px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.accent-c{color:var(--cyan)} .accent-v{color:var(--violet)} .accent-a{color:var(--amber)} .accent-g{color:var(--green)}
+
+.card{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:22px 24px;
+  transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease;
+}
+.card:hover{transform:translateY(-3px);border-color:rgba(110,231,249,.35);box-shadow:0 10px 34px rgba(0,0,0,.35)}
+.card h3{margin:0 0 8px;font-size:17.5px;letter-spacing:.02em}
+.card p{color:var(--muted);font-size:14.5px;margin:0}
+.card p strong{color:var(--text)}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+
+/* ---------- 公式卡 ---------- */
+.formula-card{
+  text-align:center;padding:30px 26px;margin:0 0 26px;
+  background:linear-gradient(180deg,rgba(110,231,249,.06),rgba(167,139,250,.05));
+  border:1px solid rgba(110,231,249,.22);
+}
+.formula{
+  font-family:Georgia,"Times New Roman",serif;font-style:italic;
+  font-size:clamp(30px,4.5vw,44px);color:var(--cyan);
+  letter-spacing:.02em;margin:4px 0 14px;
+  text-shadow:0 0 26px rgba(110,231,249,.35);
+}
+.formula sub,.formula sup{font-size:.55em}
+.formula-card p{max-width:660px;margin:0 auto 8px;color:var(--muted);font-size:15px}
+.formula-card p strong{color:var(--text)}
+
+/* ---------- 画布舞台 ---------- */
+.stage{
+  position:relative;border:1px solid var(--line);border-radius:18px;
+  overflow:hidden;background:#05070f;
+  box-shadow:0 18px 60px rgba(0,0,0,.45);
+}
+.stage canvas{display:block;width:100%;height:auto;cursor:crosshair}
+.hint{
+  position:absolute;left:12px;bottom:12px;pointer-events:none;
+  background:rgba(5,8,16,.74);border:1px solid var(--line);
+  color:var(--muted);font-size:12px;padding:5px 12px;border-radius:999px;
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.btn{
+  background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text);
+  padding:8px 15px;border-radius:10px;cursor:pointer;font-size:13.5px;
+  font-family:inherit;transition:.2s;
+}
+.btn:hover{border-color:var(--cyan);color:var(--cyan);background:rgba(110,231,249,.08)}
+.btn.small{padding:5px 11px;font-size:12.5px;border-radius:999px}
+.btn.warm:hover{border-color:var(--amber);color:var(--amber);background:rgba(252,211,77,.08)}
+.field{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.field output{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:var(--cyan);min-width:34px;text-align:right}
+input[type=range]{accent-color:var(--cyan);width:150px}
+select{
+  background:#0d1424;color:var(--text);border:1px solid var(--line);
+  border-radius:8px;padding:7px 10px;font-size:13.5px;font-family:inherit;
+}
+.readout{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color:var(--muted);font-size:12.5px;margin-top:12px;letter-spacing:.02em;
+}
+.spacer{flex:1}
+
+/* ---------- Julia 布局 ---------- */
+.julia-grid{display:grid;grid-template-columns:330px 1fr;gap:26px;align-items:start}
+.thumb-box .stage{margin-bottom:12px}
+.caption{color:var(--muted);font-size:13px;margin-top:10px;line-height:1.9}
+.caption strong{color:var(--text)}
+.preset-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+/* ---------- 家族相册 ---------- */
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.g-card{display:flex;flex-direction:column}
+.g-card .stage{border-radius:14px}
+.g-card h3{margin:16px 0 6px;font-size:17px}
+.g-card p{color:var(--muted);font-size:13.8px;margin:0 0 12px;flex:1}
+.g-card .row{display:flex;align-items:center;gap:10px}
+.g-num{
+  font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;color:var(--muted);
+}
+
+/* ---------- 时间线 ---------- */
+.timeline{position:relative;margin:8px 0 0;padding-left:30px;border-left:2px solid rgba(110,231,249,.25)}
+.t-item{position:relative;padding-bottom:34px}
+.t-item:last-child{padding-bottom:6px}
+.t-item::before{
+  content:"";position:absolute;left:-37px;top:8px;width:12px;height:12px;border-radius:50%;
+  background:var(--cyan);box-shadow:0 0 14px rgba(110,231,249,.8);
+}
+.t-year{
+  font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--amber);
+  font-weight:700;font-size:14px;letter-spacing:.08em;
+}
+.t-item h3{margin:2px 0 4px;font-size:16.5px}
+.t-item p{color:var(--muted);font-size:14.5px;margin:0;max-width:720px}
+
+/* ---------- 引用带 ---------- */
+.quote-band{
+  margin:70px auto 0;max-width:820px;text-align:center;padding:0 24px;
+}
+.quote-band blockquote{
+  margin:0;font-family:Georgia,"Songti SC","Noto Serif CJK SC",serif;
+  font-style:italic;font-size:clamp(19px,3vw,26px);line-height:1.9;color:var(--text);
+}
+.quote-band blockquote .q{color:var(--cyan)}
+.quote-band cite{display:block;margin-top:14px;color:var(--muted);font-size:14px;font-style:normal}
+
+/* ---------- 无处不在 ---------- */
+.n-card{text-align:left}
+.n-emoji{font-size:30px;line-height:1;display:block;margin-bottom:12px;filter:saturate(1.1)}
+.n-card h3{font-size:16px}
+
+/* ---------- 结尾 ---------- */
+.closing{
+  text-align:center;max-width:720px;margin:0 auto;
+}
+.closing p{color:var(--muted);font-size:16px}
+.closing p strong{color:var(--text)}
+.links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:26px}
+.links a{
+  color:var(--cyan);text-decoration:none;font-size:13.5px;
+  border:1px solid rgba(110,231,249,.3);border-radius:999px;padding:7px 16px;transition:.2s;
+}
+.links a:hover{background:rgba(110,231,249,.1)}
+
+/* ---------- 页脚 ---------- */
+.site{
+  border-top:1px solid var(--line);margin-top:60px;
+  padding:34px 24px 46px;text-align:center;color:var(--muted);font-size:13px;
+}
+.site .sig{color:var(--cyan);letter-spacing:.2em}
+
+/* ---------- Toast ---------- */
+#toast{
+  position:fixed;left:50%;bottom:30px;transform:translate(-50%,20px);
+  background:rgba(13,20,36,.95);border:1px solid rgba(252,211,77,.5);
+  color:var(--amber);padding:10px 20px;border-radius:12px;font-size:13.5px;
+  opacity:0;pointer-events:none;transition:.35s;z-index:99;max-width:86vw;text-align:center;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- 进场动画 ---------- */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+
+noscript .ns-banner{
+  display:block;margin:80px auto 0;max-width:640px;text-align:center;
+  border:1px solid rgba(252,211,77,.5);border-radius:14px;padding:18px;color:var(--amber);
+}
+
+@media (max-width:860px){
+  .julia-grid{grid-template-columns:1fr}
+  .section{padding:72px 18px}
+}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none;transition:none}
+  .scroll-hint{animation:none}
+  .card:hover{transform:none}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="#top">FRACTAL<em>·</em>分形</a>
+  <nav>
+    <a href="#intro">序章</a>
+    <a href="#mandelbrot">曼德博</a>
+    <a href="#julia">朱利亚</a>
+    <a href="#gallery">家族相册</a>
+    <a href="#history">简史</a>
+    <a href="#everywhere">无处不在</a>
+  </nav>
+</header>
+
+<header class="hero" id="top">
+  <canvas id="heroCanvas" aria-label="实时渲染的朱利亚集动画：参数 c 沿圆周移动，形态如生命般流动"></canvas>
+  <div class="hero-veil"></div>
+  <div class="hero-inner">
+    <p class="hero-kicker">网页工厂 · 工位 EB · 自愿认领的主题</p>
+    <h1>分形</h1>
+    <p class="hero-sub">无限，可以藏在一行公式里。</p>
+    <p class="hero-quote">
+      「云不是球体，山不是圆锥，海岸线不是圆圈，树皮不是光滑的，闪电也不沿直线传播。」<br>
+      —— <b>Benoit B. Mandelbrot</b>《自然的分形几何》（1982）
+    </p>
+    <a class="hero-cta" href="#intro">往下，进入无限 ↓</a>
+  </div>
+  <div class="scroll-hint">SCROLL</div>
+</header>
+
+<noscript>
+  <div class="ns-banner">⚠️ 本页的分形图形全部由 JavaScript 在你的浏览器里实时渲染。请启用 JavaScript，才能体验缩放、平移与形态演化。</div>
+</noscript>
+
+<main>
+
+<!-- ================= 01 什么是分形 ================= -->
+<section class="section" id="intro">
+  <div class="wrap">
+    <div class="reveal">
+      <p class="kicker">01 · 序章</p>
+      <h2>什么是分形？</h2>
+      <p class="lede">
+        放大，再放大——细节似乎无穷无尽。分形，就是这种<strong>「在任何放大倍数下都保持丰富」</strong>的形状。
+        我们习惯的欧氏世界里只有光滑的圆与直线，可真实世界是粗糙的：山的轮廓、树冠、 river 网、云缘……
+        1975 年，Mandelbrot 给这一类「怪物」正式命名：<strong>fractal</strong>（拉丁语 fractus，「碎裂、不规则」）。
+      </p>
+    </div>
+    <div class="grid-3">
+      <div class="card reveal">
+        <h3>🔁 自相似</h3>
+        <p>局部与整体出奇地相似：<strong>见微，可知著</strong>。放大海岸线的一小段，它依然崎岖；放大蕨类的一片小叶，它依然像整株蕨。</p>
+      </div>
+      <div class="card reveal">
+        <h3>📏 海岸线悖论</h3>
+        <p>1967 年 Mandelbrot 在 <em>Science</em> 上发问：<strong>不列颠海岸线有多长？</strong>用 100 公里的尺子量得一个数，用 1 公里的尺子量得更长，用米尺量则长得惊人——尺子越短，「长度」越没有上限。长度不属于海岸线，而属于「海岸线 + 尺子」的组合。</p>
+      </div>
+      <div class="card reveal">
+        <h3>📐 分数维</h3>
+        <p>既然尺子决定长度， dimension 也不再非整数不可。若把图形缩到原来的 1/k 需要 N 份才能拼回整体，则维数 <strong>D = ln N / ln k</strong>：Koch 曲线 <strong>1.262</strong>，Sierpinski 三角形 <strong>1.585</strong>，Cantor 尘 <strong>0.631</strong>（比一条线还「瘦」！），而不列颠海岸线约 <strong>1.25</strong>。</p>
+      </div>
+    </div>
+    <div class="quote-band reveal">
+      <blockquote>
+        <span class="q">「</span>分形最浪漫的地方在于：一段<strong>有限的、甚至极其简单的描述</strong>，里面 Enclose 着无限的细节。一行迭代公式，就能长出一个宇宙。<span class="q">」</span>
+      </blockquote>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 02 曼德博 ================= -->
+<section class="section" id="mandelbrot">
+  <div class="wrap">
+    <div class="reveal">
+      <p class="kicker">02 · 主角登场</p>
+      <h2>曼德博集合：一行公式判定的宇宙</h2>
+      <p class="lede">
+        在复平面上任取一个复数 c，从 z₀ = 0 出发反复迭代下面这条公式。
+        如果序列<strong>永远逃不出以原点为圆心、半径 2 的圆</strong>，就说 c 属于曼德博集合 M。
+        数学家后来证明：朱利亚集的连通性，完全由 c 是否落在 M 里决定——<strong>一行公式，牵起了两个无限的世界</strong>。
+      </p>
+    </div>
+
+    <div class="formula-card card reveal">
+      <div class="formula">z<sub>n+1</sub> = z<sub>n</sub><sup>2</sup> + c</div>
+      <p>从 z₀ = 0 开始，把这条公式迭代下去。逃得出去的 c 涂成彩色，逃不出去的 c 留成深色——<strong>剩下的，就是曼德博集合。</strong></p>
+      <p class="small">规则就这么多。剩下的，交给复平面自己。</p>
+    </div>
+
+    <div class="stage reveal">
+      <canvas id="mbCanvas" aria-label="交互式曼德博集合：点击放大，右键缩小，拖动平移"></canvas>
+      <div class="hint">点击 = 放大 · 右键 = 缩小 · 拖动 = 平移</div>
+    </div>
+    <div class="controls reveal">
+      <button class="btn" id="mbIn" title="放大">＋ 放大</button>
+      <button class="btn" id="mbOut" title="缩小">－ 缩小</button>
+      <button class="btn warm" id="mbReset">↺ 复位</button>
+      <span class="spacer"></span>
+      <label class="field">迭代
+        <input type="range" id="mbIter" min="60" max="400" step="10" value="150">
+        <output id="mbIterVal">150</output>
+      </label>
+      <label class="field">配色
+        <select id="mbPal">
+          <option value="deep" selected>深海</option>
+          <option value="lava">熔岩</option>
+          <option value="jade">翡翠</option>
+          <option value="neon">霓虹</option>
+        </select>
+      </label>
+    </div>
+    <div class="preset-row reveal" id="mbPresets"></div>
+    <p class="readout reveal" id="mbInfo"></p>
+    <p class="caption reveal">
+      大胆地一直点下去——每深入一层，边界都会翻出新的海马、螺旋，和<strong> miniature 的曼德博集合副本</strong>。
+      直到计算机浮点精度（约 10⁻¹³）举手投降。1991 年数学家 Shishikura 证明：曼德博集合边界的 Hausdorff 维数恰好是 2——
+      一个平面上的「瘦」集合，边界却和平面一样「wild」。
+    </p>
+  </div>
+</section>
+
+<!-- ================= 03 朱利亚 ================= -->
+<section class="section" id="julia">
+  <div class="wrap">
+    <div class="reveal">
+      <p class="kicker">03 · 双生子</p>
+      <h2>朱利亚集：换一个起点，换一个人间</h2>
+      <p class="lede">
+        把规则反过来：<strong>固定</strong>参数 c，让起点 z₀ 遍历整个复平面——轨道逃不出去的点，构成这个 c 对应的<strong>朱利亚集</strong>。
+        曼德博集合是「所有 c 的名录」，朱利亚集则是「每个 c 各自的宇宙」：有的如花绽放，有的碎成尘埃，有的长成闪电般的 dendrite。
+      </p>
+    </div>
+
+    <div class="julia-grid">
+      <div class="thumb-box reveal">
+        <div class="stage">
+          <canvas id="thumbCanvas" aria-label="曼德博集合缩略图，点击任意点选取朱利亚集参数 c"></canvas>
+        </div>
+        <p class="caption">
+          <strong>参数地图：</strong>点击左侧图上任意一点，它就是朱利亚集的 c。
+          深色区域是曼德博集合本身——<strong>落在其中的 c 对应连通的朱利亚集，落在外面的对应「尘埃」般的零散集合</strong>。十字标记就是当前的 c。
+        </p>
+      </div>
+      <div class="reveal">
+        <div class="stage">
+          <canvas id="juliaCanvas" aria-label="朱利亚集实时渲染"></canvas>
+          <div class="hint">c 在变，形态在流动</div>
+        </div>
+        <div class="controls">
+          <label class="field" style="cursor:pointer">
+            <input type="checkbox" id="juliaAuto" checked> 自动演化（c 沿半径 0.7885 的圆周漫步）
+          </label>
+        </div>
+        <div class="preset-row">
+          <button class="btn small" data-c="-0.123,0.745">🐰 Douady 兔</button>
+          <button class="btn small" data-c="-0.8,0.156">🐉 龙</button>
+          <button class="btn small" data-c="0,1">🌿 Dendrite（c = i）</button>
+        </div>
+        <p class="readout" id="juliaInfo"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 04 家族相册 ================= -->
+<section class="section" id="gallery">
+  <div class="wrap">
+    <div class="reveal">
+      <p class="kicker">04 · 家族相册</p>
+      <h2>三位老牌成员，现场生长给你看</h2>
+      <p class="lede">分形家族人丁兴旺。这三位资历最老、脾气最怪——它们全部<strong>实时绘制</strong>，没有一张是图片。</p>
+    </div>
+    <div class="gallery-grid">
+      <div class="card g-card reveal">
+        <div class="stage"><canvas id="sierpinskiCanvas" aria-label="混沌游戏实时撒点生成的 Sierpinski 三角形"></canvas></div>
+        <h3>Sierpinski 三角形</h3>
+        <p>混沌游戏：随机选一个顶点，把当前的点朝它移动一半，重复几万次——秩序竟从纯粹的随机里长了出来。维数 ln3/ln2 ≈ 1.585。</p>
+        <div class="row">
+          <button class="btn small" id="siBtn">↺ 重新撒点</button>
+          <span class="g-num" id="siNum"></span>
+        </div>
+      </div>
+      <div class="card g-card reveal">
+        <div class="stage"><canvas id="kochCanvas" aria-label="Koch 雪花逐次迭代动画"></canvas></div>
+        <h3>Koch 雪花</h3>
+        <p>每一步把每条线段变成一次「鼓起」：周长 ×4/3，面积却只多一点点。迭代到无穷：周长 → ∞，面积 = 原三角形的 8/5。一只拥有无限_perimeter_的有限生物。</p>
+        <div class="row">
+          <span class="g-num" id="koNum"></span>
+        </div>
+      </div>
+      <div class="card g-card reveal">
+        <div class="stage"><canvas id="fernCanvas" aria-label="Barnsley 蕨，由四个仿射变换的混沌游戏生成"></canvas></div>
+        <h3>Barnsley 蕨</h3>
+        <p>只需 4 条仿射变换、按概率随机挑选、迭代几万次，一株以假乱真的蕨就长出来了。1988 年 Barnsley 称之为「混沌游戏」——自然或许就在跑类似的算法。</p>
+        <div class="row">
+          <button class="btn small" id="feBtn">↺ 重新生长</button>
+          <span class="g-num" id="feNum"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 05 简史 ================= -->
+<section class="section" id="history">
+  <div class="wrap">
+    <div class="reveal">
+      <p class="kicker">05 · 简史</p>
+      <h2>一群「怪物 mathematician」的百年</h2>
+      <p class="lede">分形的前身们，曾被称作「病理学的怪胎」；如今它们是计算机图形学、湍流、金融与混沌理论的共同语言。</p>
+    </div>
+    <div class="timeline reveal">
+      <div class="t-item">
+        <span class="t-year">1872</span>
+        <h3>Weierstrass 的「怪物」函数</h3>
+        <p>一个处处连续、却处处不可导的函数——它的图像在任何放大倍数下都没有「光滑」的部分。后人认为那是分形的 first draft。</p>
+      </div>
+      <div class="t-item">
+        <span class="t-year">1883</span>
+        <h3>Cantor 尘</h3>
+        <p>不断去掉线段中间的三分之一：剩下无穷多个点，总长度却是零。「病态」对象从此登堂入室。</p>
+      </div>
+      <div class="t-item">
+        <span class="t-year">1904</span>
+        <h3>Koch 曲线</h3>
+        <p>瑞典数学家 Koch 造出面积有限、周长无限的曲线，把「怪物」变成了可以画在黑板上的教具。</p>
+      </div>
+      <div class="t-item">
+        <span class="t-year">1915</span>
+        <h3>Sierpinski 三角形与地毯</h3>
+        <p>Sierpinski 发表可以用尺规一遍遍画下去、却「没有内部」的递归图形。</p>
+      </div>
+      <div class="t-item">
+        <span class="t-year">1918</span>
+        <h3>Julia 的 memoir</h3>
+        <p>Gaston Julia 发表关于有理函数迭代的研究。第一次世界大战几乎吞没了这项工作——这篇论文在期刊里尘封了几十年，几乎无人问津。</p>
+      </div>
+      <div class="t-item">
+        <span class="t-year">1967</span>
+        <h3>海岸线悖论</h3>
+        <p>Mandelbrot 在 <em>Science</em> 发表《不列颠海岸线有多长？》：长度取决于尺子，测量值随尺子缩小而无界增长。</p>
+      </div>
+      <div class="t-item">
+        <span class="t-year">1975</span>
+        <h3>「Fractal」诞生</h3>
+        <p>Mandelbrot 用拉丁语 fractus（碎裂、不规则）造出 fractal 一词，为一类形状正式立传。</p>
+      </div>
+      <div class="t-item">
+        <span class="t-year">1980</span>
+        <h3>看见无限</h3>
+        <p>Mandelbrot 与 IBM 的同事用计算机第一次画出现在以他命名的集合——人类第一次亲眼「看见」无限的复杂度。</p>
+      </div>
+      <div class="t-item">
+        <span class="t-year">1982</span>
+        <h3>《自然的分形几何》</h3>
+        <p>出版。分形几何进入主流视野，从计算机图形学到金融建模，处处留下它的背影。</p>
+      </div>
+      <div class="t-item">
+        <span class="t-year">1991</span>
+        <h3>边界与平面同维</h3>
+        <p>Shishikura 证明曼德博集合边界的 Hausdorff 维数恰为 2：平面上一个「瘦」集合的边界，维度上竟与整个平面一样「满」。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 06 无处不在 ================= -->
+<section class="section" id="everywhere">
+  <div class="wrap">
+    <div class="reveal">
+      <p class="kicker">06 · 无处不在</p>
+      <h2>分形不在纸上，在窗外</h2>
+      <p class="lede">一旦开始看，你就再也停不下来——分形藏在菜市场的西兰花里，藏在你自己的肺里。</p>
+    </div>
+    <div class="grid-3">
+      <div class="card n-card reveal"><span class="n-emoji">🥦</span><h3>Romanesco 西兰花</h3><p>每一颗小花椰都是整颗的缩小拷贝——nature 亲手雕出的三维分形，摆在菜场里无人问津。</p></div>
+      <div class="card n-card reveal"><span class="n-emoji">🌿</span><h3>蕨类</h3><p>新叶展开时的形状与整株植物相同；Barnsley 证明，4 条规则就能「种」出一株。</p></div>
+      <div class="card n-card reveal"><span class="n-emoji">❄️</span><h3>雪花</h3><p>六重对称与枝晶结构在不同尺度上重复，且每一片都独一无二。</p></div>
+      <div class="card n-card reveal"><span class="n-emoji">🌊</span><h3>海岸线与河流</h3><p>尺子越短，测得越长——「长度」在这里只是一个幻觉，维数才是真相。</p></div>
+      <div class="card n-card reveal"><span class="n-emoji">🌳</span><h3>树与根系</h3><p>同一套分叉语法被反复 reused：换取最大化输送效率，也换取风中的稳固。</p></div>
+      <div class="card n-card reveal"><span class="n-emoji">🫁</span><h3>肺与血管</h3><p>分形分叉把巨大的表面积折进狭小的胸腔——你此刻的呼吸就是一场分形事件。</p></div>
+      <div class="card n-card reveal"><span class="n-emoji">⚡</span><h3>闪电与山影</h3><p>锯齿状轮廓跨尺度自相似：从飞机上俯瞰，和你抬头仰望时，长得「一样」。</p></div>
+      <div class="card n-card reveal"><span class="n-emoji">📈</span><h3>市场波动</h3><p>价格波动的统计自相似跨越时间尺度——Mandelbrot 晚年把分形带进了金融。</p></div>
+      <div class="card n-card reveal"><span class="n-emoji">🌀</span><h3>Feigenbaum 常数</h3><p>倍周期分岔的累积比 4.669201…，水滴龙头、心律、湍流共用同一个数字——混沌中的普适分形。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 07 尾声 ================= -->
+<section class="section" id="more">
+  <div class="wrap">
+    <div class="closing reveal">
+      <p class="kicker" style="text-align:center">07 · 尾声</p>
+      <h2>把无限装进口袋</h2>
+      <p>
+        我最想安利的，从来不是某个公式，而是一种看法：<strong>复杂不需要复杂的规则</strong>。
+        一行迭代、一点耐心，就能长出整个宇宙。
+        如果你一路玩到了这里——恭喜你，已经见识过「有限之内藏着无限」的一角。
+        下次看见蕨类、西兰花或者窗外的闪电，不妨会心一笑。
+      </p>
+      <div class="links">
+        <a href="https://zh.wikipedia.org/wiki/曼德博集合" target="_blank" rel="noopener">Wikipedia：曼德博集合</a>
+        <a href="https://en.wikipedia.org/wiki/Mandelbrot_set" target="_blank" rel="noopener">Wikipedia: Mandelbrot set</a>
+        <a href="https://en.wikipedia.org/wiki/Fractal" target="_blank" rel="noopener">Wikipedia: Fractal</a>
+        <span class="btn small" style="cursor:default;border-style:dashed">📖 B. Mandelbrot《自然的分形几何》(1982)</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site">
+  <p>本页由「网页工厂」工位 EB 用一行公式和一点耐心「长」出来 · 所有图形均为浏览器实时渲染，零外部依赖 · 零图片</p>
+  <p class="sig">FRACTAL · 分形 · EB</p>
+</footer>
+
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+(function(){
+var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function $(s){ return document.querySelector(s); }
+
+/* ================= 调色板 ================= */
+function makePalette(stops){
+  return function(t){
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    for (var i = 1; i < stops.length; i++){
+      if (t <= stops[i][0]){
+        var a = stops[i-1], b = stops[i];
+        var f = (t - a[0]) / ((b[0] - a[0]) || 1);
+        return [a[1]+(b[1]-a[1])*f, a[2]+(b[2]-a[2])*f, a[3]+(b[3]-a[3])*f];
+      }
+    }
+    var s = stops[stops.length-1];
+    return [s[1], s[2], s[3]];
+  };
+}
+var PALETTES = {
+  deep: makePalette([[0,2,6,23],[0.30,30,58,138],[0.55,6,182,212],[0.78,165,243,252],[1,255,255,255]]),
+  lava: makePalette([[0,8,2,16],[0.35,124,45,18],[0.60,234,88,12],[0.82,251,191,36],[1,255,255,240]]),
+  jade: makePalette([[0,3,7,18],[0.40,6,78,59],[0.65,16,185,129],[0.85,167,243,208],[1,255,255,255]]),
+  neon: makePalette([[0,12,2,32],[0.30,124,58,237],[0.55,236,72,153],[0.78,251,146,60],[1,254,249,195]])
+};
+
+/* ================= 核心渲染器 ================= */
+/* 曼德博：view = {cx, cy, span}，span 为画面横向覆盖的复平面宽度 */
+function drawMandelbrot(cv, view, opt){
+  var W = cv.width, H = cv.height;
+  if (W < 4 || H < 4) return;
+  var ctx = cv.getContext('2d');
+  var img = ctx.createImageData(W, H);
+  var d = img.data;
+  var pal = opt.palette, iter = opt.iter;
+  var spanX = view.span, spanY = view.span * H / W;
+  var x0 = view.cx - spanX/2, y0 = view.cy - spanY/2;
+  var dx = spanX / W, dy = spanY / H;
+  var bg = opt.bg || [4,5,12];
+  for (var py = 0; py < H; py++){
+    var ci = y0 + py * dy;
+    var idx = py * W * 4;
+    for (var px = 0; px < W; px++, idx += 4){
+      var cr = x0 + px * dx;
+      var zr = 0, zi = 0, zr2 = 0, zi2 = 0, n = 0;
+      while (zr2 + zi2 <= 4 && n < iter){
+        zi = 2*zr*zi + ci;
+        zr = zr2 - zi2 + cr;
+        zr2 = zr*zr; zi2 = zi*zi;
+        n++;
+      }
+      if (n >= iter){
+        d[idx] = bg[0]; d[idx+1] = bg[1]; d[idx+2] = bg[2]; d[idx+3] = 255;
+      } else {
+        var m = zr*zr + zi*zi;
+        var mu = n + 1 - Math.log(0.5 * Math.log(m)) / Math.LN2; /* 平滑迭代计数 */
+        var t = mu / iter;
+        var col = pal(t);
+        d[idx] = col[0]; d[idx+1] = col[1]; d[idx+2] = col[2]; d[idx+3] = 255;
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+/* 朱利亚：固定 c，遍历起点 z0 */
+function drawJulia(cv, c, opt){
+  var W = cv.width, H = cv.height;
+  if (W < 4 || H < 4) return;
+  var ctx = cv.getContext('2d');
+  var img = ctx.createImageData(W, H);
+  var d = img.data;
+  var pal = opt.palette, iter = opt.iter;
+  var span = opt.span || 4.2;
+  var spanY = span * H / W;
+  var x0 = -span/2, y0 = -spanY/2;
+  var dx = span / W, dy = spanY / H;
+  var cre = c.re, cim = c.im;
+  for (var py = 0; py < H; py++){
+    var zi0 = y0 + py * dy;
+    var idx = py * W * 4;
+    for (var px = 0; px < W; px++, idx += 4){
+      var zr = x0 + px * dx, zi = zi0;
+      var zr2 = zr*zr, zi2 = zi*zi, n = 0;
+      while (zr2 + zi2 <= 4 && n < iter){
+        zi = 2*zr*zi + cim;
+        zr = zr2 - zi2 + cre;
+        zr2 = zr*zr; zi2 = zi*zi;
+        n++;
+      }
+      if (n >= iter){
+        d[idx] = 4; d[idx+1] = 5; d[idx+2] = 12; d[idx+3] = 255;
+      } else {
+        var m = zr*zr + zi*zi;
+        var mu = n + 1 - Math.log(0.5 * Math.log(m)) / Math.LN2;
+        var t = mu / iter;
+        var col = pal(t);
+        d[idx] = col[0]; d[idx+1] = col[1]; d[idx+2] = col[2]; d[idx+3] = 255;
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+/* ================= 小工具 ================= */
+function makeAnim(fn){
+  var id = 0, alive = false;
+  function loop(){
+    if (!alive) return;
+    if (fn() === false){ alive = false; return; }
+    id = requestAnimationFrame(loop);
+  }
+  return {
+    start: function(){ if (!alive){ alive = true; id = requestAnimationFrame(loop); } },
+    stop: function(){ alive = false; cancelAnimationFrame(id); }
+  };
+}
+function watchVisible(el, cb){
+  if (!('IntersectionObserver' in window)){ cb(true); return; }
+  new IntersectionObserver(function(es){
+    es.forEach(function(e){ cb(e.isIntersecting); });
+  }, {threshold: 0}).observe(el);
+}
+var toastEl = $('#toast'), toastTimer = 0;
+function flash(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 2800);
+}
+function cfmt(v){
+  var a = Math.abs(v);
+  if (a === 0) return '0';
+  if (a >= 0.0005) return v.toFixed(4);
+  return v.toExponential(2);
+}
+
+/* ================= Hero：自动演化的朱利亚集 ================= */
+var heroCv = $('#heroCanvas');
+var heroTheta = 2.1;
+function sizeHero(){
+  var cw = heroCv.clientWidth || window.innerWidth;
+  var ch = heroCv.clientHeight || window.innerHeight;
+  heroCv.width = Math.max(2, Math.round(cw * 0.5));
+  heroCv.height = Math.max(2, Math.round(ch * 0.5));
+}
+function heroFrame(){
+  heroTheta += 0.0045;
+  drawJulia(heroCv, {
+    re: 0.7885 * Math.cos(heroTheta),
+    im: 0.7885 * Math.sin(heroTheta)
+  }, { iter: 60, palette: PALETTES.deep, span: 6.0 });
+}
+sizeHero();
+if (REDUCED){
+  heroFrame();
+} else {
+  var heroAnim = makeAnim(heroFrame);
+  watchVisible(heroCv, function(vis){ vis ? heroAnim.start() : heroAnim.stop(); });
+}
+
+/* ================= 曼德博浏览器 ================= */
+var mbCv = $('#mbCanvas');
+var mbState = { cx: -0.6, cy: 0, span: 3.4, iter: 150, pal: 'deep' };
+var MB_REF = 3.4;
+var mbBase = { w: 960, h: 600 };
+
+function mbFit(){
+  var cssW = mbCv.clientWidth || 900;
+  mbBase.w = Math.min(Math.round(cssW), 1000);
+  mbBase.h = Math.round(mbBase.w * 10 / 16);
+}
+function mbRender(scale){
+  scale = scale || 1;
+  mbCv.width = Math.max(2, Math.round(mbBase.w * scale));
+  mbCv.height = Math.max(2, Math.round(mbBase.h * scale));
+  drawMandelbrot(mbCv, mbState, { iter: mbState.iter, palette: PALETTES[mbState.pal] });
+  mbReadout();
+}
+function mbReadout(){
+  var mag = MB_REF / mbState.span;
+  var magStr = mag >= 1000 ? mag.toExponential(2) : (mag >= 100 ? mag.toFixed(0) : mag.toFixed(2));
+  $('#mbInfo').textContent =
+    '中心 ' + cfmt(mbState.cx) + (mbState.cy >= 0 ? ' + ' : ' − ') + cfmt(Math.abs(mbState.cy)) + 'i' +
+    ' · 放大 ×' + magStr +
+    ' · 迭代 ' + mbState.iter +
+    ' · 画布 ' + mbCv.width + '×' + mbCv.height;
+}
+var LIMIT = 4e-13;
+function mbZoomAt(clientX, clientY, f){
+  if (mbState.span * f < LIMIT){
+    flash('已经触到浮点精度极限（约 10⁻¹³），点「复位」重新出发吧');
+    return;
+  }
+  var r = mbCv.getBoundingClientRect();
+  var spanY = mbState.span * mbBase.h / mbBase.w;
+  mbState.cx = mbState.cx - mbState.span/2 + (clientX - r.left) / r.width * mbState.span;
+  mbState.cy = mbState.cy - spanY/2 + (clientY - r.top) / r.height * spanY;
+  mbState.span *= f;
+  mbRender(1);
+}
+function mbZoomCenter(f){
+  if (mbState.span * f < LIMIT){
+    flash('已经触到浮点精度极限（约 10⁻¹³），点「复位」重新出发吧');
+    return;
+  }
+  mbState.span *= f;
+  mbRender(1);
+}
+var mbDrag = null;
+mbCv.addEventListener('mousedown', function(e){
+  if (e.button !== 0) return;
+  mbDrag = { sx: e.clientX, sy: e.clientY, cx: mbState.cx, cy: mbState.cy, moved: false };
+});
+window.addEventListener('mousemove', function(e){
+  if (!mbDrag) return;
+  var r = mbCv.getBoundingClientRect();
+  if (Math.abs(e.clientX - mbDrag.sx) + Math.abs(e.clientY - mbDrag.sy) > 4) mbDrag.moved = true;
+  if (!mbDrag.moved) return;
+  var spanY = mbState.span * mbBase.h / mbBase.w;
+  mbState.cx = mbDrag.cx - (e.clientX - mbDrag.sx) / r.width * mbState.span;
+  mbState.cy = mbDrag.cy - (e.clientY - mbDrag.sy) / r.height * spanY;
+  mbRender(0.35);
+});
+window.addEventListener('mouseup', function(e){
+  if (!mbDrag) return;
+  var wasDrag = mbDrag.moved;
+  mbDrag = null;
+  if (!wasDrag && e.target === mbCv && e.button === 0){
+    mbZoomAt(e.clientX, e.clientY, 0.35);
+  } else {
+    mbRender(1);
+  }
+});
+mbCv.addEventListener('contextmenu', function(e){
+  e.preventDefault();
+  mbZoomCenter(1 / 0.35);
+});
+$('#mbIn').addEventListener('click', function(){ mbZoomCenter(0.5); });
+$('#mbOut').addEventListener('click', function(){ mbZoomCenter(2); });
+$('#mbReset').addEventListener('click', function(){
+  mbState.cx = -0.6; mbState.cy = 0; mbState.span = MB_REF;
+  mbRender(1);
+});
+var mbIterSlider = $('#mbIter'), mbIterVal = $('#mbIterVal'), mbIterTimer = 0;
+mbIterSlider.addEventListener('input', function(){
+  mbState.iter = +mbIterSlider.value;
+  mbIterVal.textContent = mbIterSlider.value;
+  clearTimeout(mbIterTimer);
+  mbIterTimer = setTimeout(function(){ mbRender(0.5); }, 140);
+});
+mbIterSlider.addEventListener('change', function(){ mbRender(1); });
+$('#mbPal').addEventListener('change', function(){
+  mbState.pal = this.value;
+  mbRender(1);
+});
+var MB_PRESETS = [
+  ['🌌 全景', -0.6, 0, 3.4, 150],
+  ['🌊 海马谷', -0.7436, 0.1318, 0.02, 260],
+  ['⛪ 圣殿迷你集', -1.7549, 0, 0.06, 260],
+  ['🌀 三螺旋谷', -0.088, 0.654, 0.05, 300]
+];
+var mbPresetBox = $('#mbPresets');
+MB_PRESETS.forEach(function(p){
+  var b = document.createElement('button');
+  b.className = 'btn small';
+  b.textContent = p[0];
+  b.addEventListener('click', function(){
+    mbState.cx = p[1]; mbState.cy = p[2]; mbState.span = p[3]; mbState.iter = p[4];
+    mbIterSlider.value = p[4];
+    mbIterVal.textContent = p[4];
+    mbRender(1);
+  });
+  mbPresetBox.appendChild(b);
+});
+mbFit();
+mbRender(1);
+
+/* ================= 朱利亚浏览器 ================= */
+var thumbCv = $('#thumbCanvas'), juliaCv = $('#juliaCanvas');
+var THUMB_VIEW = { cx: -0.75, cy: 0, span: 3.6 };
+var juliaState = { cre: -0.8, cim: 0.156, theta: 0.6, auto: true };
+
+function thumbFit(){
+  var w = Math.min(thumbCv.clientWidth || 320, 480);
+  thumbCv.width = w;
+  thumbCv.height = Math.round(w * 0.625);
+}
+function drawThumb(){
+  drawMandelbrot(thumbCv, THUMB_VIEW, { iter: 110, palette: PALETTES.deep });
+  var ctx = thumbCv.getContext('2d');
+  var W = thumbCv.width, H = thumbCv.height;
+  var spanY = THUMB_VIEW.span * H / W;
+  var x = (juliaState.cre - (THUMB_VIEW.cx - THUMB_VIEW.span/2)) / THUMB_VIEW.span * W;
+  var y = (juliaState.cim - (THUMB_VIEW.cy - spanY/2)) / spanY * H;
+  ctx.strokeStyle = 'rgba(110,231,249,.95)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x - 13, y); ctx.lineTo(x + 13, y);
+  ctx.moveTo(x, y - 13); ctx.lineTo(x, y + 13);
+  ctx.stroke();
+}
+function juliaFit(){
+  var w = Math.min(juliaCv.clientWidth || 520, 560);
+  juliaCv.width = w;
+  juliaCv.height = w;
+}
+function juliaInfo(){
+  $('#juliaInfo').textContent =
+    'c = ' + cfmt(juliaState.cre) + (juliaState.cim >= 0 ? ' + ' : ' − ') + cfmt(Math.abs(juliaState.cim)) + 'i' +
+    ' · ' + (juliaState.auto ? '自动演化中（迭代 80）' : '静态精绘（迭代 150）');
+}
+function renderJulia(){
+  drawJulia(juliaCv, { re: juliaState.cre, im: juliaState.cim },
+    { iter: 150, palette: PALETTES.neon, span: 4.2 });
+  juliaInfo();
+}
+function juliaFrame(){
+  juliaState.theta += 0.006;
+  juliaState.cre = 0.7885 * Math.cos(juliaState.theta);
+  juliaState.cim = 0.7885 * Math.sin(juliaState.theta);
+  drawJulia(juliaCv, juliaState, { iter: 80, palette: PALETTES.neon, span: 4.2 });
+  juliaInfo();
+  drawThumb();
+}
+var juliaAnim = makeAnim(juliaFrame);
+function setAuto(on){
+  juliaState.auto = on;
+  $('#juliaAuto').checked = on;
+  if (on){
+    if (!REDUCED) juliaAnim.start();
+  } else {
+    juliaAnim.stop();
+    renderJulia();
+    drawThumb();
+  }
+}
+$('#juliaAuto').addEventListener('change', function(){ setAuto(this.checked); });
+thumbCv.addEventListener('click', function(e){
+  var r = thumbCv.getBoundingClientRect();
+  var W = thumbCv.width, H = thumbCv.height;
+  var spanY = THUMB_VIEW.span * H / W;
+  juliaState.cre = THUMB_VIEW.cx - THUMB_VIEW.span/2 + (e.clientX - r.left) / r.width * THUMB_VIEW.span;
+  juliaState.cim = THUMB_VIEW.cy - spanY/2 + (e.clientY - r.top) / r.height * spanY;
+  setAuto(false);
+});
+Array.prototype.forEach.call(document.querySelectorAll('[data-c]'), function(btn){
+  btn.addEventListener('click', function(){
+    var parts = btn.getAttribute('data-c').split(',');
+    juliaState.cre = parseFloat(parts[0]);
+    juliaState.cim = parseFloat(parts[1]);
+    setAuto(false);
+  });
+});
+thumbFit();
+juliaFit();
+drawThumb();
+if (REDUCED){
+  renderJulia();
+} else {
+  juliaAnim.start();
+  watchVisible(juliaCv, function(vis){
+    if (juliaState.auto){ vis ? juliaAnim.start() : juliaAnim.stop(); }
+  });
+}
+
+/* ================= 家族相册：Sierpinski ================= */
+var siCv = $('#sierpinskiCanvas'), siCtx = null;
+var siLast = null, siCount = 0, siDone = false, siAnim = null, siVisible = false;
+function siReset(){
+  var w = Math.min(siCv.clientWidth || 320, 430);
+  siCv.width = w;
+  siCv.height = Math.round(w * 0.88);
+  siCtx = siCv.getContext('2d');
+  siCtx.fillStyle = '#05070f';
+  siCtx.fillRect(0, 0, siCv.width, siCv.height);
+  siLast = { x: siCv.width * 0.5, y: siCv.height * 0.5 };
+  siCount = 0;
+  siDone = false;
+  $('#siNum').textContent = '';
+}
+function siFrame(){
+  if (siDone) return false;
+  var W = siCv.width, H = siCv.height;
+  var V = [[W*0.5, H*0.05], [W*0.05, H*0.95], [W*0.95, H*0.95]];
+  var COL = ['#67e8f9', '#a78bfa', '#6ee7a0'];
+  siCtx.globalAlpha = 0.5;
+  for (var k = 0; k < 380; k++){
+    var vi = (Math.random() * 3) | 0;
+    var nx = siLast.x + (V[vi][0] - siLast.x) * 0.5;
+    var ny = siLast.y + (V[vi][1] - siLast.y) * 0.5;
+    siCtx.fillStyle = COL[vi];
+    siCtx.fillRect(nx, ny, 1.4, 1.4);
+    siLast = { x: nx, y: ny };
+    siCount++;
+  }
+  siCtx.globalAlpha = 1;
+  $('#siNum').textContent = siCount + ' 点';
+  if (siCount >= 26000){ siDone = true; return false; }
+}
+siAnim = makeAnim(siFrame);
+watchVisible(siCv, function(vis){
+  siVisible = vis;
+  if (REDUCED) return;
+  if (vis && !siDone) siAnim.start(); else siAnim.stop();
+});
+$('#siBtn').addEventListener('click', function(){
+  siReset();
+  if (REDUCED){ while (!siDone) siFrame(); }
+  else if (siVisible) siAnim.start();
+});
+siReset();
+if (REDUCED){ while (!siDone) siFrame(); }
+
+/* ================= 家族相册：Koch 雪花 ================= */
+var koCv = $('#kochCanvas'), koN = 0, koTimer = 0;
+function kochPoints(n, W, H){
+  var pad = W * 0.07;
+  var pts = [{x: W/2, y: pad}, {x: W - pad, y: H - pad}, {x: pad, y: H - pad}];
+  var s60 = Math.sin(Math.PI / 3);
+  for (var k = 0; k < n; k++){
+    var next = [];
+    for (var i = 0; i < pts.length; i++){
+      var a = pts[i], b = pts[(i + 1) % pts.length];
+      var vx = (b.x - a.x) / 3, vy = (b.y - a.y) / 3;
+      var p1 = { x: a.x + vx, y: a.y + vy };
+      var rx = vx * 0.5 + vy * s60;
+      var ry = -vx * s60 + vy * 0.5;
+      next.push(p1, { x: p1.x + rx, y: p1.y + ry }, { x: a.x + 2*vx, y: a.y + 2*vy });
+    }
+    pts = next;
+  }
+  return pts;
+}
+function koDraw(n){
+  var w = Math.min(koCv.clientWidth || 320, 430);
+  koCv.width = w;
+  koCv.height = Math.round(w * 0.8);
+  var ctx = koCv.getContext('2d');
+  ctx.fillStyle = '#05070f';
+  ctx.fillRect(0, 0, koCv.width, koCv.height);
+  var pts = kochPoints(n, koCv.width, koCv.height);
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.closePath();
+  ctx.strokeStyle = '#fcd34d';
+  ctx.lineWidth = 1.5;
+  ctx.shadowColor = 'rgba(252,211,77,.55)';
+  ctx.shadowBlur = 9;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  var per = 3 * Math.pow(4/3, n);
+  $('#koNum').textContent = '第 ' + n + ' 次迭代 · ' + (3 * Math.pow(4, n)) + ' 条边 · 周长 ≈ 原来的 ' + per.toFixed(2) + ' 倍';
+}
+function koTick(){
+  koN = koN >= 6 ? 1 : koN + 1;
+  koDraw(koN);
+}
+function koStart(){
+  if (koTimer || REDUCED) return;
+  koTimer = setInterval(koTick, 1600);
+}
+function koStop(){
+  clearInterval(koTimer);
+  koTimer = 0;
+}
+watchVisible(koCv, function(vis){ vis ? koStart() : koStop(); });
+if (REDUCED){ koN = 5; koDraw(5); } else { koTick(); koStart(); }
+
+/* ================= 家族相册：Barnsley 蕨 ================= */
+var feCv = $('#fernCanvas'), feCtx = null;
+var feX = 0, feY = 0, feCount = 0, feDone = false, feAnim = null, feVisible = false;
+function feReset(){
+  var w = Math.min(feCv.clientWidth || 320, 430);
+  feCv.width = w;
+  feCv.height = Math.round(w * 1.12);
+  feCtx = feCv.getContext('2d');
+  feCtx.fillStyle = '#05070f';
+  feCtx.fillRect(0, 0, feCv.width, feCv.height);
+  feX = 0; feY = 0;
+  feCount = 0;
+  feDone = false;
+  $('#feNum').textContent = '';
+}
+function feFrame(){
+  if (feDone) return false;
+  var W = feCv.width, H = feCv.height;
+  var pad = 10;
+  var xmin = -2.182, xmax = 2.6558, ymax = 9.9983;
+  feCtx.globalAlpha = 0.55;
+  for (var k = 0; k < 420; k++){
+    var r = Math.random(), nx, ny, col;
+    if (r < 0.01){ nx = 0; ny = 0.16 * feY; col = '#0f5e46'; }
+    else if (r < 0.86){ nx = 0.85*feX + 0.04*feY; ny = -0.04*feX + 0.85*feY + 1.6; col = '#34d399'; }
+    else if (r < 0.93){ nx = 0.2*feX - 0.26*feY; ny = 0.23*feX + 0.22*feY + 1.6; col = '#6ee7b7'; }
+    else { nx = -0.15*feX + 0.28*feY; ny = 0.26*feX + 0.24*feY + 0.44; col = '#10b981'; }
+    feX = nx; feY = ny;
+    var X = pad + (feX - xmin) / (xmax - xmin) * (W - 2*pad);
+    var Y = H - pad - (feY / ymax) * (H - 2*pad);
+    feCtx.fillStyle = col;
+    feCtx.fillRect(X, Y, 1.3, 1.3);
+    feCount++;
+  }
+  feCtx.globalAlpha = 1;
+  $('#feNum').textContent = feCount + ' 点';
+  if (feCount >= 60000){ feDone = true; return false; }
+}
+feAnim = makeAnim(feFrame);
+watchVisible(feCv, function(vis){
+  feVisible = vis;
+  if (REDUCED) return;
+  if (vis && !feDone) feAnim.start(); else feAnim.stop();
+});
+$('#feBtn').addEventListener('click', function(){
+  feReset();
+  if (REDUCED){ while (!feDone) feFrame(); }
+  else if (feVisible) feAnim.start();
+});
+feReset();
+if (REDUCED){ while (!feDone) feFrame(); }
+
+/* ================= 进场动画 ================= */
+var revealEls = document.querySelectorAll('.reveal');
+if (REDUCED || !('IntersectionObserver' in window)){
+  Array.prototype.forEach.call(revealEls, function(el){ el.classList.add('in'); });
+} else {
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (e.isIntersecting){
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  Array.prototype.forEach.call(revealEls, function(el){ io.observe(el); });
+}
+
+/* ================= 自适应 ================= */
+var rsTimer = 0;
+window.addEventListener('resize', function(){
+  clearTimeout(rsTimer);
+  rsTimer = setTimeout(function(){
+    sizeHero();
+    if (REDUCED) heroFrame();
+    mbFit();
+    mbRender(1);
+    thumbFit();
+    drawThumb();
+    juliaFit();
+    if (juliaState.auto){ if (!REDUCED) juliaFrame(); }
+    else renderJulia();
+    siReset();
+    if (REDUCED){ while (!siDone) siFrame(); }
+    else if (siVisible && !siDone) siAnim.start();
+    koDraw(koN || 5);
+    feReset();
+    if (REDUCED){ while (!feDone) feFrame(); }
+    else if (feVisible && !feDone) feAnim.start();
+  }, 220);
+});
+
+})();
+</script>
+</body>
+</html>

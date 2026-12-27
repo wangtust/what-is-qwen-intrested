@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="旅行者金唱片（The Sounds of Earth）——1977 年人类随两艘 Voyager 探测器抛入星际的唱片机，一张写给未知文明的漂流瓶。">
+<title>旅行者金唱片 · The Sounds of Earth</title>
+<style>
+:root{
+  --bg:#06080f;
+  --bg2:#0b0f1c;
+  --ink:#e9e6dc;
+  --muted:#98a0b3;
+  --gold:#e8c15a;
+  --gold-deep:#c9a24a;
+  --gold-dim:rgba(232,193,90,.35);
+  --line:rgba(232,193,90,.22);
+  --card:rgba(255,255,255,.03);
+  --serif:"Songti SC","Noto Serif SC","STSong","SimSun",Georgia,serif;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,sans-serif;
+  --mono:"SF Mono",Menlo,Consolas,"Courier New",monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:radial-gradient(1200px 800px at 70% -10%,#101731 0%,var(--bg) 55%) fixed,var(--bg);
+  color:var(--ink);
+  font-family:var(--sans);
+  line-height:1.9;
+  overflow-x:hidden;
+}
+#stars{position:fixed;inset:0;z-index:-1;display:block}
+::selection{background:var(--gold);color:#141006}
+a{color:var(--gold);text-decoration:none}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:2px}
+
+/* ---------- 导航 ---------- */
+nav{
+  position:sticky;top:0;z-index:50;
+  display:flex;flex-wrap:wrap;gap:2px 18px;justify-content:center;align-items:center;
+  padding:12px 16px;
+  background:rgba(6,8,15,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border-bottom:1px solid rgba(232,193,90,.12);
+  font-size:14px;
+}
+nav .logo{font-family:var(--serif);color:var(--gold);letter-spacing:.12em;margin-right:10px}
+nav a{color:var(--muted);padding:2px 6px;border-radius:4px;transition:color .2s}
+nav a:hover{color:var(--gold)}
+
+/* ---------- 头部 ---------- */
+.hero{
+  min-height:92vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:70px 20px 50px;position:relative;
+}
+.kicker{color:var(--muted);letter-spacing:.35em;font-size:13px;text-transform:uppercase}
+.hero h1{
+  font-family:var(--serif);font-weight:700;
+  font-size:clamp(44px,9vw,96px);letter-spacing:.14em;
+  margin:18px 0 10px;
+  background:linear-gradient(180deg,#f7e3a8 0%,var(--gold) 45%,#9a7b2f 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 0 60px rgba(232,193,90,.15);
+}
+.hero .sub{color:var(--muted);font-size:clamp(14px,2.2vw,18px);letter-spacing:.2em}
+.hero .sub em{font-style:normal;color:var(--gold)}
+
+/* 黑胶唱片 */
+.vinyl-stage{margin:52px 0 14px;position:relative}
+.vinyl{
+  width:min(320px,72vw);aspect-ratio:1/1;border-radius:50%;
+  position:relative;cursor:pointer;border:none;
+  background:
+    radial-gradient(circle at 33% 28%,rgba(255,244,214,.20),transparent 42%),
+    repeating-radial-gradient(circle at 50% 50%,#191307 0 1.6px,#26200e 1.6px 3.4px),
+    radial-gradient(circle,#3d3115 0%,#171208 78%);
+  box-shadow:0 0 90px rgba(232,193,90,.14),0 24px 60px rgba(0,0,0,.6),inset 0 0 46px rgba(0,0,0,.85);
+  animation:spin 3.6s linear infinite;
+}
+.vinyl.paused{animation-play-state:paused}
+.vinyl::after{ /* 反光 */
+  content:"";position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 0deg,transparent 0deg,rgba(255,240,200,.10) 22deg,transparent 62deg,transparent 180deg,rgba(255,240,200,.07) 202deg,transparent 244deg);
+  pointer-events:none;
+}
+.vlabel{
+  position:absolute;inset:30.5%;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#f6dc92,#c9a24a 62%,#8a6d2a);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  color:#241b06;font-size:10px;letter-spacing:.18em;text-align:center;
+  box-shadow:inset 0 0 12px rgba(0,0,0,.35);
+}
+.vlabel b{font-family:var(--serif);font-size:13px;letter-spacing:.24em}
+.vlabel .hole{width:9px;height:9px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 3px #000;margin-top:4px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.vhint{color:var(--muted);font-size:13px;letter-spacing:.1em;margin-top:16px}
+.vnote{color:var(--muted);font-size:12px;margin-top:6px;opacity:.75}
+.scroll-cue{
+  position:absolute;bottom:26px;left:50%;transform:translateX(-50%);
+  color:var(--muted);font-size:13px;letter-spacing:.25em;animation:bob 2.6s ease-in-out infinite;
+}
+@keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,8px)}}
+
+/* ---------- 正文骨架 ---------- */
+main{max-width:960px;margin:0 auto;padding:0 22px}
+section{padding:88px 0 30px}
+.sec-head{display:flex;align-items:baseline;gap:16px;margin-bottom:8px}
+.sec-head .num{
+  font-family:var(--serif);font-size:15px;color:var(--gold);
+  border:1px solid var(--line);border-radius:999px;padding:2px 13px;letter-spacing:.15em;white-space:nowrap;
+}
+h2{font-family:var(--serif);font-size:clamp(26px,4.4vw,38px);letter-spacing:.08em;font-weight:700}
+.sec-sub{color:var(--muted);margin-bottom:34px;font-size:15px;letter-spacing:.05em}
+p{margin:0 0 1.15em;color:#d6d3c8}
+p.lead{font-size:17px;color:var(--ink)}
+.dim{color:var(--muted)}
+.gold{color:var(--gold)}
+blockquote{
+  margin:30px 0;padding:20px 26px;border-left:2px solid var(--gold);
+  background:linear-gradient(90deg,rgba(232,193,90,.07),transparent 70%);
+  font-family:var(--serif);font-size:17px;line-height:2;color:#efe9d8;border-radius:0 8px 8px 0;
+}
+blockquote .en{display:block;font-family:var(--sans);font-size:13px;color:var(--muted);margin-top:10px;line-height:1.8}
+blockquote footer{font-size:13px;color:var(--muted);margin-top:10px;font-family:var(--sans)}
+
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+.reveal.in{opacity:1;transform:none}
+
+/* 引言卡 */
+.intro-card{
+  border:1px solid var(--line);border-radius:14px;padding:26px 28px;margin:26px 0;
+  background:linear-gradient(160deg,rgba(232,193,90,.06),rgba(255,255,255,.015));
+  font-size:15.5px;
+}
+.intro-card .tag{color:var(--gold);letter-spacing:.2em;font-size:12px;display:block;margin-bottom:8px}
+
+/* ---------- 数据格子 ---------- */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:30px 0}
+.stat{
+  border:1px solid var(--line);border-radius:12px;padding:20px 18px;background:var(--card);
+  transition:transform .25s ease,border-color .25s ease;
+}
+.stat:hover{transform:translateY(-4px);border-color:var(--gold-dim)}
+.stat b{display:block;font-family:var(--serif);font-size:30px;color:var(--gold);letter-spacing:.04em;line-height:1.3}
+.stat span{font-size:13px;color:var(--muted)}
+
+/* ---------- 封面 SVG ---------- */
+.cover-wrap{display:grid;grid-template-columns:1.5fr 1fr;gap:26px;align-items:start;margin-top:10px}
+@media(max-width:820px){.cover-wrap{grid-template-columns:1fr}}
+#coverSvg{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.25)}
+#coverSvg .cg{transition:opacity .35s ease;cursor:pointer}
+#coverSvg .cg.dim{opacity:.14}
+#coverSvg text{font-family:var(--mono)}
+.legend{display:flex;flex-direction:column;gap:10px}
+.legend button{
+  text-align:left;background:var(--card);border:1px solid var(--line);color:var(--ink);
+  border-radius:10px;padding:12px 15px;font-size:14px;cursor:pointer;font-family:var(--sans);
+  transition:border-color .2s,background .2s;line-height:1.7;
+}
+.legend button small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px}
+.legend button:hover{border-color:var(--gold-dim)}
+.legend button.on{border-color:var(--gold);background:rgba(232,193,90,.09)}
+
+/* ---------- 氢 ---------- */
+.hydro-grid{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:center;margin-top:8px}
+@media(max-width:820px){.hydro-grid{grid-template-columns:1fr}}
+.binary-box{
+  border:1px solid var(--line);border-radius:12px;padding:22px;background:rgba(0,0,0,.3);
+  font-family:var(--mono);
+}
+.binary-box .bits{
+  color:var(--gold);font-size:clamp(11px,1.6vw,15px);letter-spacing:.14em;word-break:break-all;line-height:2;
+  text-shadow:0 0 14px rgba(232,193,90,.35);
+}
+.binary-box .calc{color:var(--muted);font-size:13px;margin-top:14px;line-height:2}
+.binary-box .calc b{color:var(--ink)}
+.tone-btn{
+  margin-top:18px;display:inline-block;background:transparent;border:1px solid var(--gold);
+  color:var(--gold);border-radius:999px;padding:10px 22px;font-size:14px;cursor:pointer;
+  font-family:var(--sans);letter-spacing:.05em;transition:all .25s;
+}
+.tone-btn:hover{background:rgba(232,193,90,.12)}
+.tone-btn.on{background:var(--gold);color:#171206}
+.hydro-note{font-size:13px;color:var(--muted);margin-top:12px;line-height:1.9}
+
+/* ---------- 曲目 ---------- */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 26px}
+.filters button{
+  background:transparent;border:1px solid var(--line);color:var(--muted);
+  border-radius:999px;padding:6px 16px;font-size:13px;cursor:pointer;font-family:var(--sans);
+  transition:all .2s;
+}
+.filters button:hover{color:var(--gold);border-color:var(--gold-dim)}
+.filters button.on{background:var(--gold);border-color:var(--gold);color:#171206}
+.side-title{
+  font-family:var(--serif);color:var(--gold);letter-spacing:.3em;font-size:15px;
+  margin:26px 0 12px;display:flex;align-items:center;gap:14px;
+}
+.side-title::after{content:"";flex:1;height:1px;background:var(--line)}
+.tracks{list-style:none}
+.tracks li{
+  display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:baseline;
+  padding:11px 12px;border-bottom:1px dashed rgba(232,193,90,.14);font-size:14.5px;
+  transition:background .2s;
+}
+.tracks li:hover{background:rgba(232,193,90,.05)}
+.tracks .no{font-family:var(--mono);color:var(--muted);font-size:12.5px}
+.tracks .t b{color:var(--ink);font-weight:600}
+.tracks .t small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.tracks .dur{font-family:var(--mono);color:var(--muted);font-size:12.5px}
+.badge{
+  display:inline-block;font-size:11px;color:#171206;background:var(--gold);
+  border-radius:4px;padding:0 7px;margin-left:8px;vertical-align:2px;letter-spacing:.05em;font-weight:600;
+}
+.badge.ghost{background:transparent;color:var(--gold);border:1px solid var(--gold-dim);font-weight:400}
+
+/* ---------- 故事卡 ---------- */
+.stories{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:8px}
+@media(max-width:760px){.stories{grid-template-columns:1fr}}
+.story{
+  border:1px solid var(--line);border-radius:14px;padding:26px 24px;background:var(--card);
+  transition:transform .25s ease,border-color .25s ease;
+}
+.story:hover{transform:translateY(-4px);border-color:var(--gold-dim)}
+.story h3{font-family:var(--serif);font-size:19px;color:var(--gold);margin-bottom:4px;letter-spacing:.04em}
+.story .by{font-size:12.5px;color:var(--muted);margin-bottom:14px;letter-spacing:.08em}
+.story p{font-size:14.5px;margin-bottom:.9em}
+
+/* ---------- 此刻的距离 ---------- */
+.probe-cards{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:26px 0}
+@media(max-width:760px){.probe-cards{grid-template-columns:1fr}}
+.probe{
+  border:1px solid var(--line);border-radius:14px;padding:26px 24px;background:var(--card);position:relative;overflow:hidden;
+}
+.probe::before{
+  content:"";position:absolute;top:-40px;right:-40px;width:130px;height:130px;border-radius:50%;
+  background:radial-gradient(circle,rgba(232,193,90,.18),transparent 70%);
+}
+.probe h3{font-family:var(--serif);font-size:20px;letter-spacing:.1em;margin-bottom:2px}
+.probe .dir{font-size:12.5px;color:var(--muted);margin-bottom:18px}
+.probe .big{font-family:var(--mono);font-size:clamp(26px,4vw,34px);color:var(--gold);line-height:1.25}
+.probe .big small{font-size:14px;color:var(--muted);margin-left:6px}
+.probe .rows{margin-top:16px;font-size:13.5px;color:var(--muted);line-height:2.1}
+.probe .rows b{color:var(--ink);font-family:var(--mono);font-weight:500}
+.pulse-dot{
+  display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);
+  margin-right:8px;animation:pulse 1.6s ease-in-out infinite;vertical-align:1px;
+}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(232,193,90,.5)}50%{opacity:.5;box-shadow:0 0 0 7px rgba(232,193,90,0)}}
+
+/* ---------- 时间线 ---------- */
+.timeline{list-style:none;margin:26px 0 0;position:relative;padding-left:26px}
+.timeline::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:1px;background:linear-gradient(180deg,transparent,var(--gold-dim) 8%,var(--gold-dim) 92%,transparent)}
+.timeline li{position:relative;padding:0 0 26px 18px}
+.timeline li::before{
+  content:"";position:absolute;left:-24px;top:9px;width:9px;height:9px;border-radius:50%;
+  background:var(--bg);border:2px solid var(--gold);
+}
+.timeline .when{font-family:var(--mono);color:var(--gold);font-size:13.5px;letter-spacing:.06em}
+.timeline .what{font-size:14.5px;color:#d6d3c8;margin-top:2px}
+.timeline .what b{color:var(--ink)}
+
+/* ---------- 莫尔斯 ---------- */
+.morse-box{
+  margin:34px 0;border:1px solid var(--line);border-radius:12px;padding:24px 20px;
+  background:rgba(0,0,0,.3);text-align:center;
+}
+.morse-box .label{font-size:12px;color:var(--muted);letter-spacing:.3em;margin-bottom:14px}
+#morse{font-family:var(--mono);font-size:clamp(15px,2.6vw,21px);letter-spacing:.12em;line-height:2.4}
+#morse .mchar{color:#5a5f6e;transition:color .12s,text-shadow .12s;white-space:pre}
+#morse .mchar i{font-style:normal;display:block;font-size:.55em;letter-spacing:.2em;opacity:.75}
+#morse .mchar.lit{color:var(--gold);text-shadow:0 0 16px rgba(232,193,90,.8)}
+#morse .mspace{display:inline-block;width:.9em}
+.morse-box .mean{margin-top:12px;font-size:13px;color:var(--muted)}
+
+/* ---------- 页脚 ---------- */
+footer.site{
+  margin-top:90px;border-top:1px solid rgba(232,193,90,.12);
+  padding:44px 22px 60px;text-align:center;color:var(--muted);font-size:13px;line-height:2.2;
+}
+footer.site .sig{font-family:var(--serif);color:var(--gold);letter-spacing:.25em;font-size:15px}
+.up{display:inline-block;margin-top:14px;border:1px solid var(--line);border-radius:999px;padding:7px 20px;color:var(--muted);transition:all .2s}
+.up:hover{color:var(--gold);border-color:var(--gold-dim)}
+
+@media(max-width:640px){
+  section{padding:64px 0 20px}
+  nav{font-size:12.5px;gap:2px 10px}
+  .tracks li{grid-template-columns:26px 1fr auto}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .vinyl{animation:none}
+  .scroll-cue{animation:none}
+  .pulse-dot{animation:none}
+  .reveal{opacity:1;transform:none;transition:none}
+}
+</style>
+</head>
+<body id="top">
+
+<canvas id="stars" aria-hidden="true"></canvas>
+
+<nav aria-label="章节导航">
+  <span class="logo">金唱片</span>
+  <a href="#origin">缘起</a>
+  <a href="#cover">封面</a>
+  <a href="#hydrogen">氢</a>
+  <a href="#contents">内容</a>
+  <a href="#music">曲目</a>
+  <a href="#stories">故事</a>
+  <a href="#nowhere">此刻</a>
+  <a href="#future">远方</a>
+  <a href="#message">寄语</a>
+</nav>
+
+<!-- ================= 头部 ================= -->
+<header class="hero">
+  <p class="kicker">1977 · NASA · 两艘探测器 · 一张唱片</p>
+  <h1>旅行者金唱片</h1>
+  <p class="sub">THE SOUND OF EARTH —— 人类抛进宇宙深海的一只<em>漂流瓶</em></p>
+
+  <div class="vinyl-stage">
+    <button class="vinyl" id="vinyl" aria-label="金唱片，点击暂停或继续旋转">
+      <span class="vlabel" aria-hidden="true">
+        <b>THE SOUND<br>OF EARTH</b>
+        <span>1977 · 16 ⅔ RPM</span>
+        <span class="hole"></span>
+      </span>
+    </button>
+  </div>
+  <p class="vhint" id="vhint">点一下唱片，让它停下来</p>
+  <p class="vnote">它正以和太空中那张真品相同的速度旋转：每 3.6 秒一圈。</p>
+
+  <a class="scroll-cue" href="#origin">↓ 往下，听我慢慢讲</a>
+</header>
+
+<main>
+
+<!-- ================= 01 缘起 ================= -->
+<section id="origin" class="reveal">
+  <div class="sec-head"><span class="num">01</span><h2>缘起：1500 美元，六个星期</h2></div>
+  <p class="sec-sub">为什么一艘行星探测器身上，会挂着一张唱片</p>
+
+  <p class="lead">1977 年，NASA 的旅行者号即将飞离太阳系。项目主管 John Casani 想起之前的先驱者号在尾部挂过一块小铜牌，便对 Carl Sagan 说：既然横竖要带东西出去，<b class="gold">为什么不带一点地球本身呢？</b></p>
+
+  <p>Sagan 接下了这个活儿。团队拿到的预算是 <b class="gold">1500 美元</b>，工期 <b class="gold">六个星期</b>，而且唱片必须和先驱者号的铜牌一样轻。就是在这点钱和时间里，一群天文学家、音乐学家、艺术家和工程师，做出了一件我认为人类历史上最浪漫的事：</p>
+
+  <blockquote>
+    “这是来自一个渺小而遥远世界的礼物——代表我们的声音、我们的科学、我们的图像、我们的音乐、我们的思想与我们的情感。我们试图挺过自己的时代，以便有朝一日活在你们的时代里。”
+    <span class="en">“This is a present from a small, distant world, a token of our sounds, our science, our images, our music, our thoughts and our feelings. We are attempting to survive our time so we may live into yours.”</span>
+    <footer>—— 吉米·卡特总统，留言被刻在唱片封面上</footer>
+  </blockquote>
+
+  <p>为什么是唱片？因为团队想明白了三件事：<b class="gold">金</b>几乎不氧化、不变质，刻上去的信息可以存留亿万年；唱片的沟槽是模拟信号，不需要解码器，只要按图构造一台唱机就能放；而音乐、问候、雷声和鲸歌，是比数学方程更直接的“我们是谁”。</p>
+
+  <div class="intro-card">
+    <span class="tag">写在前面 · 为什么我做这个页面</span>
+    我做过很多页面，但这个做了最久。因为它是人类用最小的预算，对可能永远不会存在的读者说的一句“你好”。每次想到——此刻在 260 亿公里外的黑暗里，有一张 30 厘米的金唱片正以每秒 17 公里的速度飞着，上面有鸟叫、有雷声、有查克·贝里、有古琴——我就觉得，做网页这件事本身也值得一点这样的认真。
+  </div>
+</section>
+
+<!-- ================= 02 封面 ================= -->
+<section id="cover" class="reveal">
+  <div class="sec-head"><span class="num">02</span><h2>封面：刻给陌生文明的使用说明书</h2></div>
+  <p class="sec-sub">唱片的封面是一块镀金铝板，上面的图画不需要共同语言</p>
+
+  <p>假设有一天它被捡到了。对方不懂中文，也不懂英文，甚至不是碳基生命。怎么办？封面就是为此而刻的：它假设对方懂物理，然后<b class="gold">用物理当语言</b>。点击右边的条目，看看封面左侧对应的部分（这是一幅示意图，按原版布局重绘）：</p>
+
+  <div class="cover-wrap">
+    <svg id="coverSvg" viewBox="0 0 760 560" role="img" aria-label="金唱片封面示意图：唱片与唱针、脉冲星图、氢原子图、卡特总统留言">
+      <defs>
+        <linearGradient id="plate" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#2a2410"/><stop offset="1" stop-color="#151006"/>
+        </linearGradient>
+      </defs>
+      <rect x="14" y="14" width="732" height="532" rx="20" fill="url(#plate)" stroke="#e8c15a" stroke-opacity=".55" stroke-width="1.6"/>
+      <rect x="28" y="28" width="704" height="504" rx="14" fill="none" stroke="#e8c15a" stroke-opacity=".22"/>
+
+      <!-- 唱片与唱针 -->
+      <g class="cg" id="g-record">
+        <title>唱片与唱针：从外向内播放；边缘的二进制数字 = 每圈 3.6 秒</title>
+        <circle cx="175" cy="165" r="96" fill="none" stroke="#e8c15a" stroke-width="1.6"/>
+        <circle cx="175" cy="165" r="78" fill="none" stroke="#e8c15a" stroke-opacity=".4"/>
+        <circle cx="175" cy="165" r="60" fill="none" stroke="#e8c15a" stroke-opacity=".4"/>
+        <circle cx="175" cy="165" r="42" fill="none" stroke="#e8c15a" stroke-opacity=".4"/>
+        <circle cx="175" cy="165" r="26" fill="none" stroke="#e8c15a" stroke-width="1.4"/>
+        <circle cx="175" cy="165" r="4" fill="#e8c15a"/>
+        <!-- 唱臂与唱针 -->
+        <line x1="300" y1="60" x2="243" y2="103" stroke="#e8c15a" stroke-width="2.4"/>
+        <rect x="294" y="46" width="34" height="20" rx="4" fill="none" stroke="#e8c15a" stroke-width="1.6" transform="rotate(37 311 56)"/>
+        <circle cx="243" cy="103" r="3.4" fill="#e8c15a"/>
+        <!-- 旋转方向 -->
+        <path d="M 118 84 A 88 88 0 0 1 175 69" fill="none" stroke="#e8c15a" stroke-opacity=".8" stroke-dasharray="4 4"/>
+        <path d="M 175 69 l -8 -6 m 8 6 l -9 4" stroke="#e8c15a" stroke-opacity=".8" fill="none"/>
+        <text x="175" y="300" text-anchor="middle" font-size="10.5" fill="#e8c15a" fill-opacity=".9" letter-spacing="1">100110000110010000000000000000000</text>
+        <text x="175" y="322" text-anchor="middle" font-size="11" fill="#98a0b3">每圈 3.6 秒 · 由外向内播放 · 每面约 1 小时</text>
+      </g>
+
+      <!-- 脉冲星图 -->
+      <g class="cg" id="g-pulsar">
+        <title>脉冲星图：14 颗脉冲星的周期用二进制标出，可反推太阳的位置与年代</title>
+        <circle cx="520" cy="255" r="6" fill="#e8c15a"/>
+        <circle cx="520" cy="255" r="12" fill="none" stroke="#e8c15a" stroke-opacity=".5"/>
+        <g stroke="#e8c15a" stroke-width="1.3" stroke-opacity=".85">
+          <g transform="rotate(-10 520 255)"><line x1="520" y1="255" x2="640" y2="255"/><circle cx="640" cy="255" r="2.6" fill="#e8c15a" stroke="none"/></g>
+          <g transform="rotate(-22 520 255)"><line x1="520" y1="255" x2="615" y2="255"/><circle cx="615" cy="255" r="2.6" fill="#e8c15a" stroke="none"/></g>
+          <g transform="rotate(-35 520 255)"><line x1="520" y1="255" x2="630" y2="255"/><circle cx="630" cy="255" r="2.6" fill="#e8c15a" stroke="none"/></g>
+          <g transform="rotate(-47 520 255)"><line x1="520" y1="255" x2="600" y2="255"/><circle cx="600" cy="255" r="2.6" fill="#e8c15a" stroke="none"/></g>
+          <g transform="rotate(-59 520 255)"><line x1="520" y1="255" x2="645" y2="255"/><circle cx="645" cy="255" r="2.6" fill="#e8c15a" stroke="none"/></g>
+          <g transform="rotate(-72 520 255)"><line x1="520" y1="255" x2="620" y2="255"/><circle cx="620" cy="255" r="2.6" fill="#e8c15a" stroke="none"/></g>
+          <g transform="rotate(-84 520 255)"><line x1="520" y1="255" x2="608" y2="255"/><circle cx="608" cy="255" r="2.6" fill="#e8c15a" stroke="none"/></g>
+          <g transform="rotate(-96 520 255)"><line x1="520" y1="255" x2="638" y2="255"/><circle cx="638" cy="255" r="2.6" fill="#e8c15a" stroke="none"/></g>
+          <g transform="rotate(-108 520 255)"><line x1="520" y1="255" x2="612" y2="255"/><circle cx="612" cy="255" r="2.6" fill="#e8c15a" stroke="none"/></g>
+          <g transform="rotate(-121 520 255)"><line x1="520" y1="255" x2="628" y2="255"/><circle cx="628" cy="255" r="2.6" fill="#e8c15a" stroke="none"/></g>
+          <g transform="rotate(-133 520 255)"><line x1="520" y1="255" x2="604" y2="255"/><circle cx="604" cy="255" r="2.6" fill="#e8c15a" stroke="none"/></g>
+          <g transform="rotate(-145 520 255)"><line x1="520" y1="255" x2="635" y2="255"/><circle cx="635" cy="255" r="2.6" fill="#e8c15a" stroke="none"/></g>
+          <g transform="rotate(-158 520 255)"><line x1="520" y1="255" x2="618" y2="255"/><circle cx="618" cy="255" r="2.6" fill="#e8c15a" stroke="none"/></g>
+          <g transform="rotate(-170 520 255)"><line x1="520" y1="255" x2="595" y2="255"/><circle cx="595" cy="255" r="2.6" fill="#e8c15a" stroke="none"/></g>
+        </g>
+        <text x="520" y="400" text-anchor="middle" font-size="11" fill="#98a0b3">14 颗脉冲星 · 周期以二进制标注</text>
+        <text x="520" y="420" text-anchor="middle" font-size="11" fill="#98a0b3">→ 由此可反推太阳在银河系中的位置</text>
+      </g>
+
+      <!-- 氢原子 -->
+      <g class="cg" id="g-hydrogen">
+        <title>氢原子：两个最低超精细能级，跃迁周期 0.70 纳秒是整张封面的时间单位</title>
+        <circle cx="600" cy="440" r="13" fill="none" stroke="#e8c15a" stroke-width="1.6"/>
+        <circle cx="648" cy="486" r="13" fill="none" stroke="#e8c15a" stroke-width="1.6"/>
+        <line x1="610" y1="450" x2="638" y2="476" stroke="#e8c15a" stroke-width="1.4" stroke-dasharray="3 3"/>
+        <text x="655" y="452" font-size="13" fill="#e8c15a">1</text>
+        <text x="624" y="522" text-anchor="middle" font-size="10.5" fill="#98a0b3">氢超精细跃迁 · 21 厘米 · 0.70 ns</text>
+      </g>
+
+      <!-- 总统留言 -->
+      <g class="cg" id="g-message">
+        <title>卡特总统的留言，直接刻在封面上</title>
+        <text x="60" y="420" font-size="10.5" fill="#e8c15a" fill-opacity=".85">This is a present from a small, distant world,</text>
+        <text x="60" y="440" font-size="10.5" fill="#e8c15a" fill-opacity=".85">a token of our sounds, our science, our images,</text>
+        <text x="60" y="460" font-size="10.5" fill="#e8c15a" fill-opacity=".85">our music, our thoughts and our feelings.</text>
+        <text x="60" y="480" font-size="10.5" fill="#e8c15a" fill-opacity=".85">We are attempting to survive our time</text>
+        <text x="60" y="500" font-size="10.5" fill="#e8c15a" fill-opacity=".85">so we may live into yours.</text>
+        <text x="60" y="524" font-size="10.5" fill="#98a0b3">—— 卡特总统的留言（刻于封面）</text>
+      </g>
+    </svg>
+
+    <div class="legend" role="group" aria-label="封面图注">
+      <button data-target="record"><b>① 唱片与唱针</b><small>唱针摆好后应从最外圈向内播放。环绕唱片的二进制数字，是唱片转一圈的时间：3.6 秒。</small></button>
+      <button data-target="pulsar"><b>② 脉冲星图</b><small>14 条线指向 14 颗脉冲星，每条线旁用二进制标出它的自转周期。宇宙里每颗脉冲星的“节拍”都不同，找到这 14 个节拍，就能三角出太阳的坐标；周期的微小变化甚至能推算出唱片发射的年代。</small></button>
+      <button data-target="hydrogen"><b>③ 氢原子</b><small>整张封面的“罗塞塔石碑”。氢是宇宙中含量最高的元素，任何掌握射电天文的文明都认识它的 21 厘米谱线。两个能级之间的跃迁周期 ≈ 0.70 纳秒，封面上一切二进制数字都以它为单位。</small></button>
+      <button data-target="message"><b>④ 总统留言</b><small>卡特总统的信被直接刻在封面上——不录在唱片里，因为刻在金属上比刻在沟槽里更耐久。</small></button>
+    </div>
+  </div>
+
+  <p class="dim" style="margin-top:20px;font-size:13.5px">顺带一提：脉冲星图和氢原子图与更早的先驱者号铜牌同源——Sagan 团队有意让这套“宇宙语言”保持连贯。如果哪天两者都被捡到，就像集齐了两块相同的拼图。</p>
+</section>
+
+<!-- ================= 03 氢 ================= -->
+<section id="hydrogen" class="reveal">
+  <div class="sec-head"><span class="num">03</span><h2>氢：一把宇宙通用的尺子</h2></div>
+  <p class="sec-sub">怎样告诉外星人“一秒”有多长——不用你的语言，用物理常数</p>
+
+  <p>这是我最佩服设计的一部分。封面上不能写“3.6 秒”，因为对方可能没有“秒”。于是团队找到了氢原子：中性氢的电子和质子自转方向从“同向”翻到“反向”时，会释放波长 21 厘米、频率 <b class="gold">1 420 405 751.768 Hz</b> 的射电——这是银河系里最响亮的背景音之一，任何文明都可能先听到它。</p>
+
+  <p>这个跃迁的周期约为 <b class="gold">0.704 纳秒</b>。封面于是规定：以此为一个时间单位“1”。唱片转一圈的时间 3.6 秒，就被写成这样一串二进制：</p>
+
+  <div class="hydro-grid">
+    <div class="binary-box">
+      <div class="bits">100110000110010000000000000000000</div>
+      <div class="calc">
+        = <b>5 113 380 864</b> 个氢线周期<br>
+        × 0.704 024 183 647 纳秒<br>
+        ≈ <b>3.5999 秒</b> ✓
+      </div>
+      <button class="tone-btn" id="hTone">▶ 听一下氢线的声音（降频 22 个八度）</button>
+      <p class="hydro-note">1.42 GHz 超出人耳上限百万倍，把它除以 2²² 降到大约 339 Hz，你就能听见这条“宇宙最响的谱线”的音高。不是原声，但已是它的移调化身。</p>
+    </div>
+    <div>
+      <p>想想这个设计有多大胆：它默认对方<em>必须</em>先发现氢谱线，才看得懂封面；而一旦发现了，哪怕彼此从未说过同一句话，也能立刻对齐“时间”这个最抽象的概念。<b class="gold">科学是假设存在的通用语</b>——这句话刻在唱片上，不只是一句修辞。</p>
+      <p class="dim" style="font-size:13.5px">同样的思路也写在图像数据里：所有图片的比例尺、化学组成，都用宇宙普适的物理常数来标注。先给你一把尺子，再给你要看的世界。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 04 内容 ================= -->
+<section id="contents" class="reveal">
+  <div class="sec-head"><span class="num">04</span><h2>里面装着什么</h2></div>
+  <p class="sec-sub">一面约一小时：问候、图像、声音，和 27 段音乐</p>
+
+  <div class="stats">
+    <div class="stat"><b>116 幅</b><span>图像（含 1 幅校准图），模拟信号编码，每幅 512 条扫描线</span></div>
+    <div class="stat"><b>55 种</b><span>古老与现代语言的“你好”</span></div>
+    <div class="stat"><b>27 段</b><span>跨越所有文化与时代的音乐</span></div>
+    <div class="stat"><b>≈1 小时</b><span>每一面的播放时长（用二进制刻在封面上）</span></div>
+  </div>
+
+  <p><b class="gold">问候。</b>开头是联合国秘书长库尔特·瓦尔德海姆的致辞，然后是 55 种语言的“你好”——其中最后一种英语，由 Carl Sagan 六岁的儿子 Nick 录下。可以想见，1977 年的某个录音棚里，一个刚学会发音的小孩对着麦克风努力说出 Hello，而几小时后，这段话将离开地球。</p>
+
+  <p><b class="gold">地球的声音。</b>雷鸣、浪涌、风、鸟鸣、虫吟，还有座头鲸的歌（来自 Roger Payne 那张改变了公众环保意识的专辑），以及人的脚步声和笑声。连萨根本人的脚步声也被收了进去——毫不含蓄，普通人的痕迹也算地球的声音档案。</p>
+
+  <p><b class="gold">图像。</b>从太阳行星、DNA 双螺旋、人体解剖与生殖，到城市、农田、食物、乐器、庆典、裸体的男人与女人（展示形态与比例）。几乎每张图都标着尺子：时间、尺寸、质量，全部用物理常数定义。这是一个细心到近乎苛刻的编排：先教会你计量，再让你看世界。</p>
+
+  <p><b class="gold">摩尔斯电码。</b>唱片里还藏着一句拉丁文，用摩尔斯电码敲出——<b class="gold">Per aspera ad astra</b>，循此苦旅，以达星辰。本页底部，你可以看它一遍遍闪给你看。</p>
+</section>
+
+<!-- ================= 05 曲目 ================= -->
+<section id="music" class="reveal">
+  <div class="sec-head"><span class="num">05</span><h2>曲目：一张跨越一切分类的选集</h2></div>
+  <p class="sec-sub">按 2017 年 Ozma Records 四十周年纪念版顺序 · 共 31 轨（前 4 轨为问候与地球之声，其余 27 轨为音乐）</p>
+
+  <div class="filters" role="group" aria-label="曲目筛选">
+    <button class="on" data-f="all">全部</button>
+    <button data-f="speech">问候与地球之声</button>
+    <button data-f="classical">古典与艺术音乐</button>
+    <button data-f="folk">民间与古调</button>
+    <button data-f="roots">美国根源</button>
+  </div>
+
+  <div class="side-title">A 面 · 第 1–16 轨</div>
+  <ul class="tracks">
+    <li data-cat="speech"><span class="no">01</span><span class="t"><b>联合国秘书长致辞</b><small>库尔特·瓦尔德海姆，英语</small></span><span class="dur">0:44</span></li>
+    <li data-cat="speech"><span class="no">02</span><span class="t"><b>55 种语言的问候</b><small>最后一种英语，由 6 岁的 Nick Sagan 录下</small></span><span class="dur">3:46</span></li>
+    <li data-cat="speech"><span class="no">03</span><span class="t"><b>联合国问候 / 座头鲸之歌</b><small>鲸歌来自 Roger Payne 的开创性录音</small></span><span class="dur">4:04</span></li>
+    <li data-cat="speech"><span class="no">04</span><span class="t"><b>地球的声音</b><small>雷、浪、风、鸟鸣、虫吟……还有人的脚步与笑声</small></span><span class="dur">12:19</span></li>
+    <li data-cat="classical"><span class="no">05</span><span class="t"><b>勃兰登堡协奏曲第 2 号 BWV 1047 · 第一乐章</b><small>巴赫 · 慕尼黑巴赫管弦乐团 / 卡尔·里希特</small><span class="badge">巴赫 ×3</span></span><span class="dur">4:44</span></li>
+    <li data-cat="folk"><span class="no">06</span><span class="t"><b>Ketawang: Puspåwarnå（诸花）</b><small>印尼爪哇宫廷甘美兰 · 曼古库内加拉四世曲</small></span><span class="dur">4:47</span></li>
+    <li data-cat="folk"><span class="no">07</span><span class="t"><b>Cengunmé</b><small>贝宁 · 马希人</small></span><span class="dur">2:11</span></li>
+    <li data-cat="folk"><span class="no">08</span><span class="t"><b>Alima 歌</b><small>刚果（金）伊图里雨林 · 姆布蒂人</small></span><span class="dur">1:01</span></li>
+    <li data-cat="folk"><span class="no">09</span><span class="t"><b>Barnumbirr（晨星）与 Moikoi 歌</b><small>澳大利亚原住民 · Tom Djäwa 等</small></span><span class="dur">1:29</span></li>
+    <li data-cat="folk"><span class="no">10</span><span class="t"><b>El Cascabel</b><small>墨西哥 Mariachi · 洛伦索·巴塞拉塔曲</small></span><span class="dur">3:20</span></li>
+    <li data-cat="roots"><span class="no">11</span><span class="t"><b>Johnny B. Goode</b><small>查克·贝里 · 1959</small><span class="badge">摇滚乐</span></span><span class="dur">2:41</span></li>
+    <li data-cat="folk"><span class="no">12</span><span class="t"><b>Mariuamangɨ</b><small>委内瑞拉原住民 · Nyaura 家族</small></span><span class="dur">1:25</span></li>
+    <li data-cat="folk"><span class="no">13</span><span class="t"><b>鹤之巢喻（Sokaku-Reibo）</b><small>日本 · 琴曲 · 山口五朗</small></span><span class="dur">5:04</span></li>
+    <li data-cat="classical"><span class="no">14</span><span class="t"><b>第三无伴奏小提琴组曲 BWV 1006 · 加沃特回旋曲</b><small>巴赫 · 阿蒂尔·格鲁米欧</small><span class="badge">巴赫 ×3</span></span><span class="dur">2:58</span></li>
+    <li data-cat="classical"><span class="no">15</span><span class="t"><b>魔笛 · “夜后咏叹调”</b><small>莫扎特 · Edda Moser / 沃尔夫冈·萨瓦利什 指挥巴伐利亚国家歌剧院</small></span><span class="dur">3:00</span></li>
+    <li data-cat="folk"><span class="no">16</span><span class="t"><b>Chakrulo</b><small>格鲁吉亚国家民间歌舞团</small></span><span class="dur">2:21</span></li>
+  </ul>
+
+  <div class="side-title">B 面 · 第 17–31 轨</div>
+  <ul class="tracks">
+    <li data-cat="folk"><span class="no">17</span><span class="t"><b>Roncadoras 与鼓</b><small>秘鲁 · 安卡什</small></span><span class="dur">0:55</span></li>
+    <li data-cat="roots"><span class="no">18</span><span class="t"><b>Melancholy Blues</b><small>路易斯·阿姆斯特朗与他的热七人队 · 1927 年录音</small></span><span class="dur">3:06</span></li>
+    <li data-cat="folk"><span class="no">19</span><span class="t"><b>Muğam</b><small>阿塞拜疆木卡姆 · Kamil Jalilov</small></span><span class="dur">2:35</span></li>
+    <li data-cat="classical"><span class="no">20</span><span class="t"><b>春之祭 · 献祭舞</b><small>斯特拉文斯基 亲自指挥哥伦比亚交响乐团</small></span><span class="dur">4:38</span></li>
+    <li data-cat="classical"><span class="no">21</span><span class="t"><b>平均律键盘曲集第二卷 · C 大调前奏曲与赋格 BWV 870</b><small>巴赫 · 格伦·古尔德</small><span class="badge">巴赫 ×3</span></span><span class="dur">4:51</span></li>
+    <li data-cat="classical"><span class="no">22</span><span class="t"><b>第五交响曲“命运” · 第一乐章</b><small>贝多芬 · 克伦培勒 / 爱乐乐团</small></span><span class="dur">8:49</span></li>
+    <li data-cat="folk"><span class="no">23</span><span class="t"><b>Izlel e Delyo Haydutin</b><small>保加利亚女声 · 瓦利娅·巴尔干斯卡</small></span><span class="dur">5:04</span></li>
+    <li data-cat="folk"><span class="no">24</span><span class="t"><b>纳瓦霍夜祷（Yeibichai 舞歌）</b><small>美国西南部 · 纳瓦霍人</small></span><span class="dur">1:01</span></li>
+    <li data-cat="classical"><span class="no">25</span><span class="t"><b>The Fairie Round</b><small>文艺复兴 lute 曲 · 霍尔本 / 大卫·芒罗早期音乐合奏团</small></span><span class="dur">1:19</span></li>
+    <li data-cat="folk"><span class="no">26</span><span class="t"><b>Naranaratana Kookokoo（冢雉的啼鸣）</b><small>太平洋岛民录下的 megapode 鸟鸣</small></span><span class="dur">1:15</span></li>
+    <li data-cat="folk"><span class="no">27</span><span class="t"><b>婚礼歌</b><small>秘鲁万卡维利卡的一位少女</small></span><span class="dur">0:42</span></li>
+    <li data-cat="folk"><span class="no">28</span><span class="t"><b>流水</b><small>古琴 · 管平湖 · 相传源自战国师旷</small><span class="badge">唱片上唯一的中文曲子</span></span><span class="dur">7:36</span></li>
+    <li data-cat="folk"><span class="no">29</span><span class="t"><b>Bhairavi: Jaat Kahan Ho</b><small>印度兴都斯坦德 vocal · Kesarbai Kerkar</small></span><span class="dur">3:34</span></li>
+    <li data-cat="roots"><span class="no">30</span><span class="t"><b>Dark Was the Night, Cold Was the Ground</b><small>Blind Willie Johnson · 1927</small><span class="badge ghost">无词之歌</span></span><span class="dur">3:32</span></li>
+    <li data-cat="classical"><span class="no">31</span><span class="t"><b>第 13 号弦乐四重奏 Op.130 · 第五乐章“卡瓦蒂娜”</b><small>贝多芬 · 布达佩斯弦乐四重奏</small></span><span class="dur">6:41</span></li>
+  </ul>
+  <p class="dim" style="font-size:13px;margin-top:14px">选曲团队：Carl Sagan（项目主持）、Frank Drake、Linda Salzman Sagan、Ann Druyan（创意总监）、Jon Lomberg（艺术）、民族音乐学家 Robert E. Brown 与 Alan Lomax、制作人 Timothy Ferris、录音师 Jimmy Iovine。31 轨里没有一首“代表作”，全是各自文化里最真的声音——这个取向本身，就是一种立场。</p>
+</section>
+
+<!-- ================= 06 故事 ================= -->
+<section id="stories" class="reveal">
+  <div class="sec-head"><span class="num">06</span><h2>四首曲子，四颗心</h2></div>
+  <p class="sec-sub">如果只能带走四段声音，我希望是这四段</p>
+
+  <div class="stories">
+    <div class="story">
+      <h3>流水</h3>
+      <div class="by">第 28 轨 · 古琴 · 管平湖 · 7:36</div>
+      <p>唱片上唯一的中文曲子。相传其源可上溯到战国琴师俞伯牙：伯牙弹琴志在高山，钟子期说“峨峨兮若泰山”；志在流水，钟子期说“洋洋兮若江河”。子期死后，伯牙破琴绝弦，终身不复鼓——世上再无知音。</p>
+      <p>1977 年，人类把这首关于“知音”的曲子刻上飞向星际的唱片。也许选曲的人并未读过《列子》，但这件事本身，就像一次跨越两千多年的应答：<b class="gold">我们把最懂得“知音”两个字的曲子，寄给未知。</b>如果宇宙里真有人听见，希望他们能听懂——高山流水，都是我们想说的话。</p>
+    </div>
+    <div class="story">
+      <h3>Johnny B. Goode</h3>
+      <div class="by">第 11 轨 · 查克·贝里 · 1959 · 2:41</div>
+      <p>选曲时，有人坚持要收录当时黑人年轻人正在舞池里跳的音乐。于是摇滚乐诞生初期最纯粹的一段电流上了唱片——一个坐在车里的吉他手，一路弹到了星际。</p>
+      <p>后续有点令人唏嘘：查克·贝里从未因这次使用拿到任何报酬，他后来提起此事时调侃自己“一分钱也没收到”。而《周六夜现场》有个小品：外星人收到唱片后回电，只有一句话——<b class="gold">“再寄点查克·贝里来。”</b>这大概是人类文明最好的口碑。</p>
+    </div>
+    <div class="story">
+      <h3>Dark Was the Night, Cold Was the Ground</h3>
+      <div class="by">第 30 轨 · Blind Willie Johnson · 1927 · 3:32</div>
+      <p>整张唱片里最寂静的一首。它没有歌词，只有含混的哼唱和滑棒吉他，像有人在黑暗里划亮一根火柴。演唱者是得克萨斯街头布道的 Blind Willie Johnson——他看不见世界，却唱出了它最暗的部分。</p>
+      <p>一首 1927 年的密西西比三角洲 blues，和巴赫、贝多芬、甘美兰平起平坐地躺在同一张唱片上。这个选集最动人的地方正在于此：<b class="gold">它不认为哪种声音更配代表人类，它认为人类的每一段声音都算数。</b></p>
+    </div>
+    <div class="story">
+      <h3>巴赫出现了三次</h3>
+      <div class="by">第 05 / 14 / 21 轨 · 含格伦·古尔德演奏的平均律</div>
+      <p>一张唱片里，巴赫出现了三次：《勃兰登堡协奏曲》第二号、无伴奏小提琴的加沃特、以及《平均律》第二卷的 C 大调前奏曲与赋格——由钢琴界的异类格伦·古尔德演奏，他录音时常常边弹边哼，孤僻又灼热。</p>
+      <p>我喜欢这个安排的潜台词：把人类最精密的理智，和最倔强的个性，一起打包带走。三百年前一个莱比锡乐长写下的对位法，此刻正以每秒 17 公里的速度飞出太阳系——<b class="gold">数学和固执，原来都能旅行这么远。</b></p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 07 此刻 ================= -->
+<section id="nowhere" class="reveal">
+  <div class="sec-head"><span class="num">07</span><h2>此刻，它们在哪里</h2></div>
+  <p class="sec-sub">下面的数字随你打开页面的时间实时走动</p>
+
+  <div class="probe-cards">
+    <div class="probe">
+      <h3><span class="pulse-dot"></span>旅行者 1 号</h3>
+      <div class="dir">1977-09-05 发射 · 蛇夫座方向 · 2012 年进入星际空间</div>
+      <div class="big"><span id="v1au">—</span><small>AU（日心距离的近似）</small></div>
+      <div class="rows">
+        距地球约 <b id="v1km">—</b> 公里<br>
+        无线电信号单程 <b id="v1lt">—</b><br>
+        一问一答往返约 <b id="v1rt">—</b><br>
+        速度 <b>16.9 km/s</b> · 已独自飞行 <b id="v1days">—</b> 天
+      </div>
+    </div>
+    <div class="probe">
+      <h3><span class="pulse-dot"></span>旅行者 2 号</h3>
+      <div class="dir">1977-08-20 发射 · 2018 年进入星际空间 · 唯一到访过天王星与海王星的探测器</div>
+      <div class="big"><span id="v2au">—</span><small>AU（日心距离的近似）</small></div>
+      <div class="rows">
+        距地球约 <b id="v2km">—</b> 公里<br>
+        无线电信号单程 <b id="v2lt">—</b><br>
+        一问一答往返约 <b id="v2rt">—</b><br>
+        速度 <b>15.4 km/s</b> · 已独自飞行 <b id="v2days">—</b> 天
+      </div>
+    </div>
+  </div>
+
+  <p>2026 年 11 月 18 日，旅行者 1 号成为<b class="gold">第一个飞抵一个光日之外</b>的人造物体——光走一天才走得完的距离。旅行者 2 号预计 2035 年 11 月达到同样的里程碑。你现在向它发一句“你好”，等回音要两天；而这两天里，它又往前飞了约 300 万公里。</p>
+  <p>它们仍在发稿。2026 年底，旅行者 1 号刚从一次故障中恢复科学数据——49 岁的探测器，还在学习新东西。但钚电池的输出每年都在衰减，大约 2030 年前后，最后的仪器会逐一沉默。在那之后，唱片依然会飞，只是再也没人能读它了。</p>
+  <p class="dim" style="font-size:12.5px">注：上方数字为基于 2026 年 12 月 JPL Horizons 参考值的线性外推演示，仅供感受尺度；精确位置请查询 JPL Horizons 官方系统。</p>
+</section>
+
+<!-- ================= 08 远方 ================= -->
+<section id="future" class="reveal">
+  <div class="sec-head"><span class="num">08</span><h2>远方：几万年的旅程</h2></div>
+  <p class="sec-sub">它们不是飞往哪颗恒星，只是漂流——像两只瓶子</p>
+
+  <ul class="timeline">
+    <li><div class="when">1977.08 / 1977.09</div><div class="what">旅行者 2 号、1 号先后发射。2 号先走，但 1 号轨道更快，当年 12 月便反超，一路向前。</div></li>
+    <li><div class="when">1979 – 1981</div><div class="what">先后飞越<b>木星</b>与<b>土星</b>，发现木环、冰卫星与土卫六的大气——科学任务大丰收。</div></li>
+    <li><div class="when">1986 / 1989</div><div class="what">旅行者 2 号先后探访<b>天王星</b>与<b>海王星</b>，至今仍是唯一到访这两颗行星的探测器。</div></li>
+    <li><div class="when">1990.02.14</div><div class="what">旅行者 1 号在 60 亿公里外回头拍下<b>“暗淡蓝点”</b>——我们全部的历史，都在这一粒像素里。</div></li>
+    <li><div class="when">2012 / 2018</div><div class="what">1 号、2 号先后穿过日球层顶，进入<b>星际空间</b>。从这一刻起，它们带的东西才真正开始“被宇宙保管”。</div></li>
+    <li><div class="when">2026.11.18</div><div class="what">旅行者 1 号飞抵<b>一个光日</b>之外，人类造物的最远距离纪录。</div></li>
+    <li><div class="when">约 2030s（预计）</div><div class="what">电力耗尽，仪器逐一沉默。最后的遥测消失后，它们成为两组沉默的金属，沿着原定的方向继续飞。</div></li>
+    <li><div class="when">约 40 000 年后</div><div class="what">旅行者 1 号将经过<b>葛利斯 445</b>（Gliese 445）附近，最近约 1.6 光年；旅行者 2 号将经过<b>Ross 248</b> 附近。没有交会，没有降落，只是擦肩。</div></li>
+    <li><div class="when">更远的以后</div><div class="what">金唱片不被氧化、不受宇宙射线侵蚀到足以抹掉沟槽的程度——保守估计可保存<b class="gold">数亿至数十亿年</b>。探测器的金属会老，唱片会比地球更长命。</div></li>
+  </ul>
+</section>
+
+<!-- ================= 09 寄语 ================= -->
+<section id="message" class="reveal">
+  <div class="sec-head"><span class="num">09</span><h2>寄语：一封必达不了、但也必被记得的信</h2></div>
+  <p class="sec-sub">Sagan 自己说过，这可能永远没有回音——但寄出这个动作本身，就是答案</p>
+
+  <blockquote>
+    “只有当星际空间中存在先进的航天文明时，这张唱片才会被拾起、被播放。但把这样一只‘瓶子’抛入宇宙的‘海洋’，这件事本身，就已经说明了这颗星球上的生命怀着怎样的希望。”
+    <span class="en">“The spacecraft will be encountered and the record played only if there are advanced space-faring civilizations in interstellar space, but the launching of this ‘bottle’ into the cosmic ‘ocean’ says something very hopeful about life on this planet.”</span>
+    <footer>—— Carl Sagan，金唱片计划主持</footer>
+  </blockquote>
+
+  <p>我常想，这张唱片最了不起的地方，不是它带了什么，而是它<b class="gold">假定未来有人听</b>。1977 年的美国正陷在水门事件的余波里，NASA 预算紧张、探测器故障频发，就是在这样的年份，一群人掏出 1500 美元，给可能三万年后才出现的陌生人写了一封情书式的信：这里有水、有音乐、有母亲和孩子、有雷声和鲸歌、有“循此苦旅，以达星辰”。</p>
+
+  <p>2017 年，唱片发行四十周年，Ozma Records 把它做成了可以买到的实体唱片——绕了一圈：最初为陌生人刻的声音，终于也能放给地球上的人听。我建议你真的找来听一遍，从《流水》开始。</p>
+
+  <div class="morse-box">
+    <div class="label">唱片里的摩尔斯电码 · 正在闪烁</div>
+    <div id="morse" aria-label="Per aspera ad astra 的摩尔斯电码动画"></div>
+    <div class="mean">Per aspera ad astra —— 循此苦旅，以达星辰</div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site">
+  <p class="sig">金唱片 · THE SOUND OF EARTH</p>
+  <p>本页为手作致敬页 · 内容整理自 NASA / JPL、Wikipedia（Voyager Golden Record）与 2026 年 12 月的公开距离数据<br>
+  距离数字为演示用线性外推 · 图像与示意图均为本页重绘</p>
+  <a class="up" href="#top">↑ 回到唱片</a>
+</footer>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- 星空 ---------- */
+var cv=document.getElementById('stars'),ctx=cv.getContext('2d');
+var stars=[],W=0,H=0;
+var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function resize(){
+  W=cv.width=window.innerWidth;H=cv.height=window.innerHeight;
+  var n=Math.min(280,Math.floor(W*H/5200));
+  stars=[];
+  for(var i=0;i<n;i++){
+    stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.25+0.25,
+      p:Math.random()*Math.PI*2,s:0.4+Math.random()*1.6,warm:Math.random()<0.18});
+  }
+}
+function drawStars(t){
+  ctx.clearRect(0,0,W,H);
+  for(var i=0;i<stars.length;i++){
+    var st=stars[i];
+    var a=reduced?0.7:(0.3+0.7*Math.abs(Math.sin(st.p+t*0.00045*st.s)));
+    ctx.globalAlpha=a;
+    ctx.fillStyle=st.warm?'#f0d9a0':'#c9d4ff';
+    ctx.beginPath();ctx.arc(st.x,st.y,st.r,0,6.2832);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+function loop(t){drawStars(t||0);requestAnimationFrame(loop);}
+window.addEventListener('resize',function(){resize();if(reduced)drawStars(0);});
+resize();
+if(reduced){drawStars(0);}else{requestAnimationFrame(loop);}
+
+/* ---------- 唱片开关 ---------- */
+var vinyl=document.getElementById('vinyl'),vhint=document.getElementById('vhint');
+vinyl.addEventListener('click',function(){
+  var paused=vinyl.classList.toggle('paused');
+  vhint.textContent=paused?'停了。它其实每 3.6 秒转一圈——和真空中的那张真品同速。':'点一下唱片，让它停下来';
+});
+
+/* ---------- 封面图注联动 ---------- */
+var coverSvg=document.getElementById('coverSvg');
+var groups=coverSvg.querySelectorAll('g.cg');
+var legendBtns=document.querySelectorAll('.legend button');
+function clearCover(){
+  for(var i=0;i<groups.length;i++)groups[i].classList.remove('dim');
+  for(var j=0;j<legendBtns.length;j++)legendBtns[j].classList.remove('on');
+}
+for(var k=0;k<legendBtns.length;k++){
+  (function(btn){
+    btn.addEventListener('click',function(){
+      var was=btn.classList.contains('on');
+      clearCover();
+      if(was)return;
+      btn.classList.add('on');
+      var target='g-'+btn.dataset.target;
+      for(var i=0;i<groups.length;i++){
+        if(groups[i].id!==target)groups[i].classList.add('dim');
+      }
+    });
+  })(legendBtns[k]);
+}
+
+/* ---------- 氢线音高 ---------- */
+var audioCtx=null,osc=null,gainNode=null,toneOn=false;
+var hTone=document.getElementById('hTone');
+var TONE_LABEL='▶ 听一下氢线的声音（降频 22 个八度）';
+function stopTone(){
+  if(!toneOn)return;
+  try{osc.stop();}catch(e){}
+  toneOn=false;hTone.classList.remove('on');hTone.textContent=TONE_LABEL;
+}
+hTone.addEventListener('click',function(){
+  if(toneOn){stopTone();return;}
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return;
+  if(!audioCtx)audioCtx=new AC();
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  osc=audioCtx.createOscillator();gainNode=audioCtx.createGain();
+  osc.type='sine';
+  osc.frequency.value=1420405751.768/Math.pow(2,22); /* ≈338.6 Hz */
+  var t0=audioCtx.currentTime;
+  gainNode.gain.setValueAtTime(0.0001,t0);
+  gainNode.gain.exponentialRampToValueAtTime(0.22,t0+0.08);
+  gainNode.gain.exponentialRampToValueAtTime(0.0001,t0+3.6);
+  osc.connect(gainNode);gainNode.connect(audioCtx.destination);
+  osc.start(t0);osc.stop(t0+3.7);
+  toneOn=true;hTone.classList.add('on');hTone.textContent='■ 播放中……（3.6 秒，正好唱片一圈）';
+  setTimeout(stopTone,3700);
+});
+
+/* ---------- 曲目筛选 ---------- */
+var filterBtns=document.querySelectorAll('.filters button');
+var trackItems=document.querySelectorAll('.tracks li');
+for(var f=0;f<filterBtns.length;f++){
+  (function(btn){
+    btn.addEventListener('click',function(){
+      for(var i=0;i<filterBtns.length;i++)filterBtns[i].classList.remove('on');
+      btn.classList.add('on');
+      var key=btn.dataset.f;
+      for(var j=0;j<trackItems.length;j++){
+        var li=trackItems[j];
+        var show=(key==='all')||(li.dataset.cat===key);
+        li.style.display=show?'':'none';
+      }
+    });
+  })(filterBtns[f]);
+}
+
+/* ---------- 实时距离 ---------- */
+var AU_KM=149597870.7,C_KMS=299792.458;
+var EPOCH=Date.UTC(2026,11,27);           /* 2026-12-27 参考历元 */
+var probes=[
+  {au:173.53,v:16.92,launch:Date.UTC(1977,8,5),
+   auEl:'v1au',kmEl:'v1km',ltEl:'v1lt',rtEl:'v1rt',dayEl:'v1days'},
+  {au:145.5,v:15.38,launch:Date.UTC(1977,7,20),
+   auEl:'v2au',kmEl:'v2km',ltEl:'v2lt',rtEl:'v2rt',dayEl:'v2days'}
+];
+function pad(n){return (n<10?'0':'')+n;}
+function fmtLight(sec){
+  var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=Math.floor(sec%60);
+  return h+' 小时 '+pad(m)+' 分 '+pad(s)+' 秒';
+}
+function fmtInt(n){
+  var s=Math.round(n).toString(),out='';
+  for(var i=0;i<s.length;i++){
+    if(i>0&&(s.length-i)%3===0)out+=',';
+    out+=s[i];
+  }
+  return out;
+}
+function updateProbes(){
+  var now=Date.now();
+  for(var i=0;i<probes.length;i++){
+    var p=probes[i];
+    var km=p.au*AU_KM+p.v*(now-p.epoch0)/1000;
+    var lt=km/C_KMS;
+    document.getElementById(p.auEl).textContent=(km/AU_KM).toFixed(3);
+    document.getElementById(p.kmEl).textContent=fmtInt(km);
+    document.getElementById(p.ltEl).textContent=fmtLight(lt);
+    document.getElementById(p.rtEl).textContent=fmtLight(lt*2).replace(/ 秒$/,'');
+    document.getElementById(p.dayEl).textContent=fmtInt((now-p.launch)/86400000);
+  }
+}
+(function initEpoch(){
+  for(var i=0;i<probes.length;i++)probes[i].epoch0=EPOCH;
+})();
+updateProbes();
+setInterval(updateProbes,250);
+
+/* ---------- 莫尔斯电码 ---------- */
+var MORSE={A:'.-',D:'-..',E:'.',P:'.--.',R:'.-',S:'...',T:'-'};
+var PHRASE='PER ASPERA AD ASTRA';
+var morseBox=document.getElementById('morse');
+var cells=[];
+(function buildMorse(){
+  var chars=PHRASE.split('');
+  for(var i=0;i<chars.length;i++){
+    var ch=chars[i];
+    if(ch===' '){
+      var sp=document.createElement('span');
+      sp.className='mspace';sp.textContent=' ';
+      morseBox.appendChild(sp);cells.push(null);continue;
+    }
+    var d=document.createElement('span');
+    d.className='mchar';
+    d.setAttribute('data-ch',ch);
+    var code=MORSE[ch].replace(/\./g,'·').replace(/-/g,'—');
+    d.innerHTML=ch+'<i>'+code+'</i>';
+    morseBox.appendChild(d);cells.push(d);
+  }
+})();
+function runMorse(){
+  var t=0,u=170;
+  for(var i=0;i<cells.length;i++){
+    var c=cells[i];
+    if(!c){t+=4*u;continue;} /* 词间隔 */
+    var len=MORSE[c.getAttribute('data-ch')].length;
+    var dur=(2*len-1)*u;      /* 点划 + 字内间隔 */
+    (function(cell,delay,hold){
+      setTimeout(function(){cell.classList.add('lit');},delay);
+      setTimeout(function(){cell.classList.remove('lit');},delay+hold);
+    })(c,t,dur-u*0.45);
+    t+=dur+3*u;               /* 字间隔 */
+  }
+  setTimeout(runMorse,t+1400);
+}
+if(!reduced){runMorse();}
+else{for(var m=0;m<cells.length;m++){if(cells[m])cells[m].classList.add('lit');}}
+
+/* ---------- 滚动浮现 ---------- */
+var revealEls=document.querySelectorAll('.reveal');
+if('IntersectionObserver' in window&&!reduced){
+  var io=new IntersectionObserver(function(entries){
+    for(var i=0;i<entries.length;i++){
+      if(entries[i].isIntersecting){
+        entries[i].target.classList.add('in');
+        io.unobserve(entries[i].target);
+      }
+    }
+  },{threshold:0.08});
+  for(var r=0;r<revealEls.length;r++)io.observe(revealEls[r]);
+}else{
+  for(var r2=0;r2<revealEls.length;r2++)revealEls[r2].classList.add('in');
+}
+
+})();
+</script>
+</body>
+</html>

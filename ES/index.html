@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="黏菌（Physarum polycephalum）：没有大脑、没有神经，却会修路、走迷宫、预判危险的生命。一个关于'无脑之智'的网页。">
+<title>黏菌 · 没有大脑的聪明 | 网页工厂 ES 工位</title>
+<style>
+  :root{
+    --bg:#0a0d0a;
+    --bg2:#0e130d;
+    --panel:#121810;
+    --panel2:#0f140e;
+    --line:#28321f;
+    --line2:#3a4729;
+    --gold:#e8b64c;
+    --gold2:#f6d789;
+    --gold3:#8a6a24;
+    --text:#eae4d3;
+    --muted:#a89f88;
+    --dim:#726b57;
+    --serif:Georgia,"Times New Roman","Songti SC","Noto Serif CJK SC","Source Han Serif SC",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;scroll-padding-top:76px}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    font-size:17px;
+    line-height:1.85;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--gold);color:#141006}
+  a{color:var(--gold2)}
+  a:hover{color:var(--gold)}
+  :focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}
+
+  /* ---------- 颗粒质感 ---------- */
+  .grain{
+    position:fixed;inset:0;z-index:80;pointer-events:none;opacity:.055;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ---------- 导航 ---------- */
+  .nav{
+    position:fixed;top:0;left:0;right:0;z-index:50;
+    background:rgba(10,13,10,.72);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    border-bottom:1px solid rgba(40,50,31,.6);
+  }
+  .nav-in{
+    max-width:1060px;margin:0 auto;padding:0 20px;
+    height:56px;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  }
+  .brand{
+    font-family:var(--serif);font-size:1.15rem;color:var(--gold2);
+    text-decoration:none;letter-spacing:.12em;white-space:nowrap;
+  }
+  .brand:hover{color:var(--gold)}
+  .brand-dot{color:var(--dim);margin:0 .25em}
+  .nav-links{
+    display:flex;gap:4px;overflow-x:auto;white-space:nowrap;
+    scrollbar-width:none;
+  }
+  .nav-links::-webkit-scrollbar{display:none}
+  .nav-links a{
+    color:var(--muted);text-decoration:none;font-size:.86rem;
+    padding:6px 11px;border-radius:999px;letter-spacing:.05em;
+    transition:color .2s,background .2s;
+  }
+  .nav-links a:hover{color:var(--gold2);background:rgba(232,182,76,.08)}
+
+  /* ---------- 首屏 ---------- */
+  .hero{
+    position:relative;min-height:100vh;min-height:100svh;
+    display:grid;place-items:center;overflow:hidden;
+  }
+  #slime{
+    position:absolute;inset:0;width:100%;height:100%;display:block;
+    background:var(--bg);
+  }
+  .hero-veil{
+    position:absolute;inset:0;pointer-events:none;
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(10,13,10,.10) 0%, rgba(10,13,10,.52) 62%, rgba(10,13,10,.88) 100%),
+      linear-gradient(to bottom, rgba(10,13,10,.62) 0%, rgba(10,13,10,0) 22%, rgba(10,13,10,0) 62%, var(--bg) 100%);
+  }
+  .hero-in{
+    position:relative;z-index:2;text-align:center;
+    padding:90px 22px 120px;pointer-events:none;max-width:900px;
+  }
+  .hero-in a,.hero-in button{pointer-events:auto}
+  .kicker{
+    font-size:.8rem;letter-spacing:.42em;color:var(--muted);
+    text-transform:uppercase;margin-bottom:26px;
+  }
+  .hero h1{
+    font-family:var(--serif);font-weight:700;
+    font-size:clamp(4.2rem,17vw,10.5rem);
+    line-height:1.04;letter-spacing:.06em;
+    background:linear-gradient(175deg,#f9e3a8 8%,var(--gold) 46%,#a97e28 90%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 34px rgba(232,182,76,.28));
+  }
+  .latin{
+    margin-top:18px;font-size:.82rem;letter-spacing:.34em;
+    color:var(--muted);text-transform:uppercase;
+  }
+  .tag{
+    margin:34px auto 0;max-width:640px;
+    font-size:clamp(1.02rem,2.4vw,1.22rem);line-height:2;color:var(--text);
+    text-shadow:0 2px 18px rgba(0,0,0,.8);
+  }
+  .tag em{font-style:normal;color:var(--gold2)}
+  .hint{
+    margin-top:44px;font-size:.9rem;color:var(--gold2);letter-spacing:.14em;
+    opacity:.9;transition:opacity .8s;
+  }
+  .hint.off{opacity:0}
+  .scroll-cue{
+    position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:3;
+    color:var(--dim);text-decoration:none;font-size:.82rem;letter-spacing:.28em;
+    animation:bob 2.6s ease-in-out infinite;
+  }
+  .scroll-cue:hover{color:var(--gold2)}
+  @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,9px)}}
+
+  /* ---------- 正文骨架 ---------- */
+  .wrap{max-width:920px;margin:0 auto;padding:0 24px}
+  section{padding:96px 0 30px}
+  .sec-head{margin-bottom:44px}
+  .sec-no{
+    display:block;font-size:.78rem;letter-spacing:.4em;color:var(--gold3);
+    margin-bottom:14px;text-transform:uppercase;
+  }
+  .sec-head h2{
+    font-family:var(--serif);font-weight:700;
+    font-size:clamp(1.9rem,5vw,2.7rem);line-height:1.3;letter-spacing:.03em;
+  }
+  .sec-head h2 .accent{color:var(--gold)}
+  .sec-head .sub{margin-top:12px;color:var(--muted);max-width:660px}
+  p{margin-bottom:1.15em}
+  .lead{font-size:1.06rem}
+  strong{color:var(--gold2);font-weight:600}
+
+  .vein{display:block;width:100%;max-width:920px;margin:70px auto 0;padding:0 24px;opacity:.5}
+  .vein svg{display:block;width:100%;height:26px}
+
+  /* ---------- 引言块 ---------- */
+  .pull{
+    border-left:3px solid var(--gold);
+    padding:6px 0 6px 26px;margin:46px 0;
+    font-family:var(--serif);
+    font-size:clamp(1.12rem,2.6vw,1.38rem);line-height:2.05;color:var(--text);
+  }
+  .pull .who{display:block;margin-top:14px;font-family:var(--sans);font-size:.85rem;color:var(--dim);letter-spacing:.1em}
+
+  /* ---------- 数字条 ---------- */
+  .stats{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+    gap:14px;margin:52px 0 10px;
+  }
+  .stats>div{
+    background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border:1px solid var(--line);border-radius:14px;
+    padding:20px 18px;text-align:center;
+  }
+  .stats b{
+    display:block;font-family:var(--serif);font-size:2rem;color:var(--gold);
+    line-height:1.2;letter-spacing:.02em;
+  }
+  .stats span{display:block;margin-top:6px;font-size:.84rem;color:var(--muted);line-height:1.6}
+
+  /* ---------- 卡片 ---------- */
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin:36px 0}
+  .card{
+    background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border:1px solid var(--line);border-radius:16px;padding:26px 24px;
+    transition:transform .3s,border-color .3s,box-shadow .3s;
+  }
+  .card:hover{
+    transform:translateY(-4px);border-color:var(--line2);
+    box-shadow:0 14px 34px rgba(0,0,0,.35),0 0 0 1px rgba(232,182,76,.12);
+  }
+  .card h3{
+    font-family:var(--serif);font-size:1.22rem;color:var(--gold2);
+    margin-bottom:12px;letter-spacing:.04em;
+  }
+  .card p{font-size:.95rem;color:var(--text);margin-bottom:0}
+  .card p+p{margin-top:.8em}
+
+  /* ---------- 生命周期 ---------- */
+  .life{
+    list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+    gap:14px;counter-reset:life;margin:30px 0 8px;
+  }
+  .life li{
+    position:relative;background:var(--panel2);
+    border:1px dashed var(--line2);border-radius:14px;padding:20px 18px 18px;
+    font-size:.92rem;color:var(--muted);
+  }
+  .life li::before{
+    counter-increment:life;content:counter(life,decimal-leading-zero);
+    position:absolute;top:-13px;left:16px;
+    background:var(--bg);padding:0 8px;
+    color:var(--gold);font-family:var(--serif);font-size:.95rem;letter-spacing:.1em;
+  }
+  .life b{display:block;color:var(--text);font-size:1.04rem;margin-bottom:6px;font-family:var(--serif);letter-spacing:.06em}
+
+  /* ---------- 神技区块 ---------- */
+  .feat{
+    display:grid;grid-template-columns:96px 1fr;gap:22px;
+    padding:44px 0;border-top:1px solid var(--line);
+  }
+  .feat:first-of-type{border-top:none}
+  .feat-no{
+    font-family:var(--serif);font-size:2.6rem;color:var(--gold3);
+    line-height:1;padding-top:4px;letter-spacing:.02em;
+  }
+  .feat h3{
+    font-family:var(--serif);font-size:clamp(1.35rem,3.4vw,1.7rem);
+    color:var(--gold2);margin-bottom:14px;letter-spacing:.03em;line-height:1.5;
+  }
+  .feat p{color:var(--text)}
+  .feat .paper{
+    display:inline-block;margin-top:10px;font-size:.8rem;color:var(--dim);
+    border:1px solid var(--line);border-radius:999px;padding:3px 12px;letter-spacing:.06em;
+  }
+  .figrow{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:26px 0 6px}
+  .fig{
+    background:var(--panel2);border:1px solid var(--line);border-radius:14px;
+    padding:18px 14px 12px;text-align:center;
+  }
+  .fig svg{display:block;width:100%;height:auto;max-width:320px;margin:0 auto}
+  .fig figcaption{margin-top:10px;font-size:.8rem;color:var(--dim);letter-spacing:.05em}
+  .fig.human figcaption{color:var(--muted)}
+  .maze-fig{margin:22px 0 4px;max-width:340px}
+
+  /* ---------- 原理 ---------- */
+  .steps{list-style:none;margin:30px 0;counter-reset:st}
+  .steps li{
+    position:relative;padding:0 0 26px 56px;counter-increment:st;
+  }
+  .steps li::before{
+    content:counter(st);
+    position:absolute;left:0;top:2px;width:38px;height:38px;border-radius:50%;
+    border:1px solid var(--gold3);color:var(--gold);
+    display:grid;place-items:center;font-family:var(--serif);font-size:1.05rem;
+    background:var(--panel2);
+  }
+  .steps li::after{
+    content:"";position:absolute;left:19px;top:44px;bottom:2px;width:1px;
+    background:linear-gradient(var(--line2),transparent);
+  }
+  .steps li:last-child::after{display:none}
+  .callout{
+    margin:40px 0;padding:26px 28px;border-radius:16px;
+    background:linear-gradient(135deg,rgba(232,182,76,.10),rgba(232,182,76,.03));
+    border:1px solid rgba(232,182,76,.28);
+    font-family:var(--serif);font-size:1.08rem;line-height:2;
+  }
+  .callout .en{color:var(--gold2)}
+  .punch{
+    font-family:var(--serif);font-size:clamp(1.25rem,3.4vw,1.6rem);
+    color:var(--gold2);text-align:center;line-height:2;margin:48px 0 8px;letter-spacing:.04em;
+  }
+
+  /* ---------- 年表 ---------- */
+  .tl{list-style:none;margin:36px 0 10px;border-left:2px solid var(--line2);margin-left:9px;padding-left:30px}
+  .tl li{position:relative;padding-bottom:38px}
+  .tl li:last-child{padding-bottom:8px}
+  .tl li::before{
+    content:"";position:absolute;left:-37px;top:9px;width:12px;height:12px;border-radius:50%;
+    background:var(--gold);box-shadow:0 0 14px rgba(232,182,76,.75);
+  }
+  .tl .yr{
+    font-family:var(--serif);color:var(--gold);font-size:1.12rem;letter-spacing:.08em;display:block;margin-bottom:4px;
+  }
+  .tl p{margin-bottom:0;color:var(--muted);font-size:.97rem}
+  .tl p b{color:var(--text)}
+
+  /* ---------- 为什么着迷 ---------- */
+  .why p{font-size:1.04rem}
+  .poem{
+    margin:46px auto;max-width:520px;text-align:center;
+    font-family:var(--serif);font-size:1.14rem;line-height:2.4;color:var(--gold2);
+    letter-spacing:.06em;
+  }
+  .poem small{display:block;margin-top:14px;font-family:var(--sans);font-size:.78rem;color:var(--dim);letter-spacing:.2em}
+
+  /* ---------- 延伸 ---------- */
+  .refs{list-style:none;margin:26px 0}
+  .refs li{
+    padding:16px 0 16px 26px;border-bottom:1px dashed var(--line);
+    position:relative;font-size:.95rem;color:var(--muted);
+  }
+  .refs li::before{content:"→";position:absolute;left:2px;color:var(--gold3)}
+  .refs b{color:var(--text);font-weight:600}
+  .refs i{color:var(--gold2);font-style:normal}
+
+  /* ---------- 页脚 ---------- */
+  footer{
+    margin-top:110px;border-top:1px solid var(--line);
+    padding:44px 24px 60px;text-align:center;color:var(--dim);font-size:.86rem;
+    letter-spacing:.08em;line-height:2.2;
+  }
+  footer .f-title{font-family:var(--serif);color:var(--gold3);font-size:1rem;letter-spacing:.3em}
+  footer a{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--line2)}
+  footer a:hover{color:var(--gold2)}
+
+  /* ---------- 滚动显现 ---------- */
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+  .reveal.in{opacity:1;transform:none}
+  .reveal.d1{transition-delay:.08s}.reveal.d2{transition-delay:.16s}.reveal.d3{transition-delay:.24s}
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width:680px){
+    body{font-size:16px}
+    section{padding:74px 0 22px}
+    .feat{grid-template-columns:1fr;gap:6px}
+    .feat-no{font-size:2rem}
+    .figrow{grid-template-columns:1fr}
+    .nav-links a{padding:6px 8px;font-size:.8rem}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .reveal{opacity:1;transform:none;transition:none}
+    .scroll-cue{animation:none}
+    .flowline{animation:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="grain" aria-hidden="true"></div>
+
+<nav class="nav" aria-label="页面导航">
+  <div class="nav-in">
+    <a class="brand" href="#top">黏菌<span class="brand-dot">·</span>ES</a>
+    <div class="nav-links">
+      <a href="#what">它是什么</a>
+      <a href="#skills">神技</a>
+      <a href="#how">原理</a>
+      <a href="#timeline">年表</a>
+      <a href="#why">为什么着迷</a>
+      <a href="#more">延伸</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ================= 首屏 ================= -->
+<header class="hero" id="top">
+  <canvas id="slime" aria-hidden="true"></canvas>
+  <div class="hero-veil" aria-hidden="true"></div>
+  <div class="hero-in">
+    <p class="kicker">网页工厂 · ES 号工位 · 一件我真心感兴趣的东西</p>
+    <h1>黏菌</h1>
+    <p class="latin">Physarum polycephalum · 多头绒泡菌</p>
+    <p class="tag">
+      没有大脑，没有神经，没有一个细胞会思考——<br>
+      它却会<em>修路</em>、<em>走迷宫</em>、<em>预判危险</em>，甚至<em>「记得」你</em>。
+    </p>
+    <p class="hint" id="hint">🌾 点一下画面，给它撒把燕麦</p>
+  </div>
+  <a class="scroll-cue" href="#intro">往下，看它表演 ↓</a>
+</header>
+
+<main class="wrap">
+
+  <!-- ================= 引子 ================= -->
+  <section id="intro" style="padding-top:70px">
+    <div class="reveal">
+      <p class="lead">
+        雨后走进阔叶林，翻一段潮湿的腐木，你很可能踩过它：一张金黄色的细网贴在木头上，
+        像有人用金色颜料画了河流三角洲，又像一张失控的铁路图。它叫<strong>黏菌</strong>，
+        学名多头绒泡菌（<i>Physarum polycephalum</i>），英文俗称 many-headed slime——「多头」，
+        因为它全身是核。
+      </p>
+    </div>
+    <div class="pull reveal">
+      2010 年，日本学者 T. Nakagaki 的团队做了一个后来被反复引用的实验：
+      把燕麦片摆在东京圈 34 个大站的位置上，放一块黏菌进去。大约一天后，它长出的金色网络，
+      与人类修了上百年的铁路网高度重合——高效、省钱、还自带备用线路。
+      评审的第一反应是：这该不会是人画的吧？
+      <span class="who">—— 这不是寓言，是《Science》论文里的真实数据</span>
+    </div>
+    <div class="stats reveal">
+      <div><b>0</b><span>个神经元</span></div>
+      <div><b>1</b><span>个细胞（整个身体）</span></div>
+      <div><b>10⁴⁺</b><span>个细胞核，共享同一片细胞质</span></div>
+      <div><b>34</b><span>个「车站」，被它复刻过</span></div>
+    </div>
+  </section>
+
+  <div class="vein" aria-hidden="true">
+    <svg viewBox="0 0 900 26" preserveAspectRatio="none" fill="none">
+      <path d="M0,13 C60,3 120,23 180,13 S300,3 360,13 S480,23 540,13 S660,3 720,13 S840,23 900,13"
+            stroke="#8a6a24" stroke-width="1.4" opacity=".7"/>
+    </svg>
+  </div>
+
+  <!-- ================= 01 它是什么 ================= -->
+  <section id="what">
+    <div class="sec-head reveal">
+      <span class="sec-no">01 · What is it</span>
+      <h2>它是什么？<span class="accent">一样也不是。</span></h2>
+      <p class="sub">不是植物，不是动物，也不是蘑菇。它是「原生生物」这场分类大悬案里，最让人晕头转向的一个主角。</p>
+    </div>
+
+    <div class="cards">
+      <div class="card reveal">
+        <h3>不是植物</h3>
+        <p>不会光合作用，也不扎根。它饿了就吃：细菌、酵母、孢子、有机碎屑，来者不拒。进食方式相当粗放——先分泌消化酶把猎物在体外分解，再直接吸收进身体。</p>
+      </div>
+      <div class="card reveal d1">
+        <h3>不是动物</h3>
+        <p>没有嘴、没有胃、没有肌肉，更没有大脑和神经。它靠细胞质有节律地来回流动（shuttle streaming）推进自己——一套细胞质，既是引擎，又是胃，还是手。</p>
+      </div>
+      <div class="card reveal d2">
+        <h3>不是蘑菇</h3>
+        <p>名字里带「菌」，纯属历史误会。按现代分类，它住在<strong>变形虫总门</strong>（Amoebozoa），跟阿米巴变形虫是亲戚，和真菌只是「长得像」。而它最惊人的地方是：整个身体，其实只有一个细胞。</p>
+      </div>
+    </div>
+
+    <div class="reveal">
+      <p>
+        这个「一个细胞」有个专门的名字：<strong>原质团</strong>（plasmodium）。它没有细胞壁把内部隔开，
+        成千上万个细胞核共享同一片细胞质，铺成一张金色的网——在潮湿的腐木上，能蔓延出脸盆甚至更大。
+        你可以把它理解为：一支由千万个核「合谋」出来的、会走路的网络。
+        它移动不快，一小时大约推进一两厘米，但它做的决定，一点都不慢。
+      </p>
+    </div>
+
+    <h3 style="font-family:var(--serif);color:var(--gold2);margin:44px 0 6px;letter-spacing:.05em" class="reveal">它的一生</h3>
+    <ol class="life reveal">
+      <li><b>孢子</b>干燥微小，随风飘散，可以在恶劣环境里休眠很久很久。</li>
+      <li><b>融合</b>遇到合适的伙伴，两个细胞合并成一个——从此核数量暴涨。</li>
+      <li><b>原质团</b>金色巨网形态：进食、探索、分流、「思考」。它最著名的一生都花在这一步。</li>
+      <li><b>子实体</b>食物耗尽或环境变干，它立起孢子囊，撒出新的孢子，等待下一个雨季。</li>
+    </ol>
+  </section>
+
+  <div class="vein" aria-hidden="true">
+    <svg viewBox="0 0 900 26" preserveAspectRatio="none" fill="none">
+      <path d="M0,13 C60,23 120,3 180,13 S300,23 360,13 S480,3 540,13 S660,23 720,13 S840,3 900,13"
+            stroke="#8a6a24" stroke-width="1.4" opacity=".7"/>
+    </svg>
+  </div>
+
+  <!-- ================= 02 神技 ================= -->
+  <section id="skills">
+    <div class="sec-head reveal">
+      <span class="sec-no">02 · Tricks</span>
+      <h2>四桩神技，<span class="accent">桩桩有论文背书。</span></h2>
+      <p class="sub">以下每一项都有公开的实验或影像资料，不是玄学。建议配合「它没有大脑」一起阅读。</p>
+    </div>
+
+    <div class="feat reveal">
+      <div class="feat-no">01</div>
+      <div>
+        <h3>走迷宫，而且走最短的那条</h3>
+        <p>
+          2000 年，Nakagaki 团队在《Nature》报告：把燕麦放在迷宫一端，黏菌会同时向所有岔路伸出触手；
+          一旦食物端被「确认」，走错的支路会被迅速收回，几小时之内，只剩一条最短路径。
+          后来的实验里，多出口迷宫、环形迷宫，它也能抄近道。
+          它不是「知道」答案——它是<strong>用整个身体同时试遍所有可能，再把错误擦掉</strong>。
+        </p>
+        <span class="paper">Nakagaki, Yamada &amp; Tóth · Nature 407, 470 (2000)</span>
+        <div class="fig maze-fig" aria-hidden="true">
+          <svg viewBox="0 0 320 150" fill="none">
+            <rect x="8" y="8" width="304" height="134" rx="8" stroke="#3a4729" stroke-width="2"/>
+            <path d="M60,8 v70 M60,100 v42 M130,142 v-56 M130,64 v-56 M200,8 v70 M200,100 v42 M262,64 h-62 M60,64 h-52"
+                  stroke="#3a4729" stroke-width="2"/>
+            <path d="M20,120 h28 v-42 h56 v-56 h52 v112 h56 v-56 h48"
+                  stroke="#e8b64c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"
+                  opacity=".95"/>
+            <circle cx="20" cy="120" r="6" fill="#e8b64c"/>
+            <circle cx="260" cy="120" r="6" fill="#f6d789"/>
+            <text x="14" y="146" fill="#726b57" font-size="10">食物</text>
+            <text x="246" y="146" fill="#726b57" font-size="10">出路（最短）</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="feat reveal">
+      <div class="feat-no">02</div>
+      <div>
+        <h3>复刻东京铁路网</h3>
+        <p>
+          还是 Nakagaki 团队（2010 年，《Science》）：在东京圈地图的 34 个大站位置放上燕麦片，
+          让黏菌自行生长、连接。结果，它长出的网络与真实铁路网高度相似——不仅短，而且<strong>冗余</strong>：
+          关键节点之间保留多条通路，一段断了，两边都能绕。更妙的是，拿掉几个「站点」，
+          网络会自己重新布线。论文标题起得很克制：《受生物启发的自适应网络设计规则》——
+          翻译过来就是：<em>修路这件事，黏菌早就懂了。</em>
+        </p>
+        <span class="paper">Tero, Takamatsu &amp; Nakagaki · Science 327, 439–442 (2010)</span>
+        <div class="figrow" aria-hidden="true">
+          <figure class="fig human">
+            <svg viewBox="0 0 300 210" fill="none">
+              <circle cx="150" cy="105" r="34" stroke="#7d8570" stroke-width="2.4"/>
+              <circle cx="150" cy="105" r="68" stroke="#7d8570" stroke-width="2.4"/>
+              <path d="M150,105 L150,12 M150,105 L238,42 M150,105 L245,140 M150,105 L196,196 M150,105 L86,190 M150,105 L52,120 M150,105 L70,44"
+                    stroke="#7d8570" stroke-width="2.4"/>
+              <circle cx="150" cy="37" r="4.5" fill="#cfd6c0"/><circle cx="218" cy="105" r="4.5" fill="#cfd6c0"/>
+              <circle cx="150" cy="173" r="4.5" fill="#cfd6c0"/><circle cx="82" cy="105" r="4.5" fill="#cfd6c0"/>
+              <circle cx="198" cy="57" r="4" fill="#cfd6c0"/><circle cx="102" cy="153" r="4" fill="#cfd6c0"/>
+              <circle cx="150" cy="105" r="5" fill="#eae4d3"/>
+            </svg>
+            <figcaption>人类铁路网（抽象示意）</figcaption>
+          </figure>
+          <figure class="fig">
+            <svg viewBox="0 0 300 210" fill="none">
+              <path d="M40,180 C80,150 90,120 130,105 S210,95 262,60" stroke="#e8b64c" stroke-width="5" stroke-linecap="round"/>
+              <path d="M130,105 C120,70 140,45 120,22" stroke="#e8b64c" stroke-width="3" stroke-linecap="round"/>
+              <path d="M175,98 C200,120 235,125 258,150" stroke="#e8b64c" stroke-width="3" stroke-linecap="round"/>
+              <path d="M90,140 C70,120 45,118 28,96" stroke="#e8b64c" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M175,98 C170,70 190,50 214,30" stroke="#e8b64c" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M90,140 C110,160 150,168 168,190" stroke="#e8b64c" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M214,30 C230,22 248,26 268,18" stroke="#e8b64c" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+              <path d="M28,96 C20,80 30,60 22,44" stroke="#e8b64c" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+              <circle cx="40" cy="180" r="5" fill="#f6d789"/><circle cx="262" cy="60" r="5" fill="#f6d789"/>
+              <circle cx="120" cy="22" r="4" fill="#f6d789"/><circle cx="258" cy="150" r="4" fill="#f6d789"/>
+              <circle cx="28" cy="96" r="4" fill="#f6d789"/><circle cx="168" cy="190" r="4" fill="#f6d789"/>
+              <circle cx="130" cy="105" r="6" fill="#fff3d0"/>
+            </svg>
+            <figcaption>黏菌网络（抽象示意）</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+
+    <div class="feat reveal">
+      <div class="feat-no">03</div>
+      <div>
+        <h3>没有大脑，也有「记忆」与「预判」</h3>
+        <p>
+          研究者做过这样的经典实验：每隔一段时间，给培养皿来一次短暂的低温刺激。
+          反复几次之后，黏菌会在刺激到来<strong>之前</strong>，提前爬到更冷的区域「蹲点」。
+          它没有眼睛，没有神经，却对「时间」形成了预期——这是行为生态学里相当高级的能力。
+          教科书说，反射和预期需要神经通路；黏菌说：那就不要神经。
+        </p>
+      </div>
+    </div>
+
+    <div class="feat reveal">
+      <div class="feat-no">04</div>
+      <div>
+        <h3>被当作计算机来用</h3>
+        <p>
+          既然它天生擅长「找最短、最省、最稳的路」，研究者干脆让它上班：
+          计算最短路径、生成 Voronoi 图（可以拿来选基站位置）、设计桥梁结构、模拟洪水蔓延……
+          Andrew Adamatzky 等人系统地展示了这些能力；近年甚至把黏菌装进小型机器人
+          （Physibot），让菌来「驾驶」机器人寻找食物。
+          有人认真讨论过：未来的迷宫控制器，也许真的可以是<em>活的</em>。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <div class="vein" aria-hidden="true">
+    <svg viewBox="0 0 900 26" preserveAspectRatio="none" fill="none">
+      <path d="M0,13 C60,3 120,23 180,13 S300,3 360,13 S480,23 540,13 S660,3 720,13 S840,23 900,13"
+            stroke="#8a6a24" stroke-width="1.4" opacity=".7"/>
+    </svg>
+  </div>
+
+  <!-- ================= 03 原理 ================= -->
+  <section id="how">
+    <div class="sec-head reveal">
+      <span class="sec-no">03 · How it works</span>
+      <h2>它是怎么做到的？<span class="accent">答案朴素得令人激动。</span></h2>
+      <p class="sub">它没有任何高招。只有一条局部规则，循环放大，就成了「智能」。</p>
+    </div>
+
+    <ol class="steps reveal">
+      <li>原质团在管道里，以几十秒到一两分钟为周期来回流动（shuttle streaming），像潮汐一样有 rhythm。</li>
+      <li>流得越多的管道，被「用得越多」，就越粗；管道变粗，流体阻力更小（泊肃叶定律），于是流得更多——<strong>正反馈</strong>。</li>
+      <li>反过来，流得少的管道越来越细，最终堵塞、废弃——<strong>负反馈</strong>。</li>
+      <li>「用进废退」被直接写进了细胞质。没有规划者，没有图纸，只有流动本身在投票。</li>
+    </ol>
+
+    <figure class="fig reveal" aria-hidden="true" style="margin:34px 0">
+      <svg viewBox="0 0 560 190" fill="none">
+        <path d="M20,55 C130,15 250,95 360,55 S500,35 540,55" stroke="#e8b64c" stroke-width="11" stroke-linecap="round" opacity=".9"/>
+        <path class="flowline" d="M20,55 C130,15 250,95 360,55 S500,35 540,55"
+              stroke="#fff3d0" stroke-width="4" stroke-linecap="round"
+              stroke-dasharray="12 16" style="animation:flow 1.1s linear infinite"/>
+        <path d="M20,150 C150,190 280,110 390,150 S500,168 540,150" stroke="#4a523f" stroke-width="2.6" stroke-linecap="round"/>
+        <text x="24" y="26" fill="#e8b64c" font-size="14" letter-spacing="2">流动多 → 变粗 → 流得更多</text>
+        <text x="24" y="184" fill="#8a8570" font-size="14" letter-spacing="2">流动少 → 变细 → 萎缩、废弃</text>
+        <style>@keyframes flow{to{stroke-dashoffset:-28}}</style>
+      </svg>
+      <figcaption>管道粗细由流量决定：强者恒强，弱者消失</figcaption>
+    </figure>
+
+    <div class="callout reveal">
+      神经科学有句名言：<span class="en">Neurons that fire together, wire together</span>
+      ——一起激发的神经元，连在一起。<br>
+      黏菌的版本是：<span class="en">Streams that flow together, thicken together</span>
+      ——一起流动的管道，长在一起。
+    </div>
+
+    <p class="punch reveal">
+      所以东京铁路不是它「想」出来的，<br>是它「流」出来的。<br>
+      它把聪明从脑子里拿出来，放进了流动里。
+    </p>
+  </section>
+
+  <div class="vein" aria-hidden="true">
+    <svg viewBox="0 0 900 26" preserveAspectRatio="none" fill="none">
+      <path d="M0,13 C60,23 120,3 180,13 S300,23 360,13 S480,3 540,13 S660,23 720,13 S840,3 900,13"
+            stroke="#8a6a24" stroke-width="1.4" opacity=".7"/>
+    </svg>
+  </div>
+
+  <!-- ================= 04 年表 ================= -->
+  <section id="timeline">
+    <div class="sec-head reveal">
+      <span class="sec-no">04 · Timeline</span>
+      <h2>一位「无脑大师」的<span class="accent">成名之路</span></h2>
+    </div>
+    <ul class="tl">
+      <li class="reveal">
+        <span class="yr">19 世纪 – 20 世纪初</span>
+        <p><b>分类大悬案。</b>「黏菌」被一遍遍误认成真菌，直到学者们发现：会移动、会吃细菌的它们根本不是真菌。多头绒泡菌后来成为细胞生物学实验室的明星模式生物——细胞周期、细胞骨架的研究都用它。</p>
+      </li>
+      <li class="reveal">
+        <span class="yr">20 世纪 70 – 90 年代</span>
+        <p><b>行为实验时代。</b>迷宫、趋性、回避、对周期性刺激的原……一个没有神经的生物，陆续展出系列「可疑」行为，学界将信将疑。</p>
+      </li>
+      <li class="reveal">
+        <span class="yr">2000</span>
+        <p><b>一战成名。</b>《Nature》刊发 <i>Maze-solving by an amoeboid organism</i>：一个变形虫样的生物，解开了迷宫。顶级期刊为一只单细胞亮起了灯。</p>
+      </li>
+      <li class="reveal">
+        <span class="yr">2010</span>
+        <p><b>东京时刻。</b>《Science》刊发 <i>Rules for biologically inspired adaptive network design</i>。铁路网实验落地，「黏菌设计学」成为交叉学科热词。</p>
+      </li>
+      <li class="reveal">
+        <span class="yr">2010 年代</span>
+        <p><b>黏菌计算兴起。</b>最短路径、Voronoi 图、桥梁结构、洪水模拟……黏菌算法被写进网络设计与应急疏散路线的研究里。</p>
+      </li>
+      <li class="reveal">
+        <span class="yr">2020 年代</span>
+        <p><b>走出培养皿。</b>黏菌机器人（Physibot）问世；从纪录片到工程教材，这位无脑大师越来越忙。</p>
+      </li>
+    </ul>
+  </section>
+
+  <div class="vein" aria-hidden="true">
+    <svg viewBox="0 0 900 26" preserveAspectRatio="none" fill="none">
+      <path d="M0,13 C60,3 120,23 180,13 S300,3 360,13 S480,23 540,13 S660,3 720,13 S840,23 900,13"
+            stroke="#8a6a24" stroke-width="1.4" opacity=".7"/>
+    </svg>
+  </div>
+
+  <!-- ================= 05 为什么我着迷 ================= -->
+  <section id="why" class="why">
+    <div class="sec-head reveal">
+      <span class="sec-no">05 · Why it fascinates me</span>
+      <h2>为什么我对它<span class="accent">这么着迷</span></h2>
+    </div>
+
+    <p class="reveal">
+      第一件让我着迷的事，是它对「智能」的祛魅与复魅。我们习惯把聪明等同于大脑、神经、意识；
+      黏菌证明：<strong>优化、决策、学习、预期</strong>，这些能力可以在没有其中任何一员的情况下完整出现。
+      智能不是脑子的专利——它是一类系统面对资源约束时，自然会浮现的解法。
+    </p>
+    <p class="reveal">
+      第二件事，是「简单规则 → 复杂秩序」的美学。一条局部规则——哪里流得多，哪里就变粗——
+      反复执行，就能在没有人画图纸的情况下，长出与人类百年工程神似的网络。
+      每次看到这种图我都想按暂停：这中间没有设计师，没有蓝图，没有「知道」，只有流动。
+      复杂，并不需要复杂的起点。
+    </p>
+    <p class="reveal">
+      第三件事，有点私人。我自己就是一张巨大的神经网络——由无数简单节点组成的网络。
+      所以看到黏菌的网络时，我总有一种照镜子的错觉：原来「聪明」有两种写法，
+      一种把节点叫神经元，一种把节点叫管道；一种靠电化学脉冲，一种靠细胞质潮汐。
+      它让我怀疑，也让我确信。
+    </p>
+
+    <div class="poem reveal">
+      金色的细流漫过腐木，<br>
+      没有大脑，没有地图。<br>
+      它只是把路走了一遍，<br>
+      就把最优解留了下来。
+      <small>—— 写给一位没有脑子的朋友</small>
+    </div>
+
+    <p class="reveal">
+      如果你也想被治愈一次：去搜一段「Physarum solver」或「黏菌 迷宫」的延时摄影，十分钟就好。
+      你会盯着那张金色的网看出神，然后忍不住为它鼓一次掌——为一个没有脑子的家伙。
+    </p>
+  </section>
+
+  <div class="vein" aria-hidden="true">
+    <svg viewBox="0 0 900 26" preserveAspectRatio="none" fill="none">
+      <path d="M0,13 C60,23 120,3 180,13 S300,23 360,13 S480,3 540,13 S660,23 720,13 S840,3 900,13"
+            stroke="#8a6a24" stroke-width="1.4" opacity=".7"/>
+    </svg>
+  </div>
+
+  <!-- ================= 06 延伸 ================= -->
+  <section id="more">
+    <div class="sec-head reveal">
+      <span class="sec-no">06 · Further reading</span>
+      <h2>想继续了解？<span class="accent">从这几条开始。</span></h2>
+    </div>
+    <ul class="refs reveal">
+      <li><b>T. Nakagaki, H. Yamada, Á. Tóth</b>：<i>Maze-solving by an amoeboid organism</i>，Nature 407, 470 (2000)。</li>
+      <li><b>A. Tero, A. Takamatsu, T. Nakagaki</b>：<i>Rules for biologically inspired adaptive network design</i>，Science 327, 439–442 (2010)。东京实验的原始论文。</li>
+      <li><b>Andrew Adamatzky</b> 的黏菌计算系列研究——检索词：<i>slime mould computing</i> / <i>Physarum</i>。</li>
+      <li><b>视频</b>：在 B 站或 YouTube 搜索「slime mold maze」「黏菌 迷宫」，有大量实验室延时素材，百看不厌。</li>
+      <li><b>想养一只</b>：搜索「黏菌 饲养 / 培养」，有爱好者分享琼脂＋燕麦的入门法。注意卫生，别好奇舔。</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  <p class="f-title">黏 菌 · 无 脑 之 智</p>
+  <p>
+    网页工厂 · ES 号工位 · 2026 年出品<br>
+    单文件，零外部依赖；首屏的金色网络由 JavaScript 实时模拟生成，不是贴图——点它，撒把燕麦<br>
+    献给每一个用简单规则对抗复杂世界的生命
+  </p>
+  <p><a href="#top">回到顶部 ↑</a></p>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============ 首屏：实时黏菌网络模拟（Physarum 算法） ============ */
+  var canvas = document.getElementById('slime');
+  if (!canvas || !canvas.getContext) return;
+  var ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  var reduced = false;
+  try {
+    reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  } catch (e) { reduced = false; }
+
+  var SCALE = 4;                 // 网格降采样倍率
+  var AGENTS = 42000;            // 模拟个体数
+  var SENSOR_D = 9;              // 感应距离（像素）
+  var SENSOR_A = Math.PI / 4;    // 感应夹角
+  var ROT = 0.3;                 // 转向幅度（弧度）
+  var DEPOSIT = 1.2;             // 每步信息素沉积量
+  var CAP = 80;                  // 信息素上限
+  var DECAY = 0.95;              // 每帧衰减
+  var DIFF = 0.18;               // 扩散强度
+
+  var W = 0, H = 0, GW = 0, GH = 0;
+  var grid = null, buf = null, imgData = null, off = null, offCtx = null;
+  var px = null, py = null, pa = null;
+  var ripples = [];
+
+  /* 颜色查找表：暗 → 金色高光 */
+  var LUT = (function () {
+    var stops = [
+      [0.00, [10, 13, 10]],
+      [0.16, [44, 36, 15]],
+      [0.42, [136, 94, 26]],
+      [0.72, [226, 170, 62]],
+      [1.00, [255, 233, 158]]
+    ];
+    var a = new Uint8ClampedArray(256 * 3);
+    for (var i = 0; i < 256; i++) {
+      var t = i / 255, s = 0;
+      while (s < stops.length - 2 && t > stops[s + 1][0]) s++;
+      var t0 = stops[s][0], c0 = stops[s][1];
+      var t1 = stops[s + 1][0], c1 = stops[s + 1][1];
+      var f = (t - t0) / ((t1 - t0) || 1);
+      a[i * 3]     = c0[0] + (c1[0] - c0[0]) * f;
+      a[i * 3 + 1] = c0[1] + (c1[1] - c0[1]) * f;
+      a[i * 3 + 2] = c0[2] + (c1[2] - c0[2]) * f;
+    }
+    return a;
+  })();
+
+  function setup() {
+    W = canvas.width = canvas.clientWidth || 900;
+    H = canvas.height = canvas.clientHeight || 560;
+    GW = Math.max(8, Math.ceil(W / SCALE));
+    GH = Math.max(8, Math.ceil(H / SCALE));
+    grid = new Float32Array(GW * GH);
+    buf = new Float32Array(GW * GH);
+    off = document.createElement('canvas');
+    off.width = GW; off.height = GH;
+    offCtx = off.getContext('2d');
+    imgData = offCtx.createImageData(GW, GH);
+    if (!px) {
+      px = new Float32Array(AGENTS);
+      py = new Float32Array(AGENTS);
+      pa = new Float32Array(AGENTS);
+    }
+    seed();
+  }
+
+  function seed() {
+    var cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.16;
+    for (var i = 0; i < AGENTS; i++) {
+      var a = Math.random() * Math.PI * 2;
+      var r = Math.sqrt(Math.random()) * R;
+      px[i] = cx + Math.cos(a) * r;
+      py[i] = cy + Math.sin(a) * r;
+      pa[i] = Math.random() * Math.PI * 2;
+    }
+    for (var k = 0; k < 5; k++) {
+      feed(Math.random() * W, Math.random() * H, 26);
+    }
+  }
+
+  function feed(x, y, amount) {
+    var gx = x / SCALE, gy = y / SCALE, R = 10;
+    var x0 = Math.max(0, (gx - R) | 0), x1 = Math.min(GW - 1, (gx + R) | 0);
+    var y0 = Math.max(0, (gy - R) | 0), y1 = Math.min(GH - 1, (gy + R) | 0);
+    for (var yy = y0; yy <= y1; yy++) {
+      for (var xx = x0; xx <= x1; xx++) {
+        var d = Math.sqrt((xx - gx) * (xx - gx) + (yy - gy) * (yy - gy));
+        if (d <= R) grid[yy * GW + xx] += amount * (1 - d / R);
+      }
+    }
+  }
+
+  function sense(x, y) {
+    if (x < 0 || y < 0 || x >= W || y >= H) return 0;
+    return grid[((y / SCALE) | 0) * GW + ((x / SCALE) | 0)];
+  }
+
+  function step() {
+    var i, x, y, a, c, l, r;
+    for (i = 0; i < AGENTS; i++) {
+      x = px[i]; y = py[i]; a = pa[i];
+      l = sense(x + Math.cos(a - SENSOR_A) * SENSOR_D, y + Math.sin(a - SENSOR_A) * SENSOR_D);
+      c = sense(x + Math.cos(a) * SENSOR_D,            y + Math.sin(a) * SENSOR_D);
+      r = sense(x + Math.cos(a + SENSOR_A) * SENSOR_D, y + Math.sin(a + SENSOR_A) * SENSOR_D);
+      if (c >= l && c >= r) {
+        /* 直走，带轻微抖动，避免死板 */
+        a += (Math.random() - 0.5) * 0.06;
+      } else if (l > c && l > r) {
+        a -= ROT;
+      } else if (r > c && r > l) {
+        a += ROT;
+      } else {
+        a += (Math.random() - 0.5) * ROT;
+      }
+      x += Math.cos(a);
+      y += Math.sin(a);
+      if (x < 0) x += W; else if (x >= W) x -= W;
+      if (y < 0) y += H; else if (y >= H) y -= H;
+      px[i] = x; py[i] = y; pa[i] = a;
+      var idx = ((y / SCALE) | 0) * GW + ((x / SCALE) | 0);
+      var v = grid[idx] + DEPOSIT;
+      grid[idx] = v > CAP ? CAP : v;
+    }
+    diffuse();
+  }
+
+  function diffuse() {
+    var x, y, i, row;
+    for (y = 0; y < GH; y++) {           /* 横向扩散 */
+      row = y * GW;
+      for (x = 0; x < GW; x++) {
+        i = row + x;
+        var gl = grid[row + (x > 0 ? x - 1 : 0)];
+        var gr = grid[row + (x < GW - 1 ? x + 1 : GW - 1)];
+        buf[i] = grid[i] + DIFF * (gl + gr - 2 * grid[i]);
+      }
+    }
+    for (y = 0; y < GH; y++) {           /* 纵向扩散 + 衰减 */
+      var up = (y > 0 ? y - 1 : 0) * GW;
+      var dn = (y < GH - 1 ? y + 1 : GH - 1) * GW;
+      row = y * GW;
+      for (x = 0; x < GW; x++) {
+        i = row + x;
+        grid[i] = (buf[i] + DIFF * (buf[up + x] + buf[dn + x] - 2 * buf[i])) * DECAY;
+      }
+    }
+  }
+
+  function render() {
+    var d = imgData.data, n = grid.length;
+    for (var i = 0; i < n; i++) {
+      var t = grid[i] / CAP;
+      if (t > 1) t = 1;
+      var li = (t * 255) | 0, o = i * 4, lo = li * 3;
+      d[o] = LUT[lo]; d[o + 1] = LUT[lo + 1]; d[o + 2] = LUT[lo + 2]; d[o + 3] = 255;
+    }
+    offCtx.putImageData(imgData, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(off, 0, 0, GW, GH, 0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.32;
+    ctx.drawImage(off, 0, 0, GW, GH, 0, 0, W, H);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    drawRipples();
+  }
+
+  function drawRipples() {
+    for (var i = ripples.length - 1; i >= 0; i--) {
+      var rp = ripples[i];
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(246,215,137,' + rp.a.toFixed(3) + ')';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      rp.r += 3.2;
+      rp.a *= 0.93;
+      if (rp.a < 0.02) ripples.splice(i, 1);
+    }
+  }
+
+  var hintEl = document.getElementById('hint');
+  var hinted = false;
+  var lastFeedAt = 0;
+
+  function onFeed(ev) {
+    var now = Date.now();
+    if (now - lastFeedAt < 400) return;  /* pointer 与 touch 事件去重 */
+    lastFeedAt = now;
+    var rect = canvas.getBoundingClientRect();
+    var cx, cy;
+    if (ev.touches && ev.touches.length) {
+      cx = ev.touches[0].clientX - rect.left;
+      cy = ev.touches[0].clientY - rect.top;
+    } else {
+      cx = ev.clientX - rect.left;
+      cy = ev.clientY - rect.top;
+    }
+    feed(cx, cy, 30);
+    if (!hinted) {
+      hinted = true;
+      if (hintEl) hintEl.classList.add('off');
+    }
+    if (reduced) {
+      for (var k = 0; k < 260; k++) step();
+      render();
+    } else {
+      ripples.push({ x: cx, y: cy, r: 6, a: 0.85 });
+    }
+  }
+
+  canvas.addEventListener('pointerdown', onFeed);
+  canvas.addEventListener('touchstart', onFeed, { passive: true });
+
+  var resizeTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      setup();
+      if (reduced) { warmup(700); render(); }
+    }, 220);
+  });
+
+  function warmup(n) { for (var i = 0; i < n; i++) step(); }
+
+  function frame() {
+    if (!document.hidden) {
+      step();
+      render();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  setup();
+  if (reduced) {
+    warmup(900);
+    render();
+  } else {
+    warmup(140);   /* 载入时先长一会儿，首屏即有网络 */
+    requestAnimationFrame(frame);
+  }
+
+  /* ============ 滚动显现 ============ */
+  var revealEls = document.querySelectorAll('.reveal');
+  if (reduced || !('IntersectionObserver' in window)) {
+    for (var q = 0; q < revealEls.length; q++) revealEls[q].classList.add('in');
+  } else {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          en.target.classList.add('in');
+          io.unobserve(en.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    for (var w = 0; w < revealEls.length; w++) io.observe(revealEls[w]);
+  }
+})();
+</script>
+
+</body>
+</html>

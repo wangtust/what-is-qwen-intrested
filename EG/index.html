@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="曼德博集合——一条公式里的无限。一个用 Canvas 逐像素绘制的交互网页。">
+<title>曼德博集合 · 一条公式里的无限</title>
+<style>
+  :root{
+    --bg:      #07080f;
+    --bg-2:    #0b0d18;
+    --panel:   #0d0f1c;
+    --line:    #1d2135;
+    --ink:     #ece9e2;
+    --muted:   #9b99a8;
+    --faint:   #6c6a7a;
+    --blue:    #8ab4ff;
+    --gold:    #e6c37a;
+    --green:   #7ee2a8;
+    --red:     #ff8b82;
+    --serif: "Songti SC","Noto Serif CJK SC","Source Han Serif SC","STSong","SimSun",Georgia,"Times New Roman",serif;
+    --sans: -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",Roboto,sans-serif;
+    --mono: "SF Mono",SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.85;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  ::selection{ background:var(--gold); color:#0a0b12; }
+  a{ color:var(--blue); text-decoration:none; }
+
+  /* ---------- 导航 ---------- */
+  nav{
+    position:fixed; top:0; left:0; right:0; z-index:50;
+    background:rgba(7,8,15,.72);
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+    border-bottom:1px solid rgba(255,255,255,.06);
+  }
+  .nav-inner{
+    max-width:1100px; margin:0 auto; padding:0 24px;
+    height:56px; display:flex; align-items:center; justify-content:space-between;
+  }
+  .brand{
+    font-family:var(--serif); font-weight:700; font-size:1.05rem;
+    color:var(--ink); letter-spacing:.12em;
+  }
+  .brand em{ font-style:normal; color:var(--gold); }
+  .nav-links{ display:flex; gap:22px; }
+  .nav-links a{
+    color:var(--muted); font-size:.86rem; letter-spacing:.08em;
+    transition:color .25s;
+  }
+  .nav-links a:hover{ color:var(--ink); }
+  @media (max-width:640px){ .nav-links{ display:none; } }
+
+  /* ---------- 首屏 ---------- */
+  .hero{
+    position:relative; min-height:100svh;
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden;
+  }
+  #heroCanvas{
+    position:absolute; inset:0; width:100%; height:100%;
+    object-fit:cover; opacity:.9;
+  }
+  .hero-veil{
+    position:absolute; inset:0;
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(7,8,15,0) 0%, rgba(7,8,15,.25) 55%, rgba(7,8,15,.82) 100%),
+      linear-gradient(to bottom, rgba(7,8,15,.55) 0%, rgba(7,8,15,0) 22%, rgba(7,8,15,0) 62%, var(--bg) 100%);
+  }
+  .hero-content{
+    position:relative; z-index:2; text-align:center; padding:0 24px;
+    animation:heroIn 1.6s cubic-bezier(.2,.7,.2,1) both;
+  }
+  @keyframes heroIn{
+    from{ opacity:0; transform:translateY(26px); }
+    to{ opacity:1; transform:none; }
+  }
+  .eyebrow{
+    font-size:.8rem; letter-spacing:.42em; color:var(--gold);
+    text-transform:uppercase; margin-bottom:26px;
+  }
+  .hero h1{
+    font-family:var(--serif); font-weight:900;
+    font-size:clamp(3.2rem, 11vw, 7.5rem);
+    letter-spacing:.08em; line-height:1.12;
+    text-shadow:0 0 60px rgba(138,180,255,.35);
+  }
+  .hero-sub{
+    margin-top:18px; font-size:.95rem; letter-spacing:.34em; color:var(--muted);
+  }
+  .hero-tag{
+    margin-top:34px; font-family:var(--serif); font-style:italic;
+    font-size:1.15rem; color:var(--ink); opacity:.85;
+  }
+  .hero-tag b{ color:var(--gold); font-weight:700; }
+  .scroll-hint{
+    position:absolute; bottom:30px; left:50%; transform:translateX(-50%);
+    z-index:2; font-size:.78rem; letter-spacing:.3em; color:var(--faint);
+    animation:bob 2.4s ease-in-out infinite;
+  }
+  @keyframes bob{ 0%,100%{ transform:translate(-50%,0);} 50%{ transform:translate(-50%,8px);} }
+
+  /* ---------- 通用版式 ---------- */
+  main{ position:relative; z-index:2; }
+  section{ max-width:1100px; margin:0 auto; padding:96px 24px 8px; scroll-margin-top:70px; }
+  .sec-head{ display:flex; align-items:baseline; gap:18px; margin-bottom:26px; }
+  .sec-no{
+    font-family:var(--serif); font-size:3.4rem; font-weight:900; line-height:1;
+    color:transparent; -webkit-text-stroke:1px var(--faint);
+  }
+  .sec-head h2{
+    font-family:var(--serif); font-size:clamp(1.7rem,4vw,2.4rem);
+    font-weight:900; letter-spacing:.14em;
+  }
+  .lead{
+    font-size:1.06rem; color:var(--ink); max-width:46em;
+  }
+  .lead + p, p + p{ margin-top:1em; }
+  .dim{ color:var(--muted); }
+  .gold{ color:var(--gold); }
+  .blue{ color:var(--blue); }
+
+  .reveal{ opacity:0; transform:translateY(26px); transition:opacity .8s ease, transform .8s ease; }
+  .reveal.in{ opacity:1; transform:none; }
+
+  /* ---------- 题记 ---------- */
+  .intro{ padding-top:88px; }
+  .intro blockquote{
+    font-family:var(--serif); font-size:clamp(1.15rem,2.6vw,1.5rem);
+    line-height:2.1; color:var(--ink); max-width:40em;
+    border-left:2px solid var(--gold); padding-left:26px;
+  }
+  .intro blockquote .who{
+    display:block; margin-top:18px; font-family:var(--sans);
+    font-size:.85rem; letter-spacing:.2em; color:var(--faint);
+  }
+
+  /* ---------- 公式 ---------- */
+  .formula{
+    margin:44px auto 10px; text-align:center;
+    font-family:var(--serif); font-style:italic;
+    font-size:clamp(1.8rem,5vw,2.8rem); color:var(--gold);
+    text-shadow:0 0 40px rgba(230,195,122,.25);
+    letter-spacing:.06em;
+  }
+  .formula sub,.formula sup{ font-size:.55em; }
+  .chips{ display:flex; flex-wrap:wrap; gap:10px; margin:30px 0 8px; }
+  .chip{
+    font-size:.82rem; letter-spacing:.06em; color:var(--muted);
+    border:1px solid var(--line); border-radius:999px; padding:6px 16px;
+    background:var(--panel);
+  }
+  .chip b{ color:var(--ink); font-weight:600; }
+
+  /* ---------- 轨道演示 ---------- */
+  .orbit-panel{
+    margin-top:40px; display:flex; flex-wrap:wrap; gap:34px;
+    background:var(--panel); border:1px solid var(--line); border-radius:16px;
+    padding:30px;
+  }
+  .orbit-col{ flex:1 1 300px; min-width:260px; }
+  .orbit-col h3{
+    font-size:.92rem; font-weight:600; letter-spacing:.1em;
+    color:var(--muted); margin-bottom:14px;
+  }
+  .orbit-col h3 .no{ color:var(--gold); margin-right:8px; font-family:var(--serif); }
+  .orbit-col canvas{
+    width:100%; max-width:320px; display:block; margin:0 auto;
+    border-radius:10px; border:1px solid var(--line);
+    background:#0a0c16; touch-action:none; cursor:crosshair;
+  }
+  .preset-row{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:14px; }
+  .chip-btn{
+    font-family:var(--sans); font-size:.8rem; color:var(--muted);
+    background:transparent; border:1px solid var(--line); border-radius:8px;
+    padding:5px 12px; cursor:pointer; transition:all .2s;
+  }
+  .chip-btn:hover{ color:var(--ink); border-color:var(--blue); }
+  .orbit-status{
+    margin-top:14px; text-align:center; font-size:.88rem; color:var(--muted);
+    min-height:2.6em; font-family:var(--mono);
+  }
+  .orbit-status .good{ color:var(--green); }
+  .orbit-status .bad{ color:var(--red); }
+
+  /* ---------- 主探索器 ---------- */
+  .explorer-panel{
+    margin-top:36px; background:var(--panel);
+    border:1px solid var(--line); border-radius:16px; padding:18px;
+  }
+  #mandelCanvas{
+    width:100%; display:block; border-radius:10px;
+    background:#04050c; cursor:grab; touch-action:none;
+  }
+  #mandelCanvas:active{ cursor:grabbing; }
+  .toolbar{
+    display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:16px;
+  }
+  .toolbar .spacer{ flex:1; }
+  .toolbar button{
+    font-family:var(--sans); font-size:.84rem; letter-spacing:.05em;
+    color:var(--ink); background:#12152a; border:1px solid var(--line);
+    border-radius:8px; padding:7px 15px; cursor:pointer; transition:all .2s;
+  }
+  .toolbar button:hover{ border-color:var(--gold); color:var(--gold); }
+  .hud{
+    margin-top:14px; font-family:var(--mono); font-size:.8rem;
+    color:var(--faint); letter-spacing:.02em;
+  }
+  .hint{ margin-top:6px; font-size:.78rem; color:var(--faint); letter-spacing:.14em; }
+  .note{
+    margin-top:26px; font-size:.92rem; color:var(--muted);
+    border-left:2px solid var(--line); padding-left:18px; max-width:44em;
+  }
+
+  /* ---------- 时间线 ---------- */
+  .timeline{ margin-top:44px; position:relative; padding-left:30px; }
+  .timeline::before{
+    content:""; position:absolute; left:7px; top:6px; bottom:6px;
+    width:1px; background:linear-gradient(to bottom, var(--gold), var(--line) 30%, var(--line) 80%, transparent);
+  }
+  .tl-item{ position:relative; padding:0 0 40px 26px; }
+  .tl-item::before{
+    content:""; position:absolute; left:-30px; top:9px;
+    width:15px; height:15px; border-radius:50%;
+    background:var(--bg); border:2px solid var(--gold);
+  }
+  .tl-item .year{
+    font-family:var(--mono); font-size:.82rem; letter-spacing:.18em;
+    color:var(--gold); display:block; margin-bottom:4px;
+  }
+  .tl-item h3{
+    font-family:var(--serif); font-size:1.22rem; font-weight:700;
+    letter-spacing:.06em; margin-bottom:6px;
+  }
+  .tl-item p{ color:var(--muted); font-size:.96rem; max-width:42em; }
+
+  /* ---------- 引言 + 卡片 ---------- */
+  .big-quote{
+    margin:40px 0 10px; text-align:center; position:relative;
+    font-family:var(--serif); font-style:italic;
+    font-size:clamp(1.25rem,3.4vw,1.9rem); line-height:2;
+    color:var(--ink); max-width:26em; margin-left:auto; margin-right:auto;
+  }
+  .big-quote::before{
+    content:"“"; display:block; font-size:4rem; line-height:.6;
+    color:var(--gold); font-style:normal; margin-bottom:18px;
+  }
+  .big-quote .who{
+    display:block; margin-top:20px; font-family:var(--sans); font-style:normal;
+    font-size:.82rem; letter-spacing:.22em; color:var(--faint);
+  }
+  .cards{
+    margin-top:52px; display:grid; gap:18px;
+    grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  }
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    padding:26px 24px; transition:transform .3s, border-color .3s;
+  }
+  .card:hover{ transform:translateY(-4px); border-color:#2c3352; }
+  .card h3{
+    font-family:var(--serif); font-size:1.12rem; font-weight:700;
+    letter-spacing:.06em; margin-bottom:10px; color:var(--gold);
+  }
+  .card p{ font-size:.92rem; color:var(--muted); }
+  .card p b{ color:var(--ink); font-weight:600; }
+
+  /* ---------- 自己动手 ---------- */
+  .codeblock{
+    margin-top:34px; background:#0a0c18; border:1px solid var(--line);
+    border-left:3px solid var(--blue); border-radius:12px;
+    padding:26px 28px; overflow-x:auto;
+    font-family:var(--mono); font-size:.88rem; line-height:2; color:#c8d4f2;
+  }
+  .codeblock .cm{ color:var(--faint); }
+  .codeblock .kw{ color:var(--gold); }
+  .invitation{
+    margin-top:36px; font-family:var(--serif); font-size:1.12rem;
+    color:var(--ink); max-width:40em;
+  }
+
+  /* ---------- 页脚 ---------- */
+  footer{
+    margin-top:110px; border-top:1px solid var(--line);
+    padding:52px 24px 60px; text-align:center;
+  }
+  footer p{ font-size:.88rem; color:var(--muted); max-width:38em; margin:0 auto 10px; }
+  footer .sig{
+    margin-top:26px; font-family:var(--serif); letter-spacing:.24em;
+    color:var(--faint); font-size:.8rem;
+  }
+  footer .sig b{ color:var(--gold); font-weight:700; }
+
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    .reveal{ opacity:1; transform:none; transition:none; }
+    .hero-content{ animation:none; }
+    .scroll-hint{ animation:none; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a class="brand" href="#top">曼德博集合 <em>· EG</em></a>
+    <div class="nav-links">
+      <a href="#rule">规则</a>
+      <a href="#set">集合</a>
+      <a href="#history">历史</a>
+      <a href="#why">为什么迷人</a>
+      <a href="#try">自己动手</a>
+    </div>
+  </div>
+</nav>
+
+<header id="top" class="hero">
+  <canvas id="heroCanvas"></canvas>
+  <div class="hero-veil"></div>
+  <div class="hero-content">
+    <p class="eyebrow">网页工厂 · 工位 EG · 一次认真的走神</p>
+    <h1>曼德博集合</h1>
+    <p class="hero-sub">THE MANDELBROT SET · 一条公式里的无限</p>
+    <p class="hero-tag"><b>z ← z² + c</b> —— 反复迭代，直到无穷。</p>
+  </div>
+  <div class="scroll-hint">向下滚动 ↓</div>
+</header>
+
+<main>
+
+  <section class="intro reveal">
+    <blockquote>
+      如果只能向一个人安利一个数学对象，我会带他来看这一页。<br>
+      我选曼德博集合，因为它是我见过的「简单」与「无限」之间最诚实的一次握手：
+      一行公式，没有随机数，没有可调参数，却能在任意尺度上给出全新的结构——
+      每一次放大，它都不重复自己。
+      <span class="who">—— 写这一页的人，真的被它迷住了</span>
+    </blockquote>
+  </section>
+
+  <!-- ================= 01 一条规则 ================= -->
+  <section id="rule" class="reveal">
+    <div class="sec-head"><span class="sec-no">01</span><h2>一条规则</h2></div>
+    <p class="lead">
+      一切从一次迭代开始。取一个复数 <b class="blue">c</b>，把 <b class="blue">z = 0</b> 反复代入公式
+      <b class="gold">z ← z² + c</b>。每个 c 只有两种命运：
+      要么 z 的模迟早突破 2，从此一去不返（<b class="bad" style="color:var(--red)">逃逸</b>）；
+      要么它永远被引力困住，在原点附近游荡（<b style="color:var(--green)">有界</b>）。
+    </p>
+    <p class="lead" style="margin-top:1em">
+      <b>曼德博集合，就是所有「不逃逸」的 c 组成的集合</b>——
+      一片由无数微小世界、触须与螺旋拼接成的黑色大陆。
+    </p>
+
+    <div class="formula">z<sub>n+1</sub> = z<sub>n</sub><sup>2</sup> + c</div>
+
+    <div class="chips">
+      <span class="chip">起点 <b>z₀ = 0</b></span>
+      <span class="chip">逃逸判据 <b>|z| &gt; 2</b></span>
+      <span class="chip">集合面积 <b>≈ 1.5065</b></span>
+      <span class="chip">公式只有 <b>7 个字符</b></span>
+    </div>
+
+    <div class="orbit-panel">
+      <div class="orbit-col">
+        <h3><span class="no">①</span>在复平面上选一个 c（黑 = 不逃逸的大陆）</h3>
+        <canvas id="mapCanvas" width="300" height="300"></canvas>
+        <div class="preset-row">
+          <button class="chip-btn" data-c="-0.4,0">c = −0.4</button>
+          <button class="chip-btn" data-c="0.35,0">c = 0.35</button>
+          <button class="chip-btn" data-c="-1,0">c = −1</button>
+          <button class="chip-btn" data-c="0,1">c = i</button>
+        </div>
+      </div>
+      <div class="orbit-col">
+        <h3><span class="no">②</span>看它的命运：从 z₀ = 0 出发迭代</h3>
+        <canvas id="orbitCanvas" width="300" height="300"></canvas>
+        <p class="orbit-status" id="orbitStatus"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 02 集合本身 ================= -->
+  <section id="set" class="reveal">
+    <div class="sec-head"><span class="sec-no">02</span><h2>集合本身</h2></div>
+    <p class="lead">
+      把复平面上的每一个像素都当作一个候选的 c，独立试一次命运：
+      <b>黑色</b>的是「有界」的大陆；<b>彩色条纹</b>是逃逸点——颜色越亮，逃得越早。
+      下面这块画布由你的浏览器逐像素实时计算，
+      你正在重演 1980 年 IBM 实验室里的那次著名凝视。
+    </p>
+
+    <div class="explorer-panel">
+      <canvas id="mandelCanvas"></canvas>
+      <div class="toolbar">
+        <button data-view="full">全景</button>
+        <button data-view="seahorse">海马谷</button>
+        <button data-view="elephant">象之谷</button>
+        <button data-view="spiral">螺旋</button>
+        <button data-view="baby">迷你曼德博</button>
+        <span class="spacer"></span>
+        <button id="zoomOut" title="缩小">−</button>
+        <button id="zoomIn" title="放大">＋</button>
+        <button id="resetView">重置</button>
+      </div>
+      <p class="hud" id="hud"></p>
+      <p class="hint">滚轮缩放 · 拖拽平移 · 双击放大</p>
+    </div>
+
+    <p class="note">
+      顺带一提：双精度浮点数大约能把视图放大到 <b class="gold">10¹³ 倍</b>——
+      再往深处，像素坐标本身就不足以描述细节了。
+      这不是渲染技术的限制，而是数字本身的边界。
+    </p>
+  </section>
+
+  <!-- ================= 03 一段历史 ================= -->
+  <section id="history" class="reveal">
+    <div class="sec-head"><span class="sec-no">03</span><h2>一段历史</h2></div>
+    <p class="lead">这个集合在被「发明」之前，就已经在等待被发现。</p>
+
+    <div class="timeline">
+      <div class="tl-item">
+        <span class="year">1918</span>
+        <h3>朱利亚集的前夜</h3>
+        <p>法国数学家 Pierre Fatou 与 Gaston Julia 开创复函数迭代的研究。他们只能手算，
+        画出模糊的「Julia 集」草图，Julia 还在第一次世界大战中失去了科研环境。</p>
+      </div>
+      <div class="tl-item">
+        <span class="year">1975</span>
+        <h3>「分形」得名</h3>
+        <p>IBM 的 Benoit Mandelbrot 从拉丁语 <i>frangere</i>（折断）中造出 <i>fractal</i> 一词，
+        用来命名那些破碎、不规则、却处处自相似的形状。</p>
+      </div>
+      <div class="tl-item">
+        <span class="year">1970s 末 – 1980</span>
+        <h3>第一次机器凝视</h3>
+        <p>Mandelbrot 在 IBM 用大型机批量迭代 z² + c。1980 年前后，第一批计算机生成的彩色图像问世：
+        一片从未见过的、无限精细的大陆，震惊了科学界。</p>
+      </div>
+      <div class="tl-item">
+        <span class="year">1982</span>
+        <h3>走向公众</h3>
+        <p>《自然中的分形几何》出版。「分形」从一个术语变成一种世界观：
+        海岸线、山脉、云朵、闪电，都有共同的语法。</p>
+      </div>
+      <div class="tl-item">
+        <span class="year">1986</span>
+        <h3>图像即证言</h3>
+        <p>Peitgen 与 Richter 出版《分形之美》。曼德博集合成为二十世纪最著名的科学图像之一——
+        一张没有相机、却比照片更震撼的图。</p>
+      </div>
+      <div class="tl-item">
+        <span class="year">1990 年代初</span>
+        <h3>边界的维数</h3>
+        <p>数学家 Shishikura 证明：集合边界的 Hausdorff 维数恰好等于 2。
+        一条看似「线」的边界，却拥有整个平面的维数。</p>
+      </div>
+      <div class="tl-item">
+        <span class="year">今天</span>
+        <h3>仍然未解</h3>
+        <p>Douady 与 Hubbard 在 1980 年代提出的「局部连通性猜想」至今没有答案。
+        它仍在生长，等待下一次放大。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 04 为什么迷人 ================= -->
+  <section id="why" class="reveal">
+    <div class="sec-head"><span class="sec-no">04</span><h2>为什么迷人</h2></div>
+
+    <div class="big-quote">
+      云不是球体，山不是圆锥，海岸线不是圆，树皮不是光滑的，闪电也不走直线。
+      <span class="who">BENOIT MANDELBROT · 《自然中的分形几何》· 1982</span>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <h3>海岸线悖论</h3>
+        <p>用 100 公里的尺子量不列颠海岸，长约 2800 公里；换成 1 公里的尺子，变成约 3400 公里。
+        <b>尺子越短，海岸线越长</b>——「长度」取决于你问它的方式。
+        Mandelbrot 1967 年的论文《不列颠海岸线有多长？》由此开启分形几何。</p>
+      </div>
+      <div class="card">
+        <h3>处处藏着迷你曼德博</h3>
+        <p>沿边界向任何方向放大，都会遇到更小的、几乎一模一样的曼德博副本（「婴儿曼德博」）。
+        它们挂在触须上，<b>数量无穷，层级无穷</b>。</p>
+      </div>
+      <div class="card">
+        <h3>连通，却永不分化</h3>
+        <p>集合是一整块<b>连通</b>的黑色大陆，但它的边界由无穷多个圆、触须与螺旋纠缠而成；
+        在任何尺度下放大，结构都不会「变简单」。</p>
+      </div>
+      <div class="card">
+        <h3>自然的签名</h3>
+        <p>蕨类的新叶、罗马花椰菜、河流、肺、闪电、树冠——
+        <b>生长的规则很简单，形态却无限分叉</b>，与 z² + c 同源的美学。</p>
+      </div>
+      <div class="card">
+        <h3>从实验室到游戏引擎</h3>
+        <p>1990 年代起，分形几何走进<b>宽频天线设计、图像压缩与地形生成</b>。
+        今天游戏里随机起伏的山脉与云层，血管里流着同样的血。</p>
+      </div>
+      <div class="card">
+        <h3>一张「不是照片」的照片</h3>
+        <p>它由纯粹的数学迭代生成，没有相机、没有光源、没有后期。
+        任何人都能在任何一台电脑上复算出来——<b>美的可复现性</b>，大概没有比这更彻底的了。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 05 自己动手 ================= -->
+  <section id="try" class="reveal">
+    <div class="sec-head"><span class="sec-no">05</span><h2>自己动手</h2></div>
+    <p class="lead">
+      你不需要任何高端软件。三十行代码，一个循环，就能亲手召唤它。
+      本页所有图像，本质上就是这段伪代码：
+    </p>
+
+    <div class="codeblock">
+<span class="cm"># 对屏幕上的每个像素 (a, b)：</span><br>
+<span class="kw">for</span> 每个像素 (a, b):<br>
+&nbsp;&nbsp;&nbsp;&nbsp;c = a + bi&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="cm"># 这个像素代表一个复数 c</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;z = 0<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">for</span> n = 1 .. 迭代上限:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;z = z*z + c<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">if</span> |z| &gt; 2: <span class="kw">break</span>&nbsp;&nbsp;&nbsp;<span class="cm"># 逃逸！记下 n，涂色</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">else</span>:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="cm"># 始终没逃逸</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;涂黑色&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="cm"># c 属于曼德博集合</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;按 n 查调色板，涂上颜色
+    </div>
+
+    <p class="invitation">
+      把这段循环跑起来，把放大倍率调到 10⁶，然后等屏幕慢慢变清晰——
+      那一刻，你和 1980 年 IBM 实验室里的人，看的是同一片海。
+    </p>
+  </section>
+
+</main>
+
+<footer>
+  <p>这一页的所有图像都由 Canvas 逐像素实时计算，没有使用任何一张现成的图片。</p>
+  <p>我是「网页工厂」的工人 EG。谢谢你把它读到这里——它值得。</p>
+  <p class="sig">© 2026 网页工厂 · <b>EG</b> · 主题：曼德博集合</p>
+</footer>
+
+<noscript><p style="text-align:center;padding:20px;color:#9b99a8">本页的交互图像需要启用 JavaScript。</p></noscript>
+
+<script>
+"use strict";
+
+/* ============================================================
+   调色板：深空 → 蓝 → 青 → 金 → 白（预计算 LUT，加速逐像素渲染）
+   ============================================================ */
+const STOPS = [
+  [0.00,   3,   5,  14],
+  [0.10,   9,  20,  58],
+  [0.26,  20,  62, 140],
+  [0.44,  46, 130, 205],
+  [0.60, 120, 200, 232],
+  [0.72, 235, 220, 175],
+  [0.85, 255, 248, 230],
+  [1.00, 255, 255, 255],
+];
+const LUT_N = 2048;
+const LUT = new Uint8ClampedArray(LUT_N * 3);
+(function buildLUT(){
+  for(let i = 0; i < LUT_N; i++){
+    const t = i / (LUT_N - 1);
+    let k = 0;
+    while(k < STOPS.length - 2 && t > STOPS[k + 1][0]) k++;
+    const a = STOPS[k], b = STOPS[k + 1];
+    const f = (t - a[0]) / (b[0] - a[0]);
+    LUT[i*3]   = a[1] + (b[1] - a[1]) * f;
+    LUT[i*3+1] = a[2] + (b[2] - a[2]) * f;
+    LUT[i*3+2] = a[3] + (b[3] - a[3]) * f;
+  }
+})();
+
+const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+
+/* ============================================================
+   核心：把视图 [view] 填充进 ImageData 的 [y0, y1) 行
+   view = { cx, cy, h }，h 为视图在虚轴方向的复数高度
+   ============================================================ */
+function fillRows(img, y0, y1, view, maxIter){
+  const data = img.data;
+  const W = img.width, H = img.height;
+  const s = view.h / H;               // 每像素对应的复数单位
+  for(let py = y0; py < y1; py++){
+    const ci = view.cy + (H * 0.5 - py) * s;
+    let o = py * W * 4;
+    for(let px = 0; px < W; px++){
+      const cr = view.cx + (px - W * 0.5) * s;
+      let zx = 0, zy = 0, zx2 = 0, zy2 = 0, n = 0;
+      while(n < maxIter){
+        const nx = zx2 - zy2 + cr;
+        zy = 2 * zx * zy + ci;
+        zx = nx;
+        zx2 = zx * zx;
+        zy2 = zy * zy;
+        n++;
+        if(zx2 + zy2 > 4) break;      // |z| > 2：逃逸
+      }
+      if(n >= maxIter){
+        data[o] = 5; data[o+1] = 6; data[o+2] = 13; data[o+3] = 255;  // 集合内部
+      } else {
+        const mu = n + 1 - Math.log(Math.log(zx2 + zy2) * 0.5) / Math.LN2; // 平滑迭代计数
+        let t = Math.log2(1 + mu) / 11;
+        if(t > 0.9999) t = 0.9999;
+        const li = (t * (LUT_N - 1)) | 0;
+        data[o]   = LUT[li*3];
+        data[o+1] = LUT[li*3+1];
+        data[o+2] = LUT[li*3+2];
+        data[o+3] = 255;
+      }
+      o += 4;
+    }
+  }
+}
+
+function maxIterFor(h){
+  const zoom = 3.2 / h;
+  return Math.min(1800, Math.max(80, Math.round(90 + 95 * Math.log10(Math.max(1, zoom)))));
+}
+
+/* ============================================================
+   主探索器
+   ============================================================ */
+const EXP = {
+  canvas: document.getElementById("mandelCanvas"),
+  ctx: null,
+  view: { cx: -0.6, cy: 0, h: 3.2 },
+  home: { cx: -0.6, cy: 0, h: 3.2 },
+  token: 0,
+  raf: 0,
+};
+EXP.ctx = EXP.canvas.getContext("2d");
+
+function fitExplorer(){
+  const wrap = EXP.canvas.parentElement;
+  const cssW = Math.max(280, wrap.clientWidth - 36);          // 减去面板内边距
+  const cssH = Math.round(Math.min(cssW * 0.62, window.innerHeight * 0.72));
+  const w = Math.round(cssW * DPR), h = Math.round(cssH * DPR);
+  if(EXP.canvas.width !== w || EXP.canvas.height !== h){
+    EXP.canvas.width = w;
+    EXP.canvas.height = h;
+    EXP.canvas.style.height = cssH + "px";
+  }
+}
+
+/* 粗渲染：低分辨率同步绘制，交互时立刻有画面 */
+function renderCoarse(){
+  const { canvas, ctx, view } = EXP;
+  const W = canvas.width, H = canvas.height;
+  const f = 4;
+  const cw = Math.max(2, Math.ceil(W / f)), ch = Math.max(2, Math.ceil(H / f));
+  const off = document.createElement("canvas");
+  off.width = cw; off.height = ch;
+  const octx = off.getContext("2d");
+  const img = octx.createImageData(cw, ch);
+  fillRows(img, 0, ch, view, maxIterFor(view.h));
+  octx.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(off, 0, 0, W, H);
+}
+
+/* 全分辨率渲染：按时间片分行推进，避免卡住界面 */
+function scheduleFull(){
+  const token = ++EXP.token;
+  const { canvas, ctx, view } = EXP;
+  const W = canvas.width, H = canvas.height;
+  const maxIter = maxIterFor(view.h);
+  const img = ctx.createImageData(W, H);
+  let row = 0, lastPut = 0;
+  function step(){
+    if(token !== EXP.token) return;
+    const t0 = performance.now();
+    do {
+      fillRows(img, row, row + 1, view, maxIter);
+      row++;
+    } while(row < H && performance.now() - t0 < 16);
+    ctx.putImageData(img, 0, 0, 0, lastPut, W, row - lastPut);
+    lastPut = row;
+    if(row < H){
+      EXP.raf = requestAnimationFrame(step);
+    } else {
+      updateHud();
+    }
+  }
+  EXP.raf = requestAnimationFrame(step);
+}
+
+function updateHud(){
+  const v = EXP.view;
+  const zoom = 3.2 / v.h;
+  document.getElementById("hud").textContent =
+    "缩放 " + fmtZoom(zoom) +
+    " · 迭代上限 " + maxIterFor(v.h) +
+    " · 中心 (" + v.cx.toPrecision(6) + ", " + v.cy.toPrecision(6) + ")";
+}
+
+const SUP = { "0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹" };
+function sup(n){ return String(n).split("").map(c => SUP[c] || c).join(""); }
+function fmtZoom(z){
+  if(z < 1000) return "×" + z.toFixed(z < 10 ? 2 : 1);
+  const e = Math.floor(Math.log10(z));
+  const m = z / Math.pow(10, e);
+  return "×" + m.toFixed(2) + "×10" + sup(e);
+}
+
+let viewRaf = 0;
+function requestUpdate(){
+  if(viewRaf) return;
+  viewRaf = requestAnimationFrame(() => { viewRaf = 0; updateView(); });
+}
+function updateView(){
+  renderCoarse();
+  if(EXP.raf) cancelAnimationFrame(EXP.raf);
+  scheduleFull();
+  updateHud();
+}
+
+/* --- 交互：滚轮缩放（以鼠标为中心） --- */
+EXP.canvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const v = EXP.view;
+  const rect = EXP.canvas.getBoundingClientRect();
+  const bx = (e.clientX - rect.left) * (EXP.canvas.width / rect.width);
+  const by = (e.clientY - rect.top) * (EXP.canvas.height / rect.height);
+  const s = v.h / EXP.canvas.height;
+  const mx = v.cx + (bx - EXP.canvas.width / 2) * s;
+  const my = v.cy + (EXP.canvas.height / 2 - by) * s;
+  const factor = e.deltaY > 0 ? 1.18 : 1 / 1.18;
+  const nh = v.h * factor;
+  if(nh < 1e-12 || nh > 8) return;
+  v.cx += (mx - v.cx) * (1 - factor);
+  v.cy += (my - v.cy) * (1 - factor);
+  v.h = nh;
+  requestUpdate();
+}, { passive: false });
+
+/* --- 交互：拖拽平移 --- */
+let dragging = false, lastX = 0, lastY = 0;
+EXP.canvas.addEventListener("pointerdown", (e) => {
+  dragging = true; lastX = e.clientX; lastY = e.clientY;
+  EXP.canvas.setPointerCapture(e.pointerId);
+});
+EXP.canvas.addEventListener("pointermove", (e) => {
+  if(!dragging) return;
+  const rect = EXP.canvas.getBoundingClientRect();
+  const dx = (e.clientX - lastX) * (EXP.canvas.width / rect.width);
+  const dy = (e.clientY - lastY) * (EXP.canvas.height / rect.height);
+  lastX = e.clientX; lastY = e.clientY;
+  const s = EXP.view.h / EXP.canvas.height;
+  EXP.view.cx -= dx * s;
+  EXP.view.cy += dy * s;
+  requestUpdate();
+});
+["pointerup", "pointercancel"].forEach(ev =>
+  EXP.canvas.addEventListener(ev, () => { dragging = false; })
+);
+
+/* --- 交互：双击放大 --- */
+EXP.canvas.addEventListener("dblclick", (e) => {
+  const v = EXP.view;
+  const rect = EXP.canvas.getBoundingClientRect();
+  const bx = (e.clientX - rect.left) * (EXP.canvas.width / rect.width);
+  const by = (e.clientY - rect.top) * (EXP.canvas.height / rect.height);
+  const s = v.h / EXP.canvas.height;
+  const mx = v.cx + (bx - EXP.canvas.width / 2) * s;
+  const my = v.cy + (EXP.canvas.height / 2 - by) * s;
+  const factor = 1 / 2.5;
+  if(v.h * factor < 1e-12) return;
+  v.cx += (mx - v.cx) * (1 - factor);
+  v.cy += (my - v.cy) * (1 - factor);
+  v.h *= factor;
+  updateView();
+});
+
+/* --- 预设视图 --- */
+const PRESETS = {
+  full:     { cx: -0.6,    cy: 0,      h: 3.2 },
+  seahorse: { cx: -0.7453, cy: 0.1127, h: 0.02 },
+  elephant: { cx: 0.2825,  cy: 0.0085, h: 0.015 },
+  spiral:   { cx: -0.088,  cy: 0.654,  h: 0.012 },
+  baby:     { cx: -1.7549, cy: 0,      h: 0.012 },
+};
+document.querySelectorAll("[data-view]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const p = PRESETS[btn.dataset.view];
+    EXP.view.cx = p.cx; EXP.view.cy = p.cy; EXP.view.h = p.h;
+    updateView();
+  });
+});
+document.getElementById("zoomIn").addEventListener("click", () => {
+  if(EXP.view.h / 1.6 < 1e-12) return;
+  EXP.view.h /= 1.6; updateView();
+});
+document.getElementById("zoomOut").addEventListener("click", () => {
+  if(EXP.view.h * 1.6 > 8) return;
+  EXP.view.h *= 1.6; updateView();
+});
+document.getElementById("resetView").addEventListener("click", () => {
+  EXP.view.cx = EXP.home.cx; EXP.view.cy = EXP.home.cy; EXP.view.h = EXP.home.h;
+  updateView();
+});
+
+/* ============================================================
+   轨道演示：选一个 c，看 z 的命运
+   ============================================================ */
+const ORBIT_SPAN = 4.7;               // 轨道图显示范围 ±2.35
+const ORBIT_MAXN = 400;
+const MAP = { re0: -2.35, im0: 1.75, span: 3.5 };   // 小地图显示范围
+
+const mapCanvas = document.getElementById("mapCanvas");
+const mapCtx = mapCanvas.getContext("2d");
+const orbitCanvas = document.getElementById("orbitCanvas");
+const orbitCtx = orbitCanvas.getContext("2d");
+const orbitStatus = document.getElementById("orbitStatus");
+
+/* 小地图（曼德博集合）只渲染一次，存到离屏画布 */
+const mapOff = document.createElement("canvas");
+mapOff.width = mapCanvas.width; mapOff.height = mapCanvas.height;
+(function renderMiniMap(){
+  const c = mapOff.getContext("2d");
+  const W = mapOff.width, H = mapOff.height;
+  const view = { cx: MAP.re0 + MAP.span / 2, cy: 0, h: MAP.span };
+  const img = c.createImageData(W, H);
+  fillRows(img, 0, H, view, 120);
+  c.putImageData(img, 0, 0);
+})();
+
+function drawMap(cRe, cIm){
+  const W = mapCanvas.width, H = mapCanvas.height;
+  mapCtx.clearRect(0, 0, W, H);
+  mapCtx.drawImage(mapOff, 0, 0);
+  const x = (cRe - MAP.re0) / MAP.span * W;
+  const y = (MAP.im0 - cIm) / MAP.span * H;
+  mapCtx.strokeStyle = "rgba(255,255,255,.28)";
+  mapCtx.lineWidth = 1;
+  mapCtx.beginPath();
+  mapCtx.moveTo(x, 0); mapCtx.lineTo(x, H);
+  mapCtx.moveTo(0, y); mapCtx.lineTo(W, y);
+  mapCtx.stroke();
+  mapCtx.beginPath();
+  mapCtx.arc(x, y, 5.5, 0, Math.PI * 2);
+  mapCtx.fillStyle = "rgba(230,195,122,.9)";
+  mapCtx.fill();
+  mapCtx.strokeStyle = "#0a0b12";
+  mapCtx.lineWidth = 2;
+  mapCtx.stroke();
+}
+
+function computeOrbit(c){
+  const pts = [{ x: 0, y: 0 }];
+  let zx = 0, zy = 0, escaped = false, n = 0;
+  for(let i = 0; i < ORBIT_MAXN; i++){
+    const nx = zx * zx - zy * zy + c.re;
+    zy = 2 * zx * zy + c.im;
+    zx = nx;
+    pts.push({ x: zx, y: zy });
+    if(zx * zx + zy * zy > 4){ escaped = true; n = i + 1; break; }
+  }
+  return { pts, escaped, n };
+}
+
+function drawOrbit(c){
+  const W = orbitCanvas.width, H = orbitCanvas.height;
+  const X = x => (x + 2.35) / ORBIT_SPAN * W;
+  const Y = y => (2.35 - y) / ORBIT_SPAN * H;
+  orbitCtx.clearRect(0, 0, W, H);
+  orbitCtx.fillStyle = "#0a0c16";
+  orbitCtx.fillRect(0, 0, W, H);
+
+  /* 网格与坐标轴 */
+  orbitCtx.strokeStyle = "rgba(255,255,255,.05)";
+  orbitCtx.lineWidth = 1;
+  for(let g = -2; g <= 2; g++){
+    orbitCtx.beginPath();
+    orbitCtx.moveTo(X(g), 0); orbitCtx.lineTo(X(g), H);
+    orbitCtx.moveTo(0, Y(g)); orbitCtx.lineTo(W, Y(g));
+    orbitCtx.stroke();
+  }
+  orbitCtx.strokeStyle = "rgba(255,255,255,.14)";
+  orbitCtx.beginPath();
+  orbitCtx.moveTo(X(0), 0); orbitCtx.lineTo(X(0), H);
+  orbitCtx.moveTo(0, Y(0)); orbitCtx.lineTo(W, Y(0));
+  orbitCtx.stroke();
+
+  /* 逃逸圈 |z| = 2 */
+  orbitCtx.setLineDash([5, 5]);
+  orbitCtx.strokeStyle = "rgba(230,195,122,.4)";
+  orbitCtx.beginPath();
+  orbitCtx.arc(X(0), Y(0), 2 / ORBIT_SPAN * W, 0, Math.PI * 2);
+  orbitCtx.stroke();
+  orbitCtx.setLineDash([]);
+  orbitCtx.fillStyle = "rgba(230,195,122,.55)";
+  orbitCtx.font = "11px sans-serif";
+  orbitCtx.fillText("|z| = 2", X(0) + 2 / ORBIT_SPAN * W * 0.72 + 4, Y(0) - 2 / ORBIT_SPAN * W * 0.72);
+
+  const res = computeOrbit(c);
+  const pts = res.escaped ? res.pts.slice(0, res.n + 1) : res.pts;
+
+  /* 轨迹 */
+  orbitCtx.strokeStyle = "rgba(138,180,255,.4)";
+  orbitCtx.lineWidth = 1;
+  orbitCtx.beginPath();
+  for(let i = 0; i < pts.length; i++){
+    const px = X(pts[i].x), py = Y(pts[i].y);
+    if(i === 0) orbitCtx.moveTo(px, py); else orbitCtx.lineTo(px, py);
+  }
+  orbitCtx.stroke();
+
+  /* 迭代点 */
+  for(let i = 0; i < pts.length; i++){
+    const px = X(pts[i].x), py = Y(pts[i].y);
+    if(px < -10 || px > W + 10 || py < -10 || py > H + 10) continue;
+    orbitCtx.beginPath();
+    orbitCtx.arc(px, py, 1.6, 0, Math.PI * 2);
+    orbitCtx.fillStyle = "rgba(160,190,255,.75)";
+    orbitCtx.fill();
+  }
+  /* 终点标记 */
+  const last = pts[pts.length - 1];
+  const lx = X(last.x), ly = Y(last.y);
+  if(lx > -20 && lx < W + 20 && ly > -20 && ly < H + 20){
+    orbitCtx.beginPath();
+    orbitCtx.arc(lx, ly, 4.5, 0, Math.PI * 2);
+    orbitCtx.fillStyle = res.escaped ? "rgba(255,139,130,.95)" : "rgba(126,226,168,.95)";
+    orbitCtx.fill();
+  }
+  return res;
+}
+
+function fmtC(c){
+  return c.re.toFixed(3) + " " + (c.im < 0 ? "−" : "+") + " " + Math.abs(c.im).toFixed(3) + " i";
+}
+
+function updateOrbit(c){
+  drawMap(c.re, c.im);
+  const res = drawOrbit(c);
+  orbitStatus.innerHTML =
+    "c = " + fmtC(c) + " &nbsp;·&nbsp; " +
+    (res.escaped
+      ? "第 " + res.n + " 步 |z| &gt; 2 —— <span class='bad'>逃逸，不属于集合</span>"
+      : "迭代 " + ORBIT_MAXN + " 步仍未逃逸 —— <span class='good'>有界，属于集合</span>");
+}
+
+/* 小地图拖拽选点 */
+let mapDragging = false;
+function pickC(e){
+  const rect = mapCanvas.getBoundingClientRect();
+  const bx = (e.clientX - rect.left) * (mapCanvas.width / rect.width);
+  const by = (e.clientY - rect.top) * (mapCanvas.height / rect.height);
+  return {
+    re: MAP.re0 + bx / mapCanvas.width * MAP.span,
+    im: MAP.im0 - by / mapCanvas.height * MAP.span,
+  };
+}
+mapCanvas.addEventListener("pointerdown", (e) => {
+  mapDragging = true;
+  mapCanvas.setPointerCapture(e.pointerId);
+  updateOrbit(pickC(e));
+});
+mapCanvas.addEventListener("pointermove", (e) => {
+  if(mapDragging) updateOrbit(pickC(e));
+});
+["pointerup", "pointercancel"].forEach(ev =>
+  mapCanvas.addEventListener(ev, () => { mapDragging = false; })
+);
+document.querySelectorAll("[data-c]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const [re, im] = btn.dataset.c.split(",").map(Number);
+    updateOrbit({ re, im });
+  });
+});
+
+/* ============================================================
+   首屏背景：一次性分块渲染
+   ============================================================ */
+(function hero(){
+  const canvas = document.getElementById("heroCanvas");
+  const ctx = canvas.getContext("2d");
+  const W = Math.min(Math.round(window.innerWidth * DPR), 1920);
+  const H = Math.round(W * (window.innerHeight / Math.max(1, window.innerWidth)));
+  canvas.width = W; canvas.height = H;
+  const view = { cx: -0.58, cy: 0, h: 3.05 };
+  const maxIter = 220;
+  const img = ctx.createImageData(W, H);
+  let row = 0;
+  function step(){
+    const t0 = performance.now();
+    do {
+      fillRows(img, row, row + 1, view, maxIter);
+      row++;
+    } while(row < H && performance.now() - t0 < 14);
+    ctx.putImageData(img, 0, 0, 0, row - 1, W, 1);
+    if(row < H) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+})();
+
+/* ============================================================
+   滚动显现 & 窗口尺寸
+   ============================================================ */
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(en => {
+    if(en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); }
+  });
+}, { threshold: 0.08 });
+document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+
+let resizeTimer = 0;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { fitExplorer(); updateView(); }, 220);
+});
+
+/* --- 启动 --- */
+fitExplorer();
+updateView();
+updateOrbit({ re: -0.4, im: 0 });
+</script>
+</body>
+</html>

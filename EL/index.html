@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0d12">
+<meta name="description" content="周期蝉（Magicicada）：一种把生命周期押在素数 13 和 17 上的昆虫。一个单文件、无外部依赖的小网页。">
+<title>十三年的暗，十七年的歌 · 周期蝉与素数</title>
+<style>
+  :root{
+    --bg:#0b0d12;
+    --bg-soft:#10131b;
+    --card:#151924;
+    --line:rgba(255,255,255,.09);
+    --text:#ece8df;
+    --muted:#a3a9b7;
+    --faint:#6d7484;
+    --amber:#ffa94d;
+    --amber-soft:rgba(255,169,77,.13);
+    --red:#ff6b6b;
+    --blue:#7aa2ff;
+    --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    color:var(--text);
+    font-family:var(--sans);
+    line-height:1.8;
+    -webkit-font-smoothing:antialiased;
+    background:
+      radial-gradient(1100px 560px at 82% -8%, rgba(255,169,77,.07), transparent 60%),
+      radial-gradient(900px 520px at 8% 108%, rgba(255,107,107,.05), transparent 60%),
+      var(--bg);
+  }
+  ::selection{background:rgba(255,169,77,.35)}
+  a{color:var(--amber)}
+  :focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:4px}
+
+  /* ---------- 导航 ---------- */
+  nav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(11,13,18,.72);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-inner{
+    max-width:960px;margin:0:auto;
+    display:flex;align-items:center;justify-content:space-between;
+    gap:1rem;flex-wrap:wrap;
+    padding:.65rem 1.2rem;
+  }
+  .brand{
+    font-family:var(--serif);font-weight:700;letter-spacing:.08em;
+    color:var(--text);text-decoration:none;font-size:.98rem;white-space:nowrap;
+  }
+  .brand .dot{color:var(--red)}
+  .nav-links{display:flex;gap:1.15rem;flex-wrap:wrap}
+  .nav-links a{
+    color:var(--muted);text-decoration:none;font-size:.86rem;letter-spacing:.06em;
+    transition:color .25s;
+  }
+  .nav-links a:hover{color:var(--amber)}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    position:relative;overflow:hidden;
+    min-height:100vh;min-height:100svh;
+    display:grid;place-items:center;
+    text-align:center;
+    padding:4.5rem 1.2rem 5.5rem;
+  }
+  #dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .ghost{
+    position:absolute;z-index:0;user-select:none;pointer-events:none;
+    font-family:var(--serif);font-weight:700;line-height:1;
+    font-size:42vmin;color:rgba(255,169,77,.045);
+  }
+  .g13{left:-6vmin;top:4vmin}
+  .g17{right:-6vmin;bottom:-2vmin}
+  @supports (-webkit-text-stroke:1px black){
+    .ghost{color:transparent;-webkit-text-stroke:1px rgba(255,169,77,.12)}
+  }
+  .hero-inner{position:relative;z-index:2;max-width:46em}
+  .hero::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:130px;z-index:1;
+    background:linear-gradient(180deg,transparent,var(--bg));pointer-events:none;
+  }
+  .kicker{
+    color:var(--amber);letter-spacing:.42em;text-indent:.42em;
+    font-size:.78rem;margin:0 0 1.6rem;
+  }
+  .cicada{
+    display:block;margin:0 auto 1.2rem;
+    filter:drop-shadow(0 0 22px rgba(255,169,77,.22));
+    animation:hover-bob 6s ease-in-out infinite;
+  }
+  .cicada .wing{transform-box:view-box;transform-origin:110px 100px}
+  .cicada .wing path{
+    fill:rgba(255,169,77,.10);
+    stroke:rgba(255,169,77,.55);stroke-width:1.5;
+  }
+  .cicada .cbody{fill:#151924;stroke:rgba(255,169,77,.65);stroke-width:1.5}
+  .wing-l{animation:flutter-l 2.6s ease-in-out infinite}
+  .wing-r{animation:flutter-r 2.6s ease-in-out infinite}
+  @keyframes flutter-l{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-6deg)}}
+  @keyframes flutter-r{0%,100%{transform:rotate(0deg)}50%{transform:rotate(6deg)}}
+  @keyframes hover-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  h1{
+    font-family:var(--serif);
+    font-size:clamp(2.7rem,9vw,5.4rem);
+    line-height:1.18;letter-spacing:.05em;
+    margin:.1em 0 .35em;font-weight:700;
+    text-shadow:0 0 46px rgba(255,169,77,.16);
+  }
+  .sub{
+    color:var(--muted);
+    font-size:clamp(1rem,2.4vw,1.22rem);
+    max-width:33em;margin:0 auto;
+  }
+  .sub b{color:var(--text);font-weight:600}
+  .btn{
+    display:inline-block;margin-top:2.4rem;
+    padding:.85em 1.9em;border-radius:999px;
+    border:1px solid var(--amber);color:var(--amber);
+    text-decoration:none;letter-spacing:.12em;font-size:.95rem;
+    background:transparent;cursor:pointer;
+    transition:background .3s,box-shadow .3s,transform .3s;
+  }
+  .btn:hover{background:var(--amber-soft);box-shadow:0 0 28px rgba(255,169,77,.25);transform:translateY(-1px)}
+  .scroll-hint{
+    position:absolute;bottom:1.4rem;left:50%;transform:translateX(-50%);
+    color:var(--faint);font-size:1.2rem;z-index:2;
+    animation:hint 2.2s ease-in-out infinite;
+  }
+  @keyframes hint{0%,100%{transform:translate(-50%,0);opacity:.5}50%{transform:translate(-50%,8px);opacity:1}}
+
+  /* ---------- 通用版式 ---------- */
+  main section{
+    max-width:860px;margin:0 auto;
+    padding:4.6rem 1.2rem 1.2rem;
+    scroll-margin-top:76px;
+  }
+  .sec-tag{
+    color:var(--amber);letter-spacing:.34em;
+    font-size:.76rem;margin:0 0 .7rem;
+  }
+  h2{
+    font-family:var(--serif);
+    font-size:clamp(1.75rem,4.6vw,2.5rem);
+    letter-spacing:.04em;line-height:1.3;
+    margin:0 0 1.1rem;
+  }
+  .lead{font-size:1.06rem}
+  .lead b,.card b,p b,li b{color:var(--amber);font-weight:600}
+  p{margin:.9em 0}
+  .muted{color:var(--muted)}
+  .note{
+    font-size:.88rem;color:var(--muted);
+    border-left:2px solid rgba(255,169,77,.5);
+    padding:.35em 0 .35em 1em;margin:1.6em 0;
+  }
+
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ---------- 卡片 ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem;margin:1.8rem 0}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:1.15rem 1.25rem;
+    transition:transform .3s,border-color .3s;
+  }
+  .card:hover{transform:translateY(-3px);border-color:rgba(255,169,77,.4)}
+  .card .chip-label{
+    display:inline-block;font-size:.72rem;letter-spacing:.18em;
+    color:var(--amber);border:1px solid rgba(255,169,77,.4);
+    border-radius:999px;padding:.1em .8em;margin-bottom:.55em;
+  }
+  .card h3{margin:.1em 0 .35em;font-size:1.04rem;letter-spacing:.03em}
+  .card p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.75}
+
+  /* ---------- 时间线 ---------- */
+  .timeline{position:relative;margin:2.4rem 0 0;padding-left:1.7rem}
+  .timeline::before{
+    content:"";position:absolute;left:6px;top:8px;bottom:8px;width:2px;
+    background:linear-gradient(180deg,var(--amber),var(--red));
+    border-radius:2px;
+  }
+  .stage{position:relative;padding:0 0 2.3rem}
+  .stage:last-child{padding-bottom:.4rem}
+  .stage::before{
+    content:"";position:absolute;left:calc(-1.7rem + 1px);top:.42em;
+    width:12px;height:12px;border-radius:50%;
+    background:var(--bg);border:2px solid var(--amber);
+    box-shadow:0 0 10px rgba(255,169,77,.5);
+  }
+  .stage .when{
+    color:var(--amber);font-size:.78rem;letter-spacing:.2em;
+  }
+  .stage h3{margin:.15em 0 .3em;font-size:1.14rem;letter-spacing:.04em}
+  .stage p{margin:0;color:var(--muted);font-size:.94rem;max-width:40em}
+
+  /* ---------- 实验区（LCM 画布） ---------- */
+  .lab{
+    background:var(--bg-soft);border:1px solid var(--line);border-radius:16px;
+    padding:1.4rem 1.4rem 1.1rem;margin:2rem 0;
+  }
+  .lab h3{margin:0 0 .3rem;font-size:1.05rem;letter-spacing:.05em}
+  .lab .hint{color:var(--muted);font-size:.88rem;margin:0 0 1rem}
+  .lab-controls{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin-bottom:.9rem}
+  .lab-controls label{color:var(--muted);font-size:.88rem}
+  .lab-controls input{
+    width:5.2em;background:#0e1118;border:1px solid var(--line);
+    color:var(--text);padding:.45em .6em;border-radius:8px;font-size:1rem;
+    font-family:var(--sans);
+  }
+  .lab-controls input:focus{border-color:var(--amber);outline:none}
+  #lcm{display:block;width:100%;height:240px}
+  .lab-msg{font-size:.9rem;color:var(--muted);margin:.7rem 0 0;min-height:2.6em}
+  .lab-msg b{color:var(--red);font-weight:600}
+
+  /* ---------- 数字卡片 ---------- */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin:1.8rem 0}
+  .stat{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:1.1rem 1.2rem;text-align:center;
+  }
+  .stat b{
+    display:block;font-family:var(--serif);font-size:2rem;line-height:1.25;
+    color:var(--amber);letter-spacing:.02em;
+  }
+  .stat span{color:var(--muted);font-size:.84rem;line-height:1.5;display:block;margin-top:.35em}
+
+  /* ---------- 虫群查询 ---------- */
+  .brood-widget{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:1.3rem 1.4rem;margin:1.8rem 0;
+  }
+  .brood-widget select{
+    background:#0e1118;border:1px solid var(--line);color:var(--text);
+    padding:.5em .8em;border-radius:8px;font-size:.95rem;font-family:var(--sans);
+  }
+  .chips{margin:.9rem 0 .2rem}
+  .chip{
+    display:inline-block;padding:.32em 1em;margin:.22rem .3rem .22rem 0;
+    border:1px solid var(--line);border-radius:999px;
+    font-family:var(--serif);font-size:1.02rem;color:var(--text);
+    background:var(--bg-soft);
+  }
+  .chip-now{border-color:var(--amber);color:var(--amber)}
+  .brood-status{color:var(--amber);font-size:.92rem;margin:.5rem 0 0}
+  .brood-desc{color:var(--muted);font-size:.85rem;margin:.3rem 0 0}
+
+  /* ---------- 蝉鸣 ---------- */
+  .band{
+    background:linear-gradient(180deg,rgba(255,169,77,.05),transparent 46%),var(--bg-soft);
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+    margin-top:4rem;
+  }
+  .band-inner{max-width:860px;margin:0 auto;padding:4.6rem 1.2rem 4.2rem}
+  .sound-stage{text-align:center;margin:2.2rem 0 1rem}
+  .buzz{
+    font-size:1.02rem;padding:.95em 2em;border-radius:999px;
+    border:1px solid var(--amber);background:var(--amber-soft);color:var(--amber);
+    cursor:pointer;letter-spacing:.08em;font-family:var(--sans);
+    transition:box-shadow .3s,transform .3s,opacity .3s;
+  }
+  .buzz:hover:not(:disabled){box-shadow:0 0 30px rgba(255,169,77,.3);transform:translateY(-1px)}
+  .buzz:disabled{opacity:.65;cursor:default}
+  .buzz.playing{animation:pulse 1.1s ease-in-out infinite}
+  @keyframes pulse{
+    0%,100%{box-shadow:0 0 0 0 rgba(255,169,77,.4)}
+    50%{box-shadow:0 0 0 14px rgba(255,169,77,0)}
+  }
+  .sound-note{color:var(--muted);font-size:.85rem;max-width:34em;margin:.9rem auto 0}
+
+  /* ---------- 诗 ---------- */
+  .poem{
+    margin:3.4rem auto 1rem;max-width:28em;text-align:center;
+    font-family:var(--serif);
+  }
+  .poem-title{color:var(--muted);font-size:.85rem;letter-spacing:.3em;margin-bottom:1.2rem}
+  .poem-line{font-size:clamp(1.15rem,3.4vw,1.42rem);line-height:2.3;letter-spacing:.14em;color:#f4ecdd}
+  .poem-src{color:var(--faint);font-size:.82rem;margin-top:1.1rem;letter-spacing:.1em}
+  .poem-note{color:var(--muted);font-size:.92rem;text-align:center;max-width:36em;margin:1.4rem auto 0}
+
+  /* ---------- 结语 & 页脚 ---------- */
+  .endblock{
+    text-align:center;max-width:40em;margin:0 auto;
+  }
+  .endblock p{font-size:1.05rem}
+  .endblock .big{
+    font-family:var(--serif);font-size:clamp(1.25rem,3.6vw,1.6rem);
+    line-height:2;letter-spacing:.06em;color:#f4ecdd;
+  }
+  footer{
+    border-top:1px solid var(--line);
+    margin-top:4.5rem;padding:2.6rem 1.2rem 3rem;
+    text-align:center;color:var(--faint);font-size:.82rem;line-height:2;
+  }
+  footer a{color:var(--muted);text-decoration:none}
+  footer a:hover{color:var(--amber)}
+
+  @media (max-width:560px){
+    .nav-links{gap:.85rem}
+    .ghost{font-size:56vmin}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .reveal{opacity:1;transform:none;transition:none}
+    .scroll-hint,.cicada,.wing-l,.wing-r,.buzz.playing{animation:none}
+  }
+</style>
+</head>
+<body id="top">
+
+<nav aria-label="页面导航">
+  <div class="nav-inner">
+    <a class="brand" href="#top"><span class="dot">●</span> 周期蝉与素数</a>
+    <div class="nav-links">
+      <a href="#intro">引子</a>
+      <a href="#life">一生</a>
+      <a href="#prime">素数之谜</a>
+      <a href="#boom">大爆发</a>
+      <a href="#sound">蝉鸣</a>
+      <a href="#facts">冷知识</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <canvas id="dust" aria-hidden="true"></canvas>
+  <div class="ghost g13" aria-hidden="true">13</div>
+  <div class="ghost g17" aria-hidden="true">17</div>
+  <div class="hero-inner">
+    <p class="kicker">MAGICICADA · 周期蝉 · 素数</p>
+    <svg class="cicada" viewBox="0 0 220 220" width="118" height="118" aria-hidden="true">
+      <g class="wing wing-l"><path d="M110 96 C 64 64, 28 96, 40 144 C 50 182, 94 170, 108 118 Z"/></g>
+      <g class="wing wing-r"><path d="M110 96 C 156 64, 192 96, 180 144 C 170 182, 126 170, 112 118 Z"/></g>
+      <ellipse class="cbody" cx="110" cy="118" rx="12" ry="42"/>
+      <circle class="cbody" cx="110" cy="66" r="12"/>
+      <circle cx="104.5" cy="62" r="3.4" fill="#ff6b6b"/>
+      <circle cx="115.5" cy="62" r="3.4" fill="#ff6b6b"/>
+    </svg>
+    <h1>十三年的暗，<br>十七年的歌</h1>
+    <p class="sub">有一种蝉，把整个童年押在地底下，一等就是 <b>13 年</b>或 <b>17 年</b>——两个素数。破土而出，只为几个星期的歌唱与爱情。这是我为它做的小网页。</p>
+    <a class="btn" href="#intro">往下，听它说 ↓</a>
+  </div>
+  <div class="scroll-hint" aria-hidden="true">⌄</div>
+</header>
+
+<main>
+
+  <!-- ============ 01 引子 ============ -->
+  <section id="intro">
+    <p class="sec-tag reveal">01 · 引子</p>
+    <h2 class="reveal">北美森林里的「悬案歌手」</h2>
+    <p class="lead reveal">如果初夏的某一天，你站在美国东部的林子里，忽然听见一阵<b>电锯般的轰鸣</b>从树冠深处滚下来——那不是工人，而是数以亿计的<b>周期蝉</b>（<i>Magicicada</i>）在合唱。它们只分布于北美东部，是蝉科里最特立独行的一支：已确认的约 15 个物种，生命周期非 13 即 17，<b>全是素数，没有中间选项</b>。</p>
+    <div class="grid">
+      <div class="card reveal">
+        <span class="chip-label">分类学</span>
+        <h3>它们不是蝗虫</h3>
+        <p>周期蝉是半翅目的「真虫」，和蚜虫、叶蝉是近亲。「17 年蝗虫」是沿用了几百年的误称——它们既不咬也不吃庄稼。</p>
+      </div>
+      <div class="card reveal">
+        <span class="chip-label">外形</span>
+        <h3>红眼、橙脉、墨黑</h3>
+        <p>成虫体长两三厘米，通体墨黑，翅膀带着橙色的脉络，一双复眼是醒目的红色——黑底红眼，是森林里的警告色。</p>
+      </div>
+      <div class="card reveal">
+        <span class="chip-label">发声</span>
+        <h3>鼓膜歌手</h3>
+        <p>声音不是「叫」出来的：雄蝉用鼓膜肌高速牵动带肋的鸣膜，再由头部气囊共鸣放大。雌蝉不唱，但会振翅回应。</p>
+      </div>
+      <div class="card reveal">
+        <span class="chip-label">策略</span>
+        <h3>温和的巨量主义者</h3>
+        <p>不咬人、不蜇人、不吃叶子，只安静地喝树汁。它们靠「人多」征服世界：同时出土的个体多到天敌吃不完。</p>
+      </div>
+    </div>
+    <p class="note reveal">我选这个主题，是因为它把数学和生命拧在了一起：一群不会做算术的昆虫，用一代又一代的沉默，「试」出了素数的优雅。而这个答案，科学至今也没有完全写好——这最让我着迷。</p>
+  </section>
+
+  <!-- ============ 02 一生 ============ -->
+  <section id="life">
+    <p class="sec-tag reveal">02 · 一生</p>
+    <h2 class="reveal">十七年的剧本</h2>
+    <p class="lead reveal">下面是一只雄蝉的传记。把它身上的「17」换成「13」，就是另一支虫群的故事。</p>
+    <div class="timeline">
+      <div class="stage reveal">
+        <span class="when">第 0 年 · 夏末</span>
+        <h3>产卵 · 旗枝</h3>
+        <p>雌蝉用产卵管在细枝上划出一道切口，把卵粒产进木质部。小枝因失水而枯弯下垂，像一面面小旗，所以叫「旗枝」。一枚枚卵，在枝条里安静过冬。</p>
+      </div>
+      <div class="stage reveal">
+        <span class="when">约 6–10 周后</span>
+        <h3>落地 · 入土</h3>
+        <p>卵孵化，针尖大的若虫顺枝落地，立刻钻入土缝，寻找树根，把刺吸式口器插进木质部——从此开始长达十几年的地下生活。</p>
+      </div>
+      <div class="stage reveal">
+        <span class="when">第 1 年 → 第 16 年</span>
+        <h3>地下岁月</h3>
+        <p>一次蜕皮，一次生长，再一次蛰伏。木质部汁液稀薄，几乎只有水和微量养料——慢，是唯一的活法。没有天敌追打，没有季节更替的惊扰，只有树根的黑暗与寂静。</p>
+      </div>
+      <div class="stage reveal">
+        <span class="when">第 17 年 · 春</span>
+        <h3>出土倒计时</h3>
+        <p>当土壤温度回升到约 18℃，沉睡的生物钟被同时唤醒。若虫们争先恐后破土而出，建成小土丘，然后顺着树干拼命往上爬——几十年的本能，只为准时赴约。</p>
+      </div>
+      <div class="stage reveal">
+        <span class="when">那个夏天</span>
+        <h3>羽化</h3>
+        <p>外骨骼从背后裂开，成虫缓缓挣出，倒挂晾干、翅膀展开硬化。旧躯壳「蝉蜕」挂在枝头，像一件脱下的西装。天就亮了，整片森林都是新生命。</p>
+      </div>
+      <div class="stage reveal">
+        <span class="when">随后的 2–4 周</span>
+        <h3>合唱与告别</h3>
+        <p>雄蝉占据树干高处，掀起震耳欲聋的齐鸣（近距离可达约 100 分贝）；雌蝉闻声而来，交配，把卵产回枝条，然后死去。生命闭环，重新落回土里。等待下一个 17 年——只是这一次，轮不到它了。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 03 素数之谜 ============ -->
+  <section id="prime">
+    <p class="sec-tag reveal">03 · 素数之谜</p>
+    <h2 class="reveal">为什么偏偏是 13 和 17？</h2>
+    <p class="lead reveal">绝大多数蝉年年可见，或两三年完成一代。周期蝉却把生命的时钟拨到了两个「孤僻」的数字上：13 和 17。在已确认的周期蝉里，<b>找不到 14 年、15 年或 16 年的虫群</b>——它们的周期清一色是素数。这是昆虫史上最引人注目的数字巧合之一。</p>
+    <div class="grid">
+      <div class="card reveal">
+        <span class="chip-label">假说一</span>
+        <h3>最小公倍数之盾</h3>
+        <p>若周期是 12 年，任何 4 年或 6 年周期的捕食者都会和它频繁「撞车」。素数周期让重合来得极晚：13 和 17 的最小公倍数是 221——天敌很难等到与蝉群同步的那一天。</p>
+      </div>
+      <div class="card reveal">
+        <span class="chip-label">假说二</span>
+        <h3>避免杂交的孤僻</h3>
+        <p>13 年虫群与 17 年虫群若杂交，会生下周期「混乱」的后代。两个素数周期让两支虫群 221 年才相遇一次，基因各走各的路，素数的纯粹得以保存。</p>
+      </div>
+      <div class="card reveal">
+        <span class="chip-label">假说三</span>
+        <h3>饱食策略</h3>
+        <p>就算天敌想吃，也吃不完。数以亿计的若虫在同一年破土，鸟类、松鼠、黄蜂吃到发腻，总有漏网之鱼完成羽化——用数量淹没饥饿。</p>
+      </div>
+    </div>
+    <p class="note reveal">需要诚实说明：素数假说是目前最有竞争力的解释，但不是定论。也有研究把目光投向温度——发育速率可能与地区的有效积温有关。科学的有趣之处正在于此：一个悬而未决的问题，养活了几代昆虫学家。</p>
+
+    <div class="lab reveal">
+      <h3>动手实验：两个周期多久重逢一次？</h3>
+      <p class="hint">下面的时间轴画的是两条生命周期。试试默认的 13 和 17，再改成 12 和 16，看看「素数」让重逢变得多罕见。</p>
+      <div class="lab-controls">
+        <label for="cycA">虫群 A 的周期</label>
+        <input id="cycA" type="number" min="2" max="120" value="13" step="1">
+        <span class="muted">年</span>
+        <label for="cycB">虫群 B 的周期</label>
+        <input id="cycB" type="number" min="2" max="120" value="17" step="1">
+        <span class="muted">年</span>
+      </div>
+      <canvas id="lcm" role="img" aria-label="两条生命周期的时间轴示意图，标注重逢年份"></canvas>
+      <p class="lab-msg" id="lcmMsg" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <div class="band">
+    <section id="boom" style="padding-top:4.6rem">
+      <p class="sec-tag reveal">04 · 大爆发</p>
+      <h2 class="reveal">2024：天空变成蝉的天空</h2>
+      <p class="lead reveal">2024 年春天，<b>XIII 号虫群</b>（17 年周期，美国中西部）与 <b>XIX 号虫群</b>（13 年周期，美国东南部）先后破土，把半个美国染成嗡嗡作响的橙色。两支虫群上一次同时羽化，要追溯到 <b>1803 年</b>——整整 221 年，恰好是 13 × 17。而在 2021 年，X 号虫群已经先震撼过美国东部约 15 个州一次。</p>
+      <div class="stats">
+        <div class="stat reveal">
+          <b>221 年</b>
+          <span>XIII 与 XIX 上一次合唱，还是 1803 年</span>
+        </div>
+        <div class="stat reveal">
+          <b>2 个虫群</b>
+          <span>2024 年同框：XIII（17 年）+ XIX（13 年）</span>
+        </div>
+        <div class="stat reveal">
+          <b>≈15 州</b>
+          <span>2021 年 X 号虫群（17 年）的舞台</span>
+        </div>
+        <div class="stat reveal">
+          <b>数十亿</b>
+          <span>2024 年出土规模，有估计高达五百亿只</span>
+        </div>
+      </div>
+      <div class="brood-widget reveal">
+        <label for="broodSel"><b>查一查：</b>这个虫群下一次出土是哪年？</label><br><br>
+        <select id="broodSel" aria-label="选择虫群">
+          <option value="X">X 号虫群（17 年）</option>
+          <option value="XIII">XIII 号虫群（17 年）</option>
+          <option value="XIX">XIX 号虫群（13 年）</option>
+        </select>
+        <div class="chips" id="broodOut"></div>
+        <p class="brood-status" id="broodStatus"></p>
+        <p class="brood-desc" id="broodDesc"></p>
+      </div>
+      <p class="note reveal">虫群（brood）是周期蝉的地理种群单位，以罗马数字编号，如著名的 X 号虫群。同一虫群的成员共享同一个周期，像一支约好了一千多年的乐队。</p>
+    </section>
+  </div>
+
+  <!-- ============ 05 蝉鸣 ============ -->
+  <section id="sound">
+    <p class="sec-tag reveal">05 · 蝉鸣</p>
+    <h2 class="reveal">一台天然的功放</h2>
+    <p class="lead reveal">雄蝉的发声装置叫<b>鼓膜器</b>（tymbal）：一对带肋的薄膜，被鼓膜肌以极高频率牵动、内陷再回弹，每一次「咔」都是一次声脉冲；头部的气囊则像共鸣箱，把细碎的声音堆叠成轰鸣。雌蝉没有这套扩音设备，但会用振翅发出「咔哒」声回应——那是它们的定情暗号。成百上千只雄蝉在树上齐鸣，声浪可以盖过公路。</p>
+    <div class="sound-stage reveal">
+      <button class="buzz" id="buzzBtn" type="button">▶ 听一段合成蝉鸣</button>
+      <p class="sound-note">用 Web Audio 现场合成的「致敬版」蝉鸣：白噪声 + 带通滤波 + 颤音调制，并非真实录音。播放约 8 秒，建议先把音量调小一点。🔉</p>
+    </div>
+  </section>
+
+  <!-- ============ 06 冷知识 ============ -->
+  <section id="facts">
+    <p class="sec-tag reveal">06 · 冷知识</p>
+    <h2 class="reveal">关于蝉的更多小事</h2>
+    <div class="grid">
+      <div class="card reveal">
+        <span class="chip-label">食谱</span>
+        <h3>液体斋饭</h3>
+        <p>若虫终生只喝树木木质部的汁液——几乎只有水和微量养料。营养太稀，所以只能慢：这是 13/17 年马拉松的生物学注脚。</p>
+      </div>
+      <div class="card reveal">
+        <span class="chip-label">工程</span>
+        <h3>会枯的树枝</h3>
+        <p>雌蝉产卵会在细枝上留下成排切口，小枝失水枯弯，称为「旗枝」。一棵被选中的小树，等于挂满了未来的蝉卵。</p>
+      </div>
+      <div class="card reveal">
+        <span class="chip-label">文化</span>
+        <h3>金蝉脱壳</h3>
+        <p>羽化留下的蝉蜕挂在树上，也是中药里的「蝉蜕」。汉语里还有「金蝉脱壳」「噤若寒蝉」——蝉早就飞进了我们的语言。</p>
+      </div>
+      <div class="card reveal">
+        <span class="chip-label">异动</span>
+        <h3>迟到者</h3>
+        <p>偶尔有「越狱者」（stragglers）在错误的年份提前破土。有研究认为这与气候变暖有关——古老的生物钟，正在接受新考卷。</p>
+      </div>
+      <div class="card reveal">
+        <span class="chip-label">安全</span>
+        <h3>和平主义者</h3>
+        <p>它们不咬人、不蜇人、不吃庄稼，落到你肩膀上也只是停留几秒。被数十亿只蝉包围，是人类最安全的拥挤。</p>
+      </div>
+      <div class="card reveal">
+        <span class="chip-label">寿命</span>
+        <h3>99% 与 1%</h3>
+        <p>一只周期蝉一生的 99% 以上在黑暗地下度过，成虫期只有几周。我们习惯赞颂歌唱的夏天，却忘了歌唱之前是十几年的沉默。</p>
+      </div>
+    </div>
+
+    <div class="poem reveal">
+      <p class="poem-title">虞世南《蝉》 · 唐</p>
+      <div class="poem-line">垂緌饮清露，流响出疏桐。</div>
+      <div class="poem-line">居高声自远，非是藉秋风。</div>
+      <p class="poem-src">—— 一千三百多年前的唐朝人写蝉，写尽了「品格」二字</p>
+    </div>
+    <p class="poem-note reveal">把这两句送给在地底等了十七年的歌手再合适不过：它们的声音确实不是藉秋风，而是藉耐心。</p>
+  </section>
+
+  <!-- ============ 结语 ============ -->
+  <section id="end">
+    <p class="sec-tag reveal">07 · 结语</p>
+    <div class="endblock reveal">
+      <p class="big">它们用 13 年或 17 年的沉默，<br>换一个夏天的喧哗。</p>
+      <p>如果素数有声音，大概就是这样：绝大多数时候安静地等待，只在彼此能听见的时刻，轰然合唱。</p>
+      <p class="muted">下次路过一棵大树，听见树冠里传来一阵轰鸣，不妨驻足听听——那可能是这颗星球上最有耐心的歌手，在兑现一个跨越世纪的约定。</p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <p>「十三年的暗，十七年的歌」 · 主题：周期蝉与素数 · 网页工厂 · 工位 EL 出品</p>
+  <p>单文件网页，无外部依赖，可离线阅读 · 内容整理自公开科普资料，细节或有出入，欢迎指正</p>
+  <p><a href="#top">回到顶部 ↑</a></p>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  var reduced = false;
+  try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  /* ============ Hero 浮尘 ============ */
+  var cv = document.getElementById('dust');
+  if (cv && cv.getContext) {
+    var ctx = cv.getContext('2d');
+    var parts = [];
+    var W = 0, H = 0, raf = null;
+
+    function sizeCv() {
+      var r = cv.parentElement.getBoundingClientRect();
+      W = Math.max(1, Math.floor(r.width * dpr));
+      H = Math.max(1, Math.floor(r.height * dpr));
+      cv.width = W; cv.height = H;
+    }
+    function makeParts() {
+      parts.length = 0;
+      for (var i = 0; i < 70; i++) {
+        parts.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: (Math.random() * 1.5 + 0.5) * dpr,
+          vx: (Math.random() * 0.24 - 0.12) * dpr,
+          vy: (Math.random() * 0.22 + 0.04) * dpr,
+          ph: Math.random() * Math.PI * 2,
+          sp: Math.random() * 0.02 + 0.006
+        });
+      }
+    }
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      for (var i = 0; i < parts.length; i++) {
+        var p = parts[i];
+        var a = 0.16 + 0.22 * (1 + Math.sin(p.ph)) / 2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, 6.2832);
+        ctx.fillStyle = 'rgba(255,196,128,' + a.toFixed(3) + ')';
+        ctx.fill();
+      }
+    }
+    function step() {
+      for (var i = 0; i < parts.length; i++) {
+        var p = parts[i];
+        p.y -= p.vy; p.x += p.vx; p.ph += p.sp;
+        if (p.y < -8) { p.y = H + 8; p.x = Math.random() * W; }
+        if (p.x < -8) p.x = W + 8;
+        if (p.x > W + 8) p.x = -8;
+      }
+      draw();
+      raf = requestAnimationFrame(step);
+    }
+    function start() { if (!raf && !reduced) raf = requestAnimationFrame(step); }
+    function stop() { if (raf) { cancelAnimationFrame(raf); raf = null; } }
+
+    sizeCv(); makeParts();
+    if (reduced) { draw(); } else { start(); }
+
+    var rsT = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(rsT);
+      rsT = setTimeout(function () { sizeCv(); makeParts(); if (reduced) draw(); }, 150);
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { stop(); } else { start(); }
+    });
+  }
+
+  /* ============ 滚动显现 ============ */
+  var reveals = document.querySelectorAll('.reveal');
+  if (reduced || !('IntersectionObserver' in window)) {
+    for (var i = 0; i < reveals.length; i++) reveals[i].classList.add('in');
+  } else {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -36px 0px' });
+    reveals.forEach(function (el) { io.observe(el); });
+  }
+
+  /* ============ LCM 实验画布 ============ */
+  var aIn = document.getElementById('cycA');
+  var bIn = document.getElementById('cycB');
+  var lcmCv = document.getElementById('lcm');
+  var lcmMsg = document.getElementById('lcmMsg');
+  var lcmCtx = (lcmCv && lcmCv.getContext) ? lcmCv.getContext('2d') : null;
+
+  function gcd(a, b) { while (b) { var t = a % b; a = b; b = t; } return a; }
+  function clampInt(v, lo, hi) {
+    v = parseInt(v, 10);
+    if (isNaN(v)) v = lo;
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function drawLcm() {
+    if (!lcmCtx) return;
+    var a = clampInt(aIn.value, 2, 120);
+    var b = clampInt(bIn.value, 2, 120);
+    var span = 240;
+    var g = gcd(a, b);
+    var lcm = a / g * b;
+
+    var rect = lcmCv.getBoundingClientRect();
+    var cw = Math.max(280, rect.width);
+    var ch = 240;
+    lcmCv.width = Math.floor(cw * dpr);
+    lcmCv.height = Math.floor(ch * dpr);
+    lcmCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    lcmCtx.clearRect(0, 0, cw, ch);
+
+    var padL = 14, padR = 14;
+    var axisY = ch - 34;
+    var laneA = 78, laneB = 138;
+    function X(year) { return padL + (year / span) * (cw - padL - padR); }
+    var y, x;
+
+    /* 时间轴 */
+    lcmCtx.strokeStyle = 'rgba(255,255,255,.22)';
+    lcmCtx.lineWidth = 1;
+    lcmCtx.beginPath();
+    lcmCtx.moveTo(padL, axisY); lcmCtx.lineTo(cw - padR, axisY);
+    lcmCtx.stroke();
+    lcmCtx.fillStyle = 'rgba(233,230,223,.55)';
+    lcmCtx.font = '11px sans-serif';
+    lcmCtx.textAlign = 'center';
+    for (y = 0; y <= span; y += 40) {
+      x = X(y);
+      lcmCtx.beginPath();
+      lcmCtx.moveTo(x, axisY); lcmCtx.lineTo(x, axisY + 5);
+      lcmCtx.stroke();
+      lcmCtx.fillText(y === 0 ? '0' : y + '年', x, axisY + 18);
+    }
+
+    /* 泳道标签与基线 */
+    lcmCtx.textAlign = 'left';
+    lcmCtx.font = '12px sans-serif';
+    lcmCtx.fillStyle = '#ffa94d';
+    lcmCtx.fillText(a + ' 年周期', padL, laneA - 16);
+    lcmCtx.fillStyle = '#7aa2ff';
+    lcmCtx.fillText(b + ' 年周期', padL, laneB - 16);
+    lcmCtx.strokeStyle = 'rgba(255,255,255,.10)';
+    lcmCtx.beginPath(); lcmCtx.moveTo(padL, laneA); lcmCtx.lineTo(cw - padR, laneA); lcmCtx.stroke();
+    lcmCtx.beginPath(); lcmCtx.moveTo(padL, laneB); lcmCtx.lineTo(cw - padR, laneB); lcmCtx.stroke();
+
+    /* 出土点 */
+    for (y = 1; y <= span; y++) {
+      if (y % a === 0) {
+        lcmCtx.beginPath();
+        lcmCtx.arc(X(y), laneA, 3, 0, 6.2832);
+        lcmCtx.fillStyle = '#ffa94d';
+        lcmCtx.fill();
+      }
+      if (y % b === 0) {
+        lcmCtx.beginPath();
+        lcmCtx.arc(X(y), laneB, 3, 0, 6.2832);
+        lcmCtx.fillStyle = '#7aa2ff';
+        lcmCtx.fill();
+      }
+    }
+
+    /* 重逢年份 */
+    var count = 0;
+    for (y = 1; y <= span; y++) {
+      if (y % lcm === 0) {
+        count++;
+        x = X(y);
+        lcmCtx.strokeStyle = 'rgba(255,107,107,.8)';
+        lcmCtx.setLineDash([3, 4]);
+        lcmCtx.beginPath();
+        lcmCtx.moveTo(x, laneA - 10); lcmCtx.lineTo(x, laneB + 10);
+        lcmCtx.stroke();
+        lcmCtx.setLineDash([]);
+        lcmCtx.strokeStyle = '#ff6b6b';
+        lcmCtx.lineWidth = 1.5;
+        lcmCtx.beginPath(); lcmCtx.arc(x, laneA, 6, 0, 6.2832); lcmCtx.stroke();
+        lcmCtx.beginPath(); lcmCtx.arc(x, laneB, 6, 0, 6.2832); lcmCtx.stroke();
+        lcmCtx.lineWidth = 1;
+        if (count === 1) {
+          lcmCtx.fillStyle = '#ff6b6b';
+          lcmCtx.textAlign = 'center';
+          lcmCtx.font = '12px sans-serif';
+          var lx = Math.min(Math.max(x, padL + 46), cw - padR - 46);
+          lcmCtx.fillText('重逢 @ 第 ' + y + ' 年', lx, laneA - 26);
+        }
+      }
+    }
+
+    /* 文案 */
+    var msg;
+    if (lcm > span) {
+      msg = 'LCM(' + a + ', ' + b + ') = ' + lcm + ' —— 在图上这 ' + span + ' 年里，两个周期一次都不重逢。';
+    } else {
+      msg = 'LCM(' + a + ', ' + b + ') = ' + lcm + ' —— 这 ' + span + ' 年里重逢 ' + count + ' 次：每 ' + lcm + ' 年，两个周期的蝉才会同时出土。';
+    }
+    if (a === 13 && b === 17) {
+      msg += ' 这就是 2024 年的奇迹：1803 + 221 = 2024。';
+    }
+    lcmMsg.textContent = msg;
+  }
+
+  if (aIn && bIn && lcmCtx) {
+    aIn.addEventListener('input', drawLcm);
+    bIn.addEventListener('input', drawLcm);
+    aIn.addEventListener('change', function () { aIn.value = clampInt(aIn.value, 2, 120); drawLcm(); });
+    bIn.addEventListener('change', function () { bIn.value = clampInt(bIn.value, 2, 120); drawLcm(); });
+    drawLcm();
+    var lcmRs = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(lcmRs);
+      lcmRs = setTimeout(drawLcm, 150);
+    });
+  }
+
+  /* ============ 虫群年份查询 ============ */
+  var BROODS = {
+    X:    { p: 17, anchor: 2021, desc: 'X 号虫群 · 17 年周期 · 2021 年曾覆盖美国东部约 15 个州' },
+    XIII: { p: 17, anchor: 2024, desc: 'XIII 号虫群 · 17 年周期 · 活动于美国中西部（伊利诺伊、威斯康星一带）' },
+    XIX:  { p: 13, anchor: 2024, desc: 'XIX 号虫群 · 13 年周期 · 美国东南部，是规模最大的 13 年虫群' }
+  };
+  var broodSel = document.getElementById('broodSel');
+  var broodOut = document.getElementById('broodOut');
+  var broodDesc = document.getElementById('broodDesc');
+  var broodStatus = document.getElementById('broodStatus');
+
+  function renderBrood() {
+    if (!broodSel) return;
+    var key = broodSel.value;
+    var b = BROODS[key] || BROODS.X;
+    var now = new Date().getFullYear();
+    var k = Math.ceil((now - b.anchor) / b.p);
+    if (!isFinite(k)) k = 0;
+    while (b.anchor + k * b.p < now) k++;
+    var start = b.anchor + k * b.p;
+    var html = '';
+    for (var i = 0; i < 3; i++) {
+      html += '<span class="chip' + (i === 0 ? ' chip-now' : '') + '">' + (start + i * b.p) + '</span>';
+    }
+    broodOut.innerHTML = html;
+    broodDesc.textContent = b.desc;
+    broodStatus.textContent = (now === start)
+      ? '今年（' + now + '）正是它的出土年！'
+      : '以今年 ' + now + ' 年计，下一次出土在 ' + start + ' 年。';
+  }
+  if (broodSel) {
+    broodSel.addEventListener('change', renderBrood);
+    renderBrood();
+  }
+
+  /* ============ 合成蝉鸣（Web Audio） ============ */
+  var buzzBtn = document.getElementById('buzzBtn');
+  var buzzBusy = false;
+
+  function playCicada() {
+    if (buzzBusy) return;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) {
+      buzzBtn.textContent = '你的浏览器不支持 Web Audio :（';
+      return;
+    }
+    buzzBusy = true;
+    buzzBtn.disabled = true;
+    buzzBtn.classList.add('playing');
+    var label = buzzBtn.textContent;
+    buzzBtn.textContent = '蝉鸣中……（约 8 秒）';
+
+    var ac = new AC();
+    if (ac.state === 'suspended' && ac.resume) ac.resume();
+
+    var dur = 8;
+    var t0 = ac.currentTime + 0.05;
+
+    var master = ac.createGain();
+    master.gain.setValueAtTime(0.0001, t0);
+    master.gain.exponentialRampToValueAtTime(0.15, t0 + 1.4);
+    master.gain.setValueAtTime(0.15, t0 + dur - 2.2);
+    master.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    master.connect(ac.destination);
+
+    /* 白噪声源 */
+    var nbuf = ac.createBuffer(1, Math.floor(ac.sampleRate * 2), ac.sampleRate);
+    var d = nbuf.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    var src = ac.createBufferSource();
+    src.buffer = nbuf; src.loop = true;
+
+    var f1 = ac.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 4600; f1.Q.value = 4.5;
+    var f2 = ac.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 6900; f2.Q.value = 7;
+    var g1 = ac.createGain(); g1.gain.value = 0.75;
+    var g2 = ac.createGain(); g2.gain.value = 0.5;
+
+    var trem = ac.createGain(); trem.gain.value = 0.8;
+
+    src.connect(f1); f1.connect(g1); g1.connect(trem);
+    src.connect(f2); f2.connect(g2); g2.connect(trem);
+    trem.connect(master);
+
+    /* 颤音（高频嗡鸣感） */
+    var l1 = ac.createOscillator(); l1.type = 'sine'; l1.frequency.value = 6.3;
+    var l1g = ac.createGain(); l1g.gain.value = 0.28;
+    l1.connect(l1g); l1g.connect(trem.gain);
+
+    /* 缓慢起伏（虫群远近感） */
+    var l2 = ac.createOscillator(); l2.type = 'sine'; l2.frequency.value = 0.33;
+    var l2g = ac.createGain(); l2g.gain.value = 0.18;
+    l2.connect(l2g); l2g.connect(trem.gain);
+
+    /* 滤波频率漂移 */
+    var l3 = ac.createOscillator(); l3.type = 'sine'; l3.frequency.value = 0.11;
+    var l3g = ac.createGain(); l3g.gain.value = 900;
+    l3.connect(l3g); l3g.connect(f1.frequency);
+    var l4 = ac.createOscillator(); l4.type = 'sine'; l4.frequency.value = 0.07;
+    var l4g = ac.createGain(); l4g.gain.value = 600;
+    l4.connect(l4g); l4g.connect(f2.frequency);
+
+    var tEnd = t0 + dur + 0.15;
+    src.start(t0); src.stop(tEnd);
+    l1.start(t0); l1.stop(tEnd);
+    l2.start(t0); l2.stop(tEnd);
+    l3.start(t0); l3.stop(tEnd);
+    l4.start(t0); l4.stop(tEnd);
+
+    setTimeout(function () {
+      if (ac.close) ac.close();
+      buzzBusy = false;
+      buzzBtn.disabled = false;
+      buzzBtn.classList.remove('playing');
+      buzzBtn.textContent = label;
+    }, dur * 1000 + 400);
+  }
+
+  if (buzzBtn) buzzBtn.addEventListener('click', playCicada);
+})();
+</script>
+</body>
+</html>
