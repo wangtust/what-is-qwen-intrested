@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生命游戏 · Conway's Game of Life</title>
+<meta name="description" content="一个没有玩家的游戏：四条规则，一个网格，然后——涌现。可交互的康威生命游戏实验室与图案图鉴。">
+<style>
+  :root{
+    --bg:#0a0e13;
+    --bg-soft:#0d1319;
+    --panel:#111a23;
+    --panel-2:#16212c;
+    --line:#1e2c39;
+    --line-soft:#182430;
+    --text:#dce6ef;
+    --muted:#8a9bab;
+    --faint:#5c6e7e;
+    --cell:#35e0a1;
+    --cell-new:#a9ffd9;
+    --cell-old:#0f8f74;
+    --accent:#6fd3ff;
+    --gold:#ffc857;
+    --danger:#ff7a6b;
+    --font-sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",sans-serif;
+    --font-serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+    --font-mono:"SF Mono","JetBrains Mono","Fira Code",Consolas,"Courier New",monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-sans);
+    line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  ::selection{background:rgba(53,224,161,.28)}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* ---------- 通用 ---------- */
+  .wrap{max-width:1060px;margin:0 auto;padding:0 24px}
+  section{padding:96px 0}
+  .kicker{
+    font-family:var(--font-mono);
+    font-size:12px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--cell);margin-bottom:18px;
+  }
+  h2{
+    font-size:clamp(28px,4vw,40px);
+    font-weight:700;letter-spacing:.02em;
+    margin-bottom:16px;line-height:1.3;
+  }
+  .section-sub{color:var(--muted);max-width:640px;margin-bottom:48px;font-size:16.5px}
+  .accent{color:var(--cell)}
+  .accent-blue{color:var(--accent)}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative;min-height:100vh;min-height:100svh;
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;padding:0;
+  }
+  #hero-canvas{
+    position:absolute;inset:0;width:100%;height:100%;
+    display:block;opacity:.5;
+  }
+  .hero::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 40%,transparent 0%,rgba(10,14,19,.55) 70%,rgba(10,14,19,.92) 100%),
+      linear-gradient(180deg,rgba(10,14,19,.3),rgba(10,14,19,0) 30%,rgba(10,14,19,.85));
+  }
+  .hero-inner{position:relative;z-index:2;text-align:center;padding:24px}
+  .hero .kicker{color:var(--accent);margin-bottom:26px}
+  .hero h1{
+    font-family:var(--font-serif);
+    font-size:clamp(56px,13vw,148px);
+    font-weight:900;letter-spacing:.06em;line-height:1.05;
+    background:linear-gradient(180deg,#f2fff9 20%,#7ef0c3 55%,#2aa884 90%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 34px rgba(53,224,161,.25));
+    margin-bottom:22px;
+  }
+  .hero .sub{
+    font-family:var(--font-mono);font-size:14px;letter-spacing:.14em;
+    color:var(--muted);margin-bottom:34px;
+  }
+  .hero .lede{
+    max-width:560px;margin:0 auto 48px;color:#b9c7d4;font-size:17px;
+  }
+  .scroll-hint{
+    display:inline-block;font-family:var(--font-mono);font-size:13px;
+    color:var(--cell);border:1px solid rgba(53,224,161,.35);
+    padding:12px 26px;border-radius:999px;letter-spacing:.08em;
+    transition:.25s;
+  }
+  .scroll-hint:hover{background:rgba(53,224,161,.1);text-decoration:none;transform:translateY(2px)}
+
+  /* ---------- 引言 ---------- */
+  #intro .prose{max-width:720px}
+  #intro p{margin-bottom:22px;font-size:17px;color:#c3cfd9}
+  #intro p strong{color:var(--text)}
+  .big-quote{
+    font-family:var(--font-serif);
+    font-size:clamp(22px,3.2vw,32px);line-height:1.6;
+    color:var(--cell);margin:44px 0;padding-left:26px;
+    border-left:3px solid rgba(53,224,161,.5);
+  }
+  .fact-chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:36px}
+  .chip{
+    font-family:var(--font-mono);font-size:12.5px;
+    border:1px solid var(--line);border-radius:999px;
+    padding:7px 15px;color:var(--muted);background:var(--panel);
+  }
+  .chip b{color:var(--cell);font-weight:600}
+
+  /* ---------- 规则 ---------- */
+  #rules{background:var(--bg-soft);border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft)}
+  .rules-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}
+  .rule-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:26px 24px;transition:.25s;
+  }
+  .rule-card:hover{transform:translateY(-4px);border-color:rgba(53,224,161,.4)}
+  .rule-num{
+    font-family:var(--font-mono);font-size:12px;color:var(--faint);
+    letter-spacing:.18em;margin-bottom:10px;
+  }
+  .rule-card h3{font-size:19px;margin-bottom:4px}
+  .rule-en{font-family:var(--font-mono);font-size:11.5px;color:var(--faint);letter-spacing:.1em;display:block;margin-bottom:14px}
+  .rule-desc{font-size:14px;color:var(--muted);margin-bottom:18px;min-height:66px}
+  .rule-desc b{color:var(--text)}
+  .rule-visual{display:flex;align-items:center;gap:12px;justify-content:center}
+  .mini-grid{
+    display:grid;grid-template-columns:repeat(5,13px);grid-auto-rows:13px;gap:2px;
+  }
+  .mini-grid .mc{
+    background:#1a2530;border-radius:2.5px;
+  }
+  .mini-grid .mc.on{background:var(--cell);box-shadow:0 0 7px rgba(53,224,161,.55)}
+  .mini-grid .mc.mark{outline:1px dashed rgba(111,211,255,.55);outline-offset:1px}
+  .mini-grid .mc.center.born{animation:pulse-born 1.5s ease-in-out infinite}
+  .mini-grid .mc.center.kept{outline:1.5px solid var(--accent);outline-offset:1px}
+  .mini-grid .mc.dead-ghost{background:rgba(255,122,107,.16);border:1.5px dashed var(--danger);animation:pulse-died 1.5s ease-in-out infinite}
+  @keyframes pulse-born{0%,100%{box-shadow:0 0 3px rgba(53,224,161,.35)}50%{box-shadow:0 0 13px rgba(53,224,161,.9)}}
+  @keyframes pulse-died{0%,100%{opacity:1}50%{opacity:.35}}
+  .rule-arrow{color:var(--faint);font-size:18px}
+  .rule-footnote{margin-top:36px;color:var(--faint);font-size:14px;font-family:var(--font-mono)}
+
+  /* ---------- 实验室 ---------- */
+  #lab .lab-panel{
+    background:var(--panel);border:1px solid var(--line);border-radius:18px;
+    padding:22px;box-shadow:0 24px 60px -30px rgba(0,0,0,.7);
+  }
+  .lab-toolbar{
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+    margin-bottom:16px;
+  }
+  .btn{
+    font-family:var(--font-sans);font-size:14px;font-weight:600;
+    background:var(--panel-2);color:var(--text);
+    border:1px solid var(--line);border-radius:10px;
+    padding:9px 18px;cursor:pointer;transition:.18s;
+    display:inline-flex;align-items:center;gap:7px;
+  }
+  .btn:hover{border-color:var(--cell);color:var(--cell)}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:var(--cell);color:#04120c;border-color:var(--cell)}
+  .btn.primary:hover{background:#5cf0b8;color:#04120c}
+  .btn.danger:hover{border-color:var(--danger);color:var(--danger)}
+  .lab-stats{
+    margin-left:auto;display:flex;gap:22px;font-family:var(--font-mono);
+    font-size:13px;color:var(--muted);align-items:center;
+  }
+  .lab-stats b{color:var(--cell);font-size:17px;font-weight:600;min-width:52px;display:inline-block}
+  #lab-canvas{
+    width:100%;aspect-ratio:100/60;display:block;border-radius:12px;
+    background:#0b1016;border:1px solid var(--line-soft);
+    cursor:crosshair;touch-action:none;
+  }
+  .lab-sliders{
+    display:flex;flex-wrap:wrap;gap:26px;margin-top:18px;align-items:center;
+  }
+  .slider-group{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
+  .slider-group label{font-family:var(--font-mono);font-size:12px;letter-spacing:.06em;white-space:nowrap}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:150px;height:4px;border-radius:2px;
+    background:var(--line);outline:none;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;
+    background:var(--cell);border:2px solid #0a0e13;box-shadow:0 0 8px rgba(53,224,161,.5);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:14px;height:14px;border-radius:50%;background:var(--cell);
+    border:2px solid #0a0e13;box-shadow:0 0 8px rgba(53,224,161,.5);
+  }
+  #spark{width:170px;height:34px;margin-left:auto;border-radius:6px;background:#0b1016;border:1px solid var(--line-soft)}
+  .pattern-bar{margin-top:20px}
+  .pattern-bar .pb-label{font-family:var(--font-mono);font-size:12px;color:var(--faint);letter-spacing:.14em;margin-bottom:10px}
+  .pattern-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .p-chip{
+    font-size:13px;background:var(--panel-2);border:1px solid var(--line);
+    color:var(--muted);border-radius:999px;padding:7px 15px;cursor:pointer;transition:.18s;
+  }
+  .p-chip:hover{color:var(--cell);border-color:var(--cell);background:rgba(53,224,161,.08)}
+  .lab-hint{margin-top:18px;font-size:13px;color:var(--faint);font-family:var(--font-mono)}
+  .lab-hint kbd{
+    background:var(--panel-2);border:1px solid var(--line);border-bottom-width:2px;
+    border-radius:5px;padding:1px 7px;font-family:var(--font-mono);font-size:11.5px;color:var(--muted);
+  }
+
+  /* ---------- 图鉴 ---------- */
+  #gallery{background:var(--bg-soft);border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft)}
+  .gallery-group{margin-bottom:64px}
+  .gallery-group:last-child{margin-bottom:0}
+  .gg-head{display:flex;align-items:baseline;gap:16px;margin-bottom:8px;flex-wrap:wrap}
+  .gg-head h3{font-size:24px}
+  .gg-head .gg-en{font-family:var(--font-mono);font-size:12px;color:var(--faint);letter-spacing:.16em}
+  .gg-desc{color:var(--muted);font-size:15px;margin-bottom:26px;max-width:680px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    overflow:hidden;position:relative;transition:.25s;display:flex;flex-direction:column;
+  }
+  .card:hover{transform:translateY(-4px);border-color:rgba(53,224,161,.45);box-shadow:0 18px 44px -20px rgba(0,0,0,.65)}
+  .card .canvas-holder{position:relative;background:#0b1016;border-bottom:1px solid var(--line-soft)}
+  .card canvas{width:100%;display:block;aspect-ratio:16/10}
+  .card.is-static canvas{animation:static-glow 3.4s ease-in-out infinite}
+  @keyframes static-glow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
+  .card-badge{
+    position:absolute;left:10px;top:10px;
+    font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;
+    background:rgba(10,14,19,.82);border:1px solid var(--line);
+    color:var(--cell);border-radius:6px;padding:3px 9px;backdrop-filter:blur(4px);
+  }
+  .card-badge.gold{color:var(--gold);border-color:rgba(255,200,87,.4)}
+  .card-result{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:rgba(10,14,19,.72);backdrop-filter:blur(2px);
+    font-family:var(--font-mono);font-size:14px;color:var(--gold);
+    opacity:0;pointer-events:none;transition:.4s;text-align:center;padding:12px;
+  }
+  .card.finished .card-result{opacity:1}
+  .card-body{padding:18px 18px 16px;display:flex;flex-direction:column;flex:1}
+  .card-body h4{font-size:17.5px;margin-bottom:2px}
+  .card-body h4 span{font-family:var(--font-mono);font-size:11.5px;color:var(--faint);font-weight:400;margin-left:8px;letter-spacing:.05em}
+  .card-meta{font-family:var(--font-mono);font-size:11.5px;color:var(--cell);letter-spacing:.05em;margin-bottom:10px}
+  .card-desc{font-size:13.5px;color:var(--muted);flex:1}
+  .card-replay{
+    margin-top:14px;align-self:flex-start;
+    font-family:var(--font-mono);font-size:12px;color:var(--faint);
+    background:none;border:1px solid var(--line);border-radius:7px;
+    padding:5px 13px;cursor:pointer;transition:.18s;
+  }
+  .card-replay:hover{color:var(--cell);border-color:var(--cell)}
+
+  /* ---------- 涌现 ---------- */
+  #emergence .prose{max-width:720px}
+  #emergence p{margin-bottom:24px;font-size:16.5px;color:#c3cfd9}
+  #emergence h3{font-size:21px;margin:44px 0 14px;color:var(--text)}
+  #emergence h3 .en{font-family:var(--font-mono);font-size:12px;color:var(--faint);margin-left:10px;letter-spacing:.1em}
+  .punchline{
+    font-family:var(--font-serif);font-size:clamp(26px,4vw,38px);
+    color:var(--cell);text-align:center;margin:64px 0 0;line-height:1.5;
+  }
+
+  /* ---------- 年表 ---------- */
+  #timeline{background:var(--bg-soft);border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft)}
+  .timeline{position:relative;margin-top:12px;padding-left:34px}
+  .timeline::before{
+    content:"";position:absolute;left:9px;top:6px;bottom:6px;width:2px;
+    background:linear-gradient(180deg,rgba(53,224,161,.6),rgba(53,224,161,.08));
+  }
+  .t-item{position:relative;padding-bottom:40px}
+  .t-item:last-child{padding-bottom:0}
+  .t-item::before{
+    content:"";position:absolute;left:-31px;top:7px;width:12px;height:12px;border-radius:50%;
+    background:var(--bg);border:2.5px solid var(--cell);box-shadow:0 0 10px rgba(53,224,161,.5);
+  }
+  .t-year{font-family:var(--font-mono);font-size:13px;color:var(--cell);letter-spacing:.12em;margin-bottom:6px}
+  .t-item h4{font-size:17.5px;margin-bottom:6px}
+  .t-item p{font-size:14.5px;color:var(--muted);max-width:640px}
+
+  /* ---------- 结尾 ---------- */
+  #ending{text-align:center}
+  #ending .prose{max-width:640px;margin:0 auto}
+  #ending p{font-size:17px;color:#c3cfd9;margin-bottom:24px}
+  .btn-big{
+    font-size:16px;font-weight:700;padding:15px 36px;border-radius:999px;
+    background:var(--cell);color:#04120c;border:none;cursor:pointer;
+    box-shadow:0 10px 34px -8px rgba(53,224,161,.55);transition:.22s;margin-top:12px;
+  }
+  .btn-big:hover{transform:translateY(-2px);box-shadow:0 16px 44px -8px rgba(53,224,161,.7);background:#5cf0b8}
+  .btn-big:active{transform:scale(.98)}
+
+  /* ---------- 页脚 ---------- */
+  footer{
+    border-top:1px solid var(--line-soft);padding:44px 0 56px;
+    color:var(--faint);font-size:13.5px;
+  }
+  footer .wrap{display:flex;flex-direction:column;gap:10px}
+  footer .mono{font-family:var(--font-mono);font-size:12px}
+  footer a{color:var(--muted)}
+  footer a:hover{color:var(--cell)}
+
+  @media (max-width:640px){
+    section{padding:72px 0}
+    .lab-stats{margin-left:0;width:100%}
+    #spark{margin-left:0}
+    .rule-desc{min-height:0}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= HERO ================= -->
+<header class="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-inner">
+    <p class="kicker">A ZERO-PLAYER GAME · 一个没有玩家的游戏</p>
+    <h1>生命游戏</h1>
+    <p class="sub">CONWAY'S GAME OF LIFE · B3/S23 · 1970</p>
+    <p class="lede">只有四条规则，一个网格。然后，涌现。<br>你不需要玩它——你只需要看着规则自己生长。</p>
+    <a class="scroll-hint" href="#lab">↓ 来，亲手画一个细胞</a>
+  </div>
+</header>
+
+<main>
+
+<!-- ================= 引言 ================= -->
+<section id="intro">
+  <div class="wrap">
+    <p class="kicker">01 · 它是什么</p>
+    <h2>一个彻底改变我的看法的游戏</h2>
+    <div class="prose">
+      <p>上世纪 70 年前后，英国数学家<strong>约翰·何顿·康威</strong>（John Horton Conway）设计了一个游戏。它简单得近乎幼稚：一张网格，每个细胞要么活、要么死；每一瞬间，所有细胞依据身边邻居的数量，同时决定自己的生死。就这些。</p>
+      <p>没有玩家，没有目标，没有输入输出。你摆好开局，然后——其余的都是规则自己的事。马丁·加德纳称它为<strong>「零玩家游戏」</strong>：你不是在玩游戏，你是在旁观一个小型宇宙按自己的法律演化。</p>
+      <p class="big-quote">「复杂，不需要复杂的规则。」</p>
+      <p>就这么四条规则，却没人能凭肉眼预测下一秒的网格会长成什么样。滑翔机、振荡器、永不停歇的机枪，乃至逻辑门与运算——全都藏在 «B3/S23» 这四个字符背后。这一页，是我写给它的情书。</p>
+      <div class="fact-chips">
+        <span class="chip">规则字符串 <b>B3/S23</b></span>
+        <span class="chip">维度 <b>2</b> · 状态 <b>2</b> · 邻居 <b>8</b></span>
+        <span class="chip">发明者 <b>John Conway</b></span>
+        <span class="chip">发表 <b>1970 · Scientific American</b></span>
+        <span class="chip">类型 <b>零玩家游戏</b></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 规则 ================= -->
+<section id="rules">
+  <div class="wrap">
+    <p class="kicker">02 · 规则</p>
+    <h2>整个宇宙，浓缩成四句话</h2>
+    <p class="section-sub">每一个细胞只看自己的 8 个邻居，同时所有细胞一起更新。没有顺序，没有例外，没有商量。</p>
+    <div class="rules-grid" id="rules-grid"><!-- JS 生成 --></div>
+    <p class="rule-footnote">// 上面四张图都在实时推演：左边是「这一代」，右边是「下一代」。闪烁的格子是主角细胞的命运。</p>
+  </div>
+</section>
+
+<!-- ================= 实验室 ================= -->
+<section id="lab">
+  <div class="wrap">
+    <p class="kicker">03 · 实验室</p>
+    <h2>来，画点什么</h2>
+    <p class="section-sub">点击或拖拽，在网格里种下细胞，然后按下播放，看规则如何演奏它们。边界是<strong class="accent">环面</strong>——上下左右相连，滑翔机永远飞不出去。</p>
+
+    <div class="lab-panel">
+      <div class="lab-toolbar">
+        <button class="btn primary" id="btn-play">▶ 播放</button>
+        <button class="btn" id="btn-step">⏭ 单步</button>
+        <button class="btn" id="btn-random">🎲 随机播种</button>
+        <button class="btn danger" id="btn-clear">✕ 清空</button>
+        <div class="lab-stats">
+          <span>世代 <b id="stat-gen">0</b></span>
+          <span>存活 <b id="stat-pop">0</b></span>
+        </div>
+      </div>
+
+      <canvas id="lab-canvas"></canvas>
+
+      <div class="lab-sliders">
+        <div class="slider-group">
+          <label>速度</label>
+          <input type="range" id="speed" min="1" max="60" value="14">
+          <span id="speed-val" class="mono" style="font-family:var(--font-mono);font-size:12px;color:var(--muted)">14 代/秒</span>
+        </div>
+        <div class="slider-group">
+          <label>播种密度</label>
+          <input type="range" id="density" min="4" max="50" value="18">
+          <span id="density-val" style="font-family:var(--font-mono);font-size:12px;color:var(--muted)">18%</span>
+        </div>
+        <canvas id="spark" title="最近 240 代的人口曲线"></canvas>
+      </div>
+
+      <div class="pattern-bar">
+        <div class="pb-label">─ 一键投放经典图案 ─</div>
+        <div class="pattern-chips" id="pattern-chips"><!-- JS 生成 --></div>
+      </div>
+
+      <p class="lab-hint">快捷键：<kbd>空格</kbd> 播放/暂停 · <kbd>S</kbd> 单步 · <kbd>R</kbd> 随机 · <kbd>C</kbd> 清空 · 拖拽可以连续绘制</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 图鉴 ================= -->
+<section id="gallery">
+  <div class="wrap">
+    <p class="kicker">04 · 图鉴</p>
+    <h2>图案图鉴</h2>
+    <p class="section-sub">几十年来，人们在生命游戏里发现了不计其数的图案。它们各有性格——有的静止，有的呼吸，有的旅行，有的折腾几千代也不肯落幕。每张卡片都在自己跑模拟。</p>
+    <div id="gallery-groups"><!-- JS 生成 --></div>
+  </div>
+</section>
+
+<!-- ================= 涌现 ================= -->
+<section id="emergence">
+  <div class="wrap">
+    <p class="kicker">05 · 为什么我对其着迷</p>
+    <h2>从四条规则里，长出整个宇宙</h2>
+    <div class="prose">
+      <h3>涌现 <span class="en">EMERGENCE</span></h3>
+      <p>四条规则，谁也猜不到下一秒的网格会长成什么样。没有中央指挥，没有剧本——秩序、运动、甚至信息，都从局部互动里自己冒了出来。这就是<strong class="accent">涌现</strong>：整体大于部分之和，而且多出来的部分无法从部分直接读出。</p>
+
+      <h3>它其实是一台计算机 <span class="en">TURING COMPLETE</span></h3>
+      <p>用滑翔机当信号、机枪当时钟、吞噬者当逻辑门——人们真的在生命游戏里搭出了与门、或门、加法器和存储单元。它已被证明是<strong class="accent">图灵完备</strong>的：任何可计算的问题，原则上都能用生命游戏来算。你的浏览器是一台图灵机，生命游戏也是。它们本质上在做同一件事。</p>
+
+      <h3>宇宙会不会也是元胞自动机？ <span class="en">DIGITAL PHYSICS</span></h3>
+      <p>早在上世纪，工程师康拉德·楚泽就认真提出「宇宙本质上是一台计算」；物理学家惠勒说「万物源于比特」。我无法确认答案，但生命游戏是窥探这个想法最便宜的窗口——它告诉我们：即便只有最简单的局部规则，也能承载任意复杂的结构。</p>
+
+      <h3>永远挖不完 <span class="en">INEXHAUSTIBLE</span></h3>
+      <p>最让我着迷的，是它的「挖不完」：每次随机播种都是一次全新的大爆炸，而人类花了几十年，也才刚刚摸清这座迷宫的入口。新图案仍在被不断发现。一个 1970 年的游戏，至今仍在生长。</p>
+
+      <p class="punchline">「复杂，不需要复杂的规则。」</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 年表 ================= -->
+<section id="timeline">
+  <div class="wrap">
+    <p class="kicker">06 · 年表</p>
+    <h2>半个世纪的生命简史</h2>
+    <div class="timeline">
+      <div class="t-item">
+        <div class="t-year">1940s</div>
+        <h4>自我复制的问号</h4>
+        <p>冯·诺依曼与乌拉姆琢磨「简单规则能否造出类生命复杂度」，埋下了问题的种子。</p>
+      </div>
+      <div class="t-item">
+        <div class="t-year">1968 – 1970</div>
+        <h4>康威挑中 B3/S23</h4>
+        <p>在尝试了众多规则组合之后，康威找到了这一组恰好「既不死寂、也不爆炸」的规则——复杂度的黄金边缘。</p>
+      </div>
+      <div class="t-item">
+        <div class="t-year">1970 年 3 月</div>
+        <h4>加德纳专栏引爆世界</h4>
+        <p>马丁·加德纳在《科学美国人》「数学游戏」专栏发表它，全球读者瞬间沦为旁观宇宙的迷弟迷妹。</p>
+      </div>
+      <div class="t-item">
+        <div class="t-year">1970</div>
+        <h4>戈斯珀的滑翔机枪</h4>
+        <p>比尔·戈斯珀找到第一门滑翔机枪：每 30 代射出一枚滑翔机，永不停歇，并因此拿下悬赏 50 美元、授予「能永远增长的图案」的奖。这是第一个被证实能无限增长的有限图案——也是「生命能造计算机」的关键一步。</p>
+      </div>
+      <div class="t-item">
+        <div class="t-year">1970s – 1990s</div>
+        <h4>图案的大发现时代</h4>
+        <p>滑翔机、振荡器、飞船、枪……爱好者们像淘金一样在网格里挖出各种结构，生命游戏社区悄然成形。</p>
+      </div>
+      <div class="t-item">
+        <div class="t-year">2000s –</div>
+        <h4>工具与数据库时代</h4>
+        <p>Golly 等模拟器让搜索图案变得容易，公开图案库收录了大量结构，「生命」研究进入平民时代。</p>
+      </div>
+      <div class="t-item">
+        <div class="t-year">2020 年 4 月</div>
+        <h4>康威逝世</h4>
+        <p>约翰·何顿·康威离开我们，距离生命游戏问世恰好半个世纪。他还留下超实数等许多礼物。规则还在跑，滑翔机还在飞。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 结尾 ================= -->
+<section id="ending">
+  <div class="wrap">
+    <p class="kicker">07 · 尾声</p>
+    <h2>轮到你按下了</h2>
+    <div class="prose">
+      <p>生命游戏最动人的地方，也许在于：它是一个你永远玩不完的游戏。每一次随机播种，都是一次全新的宇宙大爆炸——而结局，规则自己知道。</p>
+      <p>去上面画一个细胞吧。然后看看，它想成为什么。</p>
+      <button class="btn-big" id="btn-bigbang">🌌 给我一次随机大爆炸</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>用 ❤ 和四条规则制作 · 纯 HTML / CSS / JavaScript，零依赖 · 页面中所有图案数据均经过模拟验证</div>
+    <div class="mono">延伸阅读：ConwayLife.com（LifeWiki） · Wikipedia: Conway's Game of Life · Martin Gardner, «Mathematical Games», Scientific American, 1970</div>
+    <div class="mono">B3/S23 · 边界为环面 · 所有模拟实时运行于你的浏览器</div>
+  </div>
+</footer>
+
+<script>
+"use strict";
+/* ============================================================
+   生命游戏 · Conway's Game of Life
+   纯原生实现：引擎 / 渲染 / 实验室 / 图鉴 / 规则图
+   ============================================================ */
+
+const REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------------- 图案库（坐标均为 [x, y]） ---------------- */
+const PATTERNS = {
+  block:    { name:"方块", en:"Block", cells:[[0,0],[1,0],[0,1],[1,1]] },
+  beehive:  { name:"蜂房", en:"Beehive", cells:[[1,0],[2,0],[0,1],[3,1],[1,2],[2,2]] },
+  boat:     { name:"小船", en:"Boat", cells:[[0,0],[1,0],[0,1],[2,1],[1,2]] },
+  blinker:  { name:"闪光灯", en:"Blinker", cells:[[0,1],[1,1],[2,1]] },
+  toad:     { name:"蟾蜍", en:"Toad", cells:[[1,0],[2,0],[3,0],[0,1],[1,1],[2,1]] },
+  beacon:   { name:"灯塔", en:"Beacon", cells:[[0,0],[1,0],[0,1],[1,1],[2,2],[3,2],[2,3],[3,3]] },
+  glider:   { name:"滑翔机", en:"Glider", cells:[[1,0],[2,1],[0,2],[1,2],[2,2]] },
+  lwss:     { name:"轻型飞船", en:"LWSS", cells:[[1,0],[4,0],[0,1],[0,2],[4,2],[0,3],[1,3],[2,3],[3,3]] },
+  rpent:    { name:"R五格骨牌", en:"R-pentomino", cells:[[1,0],[2,0],[0,1],[1,1],[1,2]] },
+  acorn:    { name:"橡实", en:"Acorn", cells:[[1,0],[3,1],[0,2],[1,2],[4,2],[5,2],[6,2]] },
+  diehard:  { name:"顽固号", en:"Diehard", cells:[[6,0],[0,1],[1,1],[1,2],[5,2],[6,2],[7,2]] },
+  gun:      { name:"滑翔机枪", en:"Gosper Glider Gun", cells:[
+    [24,0],
+    [22,1],[24,1],
+    [12,2],[13,2],[20,2],[21,2],[34,2],[35,2],
+    [11,3],[15,3],[20,3],[21,3],[34,3],[35,3],
+    [0,4],[1,4],[10,4],[16,4],[20,4],[21,4],
+    [0,5],[1,5],[10,5],[14,5],[16,5],[17,5],[22,5],[24,5],
+    [10,6],[16,6],[24,6],
+    [11,7],[15,7],
+    [12,8],[13,8],
+  ] },
+};
+
+/* ---------------- 核心引擎 ---------------- */
+class Life {
+  constructor(cols, rows, opts = {}) {
+    this.cols = cols; this.rows = rows;
+    this.wrap = opts.wrap !== false;
+    this.trackAge = !!opts.trackAge;
+    this.g = new Uint8Array(cols * rows);
+    this.age = this.trackAge ? new Int32Array(cols * rows) : null; // 出生世代
+    this.gen = 0;
+  }
+  reset() { this.g.fill(0); if (this.age) this.age.fill(0); this.gen = 0; }
+  randomize(density) {
+    this.reset();
+    for (let i = 0; i < this.g.length; i++) if (Math.random() < density) this.g[i] = 1;
+    if (this.age) for (let i = 0; i < this.g.length; i++) if (this.g[i]) this.age[i] = 0;
+  }
+  set(x, y, v) {
+    if (x < 0 || y < 0 || x >= this.cols || y >= this.rows) return;
+    const i = y * this.cols + x;
+    this.g[i] = v ? 1 : 0;
+    if (this.age) this.age[i] = v ? this.gen : 0;
+  }
+  get(x, y) {
+    if (this.wrap) {
+      x = ((x % this.cols) + this.cols) % this.cols;
+      y = ((y % this.rows) + this.rows) % this.rows;
+    } else if (x < 0 || y < 0 || x >= this.cols || y >= this.rows) return 0;
+    return this.g[y * this.cols + x];
+  }
+  place(cells, ox, oy) { for (const c of cells) this.set(ox + c[0], oy + c[1], 1); }
+  pop() { let s = 0; const g = this.g; for (let i = 0; i < g.length; i++) s += g[i]; return s; }
+  step() {
+    const cols = this.cols, rows = this.rows, g = this.g;
+    const ng = new Uint8Array(cols * rows);
+    const na = this.trackAge ? new Int32Array(cols * rows) : null;
+    const gen1 = this.gen + 1;
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        let n = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          n += this.get(x + dx, y + dy);
+        }
+        const i = y * cols + x;
+        if (g[i]) {
+          if (n === 2 || n === 3) { ng[i] = 1; if (na) na[i] = this.age[i]; }
+        } else if (n === 3) {
+          ng[i] = 1; if (na) na[i] = gen1;
+        }
+      }
+    }
+    this.g = ng; if (na) this.age = na; this.gen = gen1;
+  }
+  hash() {
+    let h = 5381; const g = this.g;
+    for (let i = 0; i < g.length; i++) if (g[i]) h = ((h * 33) ^ (i * 2654435761 % 4294967291)) >>> 0;
+    return h;
+  }
+}
+
+/* ---------------- 颜色（按年龄渐变） ---------------- */
+const AGE_STEPS = 24;
+const AGE_COLORS = (() => {
+  const a = [169, 255, 217]; // 新生
+  const b = [53, 224, 161];  // 中年
+  const c = [15, 143, 116];  // 古老
+  const lerp = (p, q, t) => Math.round(p + (q - p) * t);
+  const out = [];
+  for (let i = 0; i < AGE_STEPS; i++) {
+    const t = i / (AGE_STEPS - 1);
+    let r, g, bl;
+    if (t < 0.5) { const u = t * 2; r = lerp(a[0], b[0], u); g = lerp(a[1], b[1], u); bl = lerp(a[2], b[2], u); }
+    else { const u = (t - 0.5) * 2; r = lerp(b[0], c[0], u); g = lerp(b[1], c[1], u); bl = lerp(b[2], c[2], u); }
+    out.push(`rgb(${r},${g},${bl})`);
+  }
+  return out;
+})();
+
+/* ---------------- 全局动画循环 ---------------- */
+const scenes = [];
+function addScene(s) { scenes.push(s); return s; }
+let _last = performance.now();
+function _frame(now) {
+  const dt = Math.min(0.1, (now - _last) / 1000);
+  _last = now;
+  for (const s of scenes) { if (s.visible !== false) s.tick(dt); }
+  requestAnimationFrame(_frame);
+}
+requestAnimationFrame(_frame);
+
+function observeVisibility(el, scene) {
+  if (!("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver((es) => {
+    for (const e of es) scene.visible = e.isIntersecting;
+  }, { rootMargin: "80px" });
+  io.observe(el);
+}
+
+/* ============================================================
+   HERO 背景：缓慢的随机汤
+   ============================================================ */
+(function hero() {
+  const canvas = document.getElementById("hero-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const CELL = 15;
+  let cols = 0, rows = 0, dpr = 1;
+  let life = null, acc = 0;
+  const GPS = REDUCED ? 0 : 6;
+
+  function resize() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    cols = Math.max(10, Math.ceil(w / CELL));
+    rows = Math.max(10, Math.ceil(h / CELL));
+    life = new Life(cols, rows, { wrap: true });
+    life.randomize(0.16);
+  }
+  resize();
+  let rT; window.addEventListener("resize", () => { clearTimeout(rT); rT = setTimeout(resize, 200); });
+
+  const scene = {
+    visible: true,
+    tick(dt) {
+      if (GPS > 0) {
+        acc += dt * GPS;
+        let n = 0;
+        while (acc >= 1 && n < 4) { life.step(); acc -= 1; n++; }
+      }
+      if (life.pop() < 30) life.randomize(0.16); // 熄灭了就再来一次大爆炸
+      draw();
+    }
+  };
+  addScene(scene); observeVisibility(canvas, scene);
+
+  function draw() {
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    const s = w / cols;
+    ctx.fillStyle = "rgba(53,224,161,0.5)";
+    const g = life.g;
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        if (g[y * cols + x]) ctx.fillRect(x * s, y * s, s - 1.5, s - 1.5);
+      }
+    }
+  }
+})();
+
+/* ============================================================
+   规则示意图
+   ============================================================ */
+(function rules() {
+  const holder = document.getElementById("rules-grid");
+  if (!holder) return;
+  const RULES = [
+    { t:"孤独而死", en:"UNDERPOPULATION", d:"活细胞的邻居 <b>少于 2 个</b> → 死亡。没有陪伴的细胞，撑不过下一轮。", before:[[2,2]], center:[2,2] },
+    { t:"拥挤而死", en:"OVERPOPULATION", d:"活细胞的邻居 <b>多于 3 个</b> → 死亡。过度拥挤和孤独同样致命。", before:[[2,1],[1,2],[2,2],[3,2],[2,3]], center:[2,2] },
+    { t:"活下去", en:"SURVIVAL", d:"活细胞有 <b>2 或 3 个</b>邻居 → 存活。刚刚好，才能继续。", before:[[1,2],[2,2],[3,2]], center:[2,2] },
+    { t:"诞生", en:"BIRTH", d:"死细胞恰好有 <b>3 个</b>邻居 → 复活。新生命总在三个陪伴处诞生。", before:[[1,1],[2,1],[1,2]], center:[2,2] },
+  ];
+  const SIZE = 5;
+  function nextGen(cells) {
+    const life = new Life(SIZE, SIZE, { wrap: false });
+    life.place(cells, 0, 0);
+    life.step();
+    const out = [];
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (life.get(x, y)) out.push([x, y]);
+    return out;
+  }
+  function gridHTML(cells, center, isAfter, beforeArr) {
+    const set = new Set(cells.map(c => c[0] + "," + c[1]));
+    let html = '<div class="mini-grid">';
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+      const key = x + "," + y;
+      const on = set.has(key);
+      const isCenter = (x === center[0] && y === center[1]);
+      let cls = "mc" + (on ? " on" : "");
+      if (isCenter) {
+        if (!isAfter) {
+          cls += " mark"; // 左图：虚线框标出「主角细胞」
+        } else {
+          const wasOn = beforeArr.indexOf(key) !== -1;
+          if (on && !wasOn) cls += " center born";        // 诞生
+          else if (on && wasOn) cls += " center kept";    // 存活
+          else if (!on && wasOn) cls = "mc dead-ghost";   // 死亡
+        }
+      }
+      html += `<div class="${cls}"></div>`;
+    }
+    return html + "</div>";
+  }
+  RULES.forEach((r, i) => {
+    const beforeArr = r.before.map(c => c[0] + "," + c[1]);
+    const after = nextGen(r.before);
+    const card = document.createElement("div");
+    card.className = "rule-card";
+    card.innerHTML = `
+      <div class="rule-num">RULE 0${i + 1}</div>
+      <h3>${r.t}<span class="rule-en">${r.en}</span></h3>
+      <p class="rule-desc">${r.d}</p>
+      <div class="rule-visual">
+        ${gridHTML(r.before, r.center, false, beforeArr)}
+        <span class="rule-arrow">→</span>
+        ${gridHTML(after, r.center, true, beforeArr)}
+      </div>`;
+    holder.appendChild(card);
+  });
+})();
+
+/* ============================================================
+   实验室（主画板）
+   ============================================================ */
+(function lab() {
+  const canvas = document.getElementById("lab-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const COLS = 100, ROWS = 60;
+  const life = new Life(COLS, ROWS, { wrap: true, trackAge: true });
+
+  const elGen = document.getElementById("stat-gen");
+  const elPop = document.getElementById("stat-pop");
+  const btnPlay = document.getElementById("btn-play");
+  const btnStep = document.getElementById("btn-step");
+  const btnRandom = document.getElementById("btn-random");
+  const btnClear = document.getElementById("btn-clear");
+  const speedInput = document.getElementById("speed");
+  const speedVal = document.getElementById("speed-val");
+  const densityInput = document.getElementById("density");
+  const densityVal = document.getElementById("density-val");
+  const spark = document.getElementById("spark");
+  const sparkCtx = spark.getContext("2d");
+
+  let playing = false;
+  let gps = 14;
+  let acc = 0;
+  let dpr = 1, cw = 0, ch = 0, cell = 0;
+  let gridLayer = null, cellLayer = null, cellCtx = null;
+  const supportsFilter = (function () {
+    const c = document.createElement("canvas").getContext("2d");
+    return typeof c.filter === "string";
+  })();
+
+  const buckets = Array.from({ length: AGE_STEPS }, () => []);
+  const popHistory = [];
+
+  function buildLayers() {
+    // 网格层
+    gridLayer = document.createElement("canvas");
+    gridLayer.width = cw; gridLayer.height = ch;
+    const g = gridLayer.getContext("2d");
+    g.strokeStyle = "rgba(30,44,57,0.55)";
+    g.lineWidth = 1;
+    g.beginPath();
+    for (let x = 0; x <= COLS; x++) { const px = Math.round(x * cell) + 0.5; g.moveTo(px, 0); g.lineTo(px, ch); }
+    for (let y = 0; y <= ROWS; y++) { const py = Math.round(y * cell) + 0.5; g.moveTo(0, py); g.lineTo(cw, py); }
+    g.stroke();
+    // 细胞层
+    cellLayer = document.createElement("canvas");
+    cellLayer.width = cw; cellLayer.height = ch;
+    cellCtx = cellLayer.getContext("2d");
+  }
+
+  function resize() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    const rect = canvas.getBoundingClientRect();
+    cw = Math.max(1, Math.round(rect.width * dpr));
+    ch = Math.max(1, Math.round(rect.height * dpr));
+    canvas.width = cw; canvas.height = ch;
+    cell = cw / COLS;
+    buildLayers();
+    // 人口曲线画布：按显示尺寸 × dpr 设置物理像素，避免曲线被压扁
+    const srect = spark.getBoundingClientRect();
+    spark.width = Math.max(1, Math.round(srect.width * dpr));
+    spark.height = Math.max(1, Math.round(srect.height * dpr));
+    draw();
+    drawSpark();
+  }
+  let rT; window.addEventListener("resize", () => { clearTimeout(rT); rT = setTimeout(resize, 150); });
+
+  function draw() {
+    ctx.fillStyle = "#0b1016";
+    ctx.fillRect(0, 0, cw, ch);
+    if (gridLayer) ctx.drawImage(gridLayer, 0, 0);
+
+    // 收集细胞到年龄桶
+    for (const b of buckets) b.length = 0;
+    const g = life.g, age = life.age, gen = life.gen;
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        const i = y * COLS + x;
+        if (g[i]) {
+          let bkt = AGE_STEPS - 1;
+          if (age) { const a = gen - age[i]; bkt = a >= 0 && a < AGE_STEPS ? a : AGE_STEPS - 1; }
+          buckets[bkt].push(x, y);
+        }
+      }
+    }
+    cellCtx.clearRect(0, 0, cw, ch);
+    const gap = Math.max(1, cell * 0.14);
+    for (let b = 0; b < AGE_STEPS; b++) {
+      const arr = buckets[b];
+      if (!arr.length) continue;
+      cellCtx.fillStyle = AGE_COLORS[b];
+      for (let k = 0; k < arr.length; k += 2) {
+        cellCtx.fillRect(arr[k] * cell, arr[k + 1] * cell, cell - gap, cell - gap);
+      }
+    }
+    // 辉光
+    if (supportsFilter && cellLayer) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = 0.4;
+      ctx.filter = "blur(" + Math.max(2, cell * 0.55) + "px)";
+      ctx.drawImage(cellLayer, 0, 0);
+      ctx.restore();
+    }
+    ctx.drawImage(cellLayer, 0, 0);
+
+    elGen.textContent = life.gen;
+    elPop.textContent = life.pop();
+  }
+
+  function drawSpark() {
+    const w = spark.width, h = spark.height;
+    sparkCtx.clearRect(0, 0, w, h);
+    if (popHistory.length < 2) return;
+    const max = Math.max(1, ...popHistory);
+    sparkCtx.beginPath();
+    const n = popHistory.length;
+    for (let i = 0; i < n; i++) {
+      const x = (i / (n - 1)) * w;
+      const y = h - 3 - (popHistory[i] / max) * (h - 8);
+      if (i === 0) sparkCtx.moveTo(x, y); else sparkCtx.lineTo(x, y);
+    }
+    sparkCtx.strokeStyle = "rgba(53,224,161,0.9)";
+    sparkCtx.lineWidth = 1.5 * dpr;
+    sparkCtx.stroke();
+    sparkCtx.lineTo(w, h); sparkCtx.lineTo(0, h); sparkCtx.closePath();
+    sparkCtx.fillStyle = "rgba(53,224,161,0.12)";
+    sparkCtx.fill();
+  }
+
+  function setPlaying(v) {
+    playing = v;
+    btnPlay.textContent = playing ? "⏸ 暂停" : "▶ 播放";
+    btnPlay.classList.toggle("primary", true);
+  }
+
+  function doStep() {
+    life.step();
+    popHistory.push(life.pop());
+    if (popHistory.length > 240) popHistory.shift();
+    drawSpark();
+    draw();
+  }
+
+  btnPlay.addEventListener("click", () => setPlaying(!playing));
+  btnStep.addEventListener("click", () => { setPlaying(false); doStep(); });
+  btnRandom.addEventListener("click", () => {
+    life.randomize(parseInt(densityInput.value, 10) / 100);
+    popHistory.length = 0; setPlaying(true); draw(); drawSpark();
+  });
+  btnClear.addEventListener("click", () => {
+    life.reset(); popHistory.length = 0; setPlaying(false); draw(); drawSpark();
+  });
+
+  speedInput.addEventListener("input", () => {
+    gps = parseInt(speedInput.value, 10);
+    speedVal.textContent = gps + " 代/秒";
+  });
+  densityInput.addEventListener("input", () => {
+    densityVal.textContent = densityInput.value + "%";
+  });
+
+  /* ---- 绘制交互 ---- */
+  let painting = false, paintVal = 1, lastGX = -1, lastGY = -1;
+  function eventToGrid(e) {
+    const rect = canvas.getBoundingClientRect();
+    const cssCell = rect.width / COLS;
+    const gx = Math.floor((e.clientX - rect.left) / cssCell);
+    const gy = Math.floor((e.clientY - rect.top) / cssCell);
+    return [gx, gy];
+  }
+  function applyBrush(gx, gy, val) {
+    // 简单线性插值，避免快速拖动断线
+    if (lastGX >= 0) {
+      const dx = gx - lastGX, dy = gy - lastGY;
+      const steps = Math.max(Math.abs(dx), Math.abs(dy));
+      for (let s = 1; s <= steps; s++) {
+        const x = Math.round(lastGX + dx * s / steps);
+        const y = Math.round(lastGY + dy * s / steps);
+        life.set(x, y, val);
+      }
+    } else life.set(gx, gy, val);
+    lastGX = gx; lastGY = gy;
+  }
+  canvas.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    const [gx, gy] = eventToGrid(e);
+    paintVal = life.get(gx, gy) ? 0 : 1;
+    painting = true; lastGX = -1; lastGY = -1;
+    applyBrush(gx, gy, paintVal);
+    draw();
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!painting) return;
+    const [gx, gy] = eventToGrid(e);
+    applyBrush(gx, gy, paintVal);
+    draw();
+  });
+  const stopPaint = () => { painting = false; lastGX = -1; lastGY = -1; };
+  canvas.addEventListener("pointerup", stopPaint);
+  canvas.addEventListener("pointercancel", stopPaint);
+
+  /* ---- 图案投放 ---- */
+  const chipsHolder = document.getElementById("pattern-chips");
+  const CHIP_ORDER = ["glider","lwss","blinker","toad","beacon","block","beehive","boat","rpent","acorn","diehard","gun"];
+  for (const key of CHIP_ORDER) {
+    const p = PATTERNS[key];
+    if (!p) continue;
+    const b = document.createElement("button");
+    b.className = "p-chip";
+    b.textContent = p.name;
+    b.title = p.en;
+    b.addEventListener("click", () => {
+      // 计算图案尺寸，居中放置（机枪放左上）
+      let maxX = 0, maxY = 0;
+      for (const c of p.cells) { if (c[0] > maxX) maxX = c[0]; if (c[1] > maxY) maxY = c[1]; }
+      let ox, oy;
+      if (key === "gun") { ox = 4; oy = 4; }
+      else { ox = Math.floor((COLS - maxX - 1) / 2); oy = Math.floor((ROWS - maxY - 1) / 2); }
+      life.place(p.cells, ox, oy);
+      setPlaying(true);
+      draw();
+    });
+    chipsHolder.appendChild(b);
+  }
+
+  /* ---- 键盘 ---- */
+  window.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+    if (e.code === "Space") { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === "s" || e.key === "S") { setPlaying(false); doStep(); }
+    else if (e.key === "r" || e.key === "R") { life.randomize(parseInt(densityInput.value, 10) / 100); popHistory.length = 0; setPlaying(true); draw(); drawSpark(); }
+    else if (e.key === "c" || e.key === "C") { life.reset(); popHistory.length = 0; setPlaying(false); draw(); drawSpark(); }
+  });
+
+  /* ---- 主循环 ---- */
+  const scene = {
+    visible: true,
+    tick(dt) {
+      if (playing) {
+        acc += dt * gps;
+        let n = 0;
+        while (acc >= 1 && n < 8) {
+          life.step();
+          popHistory.push(life.pop());
+          if (popHistory.length > 240) popHistory.shift();
+          acc -= 1; n++;
+        }
+        if (n) { drawSpark(); draw(); }
+      }
+    }
+  };
+  addScene(scene); observeVisibility(canvas, scene);
+
+  // 初始：随机一个汤，暂停状态，等待用户播放
+  life.randomize(0.18);
+  resize();
+  setPlaying(false);
+
+  // 大爆炸按钮
+  const bigbang = document.getElementById("btn-bigbang");
+  if (bigbang) bigbang.addEventListener("click", () => {
+    life.randomize(parseInt(densityInput.value, 10) / 100);
+    popHistory.length = 0;
+    setPlaying(true);
+    draw(); drawSpark();
+    document.getElementById("lab").scrollIntoView({ behavior: REDUCED ? "auto" : "smooth" });
+  });
+})();
+
+/* ============================================================
+   图案图鉴
+   ============================================================ */
+(function gallery() {
+  const holder = document.getElementById("gallery-groups");
+  if (!holder) return;
+
+  const GROUPS = [
+    {
+      title: "静物", en: "STILL LIFES",
+      desc: "它们永远不变。在充满变化的生命世界里，「稳定」本身就是一种姿态——无论旁边发生什么，它们只是静静地在那里。",
+      cards: [
+        { key:"block", grid:[13,11], desc:"最小的静物：2×2 方块。每个细胞都有 3 个邻居，谁也拆不散它。" },
+        { key:"beehive", grid:[15,11], desc:"六格蜂巢，像一滴被表面张力拉圆的水——永远静止。" },
+        { key:"boat", grid:[13,11], desc:"五格小船，开不动——但它到哪儿都是「船」的形状。" },
+      ]
+    },
+    {
+      title: "振荡器", en: "OSCILLATORS",
+      desc: "它们呼吸。周而复始，是最小的生命心跳。无论跑多少代，也不过是在重复同一段舞。",
+      cards: [
+        { key:"blinker", grid:[15,11], speed:5, desc:"三格骨牌一闪一闪，周期只有 2 代。生命游戏里最简单的心跳。" },
+        { key:"toad", grid:[17,11], speed:5, desc:"六格蟾蜍，周期 2。名字大概来自它一闪一闪像蛤蟆。" },
+        { key:"beacon", grid:[19,13], speed:5, desc:"两个 2×2 方块对角相触，一开一合，像一对缓慢的眨眼，周期 2。" },
+      ]
+    },
+    {
+      title: "飞船", en: "SPACESHIPS",
+      desc: "它们出发。在网格上永远旅行——只要边界是环面，就没有什么能拦住一枚滑翔机。",
+      cards: [
+        { key:"glider", grid:[26,18], speed:9, wrap:true, desc:"5 个细胞，最著名的图案。每 4 代向右下挪一格，看似在乱动，其实一路向前。" },
+        { key:"lwss", grid:[30,16], speed:9, wrap:true, desc:"9 个细胞的轻型飞船，横着飞，每 4 代前进 2 格（速度 c/2），比滑翔机更快。" },
+      ]
+    },
+    {
+      title: "传奇", en: "METHUSELAHS",
+      desc: "有些图案，起点只有几个细胞，却需要几千代才肯安定下来。这类图案叫「玛士撒拉」（methuselah）——典出圣经里活了 969 年的老人。它们是生命游戏里的「慢燃引信」：点着之后，烟花要放很久很久。",
+      cards: [
+        { key:"rpent", grid:[100,70], speed:150, capGen:1130, endText:"在第 1103 代安定 · 终局 116 格（含 6 只逃逸滑翔机）<br><small>其余所有 5 格骨牌都在 10 代内稳定，唯独它狂奔了 1103 代。史上传说中第一只被观测到的滑翔机，就是它第 69 代放出来的。</small>", desc:"只有 5 个细胞，却折腾了 1103 代，最终安定为 8 方块、4 蜂房、4 闪光灯、1 船、1 面包、1 飞船，外加 6 只逃向四方的滑翔机。" },
+        { key:"acorn", grid:[130,92], speed:500, capGen:5230, endText:"在第 5206 代安定 · 终局 633 格（含 13 只逃逸滑翔机）<br><small>峰值人口 1057（第 4408 代），残骸铺满 215×168 的天地——「小小橡实，长成参天橡木」。</small>", desc:"7 个细胞，名为「橡实」。它燃烧了 5206 代，留下 633 格「灰烬」和 13 只飞向远方的滑翔机。" },
+        { key:"diehard", grid:[60,30], speed:40, end:"extinct", endText:"在第 130 代彻底灭绝 · 峰值 40 格（第 94 代）<br><small>据猜想，这是 7 格及以下图案「同归于尽」的寿命极限——再多一格，就能故意让它活得无限久。</small>", desc:"名字很有个性：它顽固地活了 130 代，然后——彻底消失，一个不剩。8 格图案可以任意长寿，7 格似乎就是「全灭」的天赋上限。" },
+      ]
+    },
+    {
+      title: "机枪", en: "THE GUN",
+      desc: "1970 年，戈斯珀发明了滑翔机枪：它每 30 代射出一枚滑翔机，永不停歇。有了它，人口就能无限增长——这也成了「生命能造计算机」的关键一步。",
+      cards: [
+        { key:"gun", grid:[92,44], speed:16, noend:true, badge:"∞ 永动", desc:"36 格宽、9 格高的钢铁洪流。每 30 代一枚滑翔机，生生不息。" },
+      ]
+    },
+  ];
+
+  function patSize(cells) {
+    let mx = 0, my = 0;
+    for (const c of cells) { if (c[0] > mx) mx = c[0]; if (c[1] > my) my = c[1]; }
+    return [mx + 1, my + 1];
+  }
+
+  for (const group of GROUPS) {
+    const gEl = document.createElement("div");
+    gEl.className = "gallery-group";
+    gEl.innerHTML = `
+      <div class="gg-head"><h3>${group.title}</h3><span class="gg-en">${group.en}</span></div>
+      <p class="gg-desc">${group.desc}</p>
+      <div class="cards"></div>`;
+    const cardsEl = gEl.querySelector(".cards");
+    holder.appendChild(gEl);
+
+    for (const cfg of group.cards) {
+      const pat = PATTERNS[cfg.key];
+      if (!pat) continue;
+      const card = document.createElement("article");
+      card.className = "card";
+      const isStatic = !cfg.speed;
+      if (isStatic) card.classList.add("is-static");
+      card.innerHTML = `
+        <div class="canvas-holder">
+          <canvas></canvas>
+          ${cfg.badge ? `<div class="card-badge ${group.en === "THE GUN" ? "gold" : ""}">${cfg.badge}</div>` : ""}
+          <div class="card-result"></div>
+        </div>
+        <div class="card-body">
+          <h4>${pat.name}<span>${pat.en}</span></h4>
+          <div class="card-meta">${pat.cells.length} 细胞 · ${group.en}</div>
+          <p class="card-desc">${cfg.desc}</p>
+          <button class="card-replay">↺ 重播</button>
+        </div>`;
+      cardsEl.appendChild(card);
+
+      const canvas = card.querySelector("canvas");
+      const ctx = canvas.getContext("2d");
+      const [cols, rows] = cfg.grid;
+      const life = new Life(cols, rows, { wrap: !!cfg.wrap });
+      const [pw, ph] = patSize(pat.cells);
+      let ox = Math.floor((cols - pw) / 2), oy = Math.floor((rows - ph) / 2);
+      if (cfg.key === "gun") { ox = 5; oy = 5; } // 机枪靠左上，让滑翔机向右下无限飞出
+      const resultEl = card.querySelector(".card-result");
+      const replayBtn = card.querySelector(".card-replay");
+
+      let dpr = 1, acc = 0, finished = false;
+
+      function setup() {
+        dpr = Math.min(2, window.devicePixelRatio || 1);
+        const w = canvas.clientWidth || 260;
+        const h = w * (rows / cols);
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        canvas.style.height = h + "px";
+      }
+      function reset() {
+        life.reset();
+        life.place(pat.cells, ox, oy);
+        acc = 0; finished = false;
+        card.classList.remove("finished");
+        resultEl.textContent = "";
+        draw();
+      }
+      function draw() {
+        const w = canvas.width, h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "#0b1016";
+        ctx.fillRect(0, 0, w, h);
+        const s = w / cols;
+        ctx.fillStyle = "#35e0a1";
+        const g = life.g;
+        const gap = Math.max(0.5, s * 0.16);
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            if (g[y * cols + x]) ctx.fillRect(x * s, y * s, s - gap, s - gap);
+          }
+        }
+      }
+
+      const scene = {
+        visible: true,
+        tick(dt) {
+          if (finished || isStatic || REDUCED) return;
+          acc += dt * cfg.speed;
+          let n = 0;
+          while (acc >= 1 && n < 80) {
+            life.step(); acc -= 1; n++;
+            if (cfg.end === "extinct" && life.pop() === 0) { finish(cfg.endText); break; }
+            if (cfg.capGen && life.gen >= cfg.capGen) { finish(cfg.endText); break; }
+          }
+          draw();
+        }
+      };
+      function finish(text) {
+        finished = true;
+        resultEl.innerHTML = "✦ " + text + "<br><span style='font-size:11px;color:var(--muted)'>点「重播」再来一次</span>";
+        card.classList.add("finished");
+      }
+      replayBtn.addEventListener("click", () => { setup(); reset(); });
+      reset();
+      addScene(scene); observeVisibility(card, scene);
+
+      // 响应尺寸变化
+      let rT;
+      window.addEventListener("resize", () => {
+        clearTimeout(rT);
+        rT = setTimeout(() => { setup(); if (!finished) draw(); else draw(); }, 180);
+      });
+      setup(); draw();
+    }
+  }
+})();
+
+/* ============================================================
+   滚动渐显（轻量，带兜底，杜绝内容被藏住）
+   ============================================================ */
+(function reveal() {
+  const els = Array.prototype.slice.call(document.querySelectorAll(".rule-card, .card, .t-item, .lab-panel"));
+  if (!("IntersectionObserver" in window)) return; // 老浏览器：内容直接可见，不做渐显
+  const show = (el) => { el.style.opacity = "1"; el.style.transform = "translateY(0)"; };
+  const hide = (el) => { el.style.opacity = "0"; el.style.transform = "translateY(18px)"; el.style.transition = "opacity .6s ease, transform .6s ease"; };
+  els.forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.top < window.innerHeight && r.bottom > 0) show(el); // 首屏内的直接显示，避免闪烁
+    else hide(el);
+  });
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { show(e.target); io.unobserve(e.target); }
+  }, { threshold: 0.1, rootMargin: "0px 0px -40px 0px" });
+  els.forEach((el) => { if (el.style.opacity === "0") io.observe(el); });
+  // 兜底：5 秒后把仍未入场的元素全部恢复可见
+  setTimeout(() => els.forEach(show), 5000);
+})();
+</script>
+</body>
+</html>

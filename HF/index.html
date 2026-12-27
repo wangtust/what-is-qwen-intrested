@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>素数的秘密 · 一次关于乌梁螺旋的漫游</title>
+<meta name="description" content="素数为什么偏爱对角线？一个关于素数与乌梁螺旋的互动页面：动手画螺旋、检验素数、看看素数之最与未解之谜。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90' fill='%2367e8f9'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0a0d1c;
+  --card:rgba(255,255,255,.035);
+  --line:rgba(255,255,255,.09);
+  --ink:#e9ecf8;
+  --body:#c6cbe4;
+  --muted:#a3aac9;
+  --faint:#6b7394;
+  --cyan:#67e8f9;
+  --violet:#a78bfa;
+  --gold:#fcd34d;
+  --rose:#fb7185;
+  --serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun",Georgia,"Times New Roman",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --mono:"SF Mono",SFMono-Regular,Consolas,"Liberation Mono",Menlo,"Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{
+  font-family:var(--sans);
+  color:var(--ink);
+  line-height:1.8;
+  background:
+    radial-gradient(1100px 750px at 82% -10%, rgba(167,139,250,.13), transparent 60%),
+    radial-gradient(950px 700px at -12% 28%, rgba(103,232,249,.09), transparent 55%),
+    var(--bg);
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+::selection{background:rgba(103,232,249,.3)}
+a{color:var(--cyan)}
+
+/* ---------- 顶栏 ---------- */
+.topbar{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  display:flex;align-items:center;gap:18px;
+  padding:12px 22px;
+  background:rgba(9,12,26,.72);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+}
+.brand{font-family:var(--serif);font-weight:700;letter-spacing:.08em;color:var(--ink);text-decoration:none;white-space:nowrap}
+.brand .dot{color:var(--cyan)}
+.topbar .links{display:flex;gap:2px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.topbar .links::-webkit-scrollbar{display:none}
+.links a{color:var(--muted);text-decoration:none;font-size:.86rem;padding:6px 13px;border-radius:999px;white-space:nowrap;transition:color .2s,background .2s}
+.links a:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+
+/* ---------- 首屏 ---------- */
+.hero{
+  position:relative;min-height:100svh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:130px 22px 90px;overflow:hidden;
+}
+#heroCanvas{position:absolute;inset:0;width:100%;height:100%;opacity:.5;pointer-events:none}
+.hero::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(62% 52% at 50% 44%, transparent 0%, rgba(10,13,28,.5) 72%, rgba(10,13,28,.92) 100%);
+}
+.hero>*{position:relative;z-index:2}
+.kicker{font-size:.8rem;letter-spacing:.4em;color:var(--cyan);margin-bottom:20px}
+.hero h1{
+  font-family:var(--serif);font-weight:700;line-height:1.18;
+  font-size:clamp(2.6rem,7.5vw,4.8rem);
+  background:linear-gradient(100deg,#7dd3fc 0%,#a78bfa 55%,#f9a8d4 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  margin-bottom:24px;
+}
+.hero .sub{max-width:660px;color:var(--muted);font-size:1.06rem;margin-bottom:36px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--muted);padding:8px 16px;border-radius:999px;font-size:.85rem}
+.chip b{color:var(--cyan);font-weight:600;font-family:var(--mono)}
+.scrollhint{
+  position:absolute;bottom:26px;left:50%;transform:translateX(-50%);
+  color:var(--faint);font-size:.82rem;letter-spacing:.25em;z-index:2;
+  animation:bob 2.4s ease-in-out infinite;
+}
+@keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,9px)}}
+
+/* ---------- 正文骨架 ---------- */
+main{max-width:1020px;margin:0 auto;padding:0 22px}
+section{padding:88px 0 30px}
+.sec-no{font-family:var(--mono);color:var(--cyan);letter-spacing:.32em;font-size:.78rem}
+h2{font-family:var(--serif);font-size:clamp(1.7rem,3.8vw,2.5rem);margin:10px 0 16px;line-height:1.35}
+.lead{color:var(--muted);max-width:780px;font-size:1.02rem}
+p.p{margin:15px 0;color:var(--body);max-width:840px}
+strong{color:var(--ink)}
+.num{font-family:var(--mono)}
+
+.small-primes{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 6px}
+.small-primes span{font-family:var(--mono);color:var(--cyan);border:1px solid rgba(103,232,249,.28);background:rgba(103,232,249,.06);padding:3px 13px;border-radius:9px;font-size:.95rem}
+.small-primes .dots{border:none;background:none;color:var(--faint);padding-left:2px}
+
+ul.ticks{list-style:none;margin:18px 0;max-width:840px}
+ul.ticks li{padding:7px 0 7px 28px;position:relative;color:var(--body)}
+ul.ticks li::before{content:"✦";position:absolute;left:4px;top:7px;color:var(--violet);font-size:.85em}
+
+.euclid,.callout{margin:28px 0;padding:22px 26px;border-radius:0 16px 16px 0;max-width:860px}
+.euclid{border-left:3px solid var(--gold);background:rgba(252,211,77,.05)}
+.euclid h4{color:var(--gold);font-family:var(--serif);margin-bottom:8px;font-size:1.05rem}
+.callout{border-left:3px solid var(--violet);background:rgba(167,139,250,.06)}
+.callout h4{color:var(--violet);font-family:var(--serif);margin-bottom:8px;font-size:1.05rem}
+.euclid p,.callout p{color:var(--body);font-size:.96rem;margin:6px 0}
+.qed{color:var(--gold);font-weight:700}
+
+/* 1~120 素数旗 */
+.flags{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;margin-top:20px}
+.flag{text-align:center;font-family:var(--mono);font-size:.85rem;padding:8px 0;border-radius:9px;border:1px solid var(--line);color:var(--faint);cursor:default;transition:transform .15s}
+.flag.one{color:var(--gold);border-color:rgba(252,211,77,.35)}
+.flag.p{
+  background:linear-gradient(135deg,rgba(103,232,249,.92),rgba(167,139,250,.92));
+  color:#0a1020;border-color:transparent;font-weight:700;
+  box-shadow:0 0 14px rgba(103,232,249,.22);
+}
+.flag.p:hover{transform:scale(1.14)}
+.caption{color:var(--faint);font-size:.85rem;margin-top:12px}
+
+/* ---------- 实验室 ---------- */
+.lab{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:26px;align-items:start;margin-top:32px}
+@media (max-width:920px){.lab{grid-template-columns:1fr}}
+.canvas-wrap{
+  position:relative;aspect-ratio:1/1;
+  border:1px solid var(--line);border-radius:18px;overflow:hidden;
+  background:#0a0d1c;cursor:crosshair;
+}
+.canvas-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#spiralTip{
+  position:absolute;z-index:6;pointer-events:none;opacity:0;transition:opacity .12s;
+  background:rgba(8,11,24,.94);border:1px solid rgba(103,232,249,.4);
+  border-radius:12px;padding:10px 14px;font-size:.85rem;line-height:1.55;
+  box-shadow:0 10px 34px rgba(0,0,0,.55);max-width:260px;
+}
+.tip-n{font-family:var(--mono);font-size:1.3rem;color:var(--cyan);font-weight:700}
+.tip-tag{display:inline-block;margin-left:9px;font-size:.7rem;padding:1px 9px;border-radius:999px;vertical-align:middle;font-family:var(--sans);font-weight:400}
+.tag-prime{background:rgba(103,232,249,.15);color:var(--cyan);border:1px solid rgba(103,232,249,.45)}
+.tag-comp{background:rgba(251,113,133,.12);color:var(--rose);border:1px solid rgba(251,113,133,.4)}
+.tip-sub{color:var(--muted);font-size:.8rem;margin-top:3px}
+
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.panel h3{font-family:var(--serif);font-size:1.02rem;margin-bottom:16px}
+.ctrl{margin-bottom:18px}
+.ctrl label{display:block;font-size:.78rem;color:var(--muted);letter-spacing:.1em;margin-bottom:8px}
+select{
+  width:100%;background:#111631;color:var(--ink);
+  border:1px solid var(--line);border-radius:10px;
+  padding:9px 12px;font-size:.9rem;font-family:var(--sans);outline:none;
+}
+.seg{display:flex;gap:6px}
+.seg button{
+  flex:1;background:transparent;border:1px solid var(--line);color:var(--muted);
+  padding:8px 0;border-radius:10px;cursor:pointer;font-size:.85rem;transition:all .2s;font-family:var(--sans);
+}
+.seg button:hover{color:var(--ink)}
+.seg button.active{border-color:rgba(103,232,249,.6);color:var(--cyan);background:rgba(103,232,249,.08)}
+.check{display:flex;align-items:center;gap:9px;font-size:.88rem;color:var(--muted);cursor:pointer}
+.check input{accent-color:var(--cyan);width:16px;height:16px}
+.lab-stats{margin-top:4px;padding-top:14px;border-top:1px dashed var(--line);font-size:.85rem;color:var(--muted);line-height:2.1}
+.lab-stats b{color:var(--cyan);font-family:var(--mono);font-weight:600}
+.hint{margin-top:12px;font-size:.8rem;color:var(--faint)}
+
+/* ---------- 卡片 ---------- */
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));margin-top:28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;transition:transform .25s,border-color .25s}
+.card:hover{transform:translateY(-3px);border-color:rgba(103,232,249,.35)}
+.card .tag{display:inline-block;font-size:.7rem;letter-spacing:.16em;color:var(--violet);border:1px solid rgba(167,139,250,.35);padding:2px 11px;border-radius:999px;margin-bottom:13px}
+.card h3{font-family:var(--serif);font-size:1.14rem;margin-bottom:10px}
+.card p{color:var(--muted);font-size:.93rem}
+.card p b{color:var(--body)}
+
+.mega{
+  font-family:var(--mono);text-align:center;
+  font-size:clamp(1.25rem,3.6vw,2.1rem);color:var(--gold);
+  padding:34px 14px 28px;margin:30px 0 8px;
+  border:1px dashed rgba(252,211,77,.4);border-radius:18px;
+  background:rgba(252,211,77,.045);
+  word-break:break-all;line-height:1.6;
+}
+.mega small{display:block;color:var(--muted);font-family:var(--sans);font-size:.88rem;margin-top:14px;line-height:1.9}
+
+/* ---------- 检验器 ---------- */
+.checker{margin-top:30px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px}
+.checker h3{font-family:var(--serif);font-size:1.2rem;margin-bottom:4px}
+.checker .desc{color:var(--muted);font-size:.9rem;margin:6px 0 18px;max-width:780px}
+.checker form{display:flex;gap:10px;flex-wrap:wrap}
+.checker input{
+  flex:1;min-width:220px;background:#0d1126;border:1px solid var(--line);
+  color:var(--ink);font-family:var(--mono);font-size:1.05rem;
+  padding:12px 16px;border-radius:12px;outline:none;transition:border-color .2s,box-shadow .2s;
+}
+.checker input:focus{border-color:rgba(103,232,249,.55);box-shadow:0 0 0 3px rgba(103,232,249,.12)}
+.checker button.go{
+  background:linear-gradient(135deg,#22d3ee,#818cf8);border:none;color:#07101f;
+  font-weight:700;padding:12px 28px;border-radius:12px;cursor:pointer;font-size:.95rem;
+  transition:filter .2s,transform .15s;font-family:var(--sans);
+}
+.checker button.go:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.presets .pl{font-size:.78rem;color:var(--faint);margin-right:2px}
+.presets button{background:transparent;border:1px solid var(--line);color:var(--muted);font-family:var(--mono);font-size:.8rem;padding:5px 13px;border-radius:999px;cursor:pointer;transition:all .2s}
+.presets button:hover{color:var(--cyan);border-color:rgba(103,232,249,.5)}
+#checkerOut{margin-top:22px}
+.verdict{font-family:var(--serif);font-size:1.55rem;margin-bottom:14px}
+.verdict.is-prime{color:var(--cyan)}
+.verdict.is-comp{color:var(--rose)}
+.verdict.err{color:var(--gold);font-size:1.02rem;font-family:var(--sans)}
+.rows{display:grid;gap:9px}
+.row{display:flex;gap:12px;align-items:baseline;font-size:.95rem;color:var(--body);flex-wrap:wrap}
+.row .k{color:var(--faint);font-size:.8rem;min-width:92px;flex-shrink:0}
+.row .v{font-family:var(--mono);word-break:break-all}
+sup{font-size:.7em}
+.badge{display:inline-block;font-size:.72rem;padding:2px 11px;border-radius:999px;margin-left:8px;font-family:var(--sans)}
+.badge.gold{background:rgba(252,211,77,.12);color:var(--gold);border:1px solid rgba(252,211,77,.4)}
+.badge.violet{background:rgba(167,139,250,.12);color:var(--violet);border:1px solid rgba(167,139,250,.4)}
+
+/* ---------- 引用与页脚 ---------- */
+.quotes{text-align:center;padding:110px 22px 90px}
+.quotes blockquote{
+  font-family:var(--serif);font-size:clamp(1.25rem,3vw,1.75rem);
+  color:var(--ink);max-width:740px;margin:0 auto 20px;line-height:2;
+}
+.quotes blockquote footer{margin-top:14px;font-size:.85rem;color:var(--faint);font-family:var(--sans)}
+.quotes .sep{color:var(--violet);margin:26px 0;font-size:1.1rem;letter-spacing:1em}
+footer.site{border-top:1px solid var(--line);padding:36px 22px 48px;text-align:center;color:var(--faint);font-size:.82rem;line-height:2.2}
+footer.site a{color:var(--muted);text-decoration:none}
+footer.site a:hover{color:var(--cyan)}
+
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.reveal.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  .reveal{transition:none;opacity:1;transform:none}
+  .scrollhint{animation:none}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="#top">素数的秘密<span class="dot"> ✦</span></a>
+  <nav class="links">
+    <a href="#what">素数是什么</a>
+    <a href="#ulam">乌梁螺旋</a>
+    <a href="#lab">实验室</a>
+    <a href="#records">素数之最</a>
+    <a href="#life">就在身边</a>
+    <a href="#open">未解之谜</a>
+  </nav>
+</header>
+
+<header class="hero" id="top">
+  <canvas id="heroCanvas" aria-hidden="true"></canvas>
+  <div class="kicker">一 页 写 给 素 数 的 情 书</div>
+  <h1>素数的秘密</h1>
+  <p class="sub">它们看似随机地散落在数轴上，像沙一样无序。可只要把整数排成一个螺旋，素数就会悄悄连成笔直的线。这一页装着我真正着迷的东西：素数、螺旋，和一个至今没人完全解释的美丽谜团。</p>
+  <div class="chips">
+    <span class="chip"><b>2</b> —— 唯一的偶素数</span>
+    <span class="chip"><b>1963</b> · 乌梁的一次走神</span>
+    <span class="chip"><b>41,024,320</b> 位 · 已知最大素数（2024）</span>
+  </div>
+  <div class="scrollhint">↓ 往下滚，亲眼看一看</div>
+</header>
+
+<main>
+
+<!-- 01 什么是素数 -->
+<section id="what" class="reveal">
+  <div class="sec-no">01 / PRIME</div>
+  <h2>什么是素数？</h2>
+  <p class="lead">一个大于 1 的整数，如果除了 1 和它自己之外没有别的因数，就叫做<strong>素数</strong>（也叫质数）。就这一句话的定义，却长出了整个数论。</p>
+  <div class="small-primes">
+    <span>2</span><span>3</span><span>5</span><span>7</span><span>11</span><span>13</span><span>17</span><span>19</span><span>23</span><span>29</span><span>31</span><span>37</span><span>41</span><span>43</span><span>47</span><span class="dots">……</span>
+  </div>
+  <p class="p">别小看这些「不听话」的数。<strong>算术基本定理</strong>说：任何大于 1 的整数，都能写成有限个素数的乘积，而且不计顺序的话，这种写法是唯一的。素数就是数字世界的<strong>原子</strong>——整座整数大厦，从 2 到 3600 = 2⁴ × 3² × 5²，都由它们砌成。</p>
+  <ul class="ticks">
+    <li><strong>1 不算素数。</strong>这不是刁难——如果 1 是素数，分解就不再唯一了（6 = 2×3 = 1×2×3 = 1×1×2×3……）。</li>
+    <li><strong>2 是唯一的偶素数。</strong>除此之外，所有偶数都「含有因子 2」。</li>
+    <li>大于 3 的素数，一定长成 <span class="num">6k±1</span> 的样子（当然，符合这个形式的不一定是素数，比如 25 = 6×4+1）。</li>
+    <li>大于 5 的素数，个位只可能是 <strong>1、3、7、9</strong>。</li>
+    <li>素数越来越稀疏，却<strong>永远数不清完</strong>。</li>
+  </ul>
+
+  <div class="euclid">
+    <h4>欧几里得的证明 · 约公元前 300 年</h4>
+    <p>假设素数只有有限个：p₁, p₂, …, pₖ。构造 N = p₁×p₂×…×pₖ + 1。N 除以任何一个列表中的素数都余 1，所以 N 要么本身就是素数，要么有一个列表之外的素因子。无论哪种，都与「只有这些素数」矛盾。所以素数有无穷多个。<span class="qed"> ∎</span></p>
+    <p>一段两千多年前的论证，今天读起来依然锋利得迷人。</p>
+  </div>
+
+  <p class="p">素数定理（1896 年被证明）进一步告诉我们：不超过 x 的素数个数 π(x) 越来越接近 <span class="num">x / ln x</span>。数字越大，素数越稀少——但「稀少」不等于「有限」。这正是它迷人的地方。</p>
+
+  <div class="flags" id="flags" aria-label="1 到 120 中的素数"></div>
+  <div class="caption">1 到 120：亮起来的是素数（把鼠标移上去，看看每个合数是由哪些素数原子搭成的）。</div>
+</section>
+
+<!-- 02 乌梁螺旋 -->
+<section id="ulam" class="reveal">
+  <div class="sec-no">02 / 1963</div>
+  <h2>1963 年的一次走神</h2>
+  <p class="lead">这一节，我想讲一个我百看不厌的故事。</p>
+  <p class="p">1963 年，洛斯阿拉莫斯。数学家<strong>斯塔尼斯拉夫·乌梁</strong>（Stanislaw Ulam）——蒙特卡洛方法的共同发明人、曼哈顿与氢弹计划的参与者——在一场冗长的学术报告会上走神了。</p>
+  <p class="p">为了打发时间，他在纸上从 1 开始写整数，一圈一圈地向外旋，写成一个方形螺旋；然后，他把其中的素数圈了出来。</p>
+  <p class="p">然后，他停住了。<strong>素数偏爱对角线。</strong>一条又一条明亮的斜线，从中心向外辐射，贯穿整张纸——在一片「随机」的噪声里，毫无理由地排列出秩序。</p>
+  <p class="p">他起初以为是自己看花了眼，后来请同事用实验室的计算机把螺旋排到几万、几十万个数。螺旋还在，直线也还在。这张图后来有了名字：<strong>乌梁螺旋</strong>（Ulam spiral）。</p>
+  <p class="p">六十多年过去了，它依然是数学中最迷人的图像之一：<em>为什么素数偏爱对角线？</em>人们至今没有完全的答案。</p>
+
+  <div class="callout">
+    <h4>一条线索：爱生素数的多项式</h4>
+    <p>一个被广泛讨论的线索来自二次多项式：螺旋里的许多对角线，恰好落在形如 an² + bn + c 的数列上；而某些多项式天生「爱生素数」——欧拉的 <span class="num">n² + n + 41</span>，在 n = 0, 1, …, 39 时连续给出 40 个素数。</p>
+    <p>哪些多项式如此幸运、为什么——仍是开放问题。换句话说：<strong>你下一节要亲眼看到的直线，本身就是一个未解之谜。</strong></p>
+  </div>
+</section>
+
+<!-- 03 实验室 -->
+<section id="lab" class="reveal">
+  <div class="sec-no">03 / LAB</div>
+  <h2>动手实验室：画一个乌梁螺旋</h2>
+  <p class="lead">下面这个螺旋是活的。换个规模、换个配色；把鼠标移到任意一个数上看它的身份，点一下就把它钉住。螺旋下面还有一个素数检验器：输入任何数，看它的「成分表」。</p>
+
+  <div class="lab">
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="spiralCanvas" role="img" aria-label="乌梁螺旋：整数按方形螺旋排列，素数被点亮"></canvas>
+      <canvas id="spiralOverlay" aria-hidden="true"></canvas>
+      <div id="spiralTip"></div>
+    </div>
+    <aside class="panel">
+      <h3>控制台</h3>
+      <div class="ctrl">
+        <label for="sideSelect">规模</label>
+        <select id="sideSelect">
+          <option value="51">51 × 51（2,601 个数）</option>
+          <option value="101">101 × 101（10,201 个数）</option>
+          <option value="201" selected>201 × 201（40,401 个数）</option>
+          <option value="401">401 × 401（160,801 个数）</option>
+          <option value="601">601 × 601（361,201 个数）</option>
+        </select>
+      </div>
+      <div class="ctrl">
+        <label>配色</label>
+        <div class="seg" id="themeSeg">
+          <button type="button" data-theme="aurora" class="active">极光</button>
+          <button type="button" data-theme="ember">熔岩</button>
+          <button type="button" data-theme="paper">纸墨</button>
+        </div>
+      </div>
+      <div class="ctrl">
+        <label class="check"><input type="checkbox" id="showAllChk"> 同时显示所有数（淡色）</label>
+      </div>
+      <div class="lab-stats" id="labStats"></div>
+      <div class="hint">小提示：试试 401 × 401 以上，对角线会越来越明显。中心的点是 1。</div>
+    </aside>
+  </div>
+
+  <div class="checker">
+    <h3>素数检验器</h3>
+    <p class="desc">输入 2 ~ 10¹² 之间的任意整数：它会告诉你这个数是素数还是合数、由哪些「素数原子」构成，还有它的小秘密——完全数、卡米歇尔德数、梅森素数……都认得出来。</p>
+    <form id="checkerForm" autocomplete="off">
+      <input id="numInput" type="text" inputmode="numeric" value="97" placeholder="例如 97" aria-label="要检验的整数">
+      <button class="go" type="submit">检验</button>
+    </form>
+    <div class="presets">
+      <span class="pl">试一试：</span>
+      <button type="button" data-n="97">97</button>
+      <button type="button" data-n="561">561（卡米歇尔德数）</button>
+      <button type="button" data-n="8128">8128（完全数）</button>
+      <button type="button" data-n="1000003">1000003</button>
+      <button type="button" data-n="136279841">136279841（最大素数的指数）</button>
+    </div>
+    <div id="checkerOut" aria-live="polite"></div>
+  </div>
+
+  <noscript><p class="p" style="color:var(--gold)">螺旋与检验器需要 JavaScript 才能运行——请开启后再来看这一节。</p></noscript>
+</section>
+
+<!-- 04 素数之最 -->
+<section id="records" class="reveal">
+  <div class="sec-no">04 / RECORDS</div>
+  <h2>素数之最</h2>
+  <p class="lead">素数没有最后一个。但人类还是给「最大的素数」立了一块里程碑——而且找它的，往往是世界上任何一台普通电脑。</p>
+
+  <div class="grid">
+    <div class="card">
+      <span class="tag">约公元前 300 年</span>
+      <h3>没有最后一个素数</h3>
+      <p>欧几里得用一个「加一」推翻了他的时代：素数无穷多。这个论证只有五行，却是数学史上被引用最多的证明之一。<b>素数永远在生长。</b></p>
+    </div>
+    <div class="card">
+      <span class="tag">2^p − 1 家族</span>
+      <h3>梅森素数与 GIMPS</h3>
+      <p>形如 2<sup>p</sup> − 1 的素数叫梅森素数（p 本身也必须是素数）。已知的所有最大素数几乎都出自这个家族。寻找它们靠的是 <b>GIMPS——大互联网梅森素数搜索</b>：全世界志愿者把自己电脑的闲置算力捐出来，一起「挖」素数。</p>
+    </div>
+    <div class="card">
+      <span class="tag">两千多年的悬念</span>
+      <h3>完全数之谜</h3>
+      <p>6 = 1+2+3，28 = 1+2+4+7+14：真因数之和恰好等于自身的数叫完全数。欧几里得—欧拉定理：<b>偶完全数与梅森素数一一对应</b>。已知的完全数全是偶数——奇完全数存在吗？无人知晓。</p>
+    </div>
+  </div>
+
+  <div class="mega">
+    2<sup>136,279,841</sup> − 1
+    <small>
+      目前已知最大的素数：<b>41,024,320</b> 位数字，打印出来约一万三千页纸。<br>
+      2024 年 10 月 12 日，Luke Durant 通过 GIMPS 在云端 GPU 上发现了它——这是人类找到的第 52 个梅森素数。
+    </small>
+  </div>
+</section>
+
+<!-- 05 生活中的素数 -->
+<section id="life" class="reveal">
+  <div class="sec-no">05 / EVERYDAY</div>
+  <h2>素数就在你身边</h2>
+  <p class="lead">素数不只是纸上的游戏。今天早晨你打开手机的那一刻，它可能已经开始干活了。</p>
+  <div class="grid">
+    <div class="card">
+      <span class="tag">密码学</span>
+      <h3>你每天在给素数上锁</h3>
+      <p>每当你打开一个 HTTPS 网站，你的设备都在和服务器协商一把只有你们俩知道的钥匙。广泛使用的 RSA 算法，其安全性押在一件小事上：<b>把一个 617 位的大数分解回它的两个素因子</b>。目前没有任何已知经典算法能在可行时间内做到。素数不是玩具，它是数字世界的门锁。</p>
+    </div>
+    <div class="card">
+      <span class="tag">生物学</span>
+      <h3>蝉的素数闹钟</h3>
+      <p>北美周期蝉在地下潜伏 <b>13 年或 17 年</b>才破土而出——都是素数。主流假说：素数周期让捕食者的生命周期难以与它们同步，也避免了不同蝉群之间的「错拍」杂交。连昆虫都在用素数保命。</p>
+    </div>
+    <div class="card">
+      <span class="tag">工程学</span>
+      <h3>程序员的习惯</h3>
+      <p>设计哈希表时，教科书常建议把容量取成<b>素数</b>：素数的因数结构简单，能让取模运算把键撒得更均匀，减少碰撞。一个活了半个世纪、至今仍在被使用的老经验。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 06 未解之谜 -->
+<section id="open" class="reveal">
+  <div class="sec-no">06 / OPEN</div>
+  <h2>还没讲完的故事</h2>
+  <p class="lead">关于素数，人类知道的还不够多。下面这几个问题，有的悬了两千多年，有的只差一步——而那一步，卡了半个多世纪。</p>
+  <div class="grid">
+    <div class="card">
+      <span class="tag">孪生素数猜想</span>
+      <h3>相差 2 的素数对有无穷多吗？</h3>
+      <p>(3, 5)、(11, 13)、(101, 103)……2013 年，<b>张益唐</b>一鸣惊人：证明存在无穷多对相差小于 7000 万的素数——百年僵局裂开第一道缝；随后全球协作的 Polymath 计划把 7000 万缩小到 246。但「相差恰好为 2」，仍然悬着。</p>
+    </div>
+    <div class="card">
+      <span class="tag">哥德巴赫猜想</span>
+      <h3>每个偶数都是两个素数之和？</h3>
+      <p>任何大于 2 的偶数，都能写成两个素数之和？计算机已验证到 4×10¹⁸，没有一个反例。<b>陈景润</b>在 20 世纪 60 年代证明、1973 年发表了著名的「1+2」：每个充分大的偶数 = 一个素数 + 至多两个素数的乘积。离终点只剩一步，这一步卡了六十多年。</p>
+    </div>
+    <div class="card">
+      <span class="tag">考拉兹猜想 · 3n+1</span>
+      <h3>所有数字都会掉进同一个循环？</h3>
+      <p>任取一个正整数：偶数就除以 2，奇数就乘 3 加 1，反复操作——最终都会掉进 4 → 2 → 1 的循环？计算机已验证到 10²⁰ 以上，无人能证明。连陶哲轩都说，它缺少一个能真正起作用的理论框架。</p>
+    </div>
+    <div class="card">
+      <span class="tag">黎曼猜想 · 悬赏 100 万美元</span>
+      <h3>素数的音乐总谱</h3>
+      <p>素数的分布，由 ζ 函数零点的「音乐」指挥。黎曼在 1859 年提出：所有非平凡零点的实部都是 1/2。若成立，素数的分布就规整得不可思议。它是千禧年七大难题之一，至今无人揭榜。</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<div class="quotes reveal">
+  <blockquote>
+    「数学是科学的皇后，而数论是数学的皇后。」
+    <footer>—— 高斯</footer>
+  </blockquote>
+  <div class="sep">✦ ✦ ✦</div>
+  <blockquote>
+    「上帝创造了整数，其余的都是人的工作。」
+    <footer>—— 利奥波德·克罗内克</footer>
+  </blockquote>
+</div>
+
+<footer class="site">
+  把素数排成螺旋，可能是数学史上最伟大的一次走神。<br>
+  本页所有图形与计算都在你的浏览器里本地完成——没有请求，没有追踪。<br>
+  用一点热情和很多素数做成 · HF 工位 · <a href="#top">回到顶部 ↑</a>
+</footer>
+
+<script>
+(function(){
+"use strict";
+var TAU = Math.PI * 2;
+function $(s){ return document.querySelector(s); }
+function $all(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); }
+function fmt(n){ return n.toLocaleString("zh-CN"); }
+
+/* ================= 数论工具 ================= */
+
+/* 线性筛 + 最小素因子 + 素数计数前缀 */
+function sieve(n){
+  var spf = new Int32Array(n + 1);
+  for (var i = 2; i <= n; i++){
+    if (spf[i] === 0){
+      for (var j = i; j <= n; j += i){
+        if (spf[j] === 0) spf[j] = i;
+      }
+    }
+  }
+  var pi = new Int32Array(n + 1);
+  for (var k = 2; k <= n; k++) pi[k] = pi[k-1] + (spf[k] === k ? 1 : 0);
+  return {
+    spf: spf,
+    pi: pi,
+    isPrime: function(x){ return x >= 2 && spf[x] === x; }
+  };
+}
+
+/* 素因数分解（试除，适合 n ≤ 10^12） */
+function factorStr(n){
+  var parts = [], m = n;
+  for (var p = 2; p * p <= m; p++){
+    if (m % p === 0){
+      var e = 0;
+      while (m % p === 0){ m /= p; e++; }
+      parts.push([p, e]);
+    }
+  }
+  if (m > 1) parts.push([m, 1]);
+  return parts;
+}
+function fmtFactors(parts){
+  return parts.map(function(pe){
+    return pe[1] > 1 ? pe[0] + "<sup>" + pe[1] + "</sup>" : String(pe[0]);
+  }).join(" × ");
+}
+
+/* Miller-Rabin（确定性基，对 n < 3.8×10^18 正确；本页输入 ≤ 10^12） */
+function modpow(b, e, m){
+  var r = 1n; b %= m;
+  while (e > 0n){
+    if (e & 1n) r = r * b % m;
+    b = b * b % m;
+    e >>= 1n;
+  }
+  return r;
+}
+function isPrimeBig(n){
+  if (!Number.isInteger(n) || n < 2) return false;
+  var small = [2,3,5,7,11,13,17,19,23,29,31,37];
+  for (var i = 0; i < small.length; i++){
+    if (n % small[i] === 0) return n === small[i];
+  }
+  var N = BigInt(n), d = N - 1n, t = 0n;
+  while (d % 2n === 0n){ d /= 2n; t++; }
+  for (var j = 0; j < small.length; j++){
+    var a = BigInt(small[j]);
+    var x = modpow(a, d, N);
+    if (x === 1n || x === N - 1n) continue;
+    var witness = true;
+    for (var r = 1n; r < t; r++){
+      x = x * x % N;
+      if (x === N - 1n){ witness = false; break; }
+    }
+    if (witness) return false;
+  }
+  return true;
+}
+
+/* ================= 螺旋 ================= */
+
+var THEMES = {
+  aurora: {
+    bg: "#0a0d1c",
+    prime: function(t){ return "hsl(" + (185 + 135*t) + ",92%," + (58 + 12*t) + "%)"; },
+    faint: "rgba(148,163,216,0.10)",
+    ring: "#67e8f9"
+  },
+  ember: {
+    bg: "#100b08",
+    prime: function(t){ return "hsl(" + (10 + 45*t) + ",96%," + (52 + 10*t) + "%)"; },
+    faint: "rgba(255,176,97,0.09)",
+    ring: "#fbbf24"
+  },
+  paper: {
+    bg: "#f4eddb",
+    prime: function(){ return "rgba(31,53,120,0.92)"; },
+    faint: "rgba(122,108,80,0.30)",
+    ring: "#b45309"
+  }
+};
+
+/* 生成方形螺旋坐标：1 在中心，逆时针向外 */
+function buildSpiral(N){
+  var S = Math.sqrt(N) | 0;
+  var c = (S - 1) / 2;
+  var xs = new Int32Array(N + 1), ys = new Int32Array(N + 1), numAt = new Int32Array(N + 1);
+  xs[1] = 0; ys[1] = 0;
+  numAt[c * S + c] = 1;
+  var dirs = [[1,0],[0,-1],[-1,0],[0,1]];
+  var x = 0, y = 0, d = 0, seg = 0, remain = 1;
+  for (var n = 2; n <= N; n++){
+    if (remain === 0){ d = (d + 1) & 3; seg++; remain = (seg >> 1) + 1; }
+    x += dirs[d][0]; y += dirs[d][1];
+    xs[n] = x; ys[n] = y;
+    numAt[(y + c) * S + (x + c)] = n;
+    remain--;
+  }
+  return { S: S, c: c, xs: xs, ys: ys, numAt: numAt };
+}
+
+function makeSpiralRenderer(opts){
+  var canvas = opts.canvas;
+  var overlay = opts.overlay || null;
+  var ctx = canvas.getContext("2d");
+  var octx = overlay ? overlay.getContext("2d") : null;
+  var S = 0, N = 0, data = null, num = null;
+  var cell = 1, cssW = 0, cssH = 0, offX = 0, offY = 0, dpr = 1;
+  var hoverN = 0, selN = 0;
+  var rafId = 0, drawnUpTo = 0, animating = false;
+
+  function rebuild(side){
+    S = side; N = side * side;
+    data = buildSpiral(N);
+    num = sieve(N);
+  }
+
+  function layout(){
+    var rect = canvas.getBoundingClientRect();
+    cssW = Math.max(1, rect.width);
+    cssH = Math.max(1, rect.height);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (octx && overlay){
+      overlay.width = canvas.width;
+      overlay.height = canvas.height;
+      octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    var size = Math.min(cssW, cssH) * (opts.zoom || 1);
+    cell = size / S;
+    offX = (cssW - size) / 2;
+    offY = (cssH - size) / 2;
+  }
+
+  function centerOf(n){
+    return [
+      offX + (data.xs[n] + data.c) * cell + cell / 2,
+      offY + (data.ys[n] + data.c) * cell + cell / 2
+    ];
+  }
+
+  function paintDot(px, py, r, fill){
+    ctx.fillStyle = fill;
+    if (cell < 2.6){
+      ctx.fillRect(px - r, py - r, r * 2, r * 2);
+    } else {
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, TAU);
+      ctx.fill();
+    }
+  }
+
+  function paintPrime(n){
+    var th = THEMES[opts.theme];
+    var p = centerOf(n);
+    paintDot(p[0], p[1], Math.max(cell * 0.36, 0.75), th.prime(n / N));
+  }
+
+  function paintFaint(){
+    if (!opts.showAll) return;
+    var th = THEMES[opts.theme];
+    var r = Math.max(cell * 0.3, 0.6);
+    ctx.fillStyle = th.faint;
+    for (var n = 2; n <= N; n++){
+      if (num.isPrime(n)) continue;
+      var p = centerOf(n);
+      if (cell < 2.6) ctx.fillRect(p[0] - r, p[1] - r, r * 2, r * 2);
+      else { ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, TAU); ctx.fill(); }
+    }
+  }
+
+  function clearAll(){
+    if (opts.transparent) ctx.clearRect(0, 0, cssW, cssH);
+    else { ctx.fillStyle = THEMES[opts.theme].bg; ctx.fillRect(0, 0, cssW, cssH); }
+  }
+
+  function drawRings(){
+    if (!octx) return;
+    octx.clearRect(0, 0, cssW, cssH);
+    var th = THEMES[opts.theme];
+    var rr = Math.max(cell * 0.8, 3.5);
+    if (selN){
+      var a = centerOf(selN);
+      octx.strokeStyle = "#fcd34d"; octx.lineWidth = 2;
+      octx.beginPath(); octx.arc(a[0], a[1], rr, 0, TAU); octx.stroke();
+    }
+    if (hoverN && hoverN !== selN){
+      var b = centerOf(hoverN);
+      octx.strokeStyle = th.ring; octx.lineWidth = 2;
+      octx.beginPath(); octx.arc(b[0], b[1], rr, 0, TAU); octx.stroke();
+    }
+  }
+
+  function renderStatic(){
+    layout();
+    clearAll();
+    paintFaint();
+    for (var n = 2; n <= N; n++) if (num.isPrime(n)) paintPrime(n);
+    drawnUpTo = N;
+    drawRings();
+  }
+
+  function renderAnimated(){
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce){ renderStatic(); return; }
+    layout();
+    clearAll();
+    drawnUpTo = 1;
+    animating = true;
+    cancelAnimationFrame(rafId);
+    var step = Math.max(1, Math.ceil(N / 140));
+    function frame(){
+      var target = Math.min(N, drawnUpTo + step);
+      for (var n = drawnUpTo + 1; n <= target; n++){
+        if (num.isPrime(n)) paintPrime(n);
+      }
+      drawnUpTo = target;
+      if (target < N){
+        rafId = requestAnimationFrame(frame);
+      } else {
+        animating = false;
+        drawRings();
+      }
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function hit(mx, my){
+    var col = Math.floor((mx - offX) / cell);
+    var row = Math.floor((my - offY) / cell);
+    if (col < 0 || row < 0 || col >= S || row >= S) return 0;
+    return data.numAt[row * S + col];
+  }
+
+  rebuild(opts.side);
+
+  return {
+    renderStatic: renderStatic,
+    renderAnimated: renderAnimated,
+    setSide: function(side){ rebuild(side); hoverN = 0; selN = 0; renderStatic(); },
+    setTheme: function(t){ opts.theme = t; renderStatic(); },
+    setShowAll: function(v){ opts.showAll = v; renderStatic(); },
+    setHover: function(n){ hoverN = n; drawRings(); },
+    setSel: function(n){ selN = n; drawRings(); },
+    centerOf: centerOf,
+    hit: hit,
+    isPrime: function(n){ return num.isPrime(n); },
+    primeIndex: function(n){ return num.pi[n]; },
+    factorOf: function(n){ return fmtFactors(factorStr(n)); },
+    metrics: function(){
+      return { side: S, count: N, pi: num.pi[N], cell: cell, cssW: cssW, cssH: cssH };
+    }
+  };
+}
+
+/* ================= 首屏动画 ================= */
+var heroRenderer = makeSpiralRenderer({
+  canvas: $("#heroCanvas"),
+  side: 401,
+  theme: "aurora",
+  transparent: true,
+  zoom: 1.35,
+  animate: true
+});
+
+/* ================= 实验室 ================= */
+var labRenderer = makeSpiralRenderer({
+  canvas: $("#spiralCanvas"),
+  overlay: $("#spiralOverlay"),
+  side: 201,
+  theme: "aurora",
+  showAll: false
+});
+
+var wrap = $("#canvasWrap");
+var tip = $("#spiralTip");
+var hoverN = 0, selN = 0;
+
+function tipHTML(n){
+  if (n === 1){
+    return '<div class="tip-n">1</div><div class="tip-sub">既不是素数，也不是合数——它是单位的开端</div>';
+  }
+  if (labRenderer.isPrime(n)){
+    return '<div class="tip-n">' + fmt(n) + '<span class="tip-tag tag-prime">素数</span></div>' +
+      '<div class="tip-sub">第 ' + fmt(labRenderer.primeIndex(n)) + ' 个素数 · 只能被 1 和 ' + fmt(n) + ' 整除</div>';
+  }
+  return '<div class="tip-n">' + fmt(n) + '<span class="tip-tag tag-comp">合数</span></div>' +
+    '<div class="tip-sub">' + fmt(n) + ' = ' + labRenderer.factorOf(n) + '</div>';
+}
+
+function positionTip(n){
+  var m = labRenderer.metrics();
+  var p = labRenderer.centerOf(n);
+  var tw = tip.offsetWidth, th = tip.offsetHeight;
+  var lx = p[0] + 16, ly = p[1] - th - 12;
+  if (lx + tw > m.cssW - 8) lx = p[0] - tw - 16;
+  if (lx < 8) lx = 8;
+  if (ly < 8) ly = p[1] + 16;
+  if (ly + th > m.cssH - 8) ly = m.cssH - th - 8;
+  tip.style.left = lx + "px";
+  tip.style.top = ly + "px";
+}
+
+wrap.addEventListener("pointermove", function(e){
+  var rect = wrap.getBoundingClientRect();
+  var n = labRenderer.hit(e.clientX - rect.left, e.clientY - rect.top);
+  if (n !== hoverN){
+    hoverN = n;
+    labRenderer.setHover(n);
+    if (n){
+      tip.innerHTML = tipHTML(n);
+      tip.style.opacity = "1";
+      positionTip(n);
+    } else {
+      tip.style.opacity = "0";
+    }
+  }
+});
+wrap.addEventListener("pointerleave", function(){
+  hoverN = 0;
+  labRenderer.setHover(0);
+  tip.style.opacity = "0";
+});
+wrap.addEventListener("click", function(e){
+  var rect = wrap.getBoundingClientRect();
+  var n = labRenderer.hit(e.clientX - rect.left, e.clientY - rect.top);
+  selN = (selN === n) ? 0 : n;
+  labRenderer.setSel(selN);
+});
+
+function updateStats(){
+  var m = labRenderer.metrics();
+  $("#labStats").innerHTML =
+    "范围 <b>1 – " + fmt(m.count) + "</b>（" + m.side + " × " + m.side + "）<br>" +
+    "素数 <b>" + fmt(m.pi) + "</b> 个 · 密度 <b>" + (m.pi / m.count * 100).toFixed(1) + "%</b>";
+}
+
+$("#sideSelect").addEventListener("change", function(e){
+  labRenderer.setSide(parseInt(e.target.value, 10));
+  updateStats();
+});
+$all("#themeSeg button").forEach(function(b){
+  b.addEventListener("click", function(){
+    $all("#themeSeg button").forEach(function(x){ x.classList.remove("active"); });
+    b.classList.add("active");
+    labRenderer.setTheme(b.getAttribute("data-theme"));
+  });
+});
+$("#showAllChk").addEventListener("change", function(e){
+  labRenderer.setShowAll(e.target.checked);
+});
+
+/* ================= 素数旗（1~120） ================= */
+(function(){
+  var s = sieve(120);
+  var html = "";
+  for (var n = 1; n <= 120; n++){
+    var cls = "", title = "";
+    if (n === 1){
+      cls = "one";
+      title = "1：既不是素数也不是合数";
+    } else if (s.isPrime(n)){
+      cls = "p";
+      title = n + "：素数";
+    } else {
+      title = n + " = " + fmtFactors(factorStr(n));
+    }
+    html += '<div class="flag ' + cls + '" title="' + title + '">' + n + "</div>";
+  }
+  $("#flags").innerHTML = html;
+})();
+
+/* ================= 素数检验器 ================= */
+function row(k, v){
+  return '<div class="row"><span class="k">' + k + '</span><span class="v">' + v + "</span></div>";
+}
+
+function checkNumber(n){
+  var out = $("#checkerOut");
+  if (!Number.isInteger(n) || n < 2 || n > 1e12){
+    out.innerHTML = '<div class="verdict err">请输入一个 2 到 1,000,000,000,000（10¹²）之间的整数。</div>';
+    return;
+  }
+  var html = "";
+  if (isPrimeBig(n)){
+    html += '<div class="verdict is-prime">' + fmt(n) + " 是素数 ✦</div><div class='rows'>";
+    html += row("二进制", n.toString(2) + "₂");
+    var twins = [];
+    if (n - 2 >= 2 && isPrimeBig(n - 2)) twins.push(n - 2);
+    if (isPrimeBig(n + 2)) twins.push(n + 2);
+    html += row("孪生伙伴", twins.length ? twins.map(fmt).join(" 和 ") : "没有——它不是孪生素数");
+    var p = n - 1;
+    while (p >= 2 && !isPrimeBig(p)) p--;
+    var q = n + 1;
+    while (!isPrimeBig(q)) q++;
+    html += row("邻居素数", (p >= 2 ? fmt(p) : "无") + " ← 它 → " + fmt(q));
+    if (((n + 1) & n) === 0){
+      var k = Math.round(Math.log2(n + 1));
+      if (Math.pow(2, k) === n + 1 && isPrimeBig(k)){
+        html += row("梅森身份", "它是梅森素数：2<sup>" + k + "</sup> − 1");
+      }
+    }
+    if (n === 136279841){
+      html += row("彩蛋", "这正是 2024 年发现的最大已知素数 2<sup>136,279,841</sup> − 1 的指数！<span class='badge gold'>✦</span>");
+    }
+    html += "</div>";
+  } else {
+    var parts = factorStr(n);
+    html += '<div class="verdict is-comp">' + fmt(n) + " 是合数</div><div class='rows'>";
+    html += row("素因数分解", fmt(n) + " = " + fmtFactors(parts));
+    var divisors = 1;
+    for (var i = 0; i < parts.length; i++) divisors *= (parts[i][1] + 1);
+    html += row("因数个数", divisors + " 个");
+    var sigma = 1;
+    for (var j = 0; j < parts.length; j++){
+      var pr = parts[j][0], ex = parts[j][1], s = 1;
+      for (var t = 0; t < ex; t++) s = s * pr + 1;
+      sigma *= s;
+    }
+    if (sigma - n === n){
+      html += row("特殊身份", "它的真因数之和恰好等于它自己——这是一个完全数！<span class='badge gold'>✦ 完美</span>");
+    }
+    var squarefree = parts.every(function(pe){ return pe[1] === 1; });
+    var carmichael = squarefree && parts.length >= 3 &&
+      parts.every(function(pe){ return (n - 1) % (pe[0] - 1) === 0; });
+    if (carmichael){
+      html += row("特殊身份", "卡米歇尔德数：它能骗过几乎所有朴素的素性检验（包括费马检验）<span class='badge violet'>伪装大师</span>");
+    }
+    html += "</div>";
+  }
+  out.innerHTML = html;
+}
+
+$("#checkerForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var raw = $("#numInput").value.replace(/[,，\s]/g, "");
+  checkNumber(Number(raw));
+});
+$all(".presets button").forEach(function(b){
+  b.addEventListener("click", function(){
+    var v = b.getAttribute("data-n");
+    $("#numInput").value = v;
+    checkNumber(Number(v));
+  });
+});
+
+/* ================= 滚动浮现 & 自适应 ================= */
+if ("IntersectionObserver" in window){
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting){
+        en.target.classList.add("on");
+        io.unobserve(en.target);
+      }
+    });
+  }, { threshold: 0.08 });
+  $all(".reveal").forEach(function(el){ io.observe(el); });
+} else {
+  $all(".reveal").forEach(function(el){ el.classList.add("on"); });
+}
+
+var resizeTimer = 0;
+window.addEventListener("resize", function(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function(){
+    heroRenderer.renderStatic();
+    labRenderer.renderStatic();
+    if (hoverN){ tip.innerHTML = tipHTML(hoverN); positionTip(hoverN); }
+  }, 160);
+});
+
+/* ================= 启动 ================= */
+heroRenderer.renderAnimated();
+labRenderer.renderStatic();
+updateStats();
+checkNumber(97);
+
+})();
+</script>
+</body>
+</html>
