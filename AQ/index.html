@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>黏菌：没有大脑的智者 | Physarum polycephalum</title>
+<meta name="description" content="一个没有神经元、没有肌肉、只有一个巨大细胞的生物，却能解迷宫、复刻东京铁路网、甚至拥有'记忆'。">
+<style>
+  :root{
+    --bg:      #14100b;
+    --bg-soft: #1c160f;
+    --card:    #211a12;
+    --line:    #3a2f20;
+    --amber:   #f2b134;
+    --amber-2: #ffd97a;
+    --cream:   #f3e9d8;
+    --muted:   #b7a88e;
+    --serif: "Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    --sans: "Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--cream);
+    font-family:var(--sans);
+    line-height:1.9;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--amber);color:#1a1206}
+
+  /* ---------- 顶部导航 ---------- */
+  nav{
+    position:fixed;top:0;left:0;right:0;z-index:50;
+    display:flex;justify-content:space-between;align-items:center;
+    padding:.8rem 2rem;
+    background:linear-gradient(to bottom, rgba(20,16,11,.92), rgba(20,16,11,0));
+    pointer-events:none;
+  }
+  nav .logo{font-family:var(--serif);color:var(--amber);font-size:1.05rem;letter-spacing:.2em;pointer-events:auto}
+  nav .links{display:flex;gap:1.4rem;pointer-events:auto}
+  nav .links a{color:var(--muted);text-decoration:none;font-size:.85rem;letter-spacing:.1em;transition:color .25s}
+  nav .links a:hover{color:var(--amber-2)}
+  @media(max-width:640px){nav .links{display:none}}
+
+  /* ---------- HERO ---------- */
+  header{
+    position:relative;
+    min-height:100svh;
+    display:flex;flex-direction:column;justify-content:center;align-items:center;
+    text-align:center;
+    padding:6rem 1.5rem 4rem;
+    overflow:hidden;
+  }
+  #hero-canvas{position:absolute;inset:0;width:100%;height:100%}
+  .hero-inner{position:relative;z-index:2;max-width:860px}
+  .hero-kicker{
+    color:var(--amber);letter-spacing:.5em;font-size:.85rem;
+    text-transform:uppercase;margin-bottom:1.6rem;
+    animation:fadeUp 1s .2s both;
+  }
+  h1{
+    font-family:var(--serif);
+    font-size:clamp(2.4rem,6.5vw,4.6rem);
+    font-weight:700;line-height:1.25;
+    letter-spacing:.06em;
+    animation:fadeUp 1s .45s both;
+  }
+  h1 em{font-style:normal;color:var(--amber);}
+  .hero-sub{
+    margin-top:1.8rem;color:var(--muted);
+    font-size:clamp(1rem,2vw,1.15rem);
+    max-width:640px;margin-left:auto;margin-right:auto;
+    animation:fadeUp 1s .7s both;
+  }
+  .hero-latin{
+    margin-top:2.2rem;font-family:var(--serif);font-style:italic;
+    color:#8a7a5e;font-size:.95rem;letter-spacing:.15em;
+    animation:fadeUp 1s .9s both;
+  }
+  .scroll-hint{
+    position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);
+    color:#8a7a5e;font-size:.75rem;letter-spacing:.4em;
+    animation:bob 2.4s ease-in-out infinite;
+    z-index:2;
+  }
+  @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,10px)}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+
+  /* ---------- 数据条 ---------- */
+  .stats{
+    display:grid;grid-template-columns:repeat(4,1fr);
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+    background:var(--bg-soft);
+  }
+  .stat{
+    padding:2.2rem 1rem;text-align:center;
+    border-right:1px solid var(--line);
+  }
+  .stat:last-child{border-right:none}
+  .stat b{
+    display:block;font-family:var(--serif);
+    font-size:clamp(1.5rem,3.5vw,2.4rem);color:var(--amber);
+  }
+  .stat span{color:var(--muted);font-size:.82rem;letter-spacing:.15em}
+  @media(max-width:640px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .stat:nth-child(2){border-right:none}
+    .stat:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  }
+
+  /* ---------- 正文区块 ---------- */
+  main{max-width:920px;margin:0 auto;padding:0 1.5rem}
+  section{padding:6rem 0 2rem}
+  .sec-num{
+    font-family:var(--serif);color:var(--amber);
+    font-size:.9rem;letter-spacing:.5em;margin-bottom:1rem;
+  }
+  h2{
+    font-family:var(--serif);font-size:clamp(1.7rem,4vw,2.4rem);
+    margin-bottom:1.8rem;letter-spacing:.04em;line-height:1.4;
+  }
+  h2 .hl{color:var(--amber)}
+  p{margin-bottom:1.2rem;color:#ded3bf}
+  p strong{color:var(--amber-2);font-weight:600}
+  blockquote{
+    margin:2.4rem 0;padding:1.4rem 1.8rem;
+    border-left:3px solid var(--amber);
+    background:var(--bg-soft);
+    font-family:var(--serif);font-size:1.08rem;
+    color:var(--amber-2);line-height:2;
+  }
+  blockquote footer{margin-top:.6rem;font-size:.85rem;color:var(--muted);font-family:var(--sans)}
+
+  /* ---------- 卡片 ---------- */
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.2rem;margin:2.4rem 0}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:1.6rem 1.5rem;transition:transform .3s,border-color .3s;
+  }
+  .card:hover{transform:translateY(-4px);border-color:var(--amber)}
+  .card .icon{font-size:1.6rem;margin-bottom:.8rem;display:block}
+  .card h3{font-family:var(--serif);color:var(--amber-2);font-size:1.12rem;margin-bottom:.6rem}
+  .card p{font-size:.92rem;color:var(--muted);margin:0}
+
+  /* ---------- 时间线 ---------- */
+  .timeline{position:relative;margin:2.6rem 0 1rem;padding-left:2rem}
+  .timeline::before{
+    content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;
+    background:linear-gradient(var(--amber), #5a4520);
+  }
+  .t-item{position:relative;padding:0 0 2.4rem 1.6rem}
+  .t-item::before{
+    content:"";position:absolute;left:-2rem;top:.5rem;
+    width:14px;height:14px;border-radius:50%;
+    background:var(--bg);border:3px solid var(--amber);
+  }
+  .t-item .t-year{color:var(--amber);font-family:var(--serif);letter-spacing:.2em;font-size:.9rem}
+  .t-item h3{font-family:var(--serif);font-size:1.15rem;margin:.3rem 0 .5rem;color:var(--cream)}
+  .t-item p{color:var(--muted);font-size:.95rem;margin:0}
+
+  /* ---------- 交互演示 ---------- */
+  .demo-wrap{margin:2.6rem 0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .demo-head{
+    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem;
+    padding:1rem 1.4rem;border-bottom:1px solid var(--line);
+  }
+  .demo-head h3{font-family:var(--serif);font-size:1.05rem;color:var(--amber-2)}
+  .demo-head button{
+    background:transparent;border:1px solid var(--amber);color:var(--amber);
+    border-radius:99px;padding:.35rem 1.1rem;font-size:.82rem;cursor:pointer;
+    letter-spacing:.1em;transition:all .25s;font-family:var(--sans);
+  }
+  .demo-head button:hover{background:var(--amber);color:#1a1206}
+  #forage-canvas{display:block;width:100%;height:420px;cursor:crosshair}
+  .demo-note{padding:.8rem 1.4rem;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line)}
+
+  /* ---------- 结尾 ---------- */
+  .outro{
+    text-align:center;padding:7rem 1.5rem 5rem;
+    background:radial-gradient(ellipse at 50% 100%, rgba(242,177,52,.08), transparent 70%);
+  }
+  .outro p{max-width:620px;margin:0 auto 1.2rem}
+  .refs{max-width:920px;margin:0 auto;padding:0 1.5rem 3rem}
+  .refs h4{font-family:var(--serif);color:var(--muted);letter-spacing:.3em;font-size:.85rem;margin-bottom:1rem}
+  .refs ul{list-style:none}
+  .refs li{padding:.35rem 0;color:#8a7a5e;font-size:.88rem}
+  .refs a{color:var(--amber);text-decoration:none;border-bottom:1px dotted var(--amber)}
+  footer.site{
+    text-align:center;color:#6b5c44;font-size:.8rem;
+    padding:2rem 1rem 3rem;border-top:1px solid var(--line);
+  }
+
+  /* ---------- 滚动浮现 ---------- */
+  .reveal{opacity:0;transform:translateY(30px);transition:opacity .8s ease,transform .8s ease}
+  .reveal.in{opacity:1;transform:none}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">黏菌志</div>
+  <div class="links">
+    <a href="#who">它是谁</a>
+    <a href="#powers">超能力</a>
+    <a href="#tokyo">东京实验</a>
+    <a href="#demo">亲手试试</a>
+    <a href="#why">为什么着迷</a>
+  </div>
+</nav>
+
+<header>
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-inner">
+    <div class="hero-kicker">A NON-BRAIN GENIUS</div>
+    <h1>没有大脑的<em>智者</em><br>一团会思考的黄色果冻</h1>
+    <p class="hero-sub">它没有神经元、没有肌肉、没有大脑，只是培养皿里一团蠕动的黄色黏液——
+      但它会解迷宫、找最短路径、复刻城市的铁路网，甚至表现出让科学家争论不休的"记忆"。
+      这一页，献给我最着迷的生物：<strong style="color:var(--amber-2)">多头绒泡菌</strong>。</p>
+    <div class="hero-latin">Physarum polycephalum —— 黏菌，不是蘑菇，也不是动物，是一种连"生物该属于哪一行"都很难归类的生命。</div>
+  </div>
+  <div class="scroll-hint">向下滚动 ▾</div>
+</header>
+
+<div class="stats reveal">
+  <div class="stat"><b>0</b><span>个神经元</span></div>
+  <div class="stat"><b>0</b><span>个大脑</span></div>
+  <div class="stat"><b>数万</b><span>个细胞核（同一个细胞）</span></div>
+  <div class="stat"><b>≈数 cm</b><span>每小时移动距离</span></div>
+</div>
+
+<main>
+
+<!-- ================= 它是谁 ================= -->
+<section id="who">
+  <div class="sec-num reveal">壹 / WHO</div>
+  <h2 class="reveal">先认识一下：它是<em class="hl" style="color:var(--amber);font-style:normal">一团细胞质</em>，真的</h2>
+  <p class="reveal">多头绒泡菌在潮湿的腐木上度过它的一生中最"出格"的阶段：
+    此时它不是一个细胞一个细胞地生活，而是融合成<strong>一个巨大的、无隔膜的细胞</strong>——
+    里面漂着成千上万个细胞核，却没有任何内部隔板。生物学上称它为
+    <strong>原质团（plasmodium）</strong>。你可以把它想象成一整块活着的、会思考的果冻。</p>
+  <p class="reveal">它移动靠的不是肌肉，而是<strong>细胞质的节律性流动</strong>：
+    原生质在蜿蜒的脉管里来回泵送，频率稳定、波形精确，推着整个身体向前探路。
+    遇到食物（燕麦片、糖水、细菌——它偏爱它们），脉管会迅速向食物方向生长、扩张，
+    把取食点包围起来；食物耗尽，它又整体收缩、迁移，去寻找下一个补给站。</p>
+  <blockquote class="reveal">
+    没有眼睛，却能避开光照中不喜欢的部分；没有大脑，却能对"哪条路最短"给出工程师级别的答案。
+    <footer>—— 每一次读到黏菌的实验，我都忍不住这样想</footer>
+  </blockquote>
+  <div class="cards">
+    <div class="card reveal"><span class="icon">🟡</span><h3>长得像地图</h3>
+      <p>在琼脂培养基上，它的脉管网络会自动铺开成网状，脉络走向酷似叶脉、河流与城市的血管。</p></div>
+    <div class="card reveal"><span class="icon">⏱</span><h3>活很久</h3>
+      <p>原质团在适宜条件下可以持续存活数月，甚至通过休眠（菌核）熬过恶劣环境。</p></div>
+    <div class="card reveal"><span class="icon">🌲</span><h3>住在腐木里</h3>
+      <p>野外它活在潮湿林地的朽木与落叶层中，吃细菌和孢子——是森林里最低调的分解者。</p></div>
+    <div class="card reveal"><span class="icon">🔬</span><h3>好养到离谱</h3>
+      <p>一盒琼脂、一片燕麦片就能在家养。很多中学实验室和极客团队都把它当"活体电路"玩。</p></div>
+  </div>
+</section>
+
+<!-- ================= 超能力 ================= -->
+<section id="powers">
+  <div class="sec-num reveal">贰 / POWERS</div>
+  <h2 class="reveal">一个细胞，<span class="hl">干了一整个神经科学的活</span></h2>
+  <p class="reveal">接下来是让我真正入坑的部分。1970–80 年代，Andrew Adamatzky 等学者开始系统研究
+    黏菌的"行为"，结果一个比一个离奇：</p>
+  <div class="cards">
+    <div class="card reveal"><span class="icon">🧩</span><h3>解迷宫，走最短路径</h3>
+      <p>在迷宫里放入食物，黏菌的脉管会填遍所有通道，但连接食物起点与终点的"主干道"会不断加粗、其他分支萎缩——最终呈现的就是最短路径。整套流程不用任何计算。</p></div>
+    <div class="card reveal"><span class="icon">💧</span><h3>会"习惯"，也就是记忆</h3>
+      <p>有研究发现，黏菌能学会避开某些区域的刺激（比如奎宁）；反复安全暴露后它不再回避——刺激-反应被改写了。一些研究者把这称为无神经系统生物最简单的"记忆"证据。</p></div>
+    <div class="card reveal"><span class="icon">🔁</span><h3>个体之间能交换信息</h3>
+      <p>2015 年前后发表于 Scientific Reports 的一项实验显示：两个原质团发生融合再分离后，其中一个的状态（如生理节律）会影响另一个的行为——无细胞核交换通道之外的"间接学习"。这条线索现在还有人在追。</p></div>
+    <div class="card reveal"><span class="icon">🌊</span><h3>用生理时钟做决策</h3>
+      <p>黏菌能"预知"周期：实验中它会根据明暗周期提前在正确的时间出现在正确的位置。没有脑，只有一个分子振荡器，就够用。</p></div>
+    <div class="card reveal"><span class="icon">🧪</span><h3>把"计算"长出来</h3>
+      <p>研究者用它搭建生物计算机器：黏菌的脉管网络本身就是导体与流体通路的混合体，可以被视为"活的处理器"。Adamatzky 称之为 slime mold computing。</p></div>
+    <div class="card reveal"><span class="icon">🕸</span><h3>复刻城市网络</h3>
+      <p>最著名的战绩：在培养皿上"重绘"东京的铁路网。下一节细说。</p></div>
+  </div>
+</section>
+
+<!-- ================= 东京实验 ================= -->
+<section id="tokyo">
+  <div class="sec-num reveal">叁 / TOKYO</div>
+  <h2 class="reveal">把东京铁路网<span class="hl">种进培养皿</span></h2>
+  <p class="reveal">这是黏菌最出圈、也最让我起鸡皮疙瘩的一组实验，大致时间线如下：</p>
+  <div class="timeline">
+    <div class="t-item reveal">
+      <div class="t-year">2010</div>
+      <h3>中川一成团队的"东京铁路网重现"</h3>
+      <p>日本学者在直径约 26 厘米的 Petri dish 上，按照真实东京铁路线的车站位置放置燕麦片（作为"营养源"），引入多头绒泡菌。数日后，黏菌长出的网络与东京铁路网高度相似——覆盖所有站点、总长度接近、冗余度也接近，而它全程不知道什么是"东京"。</p>
+    </div>
+    <div class="t-item reveal">
+      <div class="t-year">≈2012</div>
+      <h3>天才机器人公司（Tensai Robotics）的复现与"预测"</h3>
+      <p>日本 Tensai Robotics 公司与 Andrew Adamatzky 合作，在更精细的东京地图上复现实验，并观察到黏菌网络对新干线走向的"偏好"——研究者将其解读为对未来线路的一种隐含预测。论文与演示在复杂系统社区引起轰动。</p>
+    </div>
+    <div class="t-item reveal">
+      <div class="t-year">此后至今</div>
+      <h3>成为"非常规计算"的招牌案例</h3>
+      <p>黏菌网络后来被用于研究城市网络的鲁棒性、急救路径优化、芯片布线的启发式算法。工程师们发现：让一坨果冻替你跑一遍"最短网络"问题，有时比传统算法更快给出足够好的近似解。</p>
+    </div>
+  </div>
+  <blockquote class="reveal">
+    城市铁路是千万人规划百年博弈的结果，而培养皿里的一团原生质，用化学梯度"跑"了一遍，得出了几乎相同的答案。
+    <footer>—— 我第一次看到对比图时的真实想法</footer>
+  </blockquote>
+</section>
+
+<!-- ================= 交互演示 ================= -->
+<section id="demo">
+  <div class="sec-num reveal">肆 / PLAY</div>
+  <h2 class="reveal">亲手养一小片<span class="hl">"数字黏菌"</span></h2>
+  <p class="reveal">真正的黏菌靠化学梯度觅食：食物处的吸引物浓度最高，它沿着梯度生长、加粗主脉管、废弃弱路径。
+    下面这个玩具用一群随机游走的小个体近似这个过程——<strong>点击画面投放"食物"</strong>，
+    观察个体如何逐渐把通路"踩"成明亮的脉络网。这正是黏菌寻路逻辑的极简缩影。</p>
+  <div class="demo-wrap reveal">
+    <div class="demo-head">
+      <h3>Foraging Physarum · 模拟培养皿</h3>
+      <button id="reset-btn">清空培养皿</button>
+    </div>
+    <canvas id="forage-canvas"></canvas>
+    <div class="demo-note">💡 在皿中点击 1–8 个食物点；放得越远，"主脉管"越能看出最短路径的倾向。轨迹会随时间缓慢变暗，模拟资源耗尽后的网络退化。</div>
+  </div>
+</section>
+
+<!-- ================= 为什么着迷 ================= -->
+<section id="why">
+  <div class="sec-num reveal">伍 / WHY</div>
+  <h2 class="reveal">为什么我对它<em class="hl" style="font-style:normal;color:var(--amber)">着迷</em></h2>
+  <p class="reveal">因为它挑战的是我们最根深蒂固的假设：<strong>智能必须来自大脑</strong>。
+    黏菌证明，"寻优、记忆、适应、预测"这些被我们当作智慧专属的能力，
+    完全可以由一团没有神经系统的细胞质，仅靠物理与化学的局部规则涌现出来。</p>
+  <p class="reveal">它也是一面镜子：当我们抱怨地铁规划糟糕、物流网络低效时，
+    培养皿里那团果冻给出了一个朴素得令人不安的答案——<strong>好的网络不是设计出来的，是"长"出来的</strong>：
+    在约束下反复试错、强化高效路径、抛弃冗余分支。城市如此，互联网如此，黏菌也如此。</p>
+  <p class="reveal">所以我做了这个页面。如果你在地铁上刷到它，
+    不妨记住窗外那座城市的地下，可能运行着和一团果冻相同的算法——
+    而果冻只是想要一片燕麦片。</p>
+  <blockquote class="reveal">
+    "The slime mould doesn't compute. It simply grows into the answer."
+    <footer>—— 我对黏菌的全部敬意，试图压缩成一句话</footer>
+  </blockquote>
+</section>
+
+</main>
+
+<div class="refs reveal">
+  <h4>延伸 / FURTHER READING</h4>
+  <ul>
+    <li>Wikipedia：<a href="https://en.wikipedia.org/wiki/Physarum_polycephalum" target="_blank" rel="noopener">Physarum polycephalum（多头绒泡菌）</a></li>
+    <li>Andrew Adamatzky 关于 slime mould computing / Physarum machines 的系列著作与论文（非常规计算领域的奠基文献）。</li>
+    <li>Nakagawa et al., 关于用黏菌重现东京铁路网的实验报告（2010 前后，复杂系统社区广泛引用）。</li>
+    <li>Tensai Robotics × A. Adamatzky，东京铁路网复现与"预测"实验的公开资料。</li>
+    <li>Tsuda et al., 关于原质团间 tactile interaction 与信息传递的研究（Scientific Reports, 2015）。</li>
+  </ul>
+</div>
+
+<footer class="site">
+  网页工厂 · 工位 AQ · 主题：黏菌（Physarum polycephalum）<br>
+  用一团果冻的逻辑，写一个认真做的页面。
+</footer>
+
+<script>
+/* ============================================================
+   1) HERO：漂浮的发光"原质团"与缓慢相连的脉络
+   ============================================================ */
+(function(){
+  const cv = document.getElementById('hero-canvas');
+  const ctx = cv.getContext('2d');
+  let W,H,DPR,blobs=[];
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio||1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = W*DPR; cv.height = H*DPR;
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  function make(){
+    blobs = [];
+    const n = Math.max(14, Math.floor(W*H/42000));
+    for(let i=0;i<n;i++){
+      blobs.push({
+        x: Math.random()*W, y: Math.random()*H,
+        r: 8+Math.random()*30,
+        vx:(Math.random()-.5)*.25, vy:(Math.random()-.5)*.25,
+        ph: Math.random()*Math.PI*2,
+        sp: .3+Math.random()*.7
+      });
+    }
+  }
+  resize(); make(); make(); // 预热
+  window.addEventListener('resize', ()=>{resize();make();});
+  let t=0;
+  function frame(){
+    t+=.016;
+    ctx.clearRect(0,0,W,H);
+    // 底色渐变
+    const g = ctx.createRadialGradient(W/2,H*.42,0,W/2,H*.42,Math.max(W,H)*.75);
+    g.addColorStop(0,'#1e1710'); g.addColorStop(1,'#14100b');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+    // 脉络连线
+    ctx.lineWidth=1;
+    for(let i=0;i<blobs.length;i++){
+      for(let j=i+1;j<blobs.length;j++){
+        const a=blobs[i],b=blobs[j];
+        const dx=a.x-b.x, dy=a.y-b.y, d2=dx*dx+dy*dy;
+        const lim=150*150;
+        if(d2<lim){
+          const al=(1-d2/lim)*.10;
+          ctx.strokeStyle='rgba(242,177,52,'+al.toFixed(3)+')';
+          ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+        }
+      }
+    }
+    // 发光个体
+    ctx.globalCompositeOperation='lighter';
+    for(const b of blobs){
+      b.x+=b.vx+Math.sin(t*b.sp+b.ph)*.15;
+      b.y+=b.vy+Math.cos(t*b.sp*.8+b.ph)*.15;
+      if(b.x<-60)b.x=W+60; if(b.x>W+60)b.x=-60;
+      if(b.y<-60)b.y=H+60; if(b.y>H+60)b.y=-60;
+      const pr=b.r*(1+.18*Math.sin(t*1.4*b.sp+b.ph));
+      const rg=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,pr*2.2);
+      rg.addColorStop(0,'rgba(255,217,122,.55)');
+      rg.addColorStop(.35,'rgba(242,177,52,.22)');
+      rg.addColorStop(1,'rgba(242,177,52,0)');
+      ctx.fillStyle=rg;
+      ctx.beginPath();ctx.arc(b.x,b.y,pr*2.2,0,Math.PI*2);ctx.fill();
+    }
+    ctx.globalCompositeOperation='source-over';
+    requestAnimationFrame(frame);
+  }
+  frame();
+})();
+
+/* ============================================================
+   2) 觅食模拟：随机游走个体 + 吸引子梯度 → 涌现脉络网络
+   ============================================================ */
+(function(){
+  const cv=document.getElementById('forage-canvas');
+  const ctx=cv.getContext('2d');
+  let W,H,DPR;
+  let trail;            // 离屏画布：沉积的"脉络"
+  let tctx;
+  const foods=[];       // 吸引子
+  const agents=[];
+  const N=160;
+  let running=true;
+
+  function resize(){
+    DPR=Math.min(window.devicePixelRatio||1,2);
+    const rect=cv.getBoundingClientRect();
+    W=rect.width; H=rect.height;
+    cv.width=W*DPR; cv.height=H*DPR;
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    trail=document.createElement('canvas');
+    trail.width=W*DPR; trail.height=H*DPR;
+    tctx=trail.getContext('2d');
+    tctx.setTransform(DPR,0,0,DPR,0,0);
+    tctx.fillStyle='#1c160f'; tctx.fillRect(0,0,W,H);
+  }
+  resize();
+  window.addEventListener('resize',()=>{resize();seed();});
+
+  function spawnFood(x,y){
+    if(foods.length>=8) foods.shift();
+    foods.push({x,y,pulse:Math.random()*6.28});
+    // 食物周围画一圈淡光
+    tctx.fillStyle='rgba(255,217,122,.5)';
+    tctx.beginPath();tctx.arc(x,y,3,0,Math.PI*2);tctx.fill();
+  }
+  function seed(){
+    spawnFood(W*.22,H*.32);
+    spawnFood(W*.78,H*.68);
+  }
+  seed();
+
+  function newAgent(){
+    return {x:Math.random()*W, y:Math.random()*H,
+            a:Math.random()*Math.PI*2, life:0};
+  }
+  for(let i=0;i<N;i++) agents.push(newAgent());
+
+  cv.addEventListener('click',e=>{
+    const r=cv.getBoundingClientRect();
+    spawnFood(e.clientX-r.left, e.clientY-r.top);
+  });
+  document.getElementById('reset-btn').addEventListener('click',()=>{
+    foods.length=0;
+    tctx.fillStyle='#1c160f';tctx.fillRect(0,0,W,H);
+    for(let i=0;i<agents.length;i++) agents[i]=newAgent();
+    seed();
+  });
+
+  function nearestFood(a){
+    let best=null,bd=Infinity;
+    for(const f of foods){
+      const dx=f.x-a.x,dy=f.y-a.y,d=dx*dx+dy*dy;
+      if(d<bd){bd=d;best=f;}
+    }
+    return best;
+  }
+
+  function frame(){
+    if(!running){requestAnimationFrame(frame);return;}
+    // 轨迹缓慢退化（资源耗尽的隐喻）
+    tctx.fillStyle='rgba(28,22,15,.012)';
+    tctx.fillRect(0,0,W,H);
+
+    for(const ag of agents){
+      ag.life++;
+      const f=(Math.random()<.12||foods.length===0)?null:nearestFood(ag);
+      let desired;
+      if(f){
+        const dx=f.x-ag.x, dy=f.y-ag.y, d=Math.hypot(dx,dy)||1;
+        desired=Math.atan2(dy,dx);
+      }else{
+        desired=ag.a+(Math.random()-.5)*.6; // 随机游走
+      }
+      // 平滑转向 + 噪声
+      let diff=desired-ag.a;
+      while(diff>Math.PI)diff-=Math.PI*2;
+      while(diff<-Math.PI)diff+=Math.PI*2;
+      ag.a+=diff*.08+(Math.random()-.5)*.22;
+
+      const sp=f?1.15:.85;
+      const px=ag.x,py=ag.y;
+      ag.x+=Math.cos(ag.a)*sp;
+      ag.y+=Math.sin(ag.a)*sp;
+      // 边界环绕
+      if(ag.x<0)ag.x=W; if(ag.x>W)ag.x=0;
+      if(ag.y<0)ag.y=H; if(ag.y>H)ag.y=0;
+
+      // 在轨迹层沉积脉络：接近食物时沉积更多（主脉管加粗的原理）
+      if(Math.hypot(ag.x-px,ag.y-py)<3){
+        const near=f&&Math.hypot(f.x-ag.x,f.y-ag.y)<16;
+        tctx.strokeStyle=near?'rgba(255,217,122,.30)':'rgba(242,177,52,.10)';
+        tctx.lineWidth=near?1.6:.9;
+        tctx.beginPath();tctx.moveTo(px,py);tctx.lineTo(ag.x,ag.y);tctx.stroke();
+      }
+      if(ag.life>2400&&Math.random()<.005) agents[agents.indexOf(ag)]=newAgent();
+    }
+
+    // 绘制
+    ctx.clearRect(0,0,W,H);
+    ctx.drawImage(trail,0,0,W,H);
+    // 食物光晕
+    for(const f of foods){
+      f.pulse+=.05;
+      const r=6+Math.sin(f.pulse)*2;
+      const g=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,r*4);
+      g.addColorStop(0,'rgba(255,235,170,.9)');
+      g.addColorStop(.4,'rgba(242,177,52,.35)');
+      g.addColorStop(1,'rgba(242,177,52,0)');
+      ctx.fillStyle=g;
+      ctx.beginPath();ctx.arc(f.x,f.y,r*4,0,Math.PI*2);ctx.fill();
+    }
+    // 个体
+    ctx.fillStyle='rgba(255,244,214,.85)';
+    for(const ag of agents){
+      ctx.beginPath();ctx.arc(ag.x,ag.y,1.4,0,Math.PI*2);ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+  frame();
+})();
+
+/* ============================================================
+   3) 滚动浮现
+   ============================================================ */
+(function(){
+  const io=new IntersectionObserver(es=>{
+    es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});
+  },{threshold:.12});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>菌丝体网络 — 森林地下的互联网</title>
+<style>
+  /* ── 基础 & 变量 ── */
+  :root {
+    --bg-deep: #0a0f0a;
+    --bg-dark: #0f1a0f;
+    --bg-card: #141f14;
+    --bg-card-hover: #1a291a;
+    --green-dim: #2d5a2d;
+    --green-mid: #4a8c4a;
+    --green-bright: #7fcc7f;
+    --green-glow: #a8e6a8;
+    --amber: #d4a054;
+    --amber-dim: #8b6d30;
+    --text: #d4e8d4;
+    --text-dim: #8aaa8a;
+    --text-bright: #eafaea;
+    --white: #f5fff5;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg-deep);
+    color: var(--text);
+    font-family: "Noto Serif SC", "Source Han Serif SC", "Georgia", serif;
+    line-height: 1.85;
+    overflow-x: hidden;
+  }
+
+  /* ── 菌丝动画背景 ── */
+  #mycelium-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  /* ── 导航 ── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    background: rgba(10, 15, 10, 0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(74, 140, 74, 0.15);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    transition: all 0.3s;
+  }
+
+  nav .logo {
+    font-size: 1.1rem;
+    color: var(--green-bright);
+    font-weight: 700;
+    letter-spacing: 2px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  nav .logo .spore {
+    display: inline-block;
+    width: 8px; height: 8px;
+    background: var(--green-bright);
+    border-radius: 50%;
+    animation: spore-pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes spore-pulse {
+    0%, 100% { opacity: 0.4; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.5); }
+  }
+
+  nav ul {
+    list-style: none;
+    display: flex;
+    gap: 1.5rem;
+  }
+
+  nav a {
+    color: var(--text-dim);
+    text-decoration: none;
+    font-size: 0.85rem;
+    transition: color 0.3s;
+    letter-spacing: 1px;
+  }
+
+  nav a:hover { color: var(--green-bright); }
+
+  /* ── 主容器 ── */
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+
+  /* ── Hero ── */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 6rem 1.5rem 4rem;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.2rem, 6vw, 4rem);
+    color: var(--white);
+    font-weight: 300;
+    letter-spacing: 6px;
+    margin-bottom: 0.5rem;
+    animation: fadeUp 1.2s ease-out;
+  }
+
+  .hero h1 strong {
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--green-bright), var(--amber));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero .subtitle {
+    font-size: clamp(0.95rem, 2.5vw, 1.2rem);
+    color: var(--text-dim);
+    margin-top: 1rem;
+    max-width: 520px;
+    animation: fadeUp 1.2s ease-out 0.3s both;
+    letter-spacing: 2px;
+  }
+
+  .hero .scroll-hint {
+    margin-top: 4rem;
+    animation: fadeUp 1.2s ease-out 0.8s both;
+  }
+
+  .hero .scroll-hint span {
+    display: block;
+    width: 1px;
+    height: 48px;
+    background: linear-gradient(to bottom, var(--green-mid), transparent);
+    margin: 0 auto;
+    animation: drop 2s ease-in-out infinite;
+  }
+
+  @keyframes drop {
+    0% { transform: translateY(-8px); opacity: 0; }
+    50% { opacity: 1; }
+    100% { transform: translateY(8px); opacity: 0; }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── 章节 ── */
+  section {
+    padding: 5rem 0;
+  }
+
+  section h2 {
+    font-size: 1.8rem;
+    color: var(--green-bright);
+    margin-bottom: 0.5rem;
+    font-weight: 400;
+    letter-spacing: 3px;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  section h2::before {
+    content: "";
+    display: inline-block;
+    width: 32px;
+    height: 1px;
+    background: var(--green-mid);
+  }
+
+  section .section-sub {
+    color: var(--text-dim);
+    font-size: 0.9rem;
+    margin-bottom: 2.5rem;
+    letter-spacing: 1px;
+  }
+
+  /* ── 卡片 ── */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid rgba(74, 140, 74, 0.12);
+    border-radius: 12px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    transition: all 0.4s;
+  }
+
+  .card:hover {
+    background: var(--bg-card-hover);
+    border-color: rgba(74, 140, 74, 0.3);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  }
+
+  .card h3 {
+    color: var(--amber);
+    font-size: 1.15rem;
+    margin-bottom: 0.75rem;
+    font-weight: 600;
+  }
+
+  .card p {
+    color: var(--text);
+    font-size: 0.95rem;
+    line-height: 1.9;
+  }
+
+  .card .highlight {
+    color: var(--green-bright);
+    font-weight: 600;
+  }
+
+  .card .amber-text {
+    color: var(--amber);
+  }
+
+  /* ── 时间线 ── */
+  .timeline {
+    position: relative;
+    padding-left: 2rem;
+  }
+
+  .timeline::before {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: linear-gradient(to bottom, transparent, var(--green-mid), var(--amber-dim), transparent);
+  }
+
+  .timeline-item {
+    position: relative;
+    margin-bottom: 2.5rem;
+    padding-left: 1rem;
+  }
+
+  .timeline-item::before {
+    content: "";
+    position: absolute;
+    left: -2rem;
+    top: 0.6rem;
+    width: 9px;
+    height: 9px;
+    background: var(--green-mid);
+    border-radius: 50%;
+    border: 2px solid var(--bg-deep);
+    transition: all 0.3s;
+  }
+
+  .timeline-item:hover::before {
+    background: var(--green-bright);
+    box-shadow: 0 0 12px var(--green-bright);
+  }
+
+  .timeline-item .year {
+    color: var(--amber);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .timeline-item h4 {
+    color: var(--text-bright);
+    font-size: 1.05rem;
+    margin: 0.25rem 0 0.5rem;
+    font-weight: 600;
+  }
+
+  .timeline-item p {
+    color: var(--text-dim);
+    font-size: 0.9rem;
+  }
+
+  /* ── 引言块 ── */
+  .quote-block {
+    border-left: 3px solid var(--amber-dim);
+    padding: 1.5rem 2rem;
+    margin: 3rem 0;
+    background: rgba(212, 160, 84, 0.04);
+    border-radius: 0 8px 8px 0;
+  }
+
+  .quote-block p {
+    font-size: 1.1rem;
+    color: var(--text-bright);
+    font-style: italic;
+    line-height: 2;
+  }
+
+  .quote-block .attr {
+    margin-top: 0.75rem;
+    font-size: 0.85rem;
+    color: var(--amber-dim);
+    font-style: normal;
+  }
+
+  /* ── 数据面板 ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin: 2rem 0;
+  }
+
+  .stat-box {
+    background: var(--bg-card);
+    border: 1px solid rgba(74, 140, 74, 0.12);
+    border-radius: 10px;
+    padding: 1.5rem;
+    text-align: center;
+    transition: all 0.3s;
+  }
+
+  .stat-box:hover {
+    border-color: rgba(74, 140, 74, 0.3);
+    transform: translateY(-3px);
+  }
+
+  .stat-box .number {
+    font-size: 2rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--green-bright), var(--amber));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .stat-box .label {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    margin-top: 0.5rem;
+    letter-spacing: 1px;
+  }
+
+  /* ── 交互：信号传递动画 ── */
+  .signal-demo {
+    background: var(--bg-card);
+    border: 1px solid rgba(74, 140, 74, 0.12);
+    border-radius: 12px;
+    padding: 2rem;
+    margin: 2rem 0;
+    text-align: center;
+  }
+
+  .signal-demo canvas {
+    max-width: 100%;
+    border-radius: 8px;
+  }
+
+  .signal-demo .btn {
+    display: inline-block;
+    margin-top: 1rem;
+    padding: 0.6rem 1.8rem;
+    background: transparent;
+    border: 1px solid var(--green-mid);
+    color: var(--green-bright);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-family: inherit;
+    transition: all 0.3s;
+    letter-spacing: 1px;
+  }
+
+  .signal-demo .btn:hover {
+    background: rgba(74, 140, 74, 0.15);
+    border-color: var(--green-bright);
+    box-shadow: 0 0 20px rgba(74, 140, 74, 0.2);
+  }
+
+  /* ── 底部 ── */
+  footer {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 3rem 1.5rem;
+    border-top: 1px solid rgba(74, 140, 74, 0.1);
+    color: var(--text-dim);
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+  }
+
+  footer .footer-mycelium {
+    color: var(--green-mid);
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  /* ── 滚动入场 ── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ── 响应式 ── */
+  @media (max-width: 640px) {
+    nav ul { gap: 0.8rem; }
+    nav a { font-size: 0.75rem; }
+    section { padding: 3rem 0; }
+    .card { padding: 1.25rem; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- 菌丝动画背景 -->
+<canvas id="mycelium-canvas"></canvas>
+
+<!-- 导航 -->
+<nav>
+  <div class="logo"><span class="spore"></span>MYCELIUM</div>
+  <ul>
+    <li><a href="#what">什么是菌丝体</a></li>
+    <li><a href="#history">发现之旅</a></li>
+    <li><a href="#science">科学机制</a></li>
+    <li><a href="#mothers">母树假说</a></li>
+    <li><a href="#future">未来启示</a></li>
+  </ul>
+</nav>
+
+<!-- Hero -->
+<div class="hero">
+  <h1>菌丝体网络<br><strong>The Wood Wide Web</strong></h1>
+  <p class="subtitle">在你脚下的森林深处，隐藏着一个比人类互联网更古老的通讯系统</p>
+  <div class="scroll-hint"><span></span></div>
+</div>
+
+<div class="container">
+
+  <!-- ═══════ 什么是菌丝体 ═══════ -->
+  <section id="what" class="reveal">
+    <h2>什么是菌丝体网络</h2>
+    <p class="section-sub">地下世界的隐形互联网</p>
+
+    <div class="card">
+      <p>想象一下：你走进一片森林，看到树木、蕨类、野花，各自独立生长。但你看不见的地下，一个巨大的<span class="highlight">真菌网络</span>正在将这些植物连接在一起——传递糖分、警示信号、甚至"情报"。</p>
+      <p style="margin-top:1rem;">这就是<span class="amber-text">菌丝体网络</span>（Mycelial Network），由真菌的细丝——<span class="highlight">菌丝</span>（hyphae）——编织而成。每条菌丝只有几微米宽，但数十亿条菌丝交织在一起，可以延伸数公里，覆盖整片森林。</p>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="number">70%</div>
+        <div class="label">陆生植物与真菌共生</div>
+      </div>
+      <div class="stat-box">
+        <div class="number">90%</div>
+        <div class="label">维管植物依赖菌根</div>
+      </div>
+      <div class="stat-box">
+        <div class="number">10km+</div>
+        <div class="label">单个真菌网络最大直径</div>
+      </div>
+      <div class="stat-box">
+        <div class="number">3.5亿年</div>
+        <div class="label">真菌与植物共生的历史</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <p>真菌不像植物那样进行光合作用。它们无法自己制造食物，于是演化出了一种惊人的策略：<span class="highlight">分解有机物，从土壤中吸收养分，然后与植物交换</span>。真菌从植物根部获取糖分（植物光合作用的产物），作为回报，真菌将土壤中的氮、磷、水输送给植物。这是一种跨越物种边界的<span class="amber-text">双边贸易</span>。</p>
+    </div>
+  </section>
+
+  <!-- ═══════ 发现之旅 ═══════ -->
+  <section id="history" class="reveal">
+    <h2>发现之旅</h2>
+    <p class="section-sub">从被忽视到 revolutionize 生态学</p>
+
+    <div class="quote-block">
+      <p>"森林不是单个树木的集合，而是一个超有机体——一棵巨大的树，通过地下网络彼此相连。"</p>
+      <div class="attr">—— Suzanne Simard，加拿大不列颠哥伦比亚大学森林生态学家</div>
+    </div>
+
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="year">1877</div>
+        <h4>菌根概念萌芽</h4>
+        <p>德国植物学家 Albert Frank 首次描述了植物根部与真菌的共生关系，提出"菌根"（mycorrhiza）一词。但当时学界认为这只是病理现象。</p>
+      </div>
+      <div class="timeline-item">
+        <div class="year">1883</div>
+        <h4>实验验证共生</h4>
+        <p>Frank 与细菌学家 Julius Kunze 合作实验，证明某些真菌对植物生长至关重要。但先驱者的声音被淹没了——当时的生物学焦点还在达尔文的竞争理论上。</p>
+      </div>
+      <div class="timeline-item">
+        <div class="year">1970–1990s</div>
+        <h4>被遗忘的 decades</h4>
+        <p>菌根研究在主流生态学边缘游走。森林生态学被"个体竞争"范式主导——树木被视为独立的生存机器，为阳光和水分拼命斗争。</p>
+      </div>
+      <div class="timeline-item">
+        <div class="year">1997</div>
+        <h4>Suzanne Simard 的突破</h4>
+        <p>Simard 在《Nature》发表论文，用同位素示踪技术证明：<span class="highlight">母树通过菌根网络将碳传递给幼苗</span>，甚至不同树种之间也会交换养分。这篇论文彻底改变了森林生态学的认知。</p>
+      </div>
+      <div class="timeline-item">
+        <div class="year">2010s–2020s</div>
+        <h4>"Wood Wide Web" 革命</h4>
+        <p>全球研究团队在北美、欧洲、亚马逊证实了菌根网络的普遍性。日本科学家发现菌丝可以传递<span class="amber-text">电信号</span>，速度接近人类神经纤维。2021年，"菌丝体互联网"概念进入大众文化，引发哲学、艺术、城市规划的跨界讨论。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ 科学机制 ═══════ -->
+  <section id="science" class="reveal">
+    <h2>科学机制</h2>
+    <p class="section-sub">地下网络如何运作</p>
+
+    <div class="card">
+      <h3>🔬 两种菌根类型</h3>
+      <p><span class="highlight">外生菌根</span>（Ectomycorrhizae）：真菌菌丝包裹在根细胞外部，形成"哈氏网"，主要与松树、桦树、橡树等温带树木共生。它们像手套一样包裹根尖，高效吸收养分。</p>
+      <p style="margin-top:0.75rem;"><span class="amber-text">内生菌根</span>（Endomycorrhizae / ARUM）：真菌菌丝穿入根细胞内部，形成分支状结构。这是最古老的菌根类型，约90%的维管植物使用这种策略——包括小麦、水稻、番茄等农作物。</p>
+    </div>
+
+    <div class="card">
+      <h3>⚡ 电信号传递</h3>
+      <p>2023年，一篇发表在《mSystems》的研究揭示：真菌菌丝可以传递<span class="highlight">电脉冲</span>，速度约 20 cm/s——与人类运动神经纤维相当。当菌丝被切断时，其他部分会检测到"受伤"信号，提前进入防御状态。</p>
+      <p style="margin-top:0.75rem;">想象一下：一棵树被虫咬了，它通过根系释放化学信号，真菌网络接收并传递这个信号，其他树木在几小时内就启动防御机制——产生单宁、生物碱等驱虫化合物。</p>
+    </div>
+
+    <div class="card">
+      <h3>🧪 化学对话</h3>
+      <p>菌丝网络本质上是一个<span class="amber-text">化学通讯系统</span>。植物释放的挥发性有机化合物（VOCs）溶入土壤水分，被真菌捕获并传递。不同的化合物组合构成不同的"消息"：</p>
+      <p style="margin-top:0.75rem;">🟢 <span class="highlight">"这里资源丰富"</span> → 附近植物向该方向生长根系<br>
+      🟡 <span class="highlight">"这里有害虫"</span> → 接收方启动化学防御<br>
+      🔴 <span class="highlight">"我受伤了"</span> → 邻近植物提前进入防御模式</p>
+    </div>
+
+    <div class="card">
+      <h3>🍄 真菌的"收取机制"</h3>
+      <p>一个关键的经济学问题：真菌不光合作用，它消耗植物给的糖分，凭什么？答案很精彩——真菌会<span class="amber-text">"惩罚"不合作的植物</span>。研究发现，如果一棵树向真菌网络提供少于平均水平的碳，真菌会减少对该树养分的供给，甚至优先将资源分配给"慷慨"的邻居。</p>
+      <p style="margin-top:0.75rem;">这是一种地下市场的<span class="highlight">自然选择机制</span>——不是恶意，而是资源最优配置。</p>
+    </div>
+
+    <!-- 交互：信号传递 -->
+    <div class="signal-demo">
+      <p style="color: var(--text-dim); margin-bottom: 1rem; font-size: 0.85rem;">▼ 点击下方按钮，观察"信号"如何通过网络传递 ▼</p>
+      <canvas id="signal-canvas" width="600" height="300"></canvas>
+      <br>
+      <button class="btn" id="signal-btn">释放化学信号</button>
+    </div>
+  </section>
+
+  <!-- ═══════ 母树假说 ═══════ -->
+  <section id="mothers" class="reveal">
+    <h2>母树假说</h2>
+    <p class="section-sub">森林中最温柔的故事</p>
+
+    <div class="quote-block">
+      <p>"最古老的树是最大的枢纽。它们连接整个网络，将碳和水传递给年轻的树苗——尤其是它们自己的后代。当母树濒临死亡，它会将剩余的储备全部释放到网络中。"</p>
+      <div class="attr">—— Suzanne Simard,《Finding the Mother Tree》2021</div>
+    </div>
+
+    <div class="card">
+      <h3>谁被称为"母树"？</h3>
+      <p>在一片花旗松和白云杉森林中，最大、最老的树通常是菌根网络的<span class="highlight">超级枢纽</span>（hub）。一棵母树可以同时连接数百棵其他树木。这些"母树"不仅传递糖分，还传递特定的RNA分子和信息蛋白——真正的<span class="amber-text">知识传递</span>。</p>
+    </div>
+
+    <div class="card">
+      <h3>"慷慨"的真相</h3>
+      <p>Simard 的早期实验令人震惊：母树优先将碳传递给自己的<span class="highlight"> kin（亲属）</span>树苗，而非竞争者的后代。这意味着树木之间不仅有化学信号，还有<span class="amber-text">亲缘识别</span>——它们能"认出"自己的孩子。</p>
+      <p style="margin-top:0.75rem;">但注意：母树并不"无私"。从进化角度看，亲属存活 = 共享基因延续。这是一种被拟人化为"慈爱"的<span class="highlight">利他主义策略</span>。</p>
+    </div>
+
+    <div class="card">
+      <h3>森林cemeteries（树葬场）</h3>
+      <p>最动人的发现之一是：母树在死亡时会做一件事——<span class="amber-text">将体内储存的所有碳一次性释放到菌根网络中</span>。这些"遗产"可以被附近的树苗接收，帮助它们在荫蔽下存活。</p>
+      <p style="margin-top:0.75rem;">Simard 称之为森林的"自然遗嘱"。一棵倒下的母树，是下一代的起点。</p>
+    </div>
+
+    <div class="card">
+      <h3>争议与怀疑</h3>
+      <p style="font-size:0.88rem; color: var(--text-dim);">并非所有科学家都接受"母树"叙事。2023年，一些研究者指出：野外条件下菌根网络的资源传递方向可能更复杂，"亲缘识别"的实验证据仍不充分。但共识是：菌根网络确实存在，植物之间的地下交互远比我们 previously thought 丰富。科学的魅力正在于此——每次突破都打开更多未知。</p>
+    </div>
+  </section>
+
+  <!-- ═══════ 未来启示 ═══════ -->
+  <section id="future" class="reveal">
+    <h2>未来启示</h2>
+    <p class="section-sub">菌丝体网络教会我们什么</p>
+
+    <div class="card">
+      <h3>🌍 生态保护的范式转变</h3>
+      <p>如果我们接受森林是一个互联的网络，那么保护就不能只保护单棵树。砍伐一棵"母树"可能意味着摧毁整个区域的地下通讯基础设施。<span class="highlight">关键种保护</span>的概念正在改变林业政策——加拿大、德国的部分森林已开始保护"枢纽树"。</p>
+    </div>
+
+    <div class="card">
+      <h3>🏙️ 菌丝体技术与可持续材料</h3>
+      <p>真菌正在被培育成<span class="amber-text">可降解材料</span>：菌丝体包装泡沫（替代发泡聚苯乙烯）、菌丝皮革（替代动物皮）、菌丝建筑砖块（自我生长、自我修复）。MIT 和荷兰设计师已有商业化产品。我们可能在不久的将来，用真菌"种植"出家具和包装材料。</p>
+    </div>
+
+    <div class="card">
+      <h3>🧠 哲学与灵感的启示</h3>
+      <p>菌丝体网络挑战了我们对"个体"的理解。一棵树不是独立的存在——它是网络的一个节点，一个过程的表达。这启发了：</p>
+      <p style="margin-top:0.75rem;">
+        <span class="highlight">分布式系统思维</span>——无中央控制，智能涌现于节点交互<br>
+        <span class="amber-text">生态伦理</span>——从"人类中心"到"网络中心"<br>
+        <span class="highlight">艺术创作</span>——大量艺术家以菌丝体为媒介，探讨连接、生长、腐烂与新生的循环
+      </p>
+    </div>
+
+    <div class="card">
+      <h3>🔮 未解之谜</h3>
+      <p>我们仍然不知道：<span class="amber-text">真菌是否有某种形式的"认知"？</span>它们没有大脑，但有简单的学习记忆能力——菌丝可以学会避开自己已占据的区域，优化觅食路径。2021年的"迷宫实验"显示，黏菌（虽非真菌，但常被一起讨论）能 solve mazes 并预测重复模式。</p>
+      <p style="margin-top:0.75rem;">森林的地下世界，可能比我们最大的想象还要深邃。</p>
+    </div>
+  </section>
+
+</div>
+
+<!-- 底部 -->
+<footer>
+  <div class="footer-mycelium">🍄</div>
+  <p>每一棵树的脚下，都有一个宇宙。</p>
+  <p style="margin-top: 0.5rem; font-size: 0.7rem; color: var(--text-dim);">
+    网页工厂 · 工位 K · 主题：菌丝体网络
+  </p>
+</footer>
+
+<script>
+// ═══════════════════════════════════════
+// 菌丝体动画背景（Canvas 粒子系统）
+// ═══════════════════════════════════════
+(function() {
+  const canvas = document.getElementById('mycelium-canvas');
+  const ctx = canvas.getContext('2d');
+  let w, h;
+  let nodes = [];
+  let pulses = [];
+  let animFrame;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = document.body.scrollHeight;
+  }
+
+  function createNodes(count) {
+    nodes = [];
+    for (let i = 0; i < count; i++) {
+      nodes.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.15,
+        vy: (Math.random() - 0.5) * 0.15,
+        r: Math.random() * 1.5 + 0.5,
+        connections: []
+      });
+    }
+    // 建立连接
+    const maxDist = 160;
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const dx = nodes[i].x - nodes[j].x;
+        const dy = nodes[i].y - nodes[j].y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < maxDist && nodes[i].connections.length < 3) {
+          nodes[i].connections.push(j);
+          nodes[j].connections.push(i);
+        }
+      }
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, w, h);
+
+    // 连接线
+    ctx.strokeStyle = 'rgba(74, 140, 74, 0.15)';
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i < nodes.length; i++) {
+      for (const j of nodes[i].connections) {
+        ctx.beginPath();
+        ctx.moveTo(nodes[i].x, nodes[i].y);
+        ctx.lineTo(nodes[j].x, nodes[j].y);
+        ctx.stroke();
+      }
+    }
+
+    // 节点
+    for (const n of nodes) {
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(127, 204, 127, 0.5)';
+      ctx.fill();
+    }
+
+    // 脉冲信号
+    for (let p = pulses.length - 1; p >= 0; p--) {
+      const pulse = pulses[p];
+      pulse.progress += 0.008;
+      if (pulse.progress >= 1) {
+        // 在目标节点产生新脉冲
+        const target = nodes[pulse.target];
+        if (target.connections.length > 0 && Math.random() < 0.3) {
+          const next = target.connections[Math.floor(Math.random() * target.connections.length)];
+          pulses.push({ from: pulse.target, target: next, progress: 0, alpha: pulse.alpha * 0.7 });
+        }
+        pulses.splice(p, 1);
+        continue;
+      }
+      const from = nodes[pulse.from];
+      const to = nodes[pulse.target];
+      if (!from || !to) { pulses.splice(p, 1); continue; }
+      const x = from.x + (to.x - from.x) * pulse.progress;
+      const y = from.y + (to.y - from.y) * pulse.progress;
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(168, 230, 168, ${pulse.alpha * (1 - pulse.progress)})`;
+      ctx.fill();
+    }
+
+    // 更新位置
+    for (const n of nodes) {
+      n.x += n.vx;
+      n.y += n.vy;
+      if (n.x < 0 || n.x > w) n.vx *= -1;
+      if (n.y < 0 || n.y > h) n.vy *= -1;
+    }
+
+    animFrame = requestAnimationFrame(draw);
+  }
+
+  function init() {
+    resize();
+    createNodes(Math.floor(w * h / 25000));
+    draw();
+  }
+
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(animFrame);
+    init();
+  });
+
+  // 点击产生脉冲
+  document.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX;
+    const my = e.clientY - rect.top + window.scrollY;
+    // 找最近节点
+    let nearest = 0, minDist = Infinity;
+    for (let i = 0; i < nodes.length; i++) {
+      const dx = nodes[i].x - mx;
+      const dy = nodes[i].y - my;
+      const d = dx*dx + dy*dy;
+      if (d < minDist) { minDist = d; nearest = i; }
+    }
+    if (nodes[nearest].connections.length > 0) {
+      const target = nodes[nearest].connections[Math.floor(Math.random() * nodes[nearest].connections.length)];
+      pulses.push({ from: nearest, target: target, progress: 0, alpha: 1 });
+    }
+  });
+
+  init();
+})();
+
+// ═══════════════════════════════════════
+// 信号传递交互演示
+// ═══════════════════════════════════════
+(function() {
+  const canvas = document.getElementById('signal-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const btn = document.getElementById('signal-btn');
+
+  // 节点布局
+  const treeNodes = [
+    { x: 80, y: 150, label: '树 A', type: 'mother' },
+    { x: 200, y: 60, label: '树 B', type: 'normal' },
+    { x: 200, y: 240, label: '树 C', type: 'normal' },
+    { x: 350, y: 100, label: '树 D', type: 'normal' },
+    { x: 350, y: 200, label: '树 E', type: 'normal' },
+    { x: 500, y: 80, label: '树 F', type: 'normal' },
+    { x: 500, y: 220, label: '树 G', type: 'seedling' },
+  ];
+
+  const edges = [
+    [0, 1], [0, 2], [1, 3], [2, 3], [2, 4], [3, 5], [4, 5], [4, 6], [3, 6],
+  ];
+
+  let signal = null; // { edgeIndex, progress }
+
+  function drawNetwork() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 背景
+    ctx.fillStyle = '#0d150d';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // 边
+    for (let i = 0; i < edges.length; i++) {
+      const [a, b] = edges[i];
+      ctx.beginPath();
+      ctx.moveTo(treeNodes[a].x, treeNodes[a].y);
+      ctx.lineTo(treeNodes[b].x, treeNodes[b].y);
+      ctx.strokeStyle = 'rgba(74, 140, 74, 0.4)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // 信号
+      if (signal && signal.edgeIndex === i) {
+        const from = treeNodes[a];
+        const to = treeNodes[b];
+        const sx = from.x + (to.x - from.x) * signal.progress;
+        const sy = from.y + (to.y - from.y) * signal.progress;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(168, 230, 168, ${1 - signal.progress})`;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(sx, sy, 10, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(168, 230, 168, ${(1 - signal.progress) * 0.3})`;
+        ctx.fill();
+      }
+    }
+
+    // 节点
+    for (const node of treeNodes) {
+      let color, r;
+      if (node.type === 'mother') { color = '#d4a054'; r = 10; }
+      else if (node.type === 'seedling') { color = '#4a8c4a'; r = 6; }
+      else { color = '#7fcc7f'; r = 7; }
+
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+
+      if (node.type === 'mother') {
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, r + 4, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(212, 160, 84, 0.3)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // 标签
+      ctx.fillStyle = '#8aaa8a';
+      ctx.font = '11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(node.label, node.x, node.y + r + 16);
+    }
+
+    // 图例
+    ctx.fillStyle = '#8aaa8a';
+    ctx.font = '10px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#d4a054';
+    ctx.fillRect(10, 275, 8, 8);
+    ctx.fillStyle = '#8aaa8a';
+    ctx.fillText('母树', 22, 283);
+    ctx.fillStyle = '#4a8c4a';
+    ctx.fillRect(60, 275, 8, 8);
+    ctx.fillStyle = '#8aaa8a';
+    ctx.fillText('幼苗', 72, 283);
+    ctx.fillStyle = '#7fcc7f';
+    ctx.fillRect(110, 275, 8, 8);
+    ctx.fillStyle = '#8aaa8a';
+    ctx.fillText('成年树', 122, 283);
+  }
+
+  function animateSignal() {
+    if (!signal) return;
+    signal.progress += 0.02;
+    if (signal.progress >= 1) {
+      // 传播到相邻边
+      const reachedNode = edges[signal.edgeIndex][1];
+      const nextEdges = [];
+      for (let i = 0; i < edges.length; i++) {
+        if (edges[i][0] === reachedNode && i !== signal.edgeIndex) nextEdges.push(i);
+      }
+      if (nextEdges.length > 0 && Math.random() < 0.6) {
+        signal = { edgeIndex: nextEdges[Math.floor(Math.random() * nextEdges.length)], progress: 0 };
+      } else {
+        signal = null;
+      }
+    }
+    drawNetwork();
+    if (signal) requestAnimationFrame(animateSignal);
+    else drawNetwork();
+  }
+
+  btn.addEventListener('click', () => {
+    // 从母树（节点0）出发
+    const startEdges = [];
+    for (let i = 0; i < edges.length; i++) {
+      if (edges[i][0] === 0) startEdges.push(i);
+    }
+    signal = { edgeIndex: startEdges[Math.floor(Math.random() * startEdges.length)], progress: 0 };
+    animateSignal();
+  });
+
+  drawNetwork();
+})();
+
+// ═══════════════════════════════════════
+// 滚动入场动画
+// ═══════════════════════════════════════
+(function() {
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.1 });
+
+  reveals.forEach(el => observer.observe(el));
+})();
+</script>
+
+</body>
+</html>

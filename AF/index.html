@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14100a">
+<meta name="description" content="蜜蜂的舞蹈语言：摆尾舞的语法、一个可交互的舞蹈模拟器，以及蜂群作为超级智能的不可思议。网页工厂 · 工位 AF。">
+<title>蜜蜂的舞蹈语言 —— 蜂箱里的几何、符号与超级智能</title>
+<script>document.documentElement.classList.add('js');</script>
+<style>
+:root{
+  --bg:#14100a;
+  --panel:rgba(255,255,255,.02);
+  --line:rgba(240,168,50,.16);
+  --ink:#f2e7d3;
+  --muted:#b3a184;
+  --amber:#f0a832;
+  --gold:#ffd166;
+  --rose:#e2725b;
+  --serif:Georgia,"Times New Roman","Noto Serif CJK SC","Songti SC",STSong,SimSun,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;color:var(--ink);font-family:var(--sans);line-height:1.8;
+  background-color:var(--bg);
+  background-image:
+    radial-gradient(900px 620px at 85% -5%, rgba(240,168,50,.08), transparent 60%),
+    radial-gradient(760px 540px at -10% 42%, rgba(226,114,91,.05), transparent 60%);
+  background-attachment:fixed;
+}
+#hexbg{position:fixed;inset:0;z-index:0;pointer-events:none}
+main,header.top,footer{position:relative;z-index:1}
+.wrap{max-width:1020px;margin:0 auto;padding:0 24px}
+a{color:var(--gold)}
+::selection{background:rgba(240,168,50,.35)}
+
+/* ---------- 顶栏 ---------- */
+header.top{position:sticky;top:0;z-index:20;background:rgba(20,16,10,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topin{display:flex;align-items:center;justify-content:space-between;height:58px}
+.logo{font-family:var(--serif);font-weight:700;font-size:19px;color:var(--gold);text-decoration:none;letter-spacing:.04em}
+.logo span{font-family:var(--sans);font-size:10px;letter-spacing:.4em;color:var(--muted);margin-left:8px;vertical-align:2px}
+nav{display:flex;gap:20px}
+nav a{color:var(--muted);text-decoration:none;font-size:14px;transition:color .2s}
+nav a:hover{color:var(--gold)}
+@media(max-width:800px){nav{display:none}}
+
+/* ---------- 首屏 ---------- */
+.hero{padding:92px 0 30px}
+.kicker{color:var(--amber);letter-spacing:.35em;font-size:12px;margin:0 0 18px}
+h1{font-family:var(--serif);font-size:clamp(46px,9vw,92px);line-height:1.1;margin:0 0 .3em;font-weight:700}
+h1 em{font-style:normal;background:linear-gradient(100deg,#ffd166,#f0a832 55%,#e2725b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{max-width:660px;color:var(--muted);font-size:17px;margin:0}
+.hero-canvas{margin:36px 0 12px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.02),transparent);overflow:hidden}
+#heroCanvas{display:block;width:100%;height:300px}
+.hero-note{font-size:12.5px;color:var(--muted);opacity:.75;margin:0 0 8px}
+.scrollhint{display:inline-block;margin-top:26px;color:var(--amber);text-decoration:none;font-size:14px;letter-spacing:.2em;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
+
+/* ---------- 章节骨架 ---------- */
+section{padding:74px 0}
+.secnum{font-family:var(--serif);color:var(--amber);font-size:14px;letter-spacing:.32em;margin:0}
+h2{font-family:var(--serif);font-size:clamp(28px,4.5vw,40px);margin:.35em 0 .5em;line-height:1.25}
+.seclead{color:var(--muted);max-width:720px;margin:0}
+.divider{text-align:center;color:var(--amber);opacity:.45;letter-spacing:1.1em;font-size:14px;padding:6px 0 0;text-indent:1.1em}
+
+/* ---------- 卡片 ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:30px}
+.card{border:1px solid var(--line);border-radius:14px;padding:20px 22px;background:var(--panel);transition:transform .25s,border-color .25s}
+.card:hover{transform:translateY(-3px);border-color:rgba(240,168,50,.45)}
+.card .ico{font-size:26px;line-height:1}
+.card h3{margin:10px 0 6px;font-size:17px;font-family:var(--serif)}
+.card p{margin:0;color:var(--muted);font-size:14.5px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:30px}
+.span2{grid-column:span 2}
+@media(max-width:900px){.g3{grid-template-columns:1fr}.span2{grid-column:span 1}}
+.mini{display:flex;gap:0;margin-top:14px;border-top:1px dashed var(--line);padding-top:14px;flex-wrap:wrap}
+.mini>div{flex:1 1 160px;padding:0 16px;border-left:1px dashed var(--line)}
+.mini>div:first-child{border-left:none;padding-left:0}
+.mini b{display:block;color:var(--gold);font-size:13px;letter-spacing:.12em;margin-bottom:4px;font-weight:600}
+.mini span{font-size:13.5px;color:var(--muted)}
+.hl{color:var(--gold)}
+.hl2{color:var(--rose)}
+
+/* ---------- 模拟器 ---------- */
+.howto{margin:22px 0 0;padding:16px 20px 16px 38px;border:1px dashed var(--line);border-radius:14px;color:var(--muted);font-size:14.5px}
+.howto li{margin:4px 0}
+.simgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px}
+@media(max-width:860px){.simgrid{grid-template-columns:1fr}}
+.simpanel{border:1px solid var(--line);border-radius:16px;padding:14px;background:rgba(255,255,255,.015)}
+.simpanel h3{margin:2px 4px 10px;font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.1em}
+canvas.sim{display:block;width:100%;aspect-ratio:1/1;border-radius:10px;background:#120d08}
+#mapCanvas{cursor:crosshair}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.btn{display:inline-block;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(240,168,50,.08);color:var(--ink);font-size:14px;cursor:pointer;transition:.25s;font-family:var(--sans)}
+.btn:hover{border-color:var(--amber);background:rgba(240,168,50,.18);transform:translateY(-1px)}
+.sunctl{display:flex;align-items:center;gap:12px;flex:1 1 260px;margin-top:6px}
+.sunctl label{font-size:13.5px;color:var(--muted);white-space:nowrap}
+.sunctl output{font-family:var(--serif);color:var(--gold);font-size:16px;min-width:44px;text-align:right}
+input[type=range]{flex:1;accent-color:var(--amber)}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+@media(max-width:640px){.readout{grid-template-columns:1fr}}
+.stat{border:1px solid var(--line);border-radius:14px;padding:14px 18px;background:var(--panel)}
+.stat .v{font-family:var(--serif);font-size:30px;color:var(--gold);line-height:1.2}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.12em}
+.sentence{margin-top:14px;padding:16px 20px;border-left:3px solid var(--amber);background:rgba(240,168,50,.06);border-radius:0 12px 12px 0;font-size:15.5px}
+.simnote{margin-top:16px;font-size:13px;color:var(--muted);opacity:.8}
+
+/* ---------- 超个体 ---------- */
+.callouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:30px 0}
+.callout{border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--panel);text-align:center}
+.callout .v{font-family:var(--serif);font-size:34px;color:var(--gold)}
+.callout .k{font-size:13px;color:var(--muted);margin-top:4px}
+.bigquote{font-family:var(--serif);font-size:clamp(21px,3.4vw,29px);line-height:1.55;border-left:3px solid var(--amber);padding:6px 0 6px 24px;margin:36px 0 0}
+.bigquote small{display:block;font-size:14px;color:var(--muted);margin-top:12px;font-family:var(--sans)}
+p.body{max-width:760px;color:#d9cbae}
+
+/* ---------- 时间线 ---------- */
+.timeline{margin-top:34px;border-left:2px solid var(--line);padding-left:28px;display:grid;gap:24px}
+.titem{position:relative}
+.titem::before{content:"";position:absolute;left:-35px;top:9px;width:10px;height:10px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 4px rgba(240,168,50,.15)}
+.titem .yr{font-family:var(--serif);color:var(--gold);font-size:18px}
+.titem p{margin:4px 0 0;color:var(--muted);font-size:14.5px;max-width:720px}
+
+/* ---------- 尾声 ---------- */
+.refs{margin-top:26px;padding-left:20px}
+.refs li{margin:10px 0;color:var(--muted);font-size:14.5px}
+.refs b{color:var(--ink);font-weight:600}
+.colophon{margin-top:44px;font-family:var(--serif);font-size:17px;color:var(--gold)}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:34px 0 44px;text-align:center;color:var(--muted);font-size:13px}
+footer .hexrow{letter-spacing:.9em;color:var(--amber);opacity:.5;margin-bottom:10px;text-indent:.9em}
+
+/* ---------- 滚动浮现 ---------- */
+.js .reveal{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.on{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .js .reveal{opacity:1;transform:none;transition:none}
+  .scrollhint{animation:none}
+}
+</style>
+</head>
+<body>
+<canvas id="hexbg" aria-hidden="true"></canvas>
+
+<header class="top">
+  <div class="wrap topin">
+    <a class="logo" href="#top">🐝 蜂舞<span>WAGGLE DANCE</span></a>
+    <nav>
+      <a href="#grammar">舞蹈的语法</a>
+      <a href="#sim">模拟器</a>
+      <a href="#brain">蜂脑</a>
+      <a href="#super">超个体</a>
+      <a href="#timeline">简史</a>
+      <a href="#why">为什么着迷</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ============ 首屏 ============ -->
+  <section class="hero">
+    <div class="wrap">
+      <p class="kicker">网页工厂 · 工位 AF · 自选主题</p>
+      <h1>蜜蜂的<br><em>舞蹈语言</em></h1>
+      <p class="lede">一只不会说话的小昆虫，用一条「8」字舞，向同伴讲述几公里外的花田、太阳的方位和自己的判断。它把天空的几何翻译进黑暗蜂箱里的重力坐标——这是地球上最不可思议的动物语言之一，而它发生在一颗不到一毫克的脑袋里。</p>
+      <div class="hero-canvas"><canvas id="heroCanvas" aria-label="一只卡通蜜蜂在画一条 8 字形的摆尾舞轨迹"></canvas></div>
+      <p class="hero-note">↑ 本页所有动画均为 Canvas 手绘，没有任何图片素材，也没有外部依赖。</p>
+      <a class="scrollhint" href="#grammar">往下看 ▼</a>
+    </div>
+  </section>
+
+  <!-- ============ 01 语法 ============ -->
+  <section id="grammar">
+    <div class="wrap">
+      <p class="secnum reveal">01 · THE GRAMMAR</p>
+      <h2 class="reveal">舞蹈的语法</h2>
+      <p class="seclead reveal">1967 年，卡尔·冯·弗里施（Karl von Frisch）凭《蜜蜂的语言与定向》集大成的研究，与洛伦兹、廷伯根分享了 1973 年诺贝尔生理学或医学奖。他证明：蜜蜂的舞蹈不是激动的乱爬，而是一套有语法、能编码信息的<b class="hl">符号系统</b>。</p>
+
+      <div class="g3">
+        <article class="card reveal">
+          <div class="ico">⭕</div>
+          <h3>圆舞：「就在附近」</h3>
+          <p>蜜源很近（大约 80–100 米内）时，蜜蜂沿小圆圈加速—减速—再加速地绕圈，同时释放花香。意思是：<b class="hl">「有吃的，就在附近，出去闻闻吧。」</b>它不报告方向——反正近到可以用鼻子找。</p>
+        </article>
+
+        <article class="card span2 reveal">
+          <div class="ico">♒</div>
+          <h3>摆尾舞（waggle dance）：一条会报坐标的「8」字</h3>
+          <p>距离稍远时，舞步变成经典的「8」字：蜜蜂沿直线狂奔，<b class="hl">腹部高速左右摆动（每秒十来次）</b>，然后退回、绕弯、再沿反方向跑一遍，周而复始。这条直线是一条压缩的坐标：</p>
+          <div class="mini">
+            <div><b>方向 = 角度</b><span>摆尾直线与巢脾垂直线的夹角，等于食物方向与太阳方向的夹角。巢脾立在黑暗蜂箱里，「向上」就代表太阳的方向——蜜蜂把太阳「搬」进了黑暗。</span></div>
+            <div><b>距离 = 时长</b><span>摆尾段持续多久，对应多远：大约每 1 秒摆尾对应 1 公里（因亚种而异）。距离越远，直线跑得越长、摆尾越久。</span></div>
+            <div><b>质量 = 热度</b><span>舞得越起劲、重复次数越多，蜜源越好。追随者据此「投票」，好蜜源会派出越来越大的侦察部队。</span></div>
+          </div>
+        </article>
+
+        <article class="card reveal">
+          <div class="ico">✋</div>
+          <h3>停止信号：蜂箱里的「禁言」</h3>
+          <p>如果发现了胡蜂天敌、或者蜜源已经变差，侦察蜂会冲过去<b class="hl">头部撞击</b>跳舞的同伴，发出高频脉冲——「停止信号」，硬生生打断这支舞。广告也可以被撤稿。</p>
+        </article>
+
+        <article class="card reveal">
+          <div class="ico">👯</div>
+          <h3>追随者：用触角「记账」</h3>
+          <p>跳舞时蜂箱一片黑暗。追随的工蜂用<b class="hl">触角追问舞者的腹部</b>，靠触觉、振动和她身上带回的花香，把这条「地理广告」完整抄录下来，然后出发。</p>
+        </article>
+
+        <article class="card reveal">
+          <div class="ico">🗣️</div>
+          <h3>据说还有「方言」</h3>
+          <p>不同亚种的蜜蜂，摆尾角度的换算略有差异，就像各自带着口音——研究者称之为<b class="hl">舞步方言</b>。一门会变体的语言，离「文化」还差几步，值得玩味。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider reveal">⬡ ⬡ ⬡</div>
+
+  <!-- ============ 02 模拟器 ============ -->
+  <section id="sim">
+    <div class="wrap">
+      <p class="secnum reveal">02 · PLAYGROUND</p>
+      <h2 class="reveal">亲手放一朵花，看蜜蜂怎么跳</h2>
+      <p class="seclead reveal">下面是一台小小的「舞蹈翻译机」。左边是蜂巢周围的野外地图（太阳在远处），右边是蜂箱里那块<b class="hl">垂直的巢脾</b>。点一朵花，看蜜蜂如何用一条「8」字把位置编码进黑暗。</p>
+
+      <ol class="howto reveal">
+        <li>在左侧地图上<b class="hl">点击任意位置</b>，放下一朵花 🌼；</li>
+        <li>观察右侧巢脾：「8」字舞的<b class="hl">朝向</b>和<b class="hl">摆尾时长</b>都来自你点的位置；</li>
+        <li>拖动「太阳方位」滑杆——太阳转，舞蹈跟着转，因为舞蹈报告的是<b class="hl">食物相对太阳的角度</b>；</li>
+        <li>把花放在离蜂巢 80 米内，试试不报方向的<b class="hl">圆舞</b>。</li>
+      </ol>
+
+      <div class="simgrid reveal">
+        <div class="simpanel">
+          <h3>① 野外地图 · 以蜂巢为中心（半径 2 公里）</h3>
+          <canvas id="mapCanvas" class="sim" aria-label="野外地图：点击放置花蜜源"></canvas>
+        </div>
+        <div class="simpanel">
+          <h3>② 垂直巢脾 · 蜜蜂的舞步（向上 = 太阳方向）</h3>
+          <canvas id="combCanvas" class="sim" aria-label="巢脾上的摆尾舞动画"></canvas>
+        </div>
+      </div>
+
+      <div class="controls reveal">
+        <button class="btn" type="button" data-sun="90" data-bearing="45" data-dist="900">清晨 · 太阳在东</button>
+        <button class="btn" type="button" data-sun="180" data-bearing="270" data-dist="1400">正午 · 太阳在南</button>
+        <button class="btn" type="button" data-sun="270" data-bearing="0" data-dist="600">午后 · 太阳在西</button>
+        <button class="btn" type="button" id="btnRandom">🎲 随机来一朵</button>
+        <div class="sunctl">
+          <label for="sunSlider">太阳方位</label>
+          <input type="range" id="sunSlider" min="0" max="359" step="1" value="90">
+          <output id="sunVal" for="sunSlider">90°</output>
+        </div>
+      </div>
+
+      <div class="readout reveal">
+        <div class="stat"><div class="v" id="rdAngle">—</div><div class="k">夹角（相对太阳）</div></div>
+        <div class="stat"><div class="v" id="rdDist">—</div><div class="k">直线距离</div></div>
+        <div class="stat"><div class="v" id="rdWag">—</div><div class="k">摆尾段时长</div></div>
+      </div>
+      <div class="sentence reveal" id="rdSentence">先在地图上点一下，听听这则「花蜜广告」怎么说。</div>
+      <p class="simnote reveal">换算规则（简化自真实研究）：夹角 = 食物方位 − 太阳方位；摆尾时长 ≈ 公里数（每秒 1 公里，随亚种变化）；小于约 80 米改跳圆舞。真实蜜蜂还会用光流、地标和偏振光修正这套坐标。</p>
+    </div>
+  </section>
+
+  <div class="divider reveal">⬡ ⬡ ⬡</div>
+
+  <!-- ============ 03 蜂脑 ============ -->
+  <section id="brain">
+    <div class="wrap">
+      <p class="secnum reveal">03 · THE BRAIN</p>
+      <h2 class="reveal">一颗米粒大的脑袋，会些什么？</h2>
+      <p class="seclead reveal">工蜂的脑不到 1 毫克、约 100 万个神经元（人类约 860 亿）。但就是这颗小脑袋，做着下面这些事——每一条背后都是一篇正经论文。</p>
+
+      <div class="cards">
+        <article class="card reveal">
+          <div class="ico">👀</div>
+          <h3>认得你的脸</h3>
+          <p>2000 年代的研究显示，蜜蜂经过训练能把陌生人的照片分成「见过的」与「没见过的」——昆虫的面部识别，不是传说。</p>
+        </article>
+        <article class="card reveal">
+          <div class="ico">🔢</div>
+          <h3>会数数，也懂「零」</h3>
+          <p>多个实验证明蜜蜂能区分 1–4 个物体、做简单的加减；有研究甚至显示，它们能把抽象的「0」排在所有数量之前。</p>
+        </article>
+        <article class="card reveal">
+          <div class="ico">⚽</div>
+          <h3>滚球取乐</h3>
+          <p>2022 年萨塞克斯大学的研究记录到大黄蜂会把木球滚来滚去纯粹为了好玩——这是昆虫「玩耍行为」的重要证据，也点燃了动物福利的讨论。</p>
+        </article>
+        <article class="card reveal">
+          <div class="ico">⚡</div>
+          <h3>看见花的电场</h3>
+          <p>2013 年的研究发现蜜蜂能探测花朵微弱的电场。刚被访问过的花会「收起」电场——等于花自己举牌：我来过了，没蜜了。</p>
+        </article>
+        <article class="card reveal">
+          <div class="ico">🛣️</div>
+          <h3>用光流计程</h3>
+          <p>飞过风景时，视网膜上图像滑过的速度告诉它已经飞了多远；结合偏振光、地标与步数等信息，它能在陌生之地精确归巢。</p>
+        </article>
+        <article class="card reveal">
+          <div class="ico">☀️</div>
+          <h3>自带时钟的太阳罗盘</h3>
+          <p>太阳每小时西移 15°，蜜蜂靠内置时钟把太阳位置「倒推」修正。在模拟日落的灯光下，它们会朝错误的方向飞——等于亲手暴露了这套算法。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider reveal">⬡ ⬡ ⬡</div>
+
+  <!-- ============ 04 超个体 ============ -->
+  <section id="super">
+    <div class="wrap">
+      <p class="secnum reveal">04 · THE SUPERORGANISM</p>
+      <h2 class="reveal">单只蜜蜂很笨，蜂群很聪明</h2>
+      <p class="body reveal">把视角拉远，最不可思议的事情发生了：单个蜜蜂离开群体很容易出错，但几万只蜜蜂凑在一起，会表现出一种<b class="hl">无人指挥的智能</b>。生态学家汤姆·西利（Thomas Seeley）用几十年的时间研究分蜂群如何选新家：上千只蜜蜂先聚成「蜂团」商量，侦察蜂各自去考察候选树洞，回来跳舞拉票；只有当<b class="hl">十几只侦察蜂在同一个洞口集合成「法定人数」</b>，全群才会起飞迁往那里。这几乎是一次活的算法收敛——「蜂群民主」。</p>
+      <p class="body reveal">蜂后并不指挥任何人。她不画图、不下命令，只负责产卵；喂什么、驱逐谁、要不要分蜂，都是工蜂们根据气味与舞步协商的结果。养蜂人常说，蜂后更像一台被集体抚养的象征。与此同时，整个蜂群是一台恒温机器：育儿区常年维持在 34–35°C，热了有工蜂扇风浇水，冷了大家挤成球、振动胸肌产热。</p>
+
+      <div class="callouts reveal">
+        <div class="callout"><div class="v">34–35°C</div><div class="k">育儿区恒温，误差不到 1°C</div></div>
+        <div class="callout"><div class="v">≈50,000 只</div><div class="k">一个夏末蜂群的成员</div></div>
+        <div class="callout"><div class="v">1/12 茶匙</div><div class="k">一只工蜂一生酿的蜜</div></div>
+        <div class="callout"><div class="v">~100 万</div><div class="k">一只工蜂的神经元数量</div></div>
+      </div>
+
+      <blockquote class="bigquote reveal">
+        「你看到的不是五十万只蜜蜂，而是五十万只蜜蜂组成的一颗大脑。」
+        <small>—— 这正是「超个体」（superorganism）研究的核心视角：自然选择以蜂群为单位，聪明的是整个系统。</small>
+      </blockquote>
+    </div>
+  </section>
+
+  <div class="divider reveal">⬡ ⬡ ⬡</div>
+
+  <!-- ============ 05 简史 ============ -->
+  <section id="timeline">
+    <div class="wrap">
+      <p class="secnum reveal">05 · A SHORT HISTORY</p>
+      <h2 class="reveal">人类读懂蜂舞的几百年</h2>
+      <div class="timeline">
+        <div class="titem reveal"><div class="yr">18 世纪末</div><p>法国学者弗朗索瓦·于贝尔双目失明后，凭触觉在助手的记录下继续研究蜜蜂，写出了开创性的观察笔记——盲人也能替蜜蜂立传。</p></div>
+        <div class="titem reveal"><div class="yr">20 世纪初</div><p>冯·弗里施在装玻璃的「巢箱」里观察蜜蜂数十年，证明它们靠颜色、气味和偏振光导航，甚至能在密室里认出花的图案。</p></div>
+        <div class="titem reveal"><div class="yr">1967</div><p>《蜜蜂的语言与定向》（The Dance Language and Orientation of Bees）出版，摆尾舞的解码工作集大成。</p></div>
+        <div class="titem reveal"><div class="yr">1973</div><p>冯·弗里施与洛伦兹、廷伯根分享诺贝尔生理学或医学奖，表彰他们在动物社会行为与个体行为模式研究上的开创性工作。</p></div>
+        <div class="titem reveal"><div class="yr">1995 – 2010</div><p>汤姆·西利相继出版《蜂群的智慧》与《蜂群的民主》，把蜂群决策写成「超级个体」的经典理论。</p></div>
+        <div class="titem reveal"><div class="yr">2000 年代</div><p>蜜蜂面部识别、数目与加减运算等实验陆续发表，「昆虫认知」从异端变成正经学科。</p></div>
+        <div class="titem reveal"><div class="yr">2013</div><p>研究发现蜜蜂能探测花朵的电场，授粉生态学研究多了一个新维度。</p></div>
+        <div class="titem reveal"><div class="yr">2022</div><p>大黄蜂滚球「玩耍」研究发表，昆虫意识与福利成为热门议题。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider reveal">⬡ ⬡ ⬡</div>
+
+  <!-- ============ 06 为什么 ============ -->
+  <section id="why">
+    <div class="wrap">
+      <p class="secnum reveal">06 · WHY THIS KEEPS ME UP</p>
+      <h2 class="reveal">为什么我着迷</h2>
+      <p class="body reveal">我选这个主题，是因为蜂舞同时满足我对「智能」的两种想象。第一种想象是<b class="hl">符号</b>：一条虫把天空的方位角，换算成重力系里的角度，再用一条直线的长度代表公里数——这是已知唯一需要符号转换的动物通讯。语言学家会告诉你对不起，能指与所指之间的任意约定，蜜蜂几千万年前就玩明白了。</p>
+      <p class="body reveal">第二种想象是<b class="hl">分布</b>：没有一只蜜蜂画得起整张地图，但整个蜂群画得出来。选新巢、调温度、派侦察队、撤掉错误的广告——全部由局部规则叠加而成，没有一个总指挥。每次读到这儿我都会想：我们花那么大力气去发明「智能」，也许它从来不需要一颗大脑，只需要许多颗小脑袋，和一段好语言。</p>
+      <p class="body reveal">所以，下次你看见一只蜜蜂停在花上，不妨多看它两眼：它很可能刚刚做完一场报告，正打算回去跳给姐妹们看。整个夏天，你都在现场围观一篇又一篇正在被表演出来的科学论文。</p>
+
+      <ul class="refs reveal">
+        <li><b>卡尔·冯·弗里施</b>：《蜜蜂的语言与定向》（The Dance Language and Orientation of Bees, 1967）——无法绕过的原始经典。</li>
+        <li><b>托马斯·西利</b>：《蜂群的智慧》（The Wisdom of the Hive, 1995）、《蜂群的民主》（Honeybee Democracy, 2010）。</li>
+        <li>延伸阅读：<a href="https://en.wikipedia.org/wiki/Waggle_dance" target="_blank" rel="noopener">Waggle dance（维基百科）</a> · <a href="https://en.wikipedia.org/wiki/Superorganism" target="_blank" rel="noopener">Superorganism（维基百科）</a></li>
+        <li>想追论文的话，从 <i>Journal of Comparative Physiology A</i> 和 <i>Behavioral Ecology and Sociobiology</i> 入手。</li>
+      </ul>
+
+      <p class="colophon reveal">献给你下次路过花丛时，会多看的那一眼。🐝</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="hexrow">⬡ ⬡ ⬡</div>
+  <div>网页工厂 · 工位 AF · 2026</div>
+  <div>单文件 HTML / CSS / JS，无外部依赖 · 所有图形由 Canvas 实时绘制</div>
+</footer>
+
+<noscript><p style="text-align:center;color:#b3a184">本页的舞蹈模拟器需要 JavaScript；其余内容不受影响。</p></noscript>
+
+<script>
+(function(){
+"use strict";
+var TAU = Math.PI*2;
+var D2R = Math.PI/180;
+var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function $(id){ return document.getElementById(id); }
+
+/* ================= 六角形背景 ================= */
+var hexbg = $('hexbg');
+function hexPath(c, cx, cy, R){
+  c.beginPath();
+  for(var i=0;i<6;i++){
+    var a = -Math.PI/2 + i*TAU/6;
+    var x = cx + R*Math.cos(a), y = cy + R*Math.sin(a);
+    if(i) c.lineTo(x,y); else c.moveTo(x,y);
+  }
+  c.closePath();
+}
+function sizeHexBg(){
+  var dpr = Math.min(window.devicePixelRatio||1, 2);
+  hexbg.width = Math.round(innerWidth*dpr);
+  hexbg.height = Math.round(innerHeight*dpr);
+  hexbg.style.width = innerWidth+'px';
+  hexbg.style.height = innerHeight+'px';
+  var c = hexbg.getContext('2d');
+  c.setTransform(dpr,0,0,dpr,0,0);
+  c.clearRect(0,0,innerWidth,innerHeight);
+  var R = 34, w = Math.sqrt(3)*R, h = 1.5*R;
+  c.strokeStyle = 'rgba(240,168,50,0.055)';
+  c.lineWidth = 1;
+  for(var row=-1; row*h < innerHeight+R; row++){
+    for(var col=-1; col*w < innerWidth+w; col++){
+      hexPath(c, col*w + ((row%2)? w/2 : 0), row*h, R);
+      c.stroke();
+    }
+  }
+}
+
+/* ================= 画布管理 ================= */
+var heroC = $('heroCanvas'), mapC = $('mapCanvas'), combC = $('combCanvas');
+var views = { hero:null, map:null, comb:null };
+function fitCanvas(cv){
+  var dpr = Math.min(window.devicePixelRatio||1, 2);
+  var w = cv.clientWidth || 300;
+  var h = cv.clientHeight || 300;
+  cv.width = Math.round(w*dpr);
+  cv.height = Math.round(h*dpr);
+  var c = cv.getContext('2d');
+  c.setTransform(dpr,0,0,dpr,0,0);
+  return { c:c, w:w, h:h };
+}
+function fitAll(){
+  views.hero = fitCanvas(heroC);
+  views.map  = fitCanvas(mapC);
+  views.comb = fitCanvas(combC);
+  sizeHexBg();
+}
+
+/* ================= 蜜蜂绘制 ================= */
+function drawBee(c, x, y, heading, flap, wag){
+  c.save();
+  c.translate(x, y);
+  c.rotate(heading + Math.PI/2);
+  if(wag) c.translate(Math.sin(flap*0.7)*1.4, 0);
+  /* 翅膀 */
+  c.fillStyle = 'rgba(255,244,214,0.30)';
+  for(var s=-1;s<=1;s+=2){
+    c.save();
+    c.rotate(s*(0.55 + Math.sin(flap*2 + (s>0?0.9:0))*0.30));
+    c.beginPath();
+    c.ellipse(s*7, -3, 8.5, 4, 0, 0, TAU);
+    c.fill();
+    c.restore();
+  }
+  /* 身体 */
+  c.shadowColor = 'rgba(255,209,102,.5)';
+  c.shadowBlur = 12;
+  var g = c.createLinearGradient(0,-10,0,14);
+  g.addColorStop(0,'#ffd97a');
+  g.addColorStop(1,'#e08e1b');
+  c.fillStyle = g;
+  c.beginPath();
+  c.ellipse(0, 3, 7.5, 11.5, 0, 0, TAU);
+  c.fill();
+  c.shadowBlur = 0;
+  /* 条纹 */
+  c.save();
+  c.beginPath();
+  c.ellipse(0, 3, 7.5, 11.5, 0, 0, TAU);
+  c.clip();
+  c.fillStyle = '#3a2410';
+  c.fillRect(-9, 3.5, 18, 3.4);
+  c.fillRect(-9, 9.2, 18, 3.4);
+  c.restore();
+  /* 头 */
+  c.fillStyle = '#2c1c0d';
+  c.beginPath(); c.arc(0, -9.5, 4.6, 0, TAU); c.fill();
+  /* 触角 */
+  c.strokeStyle = '#2c1c0d'; c.lineWidth = 1.1;
+  c.beginPath();
+  c.moveTo(-2,-12.5); c.quadraticCurveTo(-5,-17,-7.5,-18);
+  c.moveTo(2,-12.5);  c.quadraticCurveTo(5,-17,7.5,-18);
+  c.stroke();
+  /* 尾刺 */
+  c.fillStyle = '#3a2410';
+  c.beginPath(); c.moveTo(-1.6,14.2); c.lineTo(1.6,14.2); c.lineTo(0,18); c.closePath(); c.fill();
+  c.restore();
+}
+
+/* ================= 舞步轨迹 =================
+   给定舞蹈参数 d 与时间 t，返回蜜蜂在 (cx,cy) 巢脾上的位置。
+   摆尾舞 = 上行(摆尾) → 顶部绕圈 → 下行(摆尾) → 底部绕圈，构成「8」字。 */
+function dancePos(d, t, cx, cy){
+  if(d.round){
+    var T2 = 1.8;
+    var a2 = -Math.PI/2 + (t/T2)*TAU;
+    return { x: cx + d.rr*Math.cos(a2), y: cy + d.rr*Math.sin(a2), wag:false };
+  }
+  var T = 2*d.W + 2*d.D;
+  t = ((t % T) + T) % T;
+  var th = d.theta*D2R;
+  var dir  = { x: Math.sin(th), y: -Math.cos(th) };
+  var perp = { x: -dir.y, y: dir.x };
+  var Pbot = { x: cx - dir.x*d.L/2, y: cy - dir.y*d.L/2 };
+  var Ptop = { x: cx + dir.x*d.L/2, y: cy + dir.y*d.L/2 };
+  var u, s, lat, Mc, a;
+  if(t < d.W){ /* 上行摆尾 */
+    u = t/d.W; s = u*d.L;
+    lat = d.A*Math.sin(u*d.wagNum*TAU);
+    return { x:Pbot.x+dir.x*s+perp.x*lat, y:Pbot.y+dir.y*s+perp.y*lat, wag:true };
+  }
+  t -= d.W;
+  if(t < d.D){ /* 顶部绕圈 */
+    Mc = { x:Ptop.x+dir.x*d.rr, y:Ptop.y+dir.y*d.rr };
+    a = Math.atan2(-dir.y,-dir.x) + (t/d.D)*TAU;
+    return { x:Mc.x+d.rr*Math.cos(a), y:Mc.y+d.rr*Math.sin(a), wag:false };
+  }
+  t -= d.D;
+  if(t < d.W){ /* 下行摆尾 */
+    u = t/d.W; s = u*d.L;
+    lat = d.A*Math.sin(u*d.wagNum*TAU + Math.PI);
+    return { x:Ptop.x-dir.x*s+perp.x*lat, y:Ptop.y-dir.y*s+perp.y*lat, wag:true };
+  }
+  t -= d.W;
+  /* 底部绕圈 */
+  Mc = { x:Pbot.x-dir.x*d.rr, y:Pbot.y-dir.y*d.rr };
+  a = Math.atan2(dir.y,dir.x) + (t/d.D)*TAU;
+  return { x:Mc.x+d.rr*Math.cos(a), y:Mc.y+d.rr*Math.sin(a), wag:false };
+}
+
+function drawTrail(c, trail, t){
+  if(trail.length < 2) return;
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  for(var pass=0; pass<2; pass++){
+    for(var i=1;i<trail.length;i++){
+      var a = trail[i-1], b = trail[i];
+      var al = Math.max(0, 1-(t-b.t)/1.4);
+      c.strokeStyle = pass ? 'rgba(255,209,102,'+(0.45*al)+')' : 'rgba(240,168,50,'+(0.10*al)+')';
+      c.lineWidth = pass ? 2 : 6;
+      c.beginPath(); c.moveTo(a.x,a.y); c.lineTo(b.x,b.y); c.stroke();
+    }
+  }
+}
+
+/* ================= 首屏动画 ================= */
+var pollen = [];
+for(var i=0;i<14;i++){
+  pollen.push({ x:Math.random(), y:Math.random(), r:1+Math.random()*2,
+                s:0.03+Math.random()*0.05, drift:Math.random()*TAU });
+}
+var heroTrail = [];
+function heroDance(v){
+  var L = Math.min(v.w, v.h)*0.40;
+  return { theta:-15*D2R, round:false, L:L, rr:L*0.30+12, W:1.5, D:0.6, wagNum:10, A:5 };
+}
+function drawHero(t){
+  var v = views.hero; if(!v) return;
+  var c = v.c, w = v.w, h = v.h;
+  c.clearRect(0,0,w,h);
+  var g = c.createRadialGradient(w/2,h/2+6,10, w/2,h/2+6, Math.min(w,h)*0.55);
+  g.addColorStop(0,'rgba(240,168,50,.10)');
+  g.addColorStop(1,'rgba(240,168,50,0)');
+  c.fillStyle = g; c.fillRect(0,0,w,h);
+  for(var i=0;i<pollen.length;i++){
+    var p = pollen[i];
+    p.y -= p.s*0.016;
+    p.x += Math.sin(t*0.7 + p.drift)*0.0006;
+    if(p.y < -0.03){ p.y = 1.03; p.x = Math.random(); }
+    c.fillStyle = 'rgba(255,209,102,'+(0.22+0.28*Math.pow(Math.sin(t+p.drift),2))+')';
+    c.beginPath(); c.arc(p.x*w, p.y*h, p.r, 0, TAU); c.fill();
+  }
+  var d = heroDance(v);
+  var cx = w/2, cy = h/2+6;
+  var p = dancePos(d, t, cx, cy);
+  var q = dancePos(d, t+0.03, cx, cy);
+  var hd = Math.atan2(q.y-p.y, q.x-p.x);
+  if(!reduceMotion){
+    heroTrail.push({x:p.x, y:p.y, t:t});
+    while(heroTrail.length && t-heroTrail[0].t > 1.3) heroTrail.shift();
+  }
+  drawTrail(c, heroTrail, t);
+  drawBee(c, p.x, p.y, hd, t*40, p.wag);
+}
+
+/* ================= 模拟器状态 ================= */
+var sim = {
+  sun: 90,
+  food: null,   /* {bearing, dist} */
+  dance: null,
+  trail: [],
+  lastHeading: 0
+};
+var sunSlider = $('sunSlider'), sunVal = $('sunVal');
+var rdAngle = $('rdAngle'), rdDist = $('rdDist'), rdWag = $('rdWag'), rdSentence = $('rdSentence');
+
+function geomOf(v){
+  var cx = v.w/2, cy = v.h/2;
+  var Rpx = Math.min(v.w, v.h)/2 - 30;
+  return { cx:cx, cy:cy, Rpx:Rpx, scale:Rpx/2000 };
+}
+
+function computeDance(){
+  var f = sim.food;
+  if(!f){ sim.dance = null; updateReadout(); return; }
+  var theta = ((f.bearing - sim.sun + 540) % 360) - 180;
+  var round = f.dist < 80;
+  var L = round ? 0 : Math.max(56, Math.min(170, 50 + f.dist/2000*130));
+  var wagSec = f.dist/1000;
+  var W = round ? 1.1 : Math.max(0.6, Math.min(2.6, 0.5 + wagSec*0.9));
+  sim.dance = {
+    theta: theta, round: round, L: L,
+    rr: round ? 30 : L*0.30+12,
+    W: W, D: 0.55,
+    wagNum: round ? 0 : Math.max(6, Math.min(16, Math.round(f.dist/140))),
+    A: 5
+  };
+  sim.trail.length = 0;
+  updateReadout();
+}
+
+function updateReadout(){
+  var f = sim.food;
+  if(!f){
+    rdAngle.textContent='—'; rdDist.textContent='—'; rdWag.textContent='—';
+    rdSentence.textContent='先在地图上点一下，听听这则「花蜜广告」怎么说。';
+    return;
+  }
+  var th = Math.round(((f.bearing - sim.sun + 540) % 360) - 180);
+  var m = Math.round(f.dist/10)*10;
+  if(f.dist < 80){
+    rdAngle.textContent = '—';
+    rdDist.textContent = m+' 米';
+    rdWag.textContent = '圆舞';
+    rdSentence.textContent = '这则广告说：「附近就有花蜜！」圆舞不报告方向——侦察蜂们会靠气味自己在附近搜寻。';
+  }else{
+    var dirTxt;
+    if(Math.abs(th) <= 1) dirTxt = '朝太阳所在的方向';
+    else if(Math.abs(Math.abs(th)-180) <= 1) dirTxt = '背对太阳的方向';
+    else dirTxt = '与太阳的方向成 '+Math.abs(th)+'° 夹角';
+    rdAngle.textContent = Math.abs(th)+'°';
+    rdDist.textContent = m+' 米';
+    rdWag.textContent = (f.dist/1000).toFixed(1)+' 秒';
+    rdSentence.textContent = '这则广告说：「离开蜂巢，'+dirTxt+'飞约 '+m+' 米，那里有花蜜。」摆尾段会持续约 '+(f.dist/1000).toFixed(1)+' 秒——大约每公里 1 秒。';
+  }
+  rdDist.title = '食物方位 '+Math.round(f.bearing)+'°（以正北为 0°，顺时针） · 太阳方位 '+sim.sun+'°';
+}
+
+/* ================= 地图绘制 ================= */
+function drawFlower(c, x, y){
+  for(var i=0;i<5;i++){
+    var a = i*TAU/5 - Math.PI/2;
+    c.fillStyle = '#e2725b';
+    c.beginPath();
+    c.arc(x + 6*Math.cos(a), y + 6*Math.sin(a), 3.6, 0, TAU);
+    c.fill();
+  }
+  c.fillStyle = '#ffd166';
+  c.beginPath(); c.arc(x, y, 3.2, 0, TAU); c.fill();
+}
+function drawMap(){
+  var v = views.map; if(!v) return;
+  var c = v.c, w = v.w, h = v.h;
+  c.clearRect(0,0,w,h);
+  var g = geomOf(v), cx = g.cx, cy = g.cy;
+  /* 距离圈 */
+  c.strokeStyle = 'rgba(240,168,50,.10)';
+  c.lineWidth = 1;
+  c.font = '10px sans-serif';
+  c.textAlign = 'left';
+  for(var m=500; m<=2000; m+=500){
+    var r = m*g.scale;
+    c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.stroke();
+    c.fillStyle = 'rgba(179,161,132,.5)';
+    c.fillText(m+'m', cx+4, cy-r+12);
+  }
+  /* 方位 */
+  c.fillStyle = 'rgba(179,161,132,.45)';
+  c.font = '11px sans-serif';
+  c.textAlign = 'center';
+  c.fillText('北', cx, 14);
+  c.fillText('南', cx, h-8);
+  c.textAlign = 'left';  c.fillText('西', 8, cy+4);
+  c.textAlign = 'right'; c.fillText('东', w-8, cy+4);
+  /* 圆舞区 */
+  var zr = 80*g.scale;
+  if(zr >= 5){
+    c.strokeStyle = 'rgba(240,168,50,.25)';
+    c.setLineDash([3,5]);
+    c.beginPath(); c.arc(cx, cy, zr, 0, TAU); c.stroke();
+    c.setLineDash([]);
+    if(zr >= 14){
+      c.fillStyle = 'rgba(179,161,132,.45)';
+      c.font = '10px sans-serif';
+      c.textAlign = 'center';
+      c.fillText('圆舞区', cx, cy-zr-5);
+      c.textAlign = 'left';
+    }
+  }
+  /* 太阳参考线 + 太阳 */
+  var sb = sim.sun*D2R;
+  var sx = cx + Math.sin(sb)*g.Rpx*0.86;
+  var sy = cy - Math.cos(sb)*g.Rpx*0.86;
+  c.strokeStyle = 'rgba(255,209,102,.14)';
+  c.setLineDash([2,6]);
+  c.beginPath(); c.moveTo(cx, cy); c.lineTo(sx, sy); c.stroke();
+  c.setLineDash([]);
+  c.save();
+  c.shadowColor = 'rgba(255,209,102,.9)';
+  c.shadowBlur = 16;
+  c.fillStyle = '#ffd166';
+  c.beginPath(); c.arc(sx, sy, 12, 0, TAU); c.fill();
+  c.restore();
+  c.strokeStyle = 'rgba(255,209,102,.8)';
+  c.lineWidth = 1.5;
+  for(var k=0;k<8;k++){
+    var a = k*TAU/8;
+    c.beginPath();
+    c.moveTo(sx+16*Math.cos(a), sy+16*Math.sin(a));
+    c.lineTo(sx+21*Math.cos(a), sy+21*Math.sin(a));
+    c.stroke();
+  }
+  c.fillStyle = 'rgba(255,209,102,.85)';
+  c.font = '11px sans-serif';
+  c.textAlign = 'center';
+  c.fillText('太阳', sx, sy+34);
+  /* 蜂巢 */
+  c.fillStyle = '#241708';
+  c.strokeStyle = '#f0a832';
+  c.lineWidth = 1.5;
+  hexPath(c, cx, cy, 16);
+  c.fill(); c.stroke();
+  c.fillStyle = 'rgba(242,231,211,.7)';
+  c.font = '11px sans-serif';
+  c.fillText('蜂巢', cx, cy+32);
+  /* 花与连线 */
+  var f = sim.food;
+  if(f){
+    var fr = f.dist*g.scale;
+    var fx = cx + Math.sin(f.bearing*D2R)*fr;
+    var fy = cy - Math.cos(f.bearing*D2R)*fr;
+    c.strokeStyle = 'rgba(240,168,50,.45)';
+    c.lineWidth = 1.5;
+    c.setLineDash([6,6]);
+    c.beginPath(); c.moveTo(cx, cy); c.lineTo(fx, fy); c.stroke();
+    c.setLineDash([]);
+    drawFlower(c, fx, fy);
+    c.fillStyle = 'rgba(242,231,211,.85)';
+    c.font = '11px sans-serif';
+    c.textAlign = 'left';
+    c.fillText(Math.round(f.dist/10)*10+' 米', fx+12, fy-10);
+  }else{
+    c.fillStyle = 'rgba(179,161,132,.6)';
+    c.font = '13px sans-serif';
+    c.textAlign = 'center';
+    c.fillText('点击地图任意位置，放一朵花 🌼', cx, h-16);
+    c.textAlign = 'left';
+  }
+}
+
+/* ================= 巢脾绘制 ================= */
+function combGrid(c, w, h){
+  var R = 24, hw = Math.sqrt(3)*R, hh = 1.5*R;
+  c.strokeStyle = 'rgba(240,168,50,.05)';
+  c.lineWidth = 1;
+  for(var row=-1; row*hh < h+R; row++){
+    for(var col=-1; col*hw < w+hw; col++){
+      hexPath(c, col*hw + ((row%2)? hw/2 : 0), row*hh, R);
+      c.stroke();
+    }
+  }
+}
+function drawComb(t){
+  var v = views.comb; if(!v) return;
+  var c = v.c, w = v.w, h = v.h;
+  c.clearRect(0,0,w,h);
+  c.fillStyle = '#120d08';
+  c.fillRect(0,0,w,h);
+  combGrid(c, w, h);
+  var cx = w/2, cy = h/2+6;
+  /* 垂直参考线 = 太阳方向 */
+  c.strokeStyle = 'rgba(255,209,102,.20)';
+  c.setLineDash([4,7]);
+  c.lineWidth = 1;
+  c.beginPath(); c.moveTo(cx, 26); c.lineTo(cx, h-20); c.stroke();
+  c.setLineDash([]);
+  c.save();
+  c.shadowColor = 'rgba(255,209,102,.8)';
+  c.shadowBlur = 10;
+  c.fillStyle = '#ffd166';
+  c.beginPath(); c.arc(cx, 20, 4.5, 0, TAU); c.fill();
+  c.restore();
+  c.fillStyle = 'rgba(242,231,211,.65)';
+  c.font = '11px sans-serif';
+  c.textAlign = 'left';
+  c.fillText('垂直向上 = 太阳的方向', cx+12, 24);
+
+  var d = sim.dance;
+  if(!sim.food || !d){
+    c.fillStyle = 'rgba(179,161,132,.7)';
+    c.font = '14px sans-serif';
+    c.textAlign = 'center';
+    c.fillText('先在左边的地图上点一下，放一朵花 🌼', cx, cy);
+    c.textAlign = 'left';
+    return;
+  }
+  /* 舞蹈轴 */
+  var th = d.theta*D2R;
+  var dir = { x:Math.sin(th), y:-Math.cos(th) };
+  var ext = d.L/2 + d.rr + 14;
+  c.strokeStyle = 'rgba(240,168,50,.28)';
+  c.setLineDash([3,6]);
+  c.beginPath();
+  c.moveTo(cx-dir.x*ext, cy-dir.y*ext);
+  c.lineTo(cx+dir.x*ext, cy+dir.y*ext);
+  c.stroke();
+  c.setLineDash([]);
+  /* 夹角圆弧 */
+  if(!d.round && Math.abs(d.theta) > 3){
+    var a0 = -Math.PI/2, a1 = a0 + d.theta*D2R;
+    c.strokeStyle = 'rgba(255,209,102,.55)';
+    c.lineWidth = 1.5;
+    c.beginPath(); c.arc(cx, cy, 42, a0, a1, d.theta < 0); c.stroke();
+    var am = a0 + d.theta*D2R/2;
+    c.fillStyle = '#ffd166';
+    c.font = 'bold 12px sans-serif';
+    c.textAlign = 'center';
+    c.fillText(Math.round(d.theta)+'°', cx+58*Math.cos(am), cy+58*Math.sin(am)+4);
+    c.textAlign = 'left';
+  }
+  /* 圆舞引导圈 */
+  if(d.round){
+    c.strokeStyle = 'rgba(240,168,50,.25)';
+    c.setLineDash([3,5]);
+    c.beginPath(); c.arc(cx, cy, d.rr, 0, TAU); c.stroke();
+    c.setLineDash([]);
+  }
+  /* 蜜蜂与轨迹 */
+  var p = dancePos(d, t, cx, cy);
+  var q = dancePos(d, t+0.03, cx, cy);
+  var dx = q.x-p.x, dy = q.y-p.y;
+  var hd = (dx*dx+dy*dy > 1e-6) ? Math.atan2(dy,dx) : sim.lastHeading;
+  sim.lastHeading = hd;
+  if(!reduceMotion){
+    sim.trail.push({x:p.x, y:p.y, t:t});
+    while(sim.trail.length && t-sim.trail[0].t > 1.5) sim.trail.shift();
+  }
+  drawTrail(c, sim.trail, t);
+  drawBee(c, p.x, p.y, hd, t*40, p.wag);
+  /* 底部注释 */
+  c.fillStyle = 'rgba(179,161,132,.6)';
+  c.font = '11px sans-serif';
+  c.fillText(d.round ? '圆舞：只报告「近」，不报告方向'
+                     : '摆尾舞：每程摆动 '+d.wagNum+' 次 · 时长与距离成正比', 14, h-14);
+}
+
+/* ================= 总渲染 ================= */
+function drawSim(t){ drawMap(); drawComb(t); }
+function renderOnce(){
+  if(!reduceMotion) return;
+  drawHero(1.15);
+  drawSim(2.35);
+}
+function loop(){
+  var t = performance.now()/1000;
+  drawHero(t);
+  drawSim(t);
+  requestAnimationFrame(loop);
+}
+
+/* ================= 交互 ================= */
+mapC.addEventListener('pointerdown', function(e){
+  var r = mapC.getBoundingClientRect();
+  var x = e.clientX - r.left, y = e.clientY - r.top;
+  var g = geomOf(views.map);
+  var dx = x-g.cx, dy = y-g.cy;
+  var dd = Math.hypot(dx, dy);
+  var max = g.Rpx*0.99;
+  if(dd > max){ dx *= max/dd; dy *= max/dd; dd = max; }
+  var dist = Math.max(5, dd/g.scale);
+  var bearing = (Math.atan2(dx, -dy)/D2R + 360) % 360;
+  sim.food = { bearing:bearing, dist:dist };
+  computeDance();
+  renderOnce();
+});
+
+sunSlider.addEventListener('input', function(){
+  sim.sun = +sunSlider.value;
+  sunVal.textContent = sim.sun+'°';
+  if(sim.food){ computeDance(); renderOnce(); }
+  else updateReadout();
+});
+
+var presetBtns = document.querySelectorAll('[data-sun]');
+for(var i=0;i<presetBtns.length;i++){
+  presetBtns[i].addEventListener('click', function(){
+    sim.sun = +this.getAttribute('data-sun');
+    sunSlider.value = sim.sun;
+    sunVal.textContent = sim.sun+'°';
+    sim.food = { bearing:+this.getAttribute('data-bearing'), dist:+this.getAttribute('data-dist') };
+    computeDance();
+    renderOnce();
+  });
+}
+$('btnRandom').addEventListener('click', function(){
+  sim.food = {
+    bearing: Math.floor(Math.random()*360),
+    dist: 150 + Math.floor(Math.random()*1850)
+  };
+  computeDance();
+  renderOnce();
+});
+
+/* ================= 滚动浮现 ================= */
+function setupReveal(){
+  var els = document.querySelectorAll('.reveal');
+  if(!('IntersectionObserver' in window) || reduceMotion){
+    for(var i=0;i<els.length;i++) els[i].classList.add('on');
+    return;
+  }
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){ en.target.classList.add('on'); io.unobserve(en.target); }
+    });
+  }, { threshold: 0.12 });
+  for(var j=0;j<els.length;j++) io.observe(els[j]);
+}
+
+/* ================= 启动 ================= */
+function init(){
+  fitAll();
+  setupReveal();
+  /* 开场即展示一段现成的舞蹈：清晨，太阳在东，食物在东北 900 米 */
+  sim.sun = 90;
+  sunSlider.value = 90;
+  sunVal.textContent = '90°';
+  sim.food = { bearing: 45, dist: 900 };
+  computeDance();
+  if(reduceMotion){ renderOnce(); }
+  else{ requestAnimationFrame(loop); }
+}
+window.addEventListener('resize', function(){
+  fitAll();
+  renderOnce();
+});
+init();
+})();
+</script>
+</body>
+</html>

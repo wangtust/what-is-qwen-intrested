@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="no-js">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="一个关于完美数与梅森素数的网页：欧几里得、欧拉、梅森修士、乌拉姆螺旋，以及两个至今无人能解的数学之谜。所有计算都在浏览器里实时发生。">
+<title>完美数与梅森素数 · 一个关于「恰好」的数学故事</title>
+<style>
+  :root{
+    --bg:#0b0a12;
+    --card:#171226;
+    --ink:#e9e4f2;
+    --muted:#a79fbe;
+    --gold:#e8c15a;
+    --gold-soft:rgba(232,193,90,.13);
+    --teal:#5fd3c4;
+    --line:rgba(232,193,90,.20);
+    --serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC",STSong,SimSun,Georgia,"Times New Roman",serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;color:var(--ink);line-height:1.9;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    background:
+      radial-gradient(1100px 700px at 75% -10%, #251a3f 0%, transparent 60%),
+      radial-gradient(900px 600px at -10% 25%, #1a1430 0%, transparent 55%),
+      var(--bg);
+  }
+  .bg{position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background-image:radial-gradient(rgba(255,255,255,.045) 1px, transparent 1.4px);
+    background-size:28px 28px;
+    mask-image:radial-gradient(ellipse at 50% 30%, #000 30%, transparent 75%);
+    -webkit-mask-image:radial-gradient(ellipse at 50% 30%, #000 30%, transparent 75%);
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:0 24px}
+
+  /* ---------- 导航 ---------- */
+  nav{position:sticky;top:0;z-index:40;background:rgba(11,10,18,.82);backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.06)}
+  nav .wrap{display:flex;gap:22px;align-items:center;height:52px;overflow-x:auto;white-space:nowrap}
+  nav .brand{color:var(--gold);font-weight:700;letter-spacing:.12em;font-size:.9rem}
+  nav a{color:var(--muted);text-decoration:none;font-size:.88rem}
+  nav a:hover{color:var(--gold)}
+
+  /* ---------- 头图 ---------- */
+  header.hero{position:relative;padding:88px 24px 56px;text-align:center;overflow:hidden}
+  .glyph{position:absolute;font-family:var(--serif);color:rgba(232,193,90,.10);user-select:none;pointer-events:none;animation:float 9s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+  .kicker{letter-spacing:.4em;font-size:.78rem;color:var(--muted);margin-bottom:18px}
+  h1{font-family:var(--serif);font-weight:700;font-size:clamp(2.1rem,6vw,3.6rem);margin:0 0 22px;
+     background:linear-gradient(120deg,#f4dc9a,#e8c15a 45%,#b98a2e);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lede{max-width:640px;margin:0 auto;color:var(--ink);opacity:.92;font-size:1.02rem}
+  .badges{margin-top:30px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .badge{border:1px solid var(--line);border-radius:999px;padding:.35em 1.1em;color:var(--gold);font-family:var(--mono);font-size:.95rem;background:rgba(232,193,90,.05)}
+  .badges-cap{margin-top:12px;color:var(--muted);font-size:.8rem;letter-spacing:.2em}
+
+  /* ---------- 章节 ---------- */
+  section{padding:64px 0 12px}
+  .sec-label{color:var(--gold);letter-spacing:.32em;font-size:.8rem;margin-bottom:6px}
+  h2{font-family:var(--serif);font-size:clamp(1.5rem,3.6vw,2rem);margin:.1em 0 .7em}
+  h3{font-size:1.05rem;margin:1.4em 0 .5em;color:var(--gold)}
+  p{margin:.9em 0}
+  .muted{color:var(--muted)}
+  .divider{text-align:center;color:rgba(232,193,90,.5);letter-spacing:1em;margin:48px 0 0;font-size:.8rem}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin:26px 0}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0)),var(--card);
+        border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+  .card h4{margin:0 0 .5em;font-size:1rem;color:var(--gold);font-weight:600}
+  .card p{margin:0;font-size:.94rem}
+  .card .sub{display:block;margin-top:.7em;color:var(--muted);font-size:.82rem}
+
+  .formula{font-family:var(--mono);background:var(--gold-soft);border-left:3px solid var(--gold);
+           padding:14px 18px;border-radius:0 10px 10px 0;overflow-x:auto;margin:20px 0;font-size:.98rem}
+  blockquote{border-left:2px solid rgba(232,193,90,.45);margin:28px 0;padding:4px 0 4px 20px;color:var(--muted);font-style:italic}
+  blockquote cite{display:block;margin-top:.5em;font-style:normal;color:var(--gold);font-size:.85rem}
+
+  .plist{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+  .plist .p-item{font-family:var(--mono);font-size:.88rem;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:.4em .8em;background:rgba(255,255,255,.03)}
+  .plist .p-item b{color:var(--gold);font-weight:600}
+
+  /* ---------- 面板与控件 ---------- */
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px;margin:26px 0}
+  .panel h3{margin-top:0}
+  .ctrl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:14px 0}
+  input[type=number]{background:#0e0b18;border:1px solid var(--line);color:var(--ink);padding:10px 14px;border-radius:10px;font-family:var(--mono);font-size:1rem;width:150px}
+  input[type=number]:focus{outline:2px solid rgba(232,193,90,.5)}
+  select{background:#0e0b18;border:1px solid var(--line);color:var(--ink);padding:9px 12px;border-radius:10px;font-size:.92rem}
+  .btn{background:linear-gradient(180deg,#f0cd6f,#d9a93c);color:#241a05;border:none;padding:10px 24px;border-radius:10px;font-weight:700;cursor:pointer;font-size:.95rem}
+  .btn:hover{filter:brightness(1.09)}
+  .btn:active{transform:translateY(1px)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .chip{background:transparent;border:1px solid var(--line);color:var(--gold);border-radius:999px;padding:.28em .95em;cursor:pointer;font-family:var(--mono);font-size:.85rem}
+  .chip:hover{background:var(--gold-soft)}
+  label.tick{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:.9rem;cursor:pointer}
+  .hint{color:var(--muted);font-size:.85rem;margin-top:12px}
+
+  .result{margin-top:18px;border-top:1px dashed rgba(255,255,255,.12);padding-top:14px;font-size:.97rem}
+  .result .row{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;margin:.45em 0}
+  .result .lbl{color:var(--muted);min-width:8.5em;font-size:.85rem;flex-shrink:0}
+  .result code{font-family:var(--mono);word-break:break-all}
+  .result .ok{color:var(--teal);font-weight:700}
+  .result .no{color:#e8926a;font-weight:700}
+  .bin{display:block;background:#0e0b18;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:8px 12px;color:var(--teal);max-height:6.2em;overflow:auto;margin-top:6px;font-size:.85rem;line-height:1.6}
+
+  /* ---------- 螺旋 ---------- */
+  .spiral-scroll{display:flex;justify-content:center;overflow:auto;padding:6px 0}
+  .spiral{display:grid;gap:1px}
+  .cell{width:var(--cell,11px);height:var(--cell,11px);border-radius:2px;background:rgba(255,255,255,.05)}
+  .cell.void{background:transparent}
+  .cell.one{background:rgba(232,193,90,.35)}
+  .cell.prime{background:var(--teal)}
+  .cell.perfect{background:var(--gold);border-radius:50%;box-shadow:0 0 9px rgba(232,193,90,.9)}
+  .spiral.hide-perfect .cell.perfect{background:rgba(255,255,255,.05);box-shadow:none;border-radius:2px}
+  .legend{display:flex;gap:22px;flex-wrap:wrap;margin-top:16px;font-size:.85rem;color:var(--muted)}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:7px;vertical-align:middle}
+  .sw.prime{background:var(--teal)} .sw.perfect{background:var(--gold);border-radius:50%} .sw.rest{background:rgba(255,255,255,.15)}
+  #tip{position:fixed;pointer-events:none;background:#241b3d;border:1px solid var(--line);color:var(--ink);
+       padding:6px 11px;border-radius:8px;font-size:.8rem;font-family:var(--mono);opacity:0;transition:opacity .12s;z-index:60;white-space:nowrap}
+
+  /* ---------- 尾声 ---------- */
+  .end-quote{font-family:var(--serif);font-size:1.25rem;color:var(--gold);text-align:center;margin:36px 0;line-height:2}
+  footer{margin-top:72px;padding:40px 24px 60px;text-align:center;color:var(--muted);font-size:.84rem;border-top:1px solid rgba(255,255,255,.07)}
+
+  /* ---------- 入场动画 ---------- */
+  .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.on{opacity:1;transform:none}
+  html.no-js .reveal{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}.glyph{animation:none}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+
+<nav>
+  <div class="wrap">
+    <span class="brand">✦ 完美数</span>
+    <a href="#perfect">完美数</a>
+    <a href="#mersenne">梅森素数</a>
+    <a href="#ulam">乌拉姆螺旋</a>
+    <a href="#open">未解之谜</a>
+    <a href="#end">尾声</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <span class="glyph" style="top:18%;left:8%;font-size:3rem;animation-delay:0s">∑</span>
+  <span class="glyph" style="top:60%;left:14%;font-size:2.2rem;animation-delay:1.4s">π</span>
+  <span class="glyph" style="top:24%;right:10%;font-size:2.6rem;animation-delay:.7s">∞</span>
+  <span class="glyph" style="top:66%;right:16%;font-size:2rem;animation-delay:2.1s">✦</span>
+  <div class="wrap">
+    <div class="kicker">网页工厂 · CH 号工位 · 一个数学爱好者的心血来潮</div>
+    <h1>完美数 与 梅森素数</h1>
+    <p class="lede">有些数字天生带着磁性。比如 28：它的真因数 1、2、4、7、14 加起来，恰好等于它自己——两千多年前，欧几里得就用这句话定义了「完美」。这个页面想带你走一条幽暗的小径：从 28 出发，经过梅森修士的错误清单、19 世纪的一道闪电、今天云端的显卡军团，最后停在两个至今无人能解的谜面前。</p>
+    <div class="badges">
+      <span class="badge">6</span><span class="badge">28</span><span class="badge">496</span><span class="badge">8128</span>
+    </div>
+    <div class="badges-cap">人类最早知道的四个完美数</div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ============ Ⅰ 完美数 ============ -->
+<section id="perfect" class="reveal">
+  <div class="sec-label">Ⅰ · 完美数</div>
+  <h2>「完美」二字，两千多年前就定下了</h2>
+
+  <div class="formula">28 = 1 + 2 + 4 + 7 + 14 &nbsp;&nbsp;（恰好等于它自己）</div>
+
+  <div class="cards">
+    <div class="card">
+      <h4>定义 · 欧几里得</h4>
+      <p>如果一个数恰好等于它所有真因数（除它自身以外的因数）之和，它就是<b>完美数</b>。《几何原本》第九卷命题 36 用它给出了人类最早的数论证明之一。</p>
+      <span class="sub">6 = 1+2+3；28 = 1+2+4+7+14</span>
+    </div>
+    <div class="card">
+      <h4>欧几里得：一台造完美数的机器</h4>
+      <p>他证明：只要 2<sup>p</sup> − 1 是素数，那么 <b>2<sup>p−1</sup> × (2<sup>p</sup> − 1)</b> 一定是完美数。换句话说，每找到一个新的梅森素数，就自动造出一个新的完美数。</p>
+      <span class="sub">p = 2, 3, 5, 7 → 6, 28, 496, 8128</span>
+    </div>
+    <div class="card">
+      <h4>欧拉：机器的另一半</h4>
+      <p>两千多年后，欧拉证明反过来也成立：<b>每一个偶完美数都必须长成这个形状</b>。偶完美数与梅森素数一一对应，谁也逃不掉谁。完美数的命运，从此和梅森素数绑在了一起。</p>
+      <span class="sub">偶完美数 ⇄ 梅森素数</span>
+    </div>
+  </div>
+
+  <blockquote>
+    研究奇完美数「似乎分享着神性」——在它里面，至高的算术与至高的神性仿佛保守着同一个秘密。
+    <cite>—— 欧拉（大意）</cite>
+  </blockquote>
+
+  <p>头四个完美数 6、28、496、8128 被公元 1 世纪的尼可马科斯倒背如流；相传奥古斯丁想象上帝用六天创世时，心里装的就是这串数字。而第五个完美数 33,550,336 要等到 18 世纪才被人找到——中间隔着一千七百多年，只因为找它等于找梅森素数。</p>
+
+  <div class="plist">
+    <span class="p-item">p=2 → <b>6</b></span>
+    <span class="p-item">p=3 → <b>28</b></span>
+    <span class="p-item">p=5 → <b>496</b></span>
+    <span class="p-item">p=7 → <b>8128</b></span>
+    <span class="p-item">p=13 → <b>33 550 336</b></span>
+    <span class="p-item">p=17 → <b>8 589 869 056</b></span>
+    <span class="p-item">p=19 → <b>137 438 691 328</b></span>
+  </div>
+
+  <h3>几个我百看不厌的小脾气</h3>
+  <div class="cards">
+    <div class="card"><h4>二进制里的形状</h4><p>每个偶完美数的二进制都是 p 个 1 后面跟 p−1 个 0：28 = 11100₂，496 = 111110000₂。干净得像用尺子画出来的。</p></div>
+    <div class="card"><h4>都是三角形数</h4><p>28 = 1+2+…+7，496 = 1+2+…+31。一般地，第 p 个偶完美数恰好是第 (2<sup>p</sup>−1) 个三角形数。</p></div>
+    <div class="card"><h4>除以 9 都余 1</h4><p>除了 6 以外，每个偶完美数模 9 都余 1（数字根也是 1）：496 → 4+9+6=19 → 1。像是一个不肯破的戒律。</p></div>
+    <div class="card"><h4>倒数之和等于 2</h4><p>把 28 的全部因数（含它自己）加起来再取倒数：1/28 × (1+2+4+7+14+28) = 56/28 = 2。完美，换个说法再完美一次。</p></div>
+  </div>
+</section>
+
+<div class="divider">✦ ✦ ✦</div>
+
+<!-- ============ Ⅱ 梅森素数 ============ -->
+<section id="mersenne" class="reveal">
+  <div class="sec-label">Ⅱ · 梅森素数</div>
+  <h2>2<sup>p</sup> − 1：素数的富矿</h2>
+
+  <p>1644 年，法国嘉布遣会修士<b>马兰·梅森</b>（Marin Mersenne，1588–1648）宣布了一份清单：当 p 取 2、3、5、7、13、17、19、31、67、127、257 时，2<sup>p</sup> − 1 是素数。以今天的眼光看，这份清单错得可爱——2<sup>67</sup> − 1 和 2<sup>257</sup> − 1 其实是合数，而真正的素数 2<sup>61</sup> − 1、2<sup>89</sup> − 1、2<sup>107</sup> − 1 被他漏掉了。但后世把形如 2<sup>p</sup> − 1 的素数一律叫作<b>梅森素数</b>，把这份错误的清单变成了一座纪念碑。</p>
+
+  <p>为什么人们如此痴迷它？因为素数虽然无穷多（欧几里得证过），分布却像撒在沙滩上的沙，找不到规律；而梅森数有一套专门的快速检验法——<b>Lucas–Lehmer 检验</b>（1930 年代由 D. H. Lehmer 改进），让计算机可以不知疲倦地验下去。于是，人类已知的最大素数几乎一向是梅森素数：1876 年，卢卡斯用手算证明了 M₁₂₇ = 2<sup>127</sup> − 1 是素数，终结了困扰数学界两百多年的悬案；今天，全世界的数千名志愿者把自家电脑联成一张网，专门筛查这些数字。</p>
+
+  <p>2024 年 10 月 12 日，GIMPS（大互联网梅森素数搜索，1996 年由 George Woltman 发起）的参与者 Luke Durant 在云端 GPU 上发现了 <b>M₁₃₆₂₇₉₈₄₁ = 2<sup>136,279,841</sup> − 1</b>：41,024,320 位十进制数字，目前人类已知的最大素数，也是已知的第 52 个梅森素数。若把它按每页 3000 位印出来，要印大约 13,675 页。</p>
+
+  <p class="muted">一个小规律：M<sub>p</sub> 的位数约为 p × 0.30103。指数每往前挪一步，数字就爆炸式地长一截。</p>
+
+  <div class="panel">
+    <h3>亲手验一验：Lucas–Lehmer 检验（就在你的浏览器里跑）</h3>
+    <div class="ctrl">
+      <label for="mpow">指数 p（2 ~ 3000）</label>
+      <input type="number" id="mpow" min="2" max="3000" value="7">
+      <button class="btn" id="mrun">检验 M<sub>p</sub></button>
+    </div>
+    <div class="chips" id="mchips"></div>
+    <div class="hint">提示：p 本身必须是素数，M<sub>p</sub> 才可能是素数——但反过来不成立。试试 p = 11：M₁₁ = 2047 = 23 × 89，是合数。下面的快捷指数都是真正的梅森素数。</div>
+    <div class="result" id="mresult"></div>
+  </div>
+</section>
+
+<div class="divider">✦ ✦ ✦</div>
+
+<!-- ============ Ⅲ 乌拉姆螺旋 ============ -->
+<section id="ulam" class="reveal">
+  <div class="sec-label">Ⅲ · 乌拉姆螺旋</div>
+  <h2>当素数自己排队：乌拉姆螺旋</h2>
+
+  <p>1963 年，匈牙利裔美国科学家<b>斯塔尼斯拉夫·乌拉姆</b>（Stanislaw Ulam，氢弹设计者之一）在一场冗长的演讲上走神。他随手在方格纸上把 1、2、3……排成螺旋形，百无聊赖地把素数涂黑，本想等大家回过神一起看，没想到没人搭腔。但他没忘记这件事。后来他回忆说，这是他数学生涯里「最令人惊异的事件」之一：<b>涂黑的素数并没有均匀散开，而是悄悄聚成了若干条对角线。</b></p>
+
+  <p>为什么会这样？沿着螺旋的某些对角线走，经过的数恰好是步数的二次多项式（比如 4k² − 2k + 1 这一条）；而二次多项式恰恰是素数的富矿——欧拉著名的 n² + n + 41 连续取 40 个值全是素数。螺旋没有发明任何数学，它只是让素数的偏好显形了。</p>
+
+  <div class="panel">
+    <h3>你自己画一个</h3>
+    <div class="ctrl">
+      <label for="spiralSize">规模</label>
+      <select id="spiralSize">
+        <option value="17">17 × 17（289 个数）</option>
+        <option value="25">25 × 25（625 个数）</option>
+        <option value="39" selected>39 × 39（1521 个数）</option>
+        <option value="51">51 × 51（2601 个数）</option>
+      </select>
+      <label class="tick"><input type="checkbox" id="showPerfect" checked> 标出完美数（6、28、496）</label>
+    </div>
+    <div class="spiral-scroll"><div class="spiral" id="spiral" aria-label="乌拉姆螺旋图"></div></div>
+    <div class="legend">
+      <span><span class="sw prime"></span>素数</span>
+      <span><span class="sw perfect"></span>完美数</span>
+      <span><span class="sw rest"></span>其他</span>
+      <span class="muted">把鼠标放到格子上，可以看那个数的身份</span>
+    </div>
+  </div>
+</section>
+
+<div class="divider">✦ ✦ ✦</div>
+
+<!-- ============ Ⅳ 未解之谜 ============ -->
+<section id="open" class="reveal">
+  <div class="sec-label">Ⅳ · 未解之谜</div>
+  <h2>两把至今空着的椅子</h2>
+
+  <div class="cards">
+    <div class="card">
+      <h4>奇完美数存在吗？</h4>
+      <p>欧拉只刻画了偶完美数。奇完美数是否存在，两千三百多年无人知晓。人们给它设下的门槛越来越苛刻：它必须大于 10<sup>1500</sup>，素因子个数、形状都受一堆定理钳制——但没人能证明它不存在，也没人能找到一个。</p>
+    </div>
+    <div class="card">
+      <h4>梅森素数有无穷多个吗？</h4>
+      <p>偶完美数有无穷多个 ⇔ 梅森素数有无穷多个。两边一起悬在半空。已知的 52 个梅森素数，可能只是无穷宝藏的第一页。</p>
+    </div>
+  </div>
+
+  <h3>再请一个捣乱的：Collatz 猜想（3n + 1 问题）</h3>
+  <p>任取一个正整数：偶数就除以 2，奇数就乘 3 加 1，反复操作——最终都会回到 1 吗？没人能证明，也没人找到反例，人们已经验证到 2<sup>68</sup> 以上。厄尔多斯说，「数学还没有准备好迎接这样的问题」。陶哲轩在 2019 年给出了最接近的结论：几乎所有自然数的轨道，最终都会落到任何给定界限之下。但「每一个」三个字，依然是空的。</p>
+
+  <div class="panel">
+    <h3>走一遍试试</h3>
+    <div class="ctrl">
+      <label for="cx">起始数 n</label>
+      <input type="number" id="cx" min="1" value="27">
+      <button class="btn" id="xrun">走一遍</button>
+    </div>
+    <div class="chips" id="xchips"></div>
+    <div class="result" id="xresult"></div>
+  </div>
+</section>
+
+<div class="divider">✦ ✦ ✦</div>
+
+<!-- ============ 尾声 ============ -->
+<section id="end" class="reveal">
+  <div class="sec-label">Ⅴ · 尾声</div>
+  <div class="end-quote">数学里总有一些问题，<br>不为任何应用而存在，<br>却因为「恰好」二字，让人睡不着觉。</div>
+  <p>做这个页面的时候，我反复回到 28 这个数：1 + 2 + 4 + 7 + 14 = 28。它不生产粮食，不驱动火箭，看似什么用都没有——它只是<b>恰好完美</b>。我觉得这就是数学最诚实的样子：在宇宙冷冰冰的随机背后，藏着一些不肯解释自己的巧合，等人去撞见。</p>
+  <p>如果你愿意，回到上面的计算器，随手输一个指数。说不定下一个发现梅森素数的人就是你——GIMPS 的服务器上，永远有空着的位置。</p>
+</section>
+
+</main>
+
+<footer>
+  网页工厂 · CH 号工位 · 2026 年 12 月<br>
+  本页的素数检验（Lucas–Lehmer）、螺旋绘制与 Collatz 轨道全部在你的浏览器里实时发生——没有一行数字是预先算好的。
+</footer>
+
+<div id="tip" role="tooltip"></div>
+
+<script>
+(function(){
+  "use strict";
+  document.documentElement.classList.remove('no-js');
+
+  /* ================= 数论小工具 ================= */
+
+  // 一般素数判定（Miller–Rabin，对小数字完全确定）
+  function modPow(b, e, m){
+    let r = 1n; b %= m;
+    while (e > 0n){ if (e & 1n) r = r * b % m; e >>= 1n; b = b * b % m; }
+    return r;
+  }
+  function isPrime(n){
+    if (n < 2n) return false;
+    const small = [2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n,37n];
+    for (const s of small){ if (n === s) return true; if (n % s === 0n) return false; }
+    let d = n - 1n, r = 0n;
+    while (d % 2n === 0n){ d /= 2n; r += 1n; }
+    for (const a of small){
+      let x = modPow(a, d, n);
+      if (x === 1n || x === n - 1n) continue;
+      let composite = true;
+      for (let i = 1n; i < r; i++){
+        x = x * x % n;
+        if (x === n - 1n){ composite = false; break; }
+      }
+      if (composite) return false;
+    }
+    return true;
+  }
+
+  // 梅森素数专用：Lucas–Lehmer 检验（对 2^p − 1 是严格判据）
+  function isMersennePrime(p){
+    if (p < 2) return false;
+    if (p === 2) return true;            // M₂ = 3，LL 公式的边界情形
+    const M = (1n << BigInt(p)) - 1n;
+    let s = 4n;
+    for (let i = 1; i < p - 1; i++){ s = (s * s - 2n) % M; }
+    return s === 0n;
+  }
+
+  // 最小素因子筛（用于螺旋tooltip）
+  function spfSieve(n){
+    const spf = new Int32Array(n + 1);
+    for (let i = 2; i <= n; i++){
+      if (spf[i] === 0){
+        for (let j = i; j <= n; j += i) if (spf[j] === 0) spf[j] = i;
+      }
+    }
+    return spf;
+  }
+
+  function bigFmt(b){
+    const s = b.toString();
+    if (s.length <= 64) return s;
+    return s.slice(0, 28) + " …… " + s.slice(-28);
+  }
+
+  /* ================= 梅森计算器 ================= */
+
+  const KNOWN = [2,3,5,7,13,17,19,31,61,89,107,127];
+  const PERFECT_IDX = {2:1, 3:2, 5:3, 7:4, 13:5, 17:6, 19:7, 31:8, 61:9, 89:10, 107:11, 127:12};
+
+  const mIn = document.getElementById('mpow');
+  const mOut = document.getElementById('mresult');
+
+  function runM(){
+    const n = parseInt(mIn.value, 10);
+    if (!Number.isInteger(n) || n < 2 || n > 3000){
+      mOut.innerHTML = '<div class="row no">请输入 2 ~ 3000 之间的整数指数。</div>';
+      return;
+    }
+    const t0 = performance.now();
+    const prime = isMersennePrime(n);
+    const dt = Math.max(1, Math.round(performance.now() - t0));
+    const M = (1n << BigInt(n)) - 1n;
+    const ms = M.toString();
+
+    let html = '';
+    html += '<div class="row"><span class="lbl">M<sub>' + n + '</sub> = 2<sup>' + n + '</sup> − 1</span><code>' + bigFmt(M) + '</code></div>';
+    html += '<div class="row"><span class="lbl">十进制位数</span><code>' + ms.length + ' 位（≈ ' + n + ' × 0.30103）</code></div>';
+    const binShow = n <= 600 ? '0'.repeat(n) : '0'.repeat(600);
+    html += '<div class="row" style="display:block"><span class="lbl">二进制（1 后面跟 ' + n + ' 个 0）</span><code class="bin">1' + binShow + (n > 600 ? ' ……' : '') + '</code></div>';
+
+    if (prime){
+      const N = (1n << BigInt(n - 1)) * M;   // 2^(p-1) × (2^p - 1)
+      html += '<div class="row"><span class="lbl">Lucas–Lehmer 检验</span><span class="ok">✓ 素数！（耗时 ' + dt + ' ms）</span></div>';
+      html += '<div class="row"><span class="lbl">对应的完美数</span><code>' + bigFmt(N) + '</code></div>';
+      if (PERFECT_IDX[n]){
+        html += '<div class="row"><span class="lbl"></span><span class="muted">它是已知的第 ' + PERFECT_IDX[n] + ' 个完美数。</span></div>';
+      } else {
+        html += '<div class="row"><span class="lbl"></span><span class="muted">把它乘以 2<sup>' + (n-1) + '</sup>，就得到一个完美数——真因数之和恰好等于它自己。</span></div>';
+      }
+    } else {
+      html += '<div class="row"><span class="lbl">Lucas–Lehmer 检验</span><span class="no">✗ 合数（耗时 ' + dt + ' ms）。</span></div>';
+      html += '<div class="row"><span class="lbl"></span><span class="muted">试试这些指数：2、3、5、7、13、17、19、31、61、89、107、127——它们都是梅森素数。</span></div>';
+    }
+    mOut.innerHTML = html;
+  }
+
+  document.getElementById('mrun').addEventListener('click', runM);
+  mIn.addEventListener('keydown', e => { if (e.key === 'Enter') runM(); });
+
+  const mChips = document.getElementById('mchips');
+  KNOWN.forEach(p => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.textContent = 'p=' + p;
+    b.addEventListener('click', () => { mIn.value = p; runM(); });
+    mChips.appendChild(b);
+  });
+
+  /* ================= Collatz ================= */
+
+  const xIn = document.getElementById('cx');
+  const xOut = document.getElementById('xresult');
+
+  function runCollatz(){
+    const raw = xIn.value.trim();
+    if (!/^\d+$/.test(raw) || BigInt(raw) < 1n){
+      xOut.innerHTML = '<div class="row no">请输入一个正整数。</div>';
+      return;
+    }
+    const start = BigInt(raw);
+    if (start > 10n ** 12n){
+      xOut.innerHTML = '<div class="row no">太大了，请输入 10¹² 以内的数。</div>';
+      return;
+    }
+    let n = start, steps = 0, peak = start;
+    while (n > 1n && steps < 100000){
+      n = (n % 2n === 0n) ? n / 2n : 3n * n + 1n;
+      steps++;
+      if (n > peak) peak = n;
+    }
+    if (steps === 100000 && n !== 1n){
+      xOut.innerHTML = '<div class="row no">算了 10 万步还没到 1——这本身已是了不起的轨道。</div>';
+      return;
+    }
+    if (start === 1n){
+      xOut.innerHTML = '<div class="row"><span class="lbl">结果</span><span>1 本来就躺在终点（0 步）。</span></div>';
+      return;
+    }
+    xOut.innerHTML = '<div class="row"><span class="lbl">结果</span><span>从 <b>' + start + '</b> 出发：<b class="ok">' + steps + ' 步</b>回到 1，途中最高冲到 <b>' + peak + '</b>。</span></div>';
+  }
+
+  document.getElementById('xrun').addEventListener('click', runCollatz);
+  xIn.addEventListener('keydown', e => { if (e.key === 'Enter') runCollatz(); });
+
+  const XCHIPS = [[7,'16 步'],[27,'111 步'],[31,'106 步'],[97,'118 步']];
+  const xChips = document.getElementById('xchips');
+  XCHIPS.forEach(([v, lab]) => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.textContent = v + '（' + lab + '）';
+    b.addEventListener('click', () => { xIn.value = v; runCollatz(); });
+    xChips.appendChild(b);
+  });
+
+  /* ================= 乌拉姆螺旋 ================= */
+
+  const spiral = document.getElementById('spiral');
+  const sizeSel = document.getElementById('spiralSize');
+  const showPerfect = document.getElementById('showPerfect');
+  const tip = document.getElementById('tip');
+  const PERFECTS = [6, 28, 496, 8128];
+  let spfCache = new Int32Array(0); // tooltip 用的最小素因子表，随螺旋规模重建
+
+  function buildSpiral(){
+    const N = parseInt(sizeSel.value, 10);
+    const total = N * N;
+    const cellPx = N <= 17 ? 20 : N <= 25 ? 15 : N <= 39 ? 11 : 8;
+
+    // 沿正方形螺旋放置 1..N²：方向 右→上→左→下，段长 1,1,2,2,3,3,…
+    const DX = [1,0,-1,0], DY = [0,-1,0,1];
+    let x = 0, y = 0, v = 1, dir = 0, len = 1, seg = 0;
+    const coords = [{x:0, y:0, v:1}];
+    while (v < total){
+      for (let i = 0; i < len && v < total; i++){
+        x += DX[dir]; y += DY[dir]; v++;
+        coords.push({x, y, v});
+      }
+      dir = (dir + 1) % 4; seg++;
+      if (seg % 2 === 0) len++;
+    }
+
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const c of coords){
+      if (c.x < minX) minX = c.x; if (c.x > maxX) maxX = c.x;
+      if (c.y < minY) minY = c.y; if (c.y > maxY) maxY = c.y;
+    }
+    const grid = new Array(total).fill(0);
+    for (const c of coords) grid[(c.y - minY) * N + (c.x - minX)] = c.v;
+
+    // 素数与最小素因子
+    const primeArr = new Uint8Array(total + 1);
+    primeArr.fill(1, 2);
+    for (let i = 2; i * i <= total; i++){
+      if (primeArr[i]) for (let j = i * i; j <= total; j += i) primeArr[j] = 0;
+    }
+    const spf = spfSieve(total);
+    spfCache = spf;
+    const perfectSet = new Set(PERFECTS.filter(p => p <= total));
+
+    spiral.style.gridTemplateColumns = 'repeat(' + N + ', ' + cellPx + 'px)';
+    spiral.style.setProperty('--cell', cellPx + 'px');
+    spiral.classList.toggle('hide-perfect', !showPerfect.checked);
+
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < total; i++){
+      const val = grid[i];
+      const d = document.createElement('div');
+      if (!val){ d.className = 'cell void'; }
+      else {
+        let cls = 'cell';
+        if (val === 1) cls += ' one';
+        if (primeArr[val]) cls += ' prime';
+        if (perfectSet.has(val)) cls += ' perfect';
+        d.className = cls;
+        d.dataset.v = val;
+      }
+      frag.appendChild(d);
+    }
+    spiral.innerHTML = '';
+    spiral.appendChild(frag);
+  }
+
+  spiral.addEventListener('mouseover', e => {
+    const c = e.target.closest('.cell');
+    if (!c || !c.dataset.v){ tip.style.opacity = 0; return; }
+    const v = parseInt(c.dataset.v, 10);
+    let text;
+    if (v === 1) text = '1 · 既不是素数也不是合数';
+    else if (PERFECTS.includes(v)) text = v + ' ✦ 完美数';
+    else if (isPrime(BigInt(v))) text = v + ' · 素数';
+    else text = v + ' · 合数（最小素因子 ' + spfCache[v] + '）';
+    tip.textContent = text;
+    tip.style.opacity = 1;
+    moveTip(e);
+  });
+  function moveTip(e){
+    const pad = 14;
+    let tx = e.clientX + pad, ty = e.clientY + pad;
+    const r = tip.getBoundingClientRect();
+    if (tx + r.width > window.innerWidth - 8) tx = e.clientX - r.width - pad;
+    if (ty + r.height > window.innerHeight - 8) ty = e.clientY - r.height - pad;
+    tip.style.left = tx + 'px'; tip.style.top = ty + 'px';
+  }
+  spiral.addEventListener('mousemove', moveTip);
+  spiral.addEventListener('mouseleave', () => { tip.style.opacity = 0; });
+
+  sizeSel.addEventListener('change', buildSpiral);
+  showPerfect.addEventListener('change', buildSpiral);
+
+  /* ================= 入场动画 ================= */
+
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => { if (en.isIntersecting){ en.target.classList.add('on'); io.unobserve(en.target); } });
+  }, {threshold: .1});
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  /* ================= 启动 ================= */
+
+  runM();
+  runCollatz();
+  buildSpiral();
+})();
+</script>
+</body>
+</html>

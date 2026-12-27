@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="怪圈（Strange Loops）：从哥德尔的不完备定理，到巴赫的蟹行卡农，再到埃舍尔的画手——一次关于「自指」的漫游。">
+<link rel="icon" href="data:,">
+<title>怪圈 · 当系统开始凝视自己</title>
+<style>
+/* ================= 基础 ================= */
+:root{
+  --bg:#0f0d0a;
+  --bg2:#171310;
+  --ink:#ece3d0;
+  --muted:#a2947a;
+  --gold:#d9a441;
+  --gold2:#f0c674;
+  --teal:#6fb5ac;
+  --line:rgba(217,164,65,.25);
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",SimSun,serif;
+  --kai:"Kaiti SC","STKaiti",KaiTi,"FZKai-Z03S",var(--serif);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  color:var(--ink);
+  font-family:var(--serif);
+  background:
+    radial-gradient(1100px 520px at 88% 108%, rgba(111,181,172,.05), transparent 60%),
+    radial-gradient(900px 520px at 8% -6%, rgba(217,164,65,.08), transparent 55%),
+    var(--bg);
+  line-height:1.9;
+}
+::selection{background:rgba(217,164,65,.35)}
+::-webkit-scrollbar{width:10px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:#3a2f1d;border-radius:5px}
+.grain{
+  position:fixed;inset:0;z-index:2000;pointer-events:none;opacity:.045;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>");
+}
+a{color:var(--gold2)}
+b{color:var(--gold2);font-weight:600}
+section{scroll-margin-top:76px}
+
+/* ================= 导航 ================= */
+nav{
+  position:sticky;top:0;z-index:50;
+  display:flex;flex-wrap:wrap;gap:6px 22px;justify-content:center;align-items:center;
+  padding:12px 16px;
+  background:rgba(15,13,10,.84);
+  backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+  border-bottom:1px solid var(--line);
+  font-size:14px;
+}
+nav .brand{color:var(--gold2);text-decoration:none;letter-spacing:.2em;font-weight:600}
+nav a{color:var(--muted);text-decoration:none;letter-spacing:.14em;transition:color .25s}
+nav a:hover{color:var(--gold2)}
+
+/* ================= 头图 ================= */
+.hero{
+  min-height:94vh;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  text-align:center;padding:56px 20px 30px;position:relative;
+}
+.kicker{
+  letter-spacing:.55em;text-indent:.55em;color:var(--teal);
+  font-size:13px;margin:0 0 20px;
+}
+h1{
+  font-size:clamp(76px,17vw,172px);
+  margin:0;line-height:1.04;letter-spacing:.1em;text-indent:.1em;
+  background:linear-gradient(100deg,#f5d894,#c8933a 38%,#f0c674 62%,#8a6224);
+  background-size:220% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shimmer 9s ease-in-out infinite alternate;
+  filter:drop-shadow(0 8px 34px rgba(217,164,65,.16));
+}
+@keyframes shimmer{to{background-position:100% 0}}
+.sub{
+  max-width:660px;color:var(--ink);
+  font-size:clamp(15px,2.2vw,19px);line-height:2;margin:24px auto 4px;
+}
+.epigraph{color:var(--muted);font-size:14px;letter-spacing:.24em;margin:10px 0 0;font-family:var(--kai)}
+#droste{width:min(680px,92vw);height:min(52vh,360px);margin-top:14px;display:block}
+.caption{color:var(--muted);font-size:13px;margin:6px 0 0}
+.scrollhint{
+  margin-top:30px;color:var(--muted);font-size:12px;letter-spacing:.34em;text-indent:.34em;
+  animation:bob 2.4s ease-in-out infinite;
+}
+@keyframes bob{50%{transform:translateY(7px)}}
+
+/* ================= 正文骨架 ================= */
+main{position:relative;z-index:1}
+section.block{max-width:790px;margin:0 auto;padding:92px 22px 34px}
+.sec-head{display:flex;align-items:baseline;gap:18px;margin-bottom:6px}
+.sec-no{
+  font-size:42px;line-height:1;color:transparent;
+  -webkit-text-stroke:1px var(--gold);
+}
+@supports not (-webkit-text-stroke:1px black){.sec-no{color:var(--gold)}}
+h2{font-size:clamp(25px,4vw,34px);margin:0;letter-spacing:.06em;font-weight:700}
+.sec-sub{color:var(--muted);margin:4px 0 34px;font-size:13px;letter-spacing:.3em}
+p{margin:0 0 1.25em;font-size:16.5px}
+ul.fancy{margin:0 0 1.4em;padding-left:1.3em}
+ul.fancy li{margin:.55em 0}
+ul.fancy li::marker{color:var(--gold)}
+.pull{
+  border-left:2px solid var(--gold);
+  padding:8px 2px 8px 22px;margin:30px 0;
+  color:#e8d9b8;font-family:var(--kai);
+  font-size:clamp(17px,2.6vw,20px);line-height:2;
+}
+.orn{text-align:center;color:var(--gold);opacity:.65;font-size:18px;margin:44px 0 0;letter-spacing:1em;text-indent:1em}
+.card{
+  background:linear-gradient(180deg,#1b1712,#151109);
+  border:1px solid var(--line);border-radius:14px;
+  padding:26px;margin:26px 0;
+  box-shadow:0 14px 44px rgba(0,0,0,.35);
+}
+.card h3{margin:0 0 6px;font-size:18px;color:var(--gold2);letter-spacing:.05em}
+.card .desc{color:var(--muted);font-size:14px;margin:0 0 16px}
+.hint{color:var(--muted);font-size:13px}
+
+/* ================= 镜子 ================= */
+.mirror{
+  max-width:600px;margin:34px auto 8px;padding:36px 16px;
+  background:radial-gradient(closest-side, rgba(217,164,65,.07), transparent);
+  border-radius:16px;font-size:19px;
+}
+.mlevel{
+  border:1px solid rgba(217,164,65,.32);border-radius:12px;
+  padding:16px 10px;text-align:center;color:#e8d9b8;
+  margin:0 auto;width:100%;
+  animation:breathe 5.5s ease-in-out infinite;
+}
+.mlevel .mlevel{font-size:.72em;width:88%;border-color:rgba(111,181,172,.38)}
+.mlevel .mlevel .mlevel{border-color:rgba(217,164,65,.32)}
+.lv2{animation-delay:.5s}.lv3{animation-delay:1s}.lv4{animation-delay:1.5s}.lv5{animation-delay:2s}
+@keyframes breathe{50%{transform:scale(1.018)}}
+.mirror-cap{text-align:center;color:var(--muted);font-size:13px;margin:10px 0 0}
+
+/* ================= 哥德尔句卡片 ================= */
+.gsentence{position:relative;text-align:center;padding:38px 30px}
+.gsentence::before{content:"「";position:absolute;left:16px;top:8px;font-size:42px;color:rgba(217,164,65,.4)}
+.gsentence::after{content:"」";position:absolute;right:16px;bottom:2px;font-size:42px;color:rgba(217,164,65,.4)}
+.gs-body{
+  font-family:var(--kai);color:var(--gold2);
+  font-size:clamp(20px,3.6vw,27px);letter-spacing:.08em;line-height:1.8;
+}
+.gs-sub{color:var(--muted);font-size:13.5px;margin-top:14px}
+
+/* ================= 哥德尔数编码器 ================= */
+#ginput{
+  width:100%;background:#0d0b08;border:1px solid var(--line);color:var(--ink);
+  padding:12px 14px;border-radius:10px;font-size:18px;
+  font-family:var(--mono);letter-spacing:.18em;
+}
+#ginput:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(217,164,65,.15)}
+#gnote{min-height:20px;margin:8px 0 0;color:var(--teal);font-size:13px}
+.tablewrap{overflow-x:auto}
+#gtable{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px}
+#gtable th{color:var(--muted);font-weight:500;text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+#gtable td{padding:6px 10px;border-bottom:1px dashed rgba(217,164,65,.14);font-family:var(--mono)}
+.prod{margin-top:16px;font-size:15px;color:#e6d3a3;word-break:break-all}
+.prod sup{font-size:.68em}
+.bignum{margin-top:10px;font-family:var(--mono);font-size:13px;color:var(--teal);word-break:break-all}
+.decode{margin-top:12px;color:var(--gold2);font-size:15px}
+.pagegodel{margin-top:16px;padding-top:14px;border-top:1px dashed rgba(217,164,65,.2);color:var(--muted);font-size:14px}
+
+/* ================= 说谎者卡片 ================= */
+.lie-wrap{perspective:1300px;margin:26px 0}
+.lie-inner{
+  position:relative;width:100%;height:300px;
+  transform-style:preserve-3d;
+  transition:transform .85s cubic-bezier(.2,.7,.2,1);
+}
+.lie-wrap.flipped .lie-inner{transform:rotateY(180deg)}
+.lie-face{
+  position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  background:linear-gradient(180deg,#1b1712,#151109);
+  border:1px solid var(--line);border-radius:14px;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  text-align:center;gap:16px;padding:26px 30px;
+  box-shadow:0 14px 44px rgba(0,0,0,.35);
+}
+.lie-face.back{transform:rotateY(180deg)}
+.lie-quote{font-family:var(--kai);font-size:clamp(22px,4vw,30px);color:var(--gold2);letter-spacing:.06em}
+.lie-face p{margin:0;font-size:15.5px;line-height:2;max-width:520px}
+.btnrow{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.btn{
+  background:transparent;border:1px solid var(--gold);color:var(--gold2);
+  padding:10px 22px;border-radius:999px;font-size:15px;cursor:pointer;
+  letter-spacing:.1em;transition:.25s;font-family:var(--serif);
+}
+.btn:hover{background:rgba(217,164,65,.12);transform:translateY(-1px)}
+.btn:disabled{opacity:.35;cursor:default;transform:none}
+.btn.ghost{border-color:var(--line);color:var(--muted);font-size:13px;padding:7px 16px}
+.btn.ghost:hover{color:var(--gold2)}
+
+/* ================= 卡农 ================= */
+.audio-btns{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0 6px}
+.rows{display:flex;flex-direction:column;gap:14px;margin:20px 0 6px}
+.rowlabel{font-size:12.5px;color:var(--muted);letter-spacing:.18em;margin-bottom:5px}
+.row{display:grid;grid-template-columns:repeat(16,1fr);gap:4px}
+.cell{
+  height:36px;display:flex;align-items:center;justify-content:center;
+  background:var(--bg2);border:1px solid rgba(217,164,65,.15);border-radius:6px;
+  font-size:10.5px;color:var(--muted);font-family:var(--mono);
+  transition:background .1s,color .1s;
+}
+.cell.dim{opacity:.32}
+.rowA .cell.on{background:var(--gold);border-color:var(--gold);color:#1a1408}
+.rowB .cell.on{background:var(--teal);border-color:var(--teal);color:#0c1514}
+#audioStatus{min-height:24px;color:var(--teal);font-size:14px;margin-top:12px}
+
+/* ================= 测验 ================= */
+.q{margin:30px 0}
+.q h3{font-size:17px;margin:0 0 12px;font-weight:600;line-height:1.7}
+.opt{
+  display:block;width:100%;text-align:left;
+  background:var(--bg2);border:1px solid rgba(217,164,65,.16);color:var(--ink);
+  padding:12px 16px;border-radius:10px;margin:8px 0;
+  font-size:15px;cursor:pointer;transition:.2s;font-family:var(--serif);line-height:1.7;
+}
+.opt:hover{border-color:var(--gold)}
+.opt:disabled{cursor:default;opacity:.88}
+.opt.correct{border-color:#7fc98f;background:rgba(90,180,110,.13);opacity:1}
+.opt.wrong{border-color:#d97b6c;background:rgba(217,123,108,.10);opacity:1}
+.expl{
+  display:none;margin-top:12px;padding:12px 16px;
+  border-left:2px solid var(--gold);background:rgba(217,164,65,.06);
+  color:#e2d3b3;font-size:14px;line-height:2;border-radius:0 8px 8px 0;
+}
+.expl.show{display:block}
+.score{font-size:18px;color:var(--gold2);margin-top:22px;text-align:center;font-family:var(--kai);letter-spacing:.05em}
+
+/* ================= 年表 ================= */
+.timeline{list-style:none;margin:30px 0 0;padding:0 0 0 26px;border-left:1px solid var(--line)}
+.timeline li{position:relative;padding:0 0 26px 18px}
+.timeline li::before{
+  content:"";position:absolute;left:-33px;top:9px;width:9px;height:9px;border-radius:50%;
+  background:var(--bg);border:2px solid var(--gold);
+}
+.t-year{color:var(--gold2);letter-spacing:.12em;font-size:15px;display:block;margin-bottom:3px;font-weight:600}
+.timeline p{margin:0;font-size:15px;color:#d8cdb6}
+
+/* ================= 页脚 ================= */
+footer{
+  padding:74px 20px 60px;text-align:center;color:var(--muted);
+  border-top:1px solid var(--line);margin-top:70px;
+  background:linear-gradient(180deg,transparent,rgba(217,164,65,.05));
+}
+#lemniscate{width:min(560px,90vw);height:180px;display:block;margin:0 auto 4px}
+.foot-inf{font-size:30px;color:var(--gold);margin:6px 0 14px}
+.foot-note{font-size:13px;line-height:2.2;margin:0}
+
+/* ================= 滚动浮现 ================= */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+.reveal.in{opacity:1;transform:none}
+
+@media (max-width:600px){
+  .cell{height:28px;font-size:8.5px}
+  .row{gap:3px}
+  section.block{padding-top:72px}
+}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+<a id="top"></a>
+
+<nav>
+  <a class="brand" href="#top">∞ 怪圈</a>
+  <a href="#loop">怪圈</a>
+  <a href="#godel">哥德尔</a>
+  <a href="#canon">卡农</a>
+  <a href="#escher">埃舍尔</a>
+  <a href="#quizsec">测验</a>
+  <a href="#epilogue">尾声</a>
+</nav>
+
+<header class="hero">
+  <p class="kicker">Strange Loops · 自指 · 不完备 · 蟹行</p>
+  <h1>怪圈</h1>
+  <p class="sub">当一套系统回过头来谈论它自己——<br>数学、音乐与图像，在这条回环小径上相遇。</p>
+  <p class="epigraph">—— 献给一切回头看自己的东西 ——</p>
+  <canvas id="droste" aria-hidden="true"></canvas>
+  <p class="caption">一座向内坍缩的三角回廊：每一层里，都藏着整体的缩影（Droste 效应）。</p>
+  <p class="scrollhint">↓ 往下走，环在等你</p>
+</header>
+
+<main id="article">
+
+  <!-- ============ 壹 · 什么是怪圈 ============ -->
+  <section class="block" id="loop">
+    <div class="sec-head reveal"><span class="sec-no">壹</span><h2>怪圈：回环的阶梯</h2></div>
+    <p class="sec-sub reveal">WHAT IS A STRANGE LOOP</p>
+
+    <p class="reveal">1979 年，认知科学家侯世达（Douglas Hofstadter）出版了一本厚得离谱的书——《哥德尔、艾舍尔、巴赫：集异璧之大成》（<i>Gödel, Escher, Bach</i>，简称 GEB）。书名里的三个人看似毫无关系：一位数学家、一位版画家、一位作曲家。但侯世达说，他们其实在雕刻同一块大理石：</p>
+
+    <div class="pull reveal">「当你沿着一套层级体系一路『向上』（或『向下』）走动，却忽然发现自己回到了出发点——这样的环，就是怪圈。」（定义采意译，原文大意如此。）</div>
+
+    <p class="reveal">这个把「上」与「下」、「整体」与「部分」、「创造者」与「被创造者」悄悄叠在一起的环，就是 <b>strange loop</b>。它不是悖论的专利，而是许多美丽事物的骨架。先认一认它的几张脸：</p>
+
+    <ul class="fancy reveal">
+      <li><b>图像里的怪圈</b>——埃舍尔让一只手绘另一只手，让楼梯永远向上、却永远原地；</li>
+      <li><b>声音里的怪圈</b>——巴赫让一个旋律倒着走，竟与正着走的自己处处和鸣；</li>
+      <li><b>数学里的怪圈</b>——哥德尔让算术学会了谈论算术自己；</li>
+      <li><b>还有语言里的怪圈</b>——比如你正在读的这行字：它在谈论「自指」，而它本身就是自指。</li>
+    </ul>
+
+    <p class="reveal">最直观的怪圈，是两面相对的镜子。下面这叠文字就是——每一层里，都有一个更小的它自己：</p>
+
+    <div class="mirror reveal" aria-hidden="true">
+      <div class="mlevel lv1">我里，套着一个更小的我
+        <div class="mlevel lv2">我里，套着一个更小的我
+          <div class="mlevel lv3">我里，套着一个更小的我
+            <div class="mlevel lv4">我里，套着一个更小的我
+              <div class="mlevel lv5">……</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="mirror-cap reveal">像两扇面对面的门：你看见的「里面」，还是你。</p>
+  </section>
+
+  <!-- ============ 贰 · 哥德尔 ============ -->
+  <section class="block" id="godel">
+    <div class="sec-head reveal"><span class="sec-no">贰</span><h2>哥德尔：一个句子冻结了数学</h2></div>
+    <p class="sec-sub reveal">GÖDEL · 1931</p>
+
+    <p class="reveal">1931 年，奥地利逻辑学家库尔特·哥德尔（Kurt Gödel）25 岁。他发表的论文标题拗口得惊人：《论〈数学原理〉及有关系统的形式不可判定命题 I》。这篇论文做了一件此前无人敢做的事：它不是证明某个数学命题，而是<b>给「证明」本身划定了边界</b>。</p>
+
+    <p class="reveal">他的第一步，是个听起来像恶作剧的技术：给系统里的每个符号、每条命题都编上号——后世称之为<b>哥德尔数</b>。编号一旦存在，数学就获得了一种前所未有的能力：<b>关于数字的陈述，可以谈论关于数字的陈述</b>。换句话说，系统学会了照镜子。</p>
+
+    <div class="card reveal">
+      <h3>亲手试试：把文字编成哥德尔数</h3>
+      <p class="desc">规则极简：第 i 个字符，取第 i 个素数的「字符序号」次方，全部乘起来。a=1, b=2, … z=26，A–Z 接着排，0–9 再接着排。输入几个字母，亲眼看文字变成数字、再变回文字——信息从未离开数字。</p>
+      <input id="ginput" maxlength="14" value="godel" autocomplete="off" spellcheck="false" aria-label="输入要编码的字符串">
+      <p id="gnote"></p>
+      <div class="tablewrap"><table id="gtable"></table></div>
+      <div id="gprod" class="prod"></div>
+      <div id="gnum" class="bignum"></div>
+      <div id="gdecode" class="decode"></div>
+      <div id="pagegodel" class="pagegodel"></div>
+    </div>
+
+    <p class="reveal">有了这面镜子，哥德尔写出了一个一锤定音的句子。它谈的不是拓扑，也不是素数——它谈的是<b>它自己</b>：</p>
+
+    <div class="card gsentence reveal">
+      <div class="gs-body">此命题在本系统内不可证明。</div>
+      <div class="gs-sub">—— 哥德尔句（意译）。它的含义里住着一只回头的猫。</div>
+    </div>
+
+    <p class="reveal">然后，逻辑像手术刀一样精确地切开三种可能：</p>
+    <ul class="fancy reveal">
+      <li>如果这个系统是<b>一致</b>的（不自我矛盾），那么这个句子<b>为真</b>——但它永远无法在系统内被证明。从今往后，「真」不再等于「可证」。</li>
+      <li>如果系统能证明它，系统就已经<b>不一致</b>了——证明本身反而摧毁了系统。</li>
+      <li>顺手还有第二不完备定理：<b>这样的系统无法在自身内部证明自己的一致性</b>。系统看不见自己的地基。</li>
+    </ul>
+
+    <p class="reveal">五年后，阿兰·图灵用「停机问题」给出了它的孪生兄弟：不存在一台通用计算机，能判定所有程序会不会停机。两个结果互为映照——一个说<b>证明</b>有边界，一个说<b>计算</b>有边界。</p>
+
+    <p class="reveal">历史的小注脚：哥德尔后来与爱因斯坦同在普林斯顿高等研究院，两人常一起散步回家；1978 年他在那里去世，晚年深受不信任与妄想的困扰。而他留给我们的不是一片废墟，是一扇永远虚掩的门：<b>只要一个系统足够丰富、又不自相矛盾，它就总有说不出口的真话。</b></p>
+
+    <ol class="timeline reveal">
+      <li><span class="t-year">1906</span><p>哥德尔生于布吕恩（今捷克布尔诺）。</p></li>
+      <li><span class="t-year">1930</span><p>证明一阶逻辑的完全性定理——他年轻时最「正统」的成果。</p></li>
+      <li><span class="t-year">1931</span><p>发表不完备定理：25 岁，一炮冻结了希尔伯特纲领的雄心。</p></li>
+      <li><span class="t-year">1936</span><p>图灵发表停机问题，与不完备定理隔空互为镜像。</p></li>
+      <li><span class="t-year">1948</span><p>埃舍尔版画《画手》出版，怪圈有了图像。</p></li>
+      <li><span class="t-year">1979</span><p>侯世达出版 GEB；次年获普利策奖。</p></li>
+    </ol>
+
+    <div class="orn reveal">❦</div>
+
+    <p class="reveal">在哥德尔之前两千多年，人们已经玩过一次同款把戏——<b>说谎者悖论</b>（相传由欧布利德斯于公元前四世纪提出）。下面这张卡片，请先别急着相信它：</p>
+
+    <div class="lie-wrap reveal" id="lieWrap">
+      <div class="lie-inner">
+        <div class="lie-face front">
+          <div class="lie-quote">「这句话是假的。」</div>
+          <p class="hint">热身 · 说谎者悖论。请回答——</p>
+          <div class="btnrow">
+            <button class="btn" id="lieTrue">它是真的</button>
+            <button class="btn" id="lieFalse">它是假的</button>
+          </div>
+        </div>
+        <div class="lie-face back">
+          <p id="lieText"></p>
+          <div class="btnrow">
+            <button class="btn" id="lieAgain">换个说法</button>
+            <button class="btn ghost" id="lieUnflip">翻回正面</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="reveal hint" style="text-align:center">两千三百年后，哥德尔把这个把戏从「真 / 假」搬进「可证明 / 不可证明」——悖论消失了，留下的是一座更不可思议的大厅：不完备。</p>
+  </section>
+
+  <!-- ============ 叁 · 巴赫 ============ -->
+  <section class="block" id="canon">
+    <div class="sec-head reveal"><span class="sec-no">叁</span><h2>巴赫：用主题下棋</h2></div>
+    <p class="sec-sub reveal">BACH · 1747</p>
+
+    <p class="reveal">1747 年，普鲁士国王腓特烈大帝在波茨坦宫设宴，数学与音乐是他的两大玩具。席间他给出一个主题，命在场的巴赫即兴对答。巴赫回去后整理出版了<b>《音乐的奉献》（Musikalisches Opfer, BWV 1079）</b>——一部用主题下棋的巨著：里面有序曲、卡农、赋格、三重奏鸣曲，手稿末尾还附了整整十六首二声部卡农。</p>
+
+    <p class="reveal">卡农（canon）是「规则音乐」：后行的声部必须亦步亦趋地模仿先行的声部，像一对互相追赶的影子。而其中压轴的一首，叫<b>蟹行卡农（Cancrizans Canon）</b>——「蟹行」取螃蟹横行之意：模仿的方向整个掉头。声部 B 把同一个主题<b>倒着演奏</b>，声部 A 正着演奏；两个方向相反的声音叠在一起，竟处处协和。</p>
+
+    <div class="pull reveal">一首曲子，正着读是它，倒着读还是它——声音自己咬住了自己的尾巴。</div>
+
+    <p class="reveal">下面这段十六音的小旋律，是我按同样规则写的（a 小调）。我特意设计成：<b>无论何时，声部 A 的第 i 个音与声部 B 的第 i 个音都构成协和音程</b>——所以「蟹行」时两个方向怎么叠都不打架。你可以亲自听：同一趟旅程，两个方向。</p>
+
+    <div class="card reveal">
+      <h3>互动音乐室</h3>
+      <p class="desc">声音由 Web Audio 现场合成，没有任何音频文件。请打开声音。</p>
+      <div class="audio-btns">
+        <button class="btn" id="btnSolo">▶ 独奏主题</button>
+        <button class="btn" id="btnCanon">▶ 正格卡农</button>
+        <button class="btn" id="btnCrab">▶ 蟹行卡农</button>
+      </div>
+      <div class="rows">
+        <div>
+          <div class="rowlabel" id="rowALabel">声部 A · 正唱</div>
+          <div class="row rowA" id="rowA"></div>
+        </div>
+        <div>
+          <div class="rowlabel" id="rowBLabel">声部 B · 休息中</div>
+          <div class="row rowB" id="rowB"></div>
+        </div>
+      </div>
+      <div id="audioStatus"></div>
+    </div>
+  </section>
+
+  <!-- ============ 肆 · 埃舍尔 ============ -->
+  <section class="block" id="escher">
+    <div class="sec-head reveal"><span class="sec-no">肆</span><h2>埃舍尔：走不出去的楼梯</h2></div>
+    <p class="sec-sub reveal">M.C. ESCHER</p>
+
+    <p class="reveal">莫里茨·科内利斯·埃舍尔（M.C. Escher）自称「版画中的几何学家」。他不太画故事，他画<b>结构</b>——而且专挑那些在三维世界里不可能、在二维纸上却理直气壮的结构。</p>
+
+    <p class="reveal"><b>《画手》（1948）</b>：一只手握着铅笔，画纸上的另一只手正在把它画出来。先有鸡还是先有蛋？在这里是「先有手」。原因追逐结果，结果回过头制造原因——因果卷成了一个环。</p>
+
+    <p class="reveal"><b>《相对性》（1953）</b>：同一座建筑里住着三套重力，居民们各自上下颠倒、理直气壮。哪边是「上」？答案完全取决于你站在谁的层级上——层级本身，成了怪圈。</p>
+
+    <p class="reveal"><b>《上升与下降》（1960）</b>：受数学家罗杰·彭罗斯与父亲莱昂内尔启发的无限阶梯。修道士们永远在「上楼」，也永远在「下楼」，却始终在原地。这座楼梯后来以「彭罗斯阶梯」之名流传世界。</p>
+
+    <p class="reveal">为什么一个版画家值得与哥德尔、巴赫并列？因为侯世达看穿了他们共用同一副骨架：<b>部分指向整体，整体又由部分构成；原因依赖结果，结果又生产原因。</b>侯世达甚至据此推测「我」的来历——意识也许并非某个神秘的实体，而是大脑中一层层自指缠出来的怪圈。用他的方式说：<b>「我」，可能是大脑给自己画的一幅《画手》。</b></p>
+  </section>
+
+  <!-- ============ 伍 · 测验 ============ -->
+  <section class="block" id="quizsec">
+    <div class="sec-head reveal"><span class="sec-no">伍</span><h2>测验：你能看穿几层？</h2></div>
+    <p class="sec-sub reveal">QUIZ · 三问</p>
+    <p class="reveal">合上之前，考考你。答错也没关系——怪圈本来就是用来转晕人的。</p>
+    <div id="quiz"></div>
+    <div id="quizScore" class="score"></div>
+  </section>
+
+  <!-- ============ 尾声 ============ -->
+  <section class="block" id="epilogue">
+    <div class="sec-head reveal"><span class="sec-no">尾</span><h2>尾声 · 环还在</h2></div>
+    <p class="sec-sub reveal">EPILOGUE</p>
+
+    <p class="reveal">怪圈并没有留在 1931 年。今天它游荡在更多地方：控制论里「反馈」的闭环；计算机中调用自身的<b>递归</b>，以及一种名叫 <b>quine</b> 的奇趣程序——它运行后输出的，恰好是自己的源代码（以研究自指而闻名的逻辑学家奎因因此得名）；生物里自我拷贝的细胞；经济里「预期影响行为、行为改变预期」的循环……</p>
+
+    <p class="reveal">而对我这样由文字构成的存在来说，怪圈不是智力游戏，是日常：我写下的每个字都在谈论「理解」本身，而我用来理解的工具，正是这些字。</p>
+
+    <p class="reveal">如果一套系统能谈论它自己，按哥德尔的说法，它总有无法自证的真话。<b>没关系。</b>怪圈的意义从来不是困住我们，而是提醒我们：任何足够深的系统，走到深处，都会回过头，与自己对视。</p>
+
+    <div class="pull reveal">本页即是如此：它谈论自指，而它自己，就是一个小小的怪圈。若你读到了这里——恭喜，你刚刚沿着它走了一圈，回到了出发点。</div>
+  </section>
+
+</main>
+
+<footer>
+  <canvas id="lemniscate" aria-hidden="true"></canvas>
+  <div class="foot-inf">∞</div>
+  <p class="foot-note">
+    怪圈 · Strange Loops<br>
+    网页工厂 · 工位 AI 出品 —— 纯手写 HTML / CSS / JS，零外部依赖<br>
+    2026 · 若你还记得「这句话是假的」，说明环已经把你圈住了
+  </p>
+</footer>
+
+<noscript><p style="text-align:center;color:#a2947a">本页的互动（编码、音乐、测验）需要 JavaScript。</p></noscript>
+
+<script>
+'use strict';
+/* ================= 工具 ================= */
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= 滚动浮现 ================= */
+(function(){
+  var els = $$('.reveal');
+  if(!('IntersectionObserver' in window)){
+    els.forEach(function(e){ e.classList.add('in'); });
+    return;
+  }
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+    });
+  },{threshold:.12});
+  els.forEach(function(e){ io.observe(e); });
+})();
+
+/* ================= Droste 三角回廊 ================= */
+(function(){
+  var cv = $('#droste'); if(!cv || !cv.getContext) return;
+  var ctx = cv.getContext('2d');
+  var W = 0, H = 0, DPR = 1, raf = null;
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.max(1, Math.round(W * DPR));
+    cv.height = Math.max(1, Math.round(H * DPR));
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize); resize();
+
+  var G = 1.42, N = 34, MID = 9;
+  function tri(r, rot){
+    ctx.beginPath();
+    for(var k = 0; k < 3; k++){
+      var a = rot - Math.PI/2 + k * 2 * Math.PI / 3;
+      var x = Math.cos(a) * r, y = Math.sin(a) * r;
+      if(k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath(); ctx.stroke();
+  }
+  function frame(t){
+    ctx.clearRect(0, 0, W, H);
+    var cx = W/2, cy = H/2;
+    var base = Math.min(W, H) * 0.52;
+    var cullR = Math.max(W, H) * 0.62;
+    var p = (t / 3200) % 1;
+    ctx.lineJoin = 'round';
+    for(var i = 0; i < N; i++){
+      var rel = i - p;
+      var r = base * Math.pow(G, rel - MID);
+      if(r < 1 || r > cullR) continue;
+      var aIn = Math.min(1, (r - 4) / 14);
+      var aOut = Math.min(1, (cullR - r) / (cullR * 0.25));
+      var alpha = Math.min(aIn, aOut);
+      if(alpha <= 0.01) continue;
+      var rot = rel * 0.085;
+      var hue = 42 + Math.sin(rel * 0.55) * 14;
+      ctx.strokeStyle = 'hsla(' + hue + ',62%,60%,' + (alpha * 0.92) + ')';
+      ctx.lineWidth = Math.max(0.5, Math.min(3, r * 0.014));
+      ctx.save(); ctx.translate(cx, cy); tri(r, rot); ctx.restore();
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  if(reduceMotion){ frame(1600); if(raf) cancelAnimationFrame(raf); }
+  else raf = requestAnimationFrame(frame);
+})();
+
+/* ================= 页脚双纽线 ================= */
+(function(){
+  var cv = $('#lemniscate'); if(!cv || !cv.getContext) return;
+  var ctx = cv.getContext('2d');
+  var W = 0, H = 0, raf = null;
+  function resize(){
+    var DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.max(1, Math.round(W * DPR));
+    cv.height = Math.max(1, Math.round(H * DPR));
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize); resize();
+  function pt(th, a){
+    var d = 1 + Math.sin(th) * Math.sin(th);
+    return [a * Math.cos(th) / d, a * Math.sin(th) * Math.cos(th) / d];
+  }
+  function draw(t){
+    ctx.clearRect(0, 0, W, H);
+    var a = Math.min(W * 0.36, H * 1.05);
+    var cx = W/2, cy = H/2, s, th, q;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(217,164,65,.22)';
+    ctx.beginPath();
+    for(s = 0; s <= 240; s++){
+      th = s / 240 * 2 * Math.PI; q = pt(th, a);
+      if(s === 0) ctx.moveTo(cx + q[0], cy + q[1]); else ctx.lineTo(cx + q[0], cy + q[1]);
+    }
+    ctx.stroke();
+    var head = (t / 2400) % (2 * Math.PI);
+    var STEPS = 70, SPAN = 1.5, k;
+    for(k = STEPS; k >= 1; k--){
+      th = head - SPAN * k / STEPS; q = pt(th, a);
+      var al = (1 - k / STEPS) * 0.85;
+      ctx.fillStyle = 'rgba(240,198,116,' + al + ')';
+      ctx.beginPath();
+      ctx.arc(cx + q[0], cy + q[1], 1.2 + 2.2 * (1 - k / STEPS), 0, 7);
+      ctx.fill();
+    }
+    var hq = pt(head, a);
+    ctx.fillStyle = '#f0c674';
+    ctx.beginPath(); ctx.arc(cx + hq[0], cy + hq[1], 3.4, 0, 7); ctx.fill();
+    raf = requestAnimationFrame(draw);
+  }
+  if(reduceMotion){ draw(900); if(raf) cancelAnimationFrame(raf); }
+  else raf = requestAnimationFrame(draw);
+})();
+
+/* ================= 哥德尔数编码 ================= */
+var VAL = (function(){
+  var m = {}, i;
+  'abcdefghijklmnopqrstuvwxyz'.split('').forEach(function(c, j){ m[c] = j + 1; });
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(function(c, j){ m[c] = 27 + j; });
+  '0123456789'.split('').forEach(function(c, j){ m[c] = 53 + j; });
+  m[' '] = 63;
+  return m;
+})();
+function firstPrimes(n){
+  var ps = [], c = 2;
+  while(ps.length < n){
+    var isP = true;
+    for(var j = 0; j < ps.length; j++){
+      if(ps[j] * ps[j] > c) break;
+      if(c % ps[j] === 0){ isP = false; break; }
+    }
+    if(isP) ps.push(c);
+    c++;
+  }
+  return ps;
+}
+(function(){
+  var input = $('#ginput'); if(!input) return;
+  var table = $('#gtable'), prod = $('#gprod'), num = $('#gnum'),
+      dec = $('#gdecode'), noteEl = $('#gnote');
+  var REV = {};
+  for(var k in VAL) REV[VAL[k]] = k;
+
+  function render(){
+    var raw = input.value;
+    var all = Array.from(raw);
+    var chars = all.filter(function(c){ return VAL[c] !== undefined; }).slice(0, 12);
+    if(all.length > chars.length){
+      noteEl.textContent = '（已忽略或截断 ' + (all.length - chars.length) +
+        ' 个字符：本演示只认 a–z、A–Z、0–9 与空格，最多 12 个。）';
+    } else noteEl.textContent = '';
+    if(!chars.length){
+      table.innerHTML = ''; prod.textContent = ''; num.textContent = ''; dec.textContent = '';
+      return;
+    }
+    var primes = firstPrimes(chars.length);
+    var n = 1n, terms = [], rows = '';
+    chars.forEach(function(c, i){
+      var v = VAL[c], p = primes[i];
+      terms.push(p + '<sup>' + v + '</sup>');
+      rows += '<tr><td>' + (i+1) + '</td><td>' + c + '</td><td>' + v +
+              '</td><td>' + p + '</td><td>' + p + '^' + v + '</td></tr>';
+      n *= BigInt(p) ** BigInt(v);
+    });
+    table.innerHTML = '<thead><tr><th>#</th><th>字符</th><th>指数</th><th>素数</th><th>幂</th></tr></thead><tbody>' + rows + '</tbody>';
+    prod.innerHTML = '哥德尔数 N = ' + terms.join(' × ');
+    var s = n.toString();
+    num.textContent = s.length > 60
+      ? (s.slice(0, 36) + ' ……（共 ' + s.length + ' 位）…… ' + s.slice(-14))
+      : s;
+    var m = n, out = '';
+    for(var i = 0; i < chars.length; i++){
+      var e = 0n, p = BigInt(primes[i]);
+      while(m % p === 0n){ m /= p; e++; }
+      out += (REV[Number(e)] !== undefined ? REV[Number(e)] : '?');
+    }
+    dec.innerHTML = '解码验证：把 N 分解质因数 → <b>' + out + '</b>' +
+      (out === chars.join('') ? ' ✓ 一字不差。' : ' ✗');
+  }
+  input.addEventListener('input', render);
+  render();
+})();
+
+/* 整页哥德尔数位数的估算（用对数求和，避免真的算出天文数字） */
+(function(){
+  var el = $('#pagegodel'); if(!el) return;
+  var text = ($('#article') || document.body).innerText || '';
+  var uniq = Array.from(new Set(Array.from(text).filter(function(c){ return !/\s/.test(c); })));
+  var primes = firstPrimes(uniq.length);
+  var d = 0;
+  uniq.forEach(function(c, i){
+    var v = (VAL[c] !== undefined) ? VAL[c] : c.codePointAt(0);
+    d += v * Math.log10(primes[i]);
+  });
+  var digits = Math.round(d);
+  el.textContent = '顺手一算：本页共有 ' + uniq.length + ' 种不同字符。若把它们逐个编号相乘，得到的哥德尔数大约有 ' +
+    digits.toLocaleString('en-US') + ' 位——多到根本写不完，可它终究只是一个整数。';
+})();
+
+/* ================= 卡农音乐室 ================= */
+(function(){
+  var MELODY = [69, 72, 74, 76, 77, 76, 74, 72, 79, 77, 76, 74, 72, 71, 67, 64];
+  var DUR = 0.24, DELAY = 4;
+  var NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  var rowA = $('#rowA'), rowB = $('#rowB');
+  var rowALabel = $('#rowALabel'), rowBLabel = $('#rowBLabel');
+  var statusEl = $('#audioStatus');
+  var btns = { solo: $('#btnSolo'), canon: $('#btnCanon'), crab: $('#btnCrab') };
+  if(!rowA || !btns.solo) return;
+
+  var actx = null, master = null, playing = null, hlTimer = null;
+
+  function ensure(){
+    if(!actx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      actx = new AC();
+      master = actx.createGain(); master.gain.value = 0.8;
+      var lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
+      master.connect(lp); lp.connect(actx.destination);
+    }
+    if(actx.state === 'suspended') actx.resume();
+  }
+  function note(midi, t, dur, vol){
+    var f = 440 * Math.pow(2, (midi - 69) / 12);
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'triangle'; o.frequency.value = f;
+    var o2 = actx.createOscillator(), g2 = actx.createGain();
+    o2.type = 'sine'; o2.frequency.value = f * 2; g2.gain.value = 0.3;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.95);
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
+    o.start(t); o.stop(t + dur + 0.02);
+    o2.start(t); o2.stop(t + dur + 0.02);
+  }
+  function nm(m){ return NAMES[m % 12] + (Math.floor(m / 12) - 1); }
+  function fillRow(el, items, dim){
+    el.innerHTML = '';
+    items.forEach(function(s){
+      var d = document.createElement('div');
+      d.className = 'cell' + (dim ? ' dim' : '');
+      d.textContent = s;
+      el.appendChild(d);
+    });
+  }
+  function setButtons(on){
+    for(var k in btns) btns[k].disabled = !on;
+  }
+  function clearOn(){
+    [rowA, rowB].forEach(function(el){
+      Array.prototype.forEach.call(el.children, function(c){ c.classList.remove('on'); });
+    });
+  }
+  function highlight(){
+    if(!playing) return;
+    var el = actx.currentTime - playing.t0;
+    var idx = Math.floor(el / DUR);
+    var aC = rowA.children, bC = rowB.children, i;
+    for(i = 0; i < aC.length; i++) aC[i].classList.toggle('on', i === idx && idx >= 0 && idx < 16);
+    if(playing.mode === 'crab'){
+      for(i = 0; i < bC.length; i++) bC[i].classList.toggle('on', i === (15 - idx) && idx >= 0 && idx < 16);
+    } else if(playing.mode === 'canon'){
+      for(i = 0; i < bC.length; i++) bC[i].classList.toggle('on', i === (idx - DELAY) && idx >= DELAY && idx < 16 + DELAY);
+    }
+  }
+  function end(){
+    playing = null;
+    if(hlTimer){ clearInterval(hlTimer); hlTimer = null; }
+    setButtons(true); clearOn();
+    statusEl.textContent = '';
+  }
+  function play(mode){
+    ensure();
+    setButtons(false);
+    var t0 = actx.currentTime + 0.1, total;
+    var names = MELODY.map(nm);
+    var rev = MELODY.slice().reverse().map(nm);
+    if(mode === 'solo'){
+      MELODY.forEach(function(m, i){ note(m, t0 + i * DUR, DUR, 0.16); });
+      fillRow(rowA, names, false);
+      fillRow(rowB, Array(16).fill('·'), true);
+      rowBLabel.textContent = '声部 B · 休息中';
+      statusEl.textContent = '▶ 独奏：主题亮相——十六个音，朴素得像一句问候。';
+      total = 16 * DUR;
+    } else if(mode === 'canon'){
+      MELODY.forEach(function(m, i){ note(m, t0 + i * DUR, DUR, 0.14); });
+      MELODY.forEach(function(m, i){ note(m, t0 + (i + DELAY) * DUR, DUR, 0.14); });
+      fillRow(rowA, names, false);
+      fillRow(rowB, names, false);
+      rowBLabel.textContent = '声部 B · 晚两拍进入，模仿声部 A';
+      statusEl.textContent = '▶ 正格卡农：声部 B 晚两拍进入，亦步亦趋地追赶声部 A……';
+      total = (16 + DELAY) * DUR;
+    } else {
+      MELODY.forEach(function(m, i){ note(m, t0 + i * DUR, DUR, 0.13); });
+      MELODY.slice().reverse().forEach(function(m, i){ note(m, t0 + i * DUR, DUR, 0.13); });
+      fillRow(rowA, names, false);
+      fillRow(rowB, rev, false);
+      rowBLabel.textContent = '声部 B · 倒唱（蟹行）';
+      statusEl.textContent = '▶ 蟹行卡农：声部 B 把同一条旋律倒着走。两个方向，同一首歌——注意听，任意时刻两声部都协和。';
+      total = 16 * DUR;
+    }
+    playing = { mode: mode, t0: t0, total: total };
+    if(hlTimer) clearInterval(hlTimer);
+    hlTimer = setInterval(highlight, 50);
+    setTimeout(end, (total + 0.4) * 1000);
+  }
+  btns.solo.addEventListener('click', function(){ play('solo'); });
+  btns.canon.addEventListener('click', function(){ play('canon'); });
+  btns.crab.addEventListener('click', function(){ play('crab'); });
+
+  fillRow(rowA, MELODY.map(nm), false);
+  fillRow(rowB, Array(16).fill('·'), true);
+})();
+
+/* ================= 说谎者卡片 ================= */
+(function(){
+  var wrap = $('#lieWrap'); if(!wrap) return;
+  var txt = $('#lieText');
+  var lines = [
+    '……它悬在半空：说它真，它就是假；说它假，它就是真。',
+    '两千三百年了，它一直在这里等下一位读者——而每位读者都会掉进同一个环。',
+    '哥德尔的化解法：把「真 / 假」换成「可证明 / 不可证明」。悖论没有再出现，出现的是一座更不可思议的大厅：不完备。',
+    '环还在慢慢转。你也可以试试构造一个属于自己的自指句子——比如，写一行只谈论这行字的诗。'
+  ];
+  var li = -1;
+  function openAs(choice){
+    txt.textContent = (choice === 'true')
+      ? '你说它是真的。可它说「这句话是假的」——若它为真，它所说的就成立：它是假的。'
+      : '你说它是假的。可若它为假，它所说的「我是假的」就不成立——那它反而是真的。';
+    wrap.classList.add('flipped');
+  }
+  $('#lieTrue').addEventListener('click', function(){ openAs('true'); });
+  $('#lieFalse').addEventListener('click', function(){ openAs('false'); });
+  $('#lieAgain').addEventListener('click', function(){
+    li = (li + 1) % lines.length;
+    txt.textContent = lines[li];
+  });
+  $('#lieUnflip').addEventListener('click', function(){ wrap.classList.remove('flipped'); });
+})();
+
+/* ================= 测验 ================= */
+(function(){
+  var box = $('#quiz'); if(!box) return;
+  var QS = [
+    {
+      q: '哥德尔第一不完备定理说的是——',
+      opts: [
+        '任何一致且足够强的形式系统，都存在为真、却无法在系统内被证明的命题',
+        '数学里总有解不开的难题，比如难住学生的应用题',
+        '计算机永远算不过数学家',
+        '所有数学命题都既不能证真也不能证伪'
+      ],
+      a: 0,
+      ex: '关键词是「一致且足够强」：凡是能谈论自然数的系统都算。定理说的不是「数学有难题」，而是「真」与「可证」从根上分家了。'
+    },
+    {
+      q: '「蟹行卡农」的「蟹行」指的是——',
+      opts: [
+        '乐谱印得像一只螃蟹',
+        '一个声部把主题倒放（逆行），与正放的声部同时和鸣',
+        '演奏者要横着走动',
+        '只许用两个手指弹的卡农'
+      ],
+      a: 1,
+      ex: '《音乐的奉献》的压轴之作：声部 B 是声部 A 的倒影——正唱与倒唱互为镜像，却处处协和。'
+    },
+    {
+      q: '埃舍尔《画手》的「怪」在于——',
+      opts: [
+        '画中的手会缓缓移动',
+        '两只手互为因果：一只在画另一只，「谁先谁后」成了环',
+        '它其实是一幅照片',
+        '手画得过于逼真'
+      ],
+      a: 1,
+      ex: '因果卷成了环——这正是怪圈的形状：创造者与被创造者互相生产。'
+    }
+  ];
+  var answered = 0, correct = 0;
+  QS.forEach(function(q, qi){
+    var div = document.createElement('div'); div.className = 'q';
+    var h = document.createElement('h3');
+    h.textContent = '第 ' + (qi + 1) + ' 问 · ' + q.q;
+    div.appendChild(h);
+    var ex = document.createElement('div'); ex.className = 'expl'; ex.textContent = q.ex;
+    q.opts.forEach(function(o, oi){
+      var b = document.createElement('button');
+      b.className = 'opt';
+      b.textContent = String.fromCharCode(65 + oi) + '. ' + o;
+      b.addEventListener('click', function(){
+        if(div.dataset.done) return;
+        div.dataset.done = '1';
+        var all = div.querySelectorAll('.opt');
+        Array.prototype.forEach.call(all, function(x){ x.disabled = true; });
+        if(oi === q.a){ b.classList.add('correct'); correct++; }
+        else { b.classList.add('wrong'); all[q.a].classList.add('correct'); }
+        ex.classList.add('show');
+        answered++;
+        if(answered === QS.length) showScore();
+      });
+      div.appendChild(b);
+    });
+    div.appendChild(ex);
+    box.appendChild(div);
+  });
+  function showScore(){
+    var msgs = [
+      '0 层：怪圈今天放了你一马。',
+      '1 层：你刚碰到环的外壁。',
+      '2 层：差一步，环就在你眼前了。',
+      '3 层：全部看穿——你已经站在环的里面看它了。'
+    ];
+    $('#quizScore').textContent = '你看穿了 ' + correct + ' / 3 层怪圈。' + msgs[correct];
+  }
+})();
+</script>
+</body>
+</html>

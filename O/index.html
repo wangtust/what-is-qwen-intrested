@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="no-js">
+<head>
+<script>document.documentElement.className=document.documentElement.className.replace("no-js","js");</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>蜂室的几何学 · 为什么蜜蜂造六边形</title>
+<meta name="description" content="从瓦罗的提问到黑尔斯的证明：一个关于蜜蜂、蜂蜡与等周不等式的互动小站。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,6 88,28 88,72 50,94 12,72 12,28' fill='%23f0b429'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#150f06; --bg2:#1e1509; --card:#231809; --card2:#2b1e0d;
+  --line:#3d2c11; --ink:#f3e7cf; --muted:#c0ab84; --faint:#8f7d5c;
+  --gold:#f0b429; --gold2:#ffd75e; --amber:#e8930c; --honey:#3a2a10;
+  --serif:Georgia,"Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--sans);color:var(--ink);line-height:1.85;
+  background:radial-gradient(1100px 700px at 85% -5%,#31220b 0%,rgba(49,34,11,0) 60%),
+             radial-gradient(900px 600px at -10% 30%,#241a0a 0%,rgba(36,26,10,0) 55%),var(--bg);
+  background-attachment:fixed;
+}
+::selection{background:rgba(240,180,41,.35)}
+a{color:var(--gold);text-decoration:none}
+.wrap{max-width:1000px;margin:0 auto;padding:0 22px}
+
+header{position:sticky;top:0;z-index:50;background:rgba(21,15,6,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.header-in{display:flex;align-items:center;gap:12px;padding:12px 0}
+.logo{width:26px;height:26px;flex:none}
+.logo polygon{fill:var(--gold)}
+.header-title{font-family:var(--serif);font-size:17px;letter-spacing:.06em}
+.header-sub{font-size:11px;color:var(--faint);letter-spacing:.16em}
+.header-nav{margin-left:auto;display:flex;gap:18px;font-size:13px}
+.header-nav a{color:var(--muted)}
+.header-nav a:hover{color:var(--gold2)}
+
+.hero{padding:70px 0 54px}
+.hero-grid{display:grid;grid-template-columns:1.12fr .88fr;gap:44px;align-items:center}
+.kicker{display:inline-block;font-size:12px;letter-spacing:.22em;color:var(--gold);border:1px solid var(--line);border-radius:999px;padding:4px 14px;background:rgba(240,180,41,.06)}
+h1{font-family:var(--serif);font-size:clamp(34px,5.2vw,52px);line-height:1.22;margin:18px 0 10px;letter-spacing:.02em}
+h1 .accent{color:var(--gold2)}
+.hero-lede{color:var(--muted);font-size:16.5px;margin:14px 0 26px}
+.hero-lede strong{color:var(--ink);font-weight:600}
+.cta-row{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-block;padding:10px 20px;border-radius:10px;font-size:14.5px;border:1px solid var(--line);color:var(--ink);transition:.2s}
+.btn.primary{background:linear-gradient(160deg,var(--gold),var(--amber));color:#241703;font-weight:700;border-color:transparent}
+.btn.primary:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn.ghost:hover{border-color:var(--gold);color:var(--gold2)}
+
+.hero-hex svg{width:100%;height:auto;display:block;filter:drop-shadow(0 12px 40px rgba(240,180,41,.12))}
+.cell{fill:rgba(240,180,41,.05);stroke:rgba(240,180,41,.35);stroke-width:1.2;animation:pulse 9s ease-in-out infinite}
+@keyframes pulse{0%,100%{fill:rgba(240,180,41,.05)}50%{fill:rgba(240,180,41,.24)}}
+@media (prefers-reduced-motion:reduce){.cell{animation:none;fill:rgba(240,180,41,.12)}}
+
+section{padding:62px 0 8px}
+.sec-head{margin-bottom:26px}
+.sec-no{font-size:12px;letter-spacing:.3em;color:var(--gold)}
+h2{font-family:var(--serif);font-size:clamp(24px,3.4vw,32px);margin:6px 0 4px;letter-spacing:.03em}
+.sec-sub{color:var(--faint);font-size:14.5px;letter-spacing:.04em}
+.prose p{margin:0 0 16px;color:#e6d9bd;font-size:16px}
+.prose p:last-child{margin-bottom:0}
+.prose strong{color:var(--gold2);font-weight:600}
+.prose em{color:var(--gold);font-style:normal;font-weight:600}
+
+.card{background:linear-gradient(170deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:16px;padding:26px 28px}
+.card + .card{margin-top:18px}
+.card-title{font-family:var(--serif);font-size:18px;color:var(--gold2);margin-bottom:12px;letter-spacing:.04em}
+
+.callout{border-left:3px solid var(--gold);background:rgba(240,180,41,.06);border-radius:0 12px 12px 0;padding:16px 20px;margin-top:18px;font-size:14.5px;color:var(--muted)}
+.callout strong{color:var(--gold2)}
+
+.poly-demo{display:grid;grid-template-columns:280px 1fr;gap:28px;align-items:center}
+.poly-demo svg{width:100%;height:auto;display:block}
+.ghost-circle{fill:none;stroke:var(--gold);stroke-width:1.5;stroke-dasharray:5 6;opacity:.75}
+.morph-poly{fill:rgba(240,180,41,.16);stroke:var(--gold2);stroke-width:2.5;stroke-linejoin:round}
+.n-line{font-size:15px;color:var(--muted);margin-bottom:8px}
+.n-line b{font-family:var(--serif);font-size:26px;color:var(--gold2);margin:0 4px}
+.p-line{font-size:14px;color:var(--muted);margin-top:6px}
+.p-line b{color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--gold);margin:12px 0 6px;cursor:pointer}
+.range-labels{display:flex;justify-content:space-between;font-size:12px;color:var(--faint)}
+.poly-note{font-size:13.5px;color:var(--faint);margin-top:12px}
+
+.bars{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.bar-row{display:grid;grid-template-columns:120px 1fr 190px;gap:14px;align-items:center;font-size:14px}
+.bar-name{color:var(--muted);text-align:right}
+.bar-track{height:14px;background:rgba(255,255,255,.05);border-radius:99px;overflow:hidden}
+.bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#8a6a1f,var(--gold));width:0;transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
+.bar-row.hex .bar-fill{background:linear-gradient(90deg,var(--amber),var(--gold2))}
+.bar-row.circle .bar-fill{background:repeating-linear-gradient(45deg,rgba(240,180,41,.6) 0 8px,rgba(240,180,41,.28) 8px 16px)}
+.bar-val{color:var(--faint);font-variant-numeric:tabular-nums;font-size:13px}
+.bar-val b{color:var(--ink)}
+
+.demo-slider{max-width:560px;margin:0 auto 8px;text-align:center}
+.demo-panels{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.panel{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:14px;padding:16px 14px 12px;text-align:center}
+.panel.wide{grid-column:1/-1}
+.panel h3{font-family:var(--serif);font-size:16.5px;color:var(--gold2);margin-bottom:4px;letter-spacing:.05em}
+.panel .panel-sub{font-size:12.5px;color:var(--faint);margin-bottom:8px}
+.panel svg{width:100%;height:auto;display:block}
+.cellcircle{fill:var(--honey);stroke:var(--gold2);stroke-width:2}
+.cellsquare{fill:var(--honey);stroke:var(--gold);stroke-width:2}
+.cellhex{fill:var(--honey);stroke:var(--gold);stroke-width:2}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}
+.ro{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:14px;padding:16px 18px;text-align:center}
+.ro .ro-k{font-size:12.5px;color:var(--faint);letter-spacing:.08em}
+.ro .ro-v{font-family:var(--serif);font-size:26px;color:var(--gold2);margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.ro .ro-s{font-size:12px;color:var(--faint)}
+.demo-cap{font-size:13.5px;color:var(--faint);margin-top:16px;text-align:center}
+
+blockquote{border-left:3px solid var(--gold);background:rgba(240,180,41,.06);border-radius:0 14px 14px 0;padding:20px 24px;margin:22px 0;font-family:var(--serif);font-size:17px;color:#f6e9c8;line-height:1.9}
+blockquote .src{display:block;font-family:var(--sans);font-size:13px;color:var(--faint);margin-top:8px}
+
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.fact{background:linear-gradient(170deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:16px;padding:22px}
+.fact .fact-no{font-family:var(--serif);font-size:13px;color:var(--gold);letter-spacing:.2em;margin-bottom:8px}
+.fact h3{font-family:var(--serif);font-size:17px;color:var(--gold2);margin-bottom:8px}
+.fact p{font-size:14px;color:var(--muted);line-height:1.8}
+.fact p strong{color:var(--ink)}
+
+.timeline{list-style:none;position:relative;margin:8px 0 0;padding-left:26px}
+.timeline::before{content:"";position:absolute;left:7px;top:8px;bottom:8px;width:2px;background:linear-gradient(var(--gold),rgba(240,180,41,.15))}
+.timeline li{position:relative;padding:0 0 24px 18px}
+.timeline li::before{content:"";position:absolute;left:-26px;top:7px;width:16px;height:16px;background:var(--bg);border:2.5px solid var(--gold);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.timeline .t-year{font-family:var(--serif);color:var(--gold2);font-size:16px;margin-right:10px;white-space:nowrap}
+.timeline .t-txt{color:var(--muted);font-size:14.5px}
+.timeline .t-txt strong{color:var(--ink)}
+
+.coda{padding:78px 0 40px;text-align:center}
+.coda .hexline{font-size:22px;letter-spacing:.5em;color:var(--gold);margin-bottom:18px}
+.coda p{font-family:var(--serif);font-size:19px;color:#eadfc2;max-width:660px;margin:0 auto 10px;line-height:2}
+.coda .sign{font-size:13px;color:var(--faint);margin-top:26px}
+
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0 40px;text-align:center;color:var(--faint);font-size:13px}
+footer .foot-hex{color:var(--gold);letter-spacing:.4em;margin-bottom:8px}
+
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+
+@media (max-width:860px){
+  .hero-grid{grid-template-columns:1fr}
+  .hero-hex{max-width:420px;margin:0 auto}
+  .poly-demo{grid-template-columns:1fr}
+  .poly-demo svg{max-width:280px;margin:0 auto}
+  .demo-panels{grid-template-columns:1fr}
+  .facts{grid-template-columns:1fr}
+  .readout{grid-template-columns:1fr}
+  .bar-row{grid-template-columns:90px 1fr;grid-template-rows:auto auto}
+  .bar-val{grid-column:2;text-align:left}
+  .header-nav{display:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap header-in">
+    <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,6 88,28 88,72 50,94 12,72 12,28"/></svg>
+    <div>
+      <div class="header-title">蜂室的几何学</div>
+      <div class="header-sub">THE HEXAGON PROBLEM</div>
+    </div>
+    <nav class="header-nav">
+      <a href="#question">问题</a>
+      <a href="#math">数学</a>
+      <a href="#demo">演示</a>
+      <a href="#bees">蜜蜂</a>
+      <a href="#proof">证明</a>
+      <a href="#details">细节</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ HERO ============ -->
+<section class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="kicker">一个关于蜜蜂与数学的互动小站</span>
+      <h1>蜂室的<span class="accent">几何学</span></h1>
+      <p class="hero-lede">
+        公元前 36 年，罗马学者<strong>瓦罗</strong>写道：蜂巢的巢室有六个角——
+        几何学家们已经证明，内接于圆的六边形能围出最大的空间。
+        此后将近两千年，没人能完全证明六边形为何最优。
+        直到 <strong>1999 年</strong>，数学家托马斯·黑尔斯给出了最终答案。
+        这个小站想带你走过这条从巢脾到定理的路。
+      </p>
+      <div class="cta-row">
+        <a class="btn primary" href="#question">从问题开始</a>
+        <a class="btn ghost" href="#demo">直接玩互动演示</a>
+      </div>
+    </div>
+    <div class="hero-hex">
+      <svg id="heroGrid" viewBox="0 0 460 400" role="img" aria-label="一片发光的六边形巢室"></svg>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 01 问题 ============ -->
+<section id="question">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-no">01 · THE QUESTION</div>
+      <h2>一个两千多年前的问题</h2>
+      <div class="sec-sub">瓦罗的两种解释，与帕普斯的记载</div>
+    </div>
+    <div class="card prose reveal">
+      <p>
+        瓦罗那个年代，关于六边形巢室已经有两种互相竞争的解释。
+        一种说：蜜蜂有六条腿，六边形的巢室正好装得下它。
+        另一种——得到当时数学家支持的——说：这是一道<em>经济学</em>题，
+        六边形是用同样的材料能装下最多蜂蜜的形状。
+        前一种解释难免牵强，后一种却成了数学史上最漂亮的猜想之一。
+      </p>
+      <p>
+        亚历山大的<em>帕普斯</em>在约公元 340 年把这个问题写进了《数学汇编》第五卷的序言。
+        他比较了能单独铺满平面的三种正多边形——正三角形、正方形、正六边形——
+        并指出：用同样多的「墙」（周长），六边形巢室围出的面积最大，能装下最多的蜂蜜。
+      </p>
+      <p>
+        现代版本叫作<em>蜂窝猜想（Honeycomb Conjecture）</em>：
+        把平面分成面积相等的若干区域，正六边形巢室的总周长最短。
+        圆是无可争议的等周冠军，但它铺不满平面——无论怎么摆，圆与圆之间总留着缝隙。
+        于是问题变成：<strong>能铺满平面的图形里，谁最接近圆？</strong>
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 数学 ============ -->
+<section id="math">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-no">02 · THE MATHEMATICS</div>
+      <h2>边越多，越像圆，越省料</h2>
+      <div class="sec-sub">拖动滑块，看着正多边形一点点逼近那个理想的圆</div>
+    </div>
+
+    <div class="card reveal">
+      <div class="poly-demo">
+        <svg id="polySvg" viewBox="-150 -150 300 300" role="img" aria-label="面积相同的正多边形，边数可变">
+          <circle class="ghost-circle" r="90"></circle>
+          <polygon id="morphPoly" class="morph-poly" points=""></polygon>
+        </svg>
+        <div>
+          <div class="n-line">正 <b id="polyN">3</b> 边形</div>
+          <input type="range" id="polyRange" min="3" max="60" value="3" step="1" aria-label="多边形边数">
+          <div class="range-labels"><span>3（三角形）</span><span>60（很接近圆了）</span></div>
+          <div class="p-line">面积固定为 1 时，它的周长是 <b id="polyP">4.559</b>；而圆的周长是 <b>3.545</b>。</div>
+          <p class="poly-note">虚线是面积与多边形相等的圆。注意观察：边数少时，多边形必须「长得更大」才能围出同样多的面积；
+          边数越多，它就越缩小、越贴近圆——省料的过程，就是向圆逼近的过程。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal">
+      <div class="card-title">可是，能铺满平面的只有三种</div>
+      <p class="prose" style="margin-bottom:18px">
+        能单独铺满平面的正多边形只有三种：正三角形（内角 60°）、正方形（90°）、正六边形（120°）——
+        只有它们的内角能整除 360°。下面是一张「代价表」：面积都取 1 时，各图形的周长。
+        圆形是理论冠军，却用不上；在能用的三种里，<strong>六边形的墙最短</strong>。
+      </p>
+      <div class="bars" id="bars">
+        <div class="bar-row circle"><div class="bar-name">圆形（铺不满）</div><div class="bar-track"><div class="bar-fill" data-w="77.8" style="width:77.8%"></div></div><div class="bar-val">周长 <b>3.545</b> · 理论最优</div></div>
+        <div class="bar-row hex"><div class="bar-name">正六边形</div><div class="bar-track"><div class="bar-fill" data-w="81.6" style="width:81.6%"></div></div><div class="bar-val">周长 <b>3.722</b> · 密铺冠军</div></div>
+        <div class="bar-row"><div class="bar-name">正方形</div><div class="bar-track"><div class="bar-fill" data-w="87.7" style="width:87.7%"></div></div><div class="bar-val">周长 <b>4.000</b></div></div>
+        <div class="bar-row"><div class="bar-name">正三角形</div><div class="bar-track"><div class="bar-fill" data-w="100" style="width:100%"></div></div><div class="bar-val">周长 <b>4.559</b></div></div>
+      </div>
+      <div class="callout">
+        还有一个更深层的原因。由欧拉公式可以证明：在任何「每个顶点恰有三条边相交」的平面密铺里，
+        <strong>细胞的平均边数恰好是六</strong>。你没法让所有细胞都变成更「圆」、更省料的七边形或八边形——
+        拓扑不允许：某处多一个七边形，别处就必须有一个五边形来补偿。六边形是那个不可避免的平衡点。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 演示 ============ -->
+<section id="demo">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-no">03 · PLAYGROUND</div>
+      <h2>眼见为实：同样大的房间</h2>
+      <div class="sec-sub">圆形、正方形、正六边形——围出完全相同的面积，比一比各自的周长</div>
+    </div>
+
+    <div class="card reveal">
+      <div class="demo-slider">
+        <div class="n-line">基准圆半径 <b id="rVal" style="font-size:22px">28</b> px</div>
+        <input type="range" id="sizeRange" min="16" max="40" value="28" step="1" aria-label="基准圆半径">
+        <div class="range-labels"><span>小房间</span><span>大房间</span></div>
+      </div>
+
+      <div class="demo-panels">
+        <div class="panel">
+          <h3>圆形细胞</h3>
+          <div class="panel-sub">最省料，可惜铺不满平面，处处是缝</div>
+          <svg id="circlePanel" viewBox="0 0 420 280" role="img" aria-label="圆形细胞示意"></svg>
+        </div>
+        <div class="panel">
+          <h3>正方形细胞</h3>
+          <div class="panel-sub">能密铺，但每堵墙都偏长</div>
+          <svg id="squarePanel" viewBox="0 0 420 280" role="img" aria-label="正方形细胞示意"></svg>
+        </div>
+        <div class="panel wide">
+          <h3>正六边形细胞</h3>
+          <div class="panel-sub">密铺、无缝、最接近圆——蜜蜂的选择</div>
+          <svg id="hexPanel" viewBox="0 0 420 280" role="img" aria-label="正六边形细胞示意"></svg>
+        </div>
+      </div>
+
+      <div class="readout">
+        <div class="ro"><div class="ro-k">圆形周长</div><div class="ro-v" id="roCircle">—</div><div class="ro-s">基准 · 围出面积 A</div></div>
+        <div class="ro"><div class="ro-k">正方形细胞</div><div class="ro-v" id="roSquare">—</div><div class="ro-s" id="roSquareS">—</div></div>
+        <div class="ro"><div class="ro-k">正六边形细胞</div><div class="ro-v" id="roHex">—</div><div class="ro-s" id="roHexS">—</div></div>
+      </div>
+      <p class="demo-cap">三个图形围出的面积完全相同（A = πr²）。金色是「墙」，深色是「储蜜」。
+      无论把房间放多大，六边形的墙只比理想的圆长约 5%，正方形的墙却长约 13%——而圆始终铺不满平面。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 04 蜜蜂 ============ -->
+<section id="bees">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-no">04 · THE BEES</div>
+      <h2>蜜蜂并不懂几何，但它造得比谁都准</h2>
+      <div class="sec-sub">没有量角器，没有图纸，只有一层薄蜡和体温</div>
+    </div>
+    <div class="card prose reveal">
+      <p>
+        蜜蜂的蜡来自腹部下方的四对蜡腺，分泌出一片薄薄的<em>半透明蜡鳞</em>。
+        它们用口器把蜡鳞嚼软、揉匀，再一点一点砌起来。它们还借助体温：
+        造脾时把蜡的温度升到大约 35–38°C，让它变得柔软易塑。
+        有研究者甚至认为，蜜蜂的胸部就像一把「烙铁」，边加热边把蜡压到合适的厚度。
+      </p>
+      <p>
+        有趣的是，科学家至今还在争论细节：蜜蜂是先砌出一排<em>圆形</em>的管子，
+        随着蜡软化、相邻的墙像肥皂泡一样熔接成六边形？还是直接砌出六边形？
+        热成像观测和 4D X 射线显微观测各自支持一种说法。故事还没有完结——这反而更迷人。
+      </p>
+      <p>
+        可以确定的是，巢室的底部不是平的，而是由<em>三块菱形</em>拼成一个向上的尖底。
+        巢脾两面的尖底互相嵌合、共用同一堵墙，「像两颗石榴籽」。
+        1712 年，天文学家<em>马拉尔迪</em>测出菱形的钝角约 109°28′。
+        几百年后人们发现：这正是四面体分子的键角——甲烷分子的角度、金刚石晶体的角度。
+      </p>
+      <p>
+        整片巢脾还故意向下倾斜约 <em>13°</em>，开口端略高——这样储进去的蜂蜜不会流出来，
+        也不会压到下方哺育幼虫的巢室。一座巢脾，就是一次精确的、有预算的、面向未来的施工。
+      </p>
+    </div>
+    <blockquote class="reveal">
+      「蜜蜂既不知道、也从未学习过这一几何定理；但它们的蜡，却以惊人的精度逼近了数学家苦思两千年才证明的极限。」
+      <span class="src">—— 呼应费耶斯·托特《蜜蜂知道什么，不知道什么》（1964）的主题</span>
+    </blockquote>
+  </div>
+</section>
+
+<!-- ============ 05 证明 ============ -->
+<section id="proof">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-no">05 · THE PROOF</div>
+      <h2>两千年的接力</h2>
+      <div class="sec-sub">从一句提问，到一个不需要计算机的证明</div>
+    </div>
+    <div class="card reveal">
+      <ul class="timeline">
+        <li><span class="t-year">前 36 年</span><span class="t-txt"><strong>瓦罗</strong>在农学著作中记载了六边形巢室，并转述了几何学家的等周解释。</span></li>
+        <li><span class="t-year">约前 180 年</span><span class="t-txt"><strong>泽诺多罗斯</strong>著《等周图形》，早已研究「等积形中谁最省周长」（今仅存残篇）。</span></li>
+        <li><span class="t-year">约 340 年</span><span class="t-txt"><strong>帕普斯</strong>在《数学汇编》第五卷序言中比较三种可密铺的正多边形，指出六边形最优。</span></li>
+        <li><span class="t-year">1611 年</span><span class="t-txt"><strong>开普勒</strong>仔细研究巢室底部，首次描述了能填满空间的菱形十二面体，感叹「菱形比立方体更能装」。</span></li>
+        <li><span class="t-year">1712–1743 年</span><span class="t-txt"><strong>马拉尔迪</strong>测出菱形钝角约 109°28′；<strong>麦克劳林</strong>用早期微积分证明这正是用蜡最省的角度。</span></li>
+        <li><span class="t-year">1943 年</span><span class="t-txt"><strong>费耶斯·托特</strong>证明了「细胞为凸多边形」情形下的猜想，并预言一般情形将「困难得多」。</span></li>
+        <li><span class="t-year">1994 年</span><span class="t-txt"><strong>韦尔与费伦</strong>发现一种省 0.3% 材料的泡沫排列，让「六边形是否真的最优」重新成为悬案。</span></li>
+        <li><span class="t-year">1999 年</span><span class="t-txt"><strong>托马斯·黑尔斯</strong>宣布完整证明（2001 年发表）：去掉凸性假设，任意等面积划分都不优于六边形。</span></li>
+      </ul>
+      <div class="callout">
+        值得一提的是：与动用了海量计算机计算的开普勒猜想证明不同，黑尔斯证明蜂窝猜想
+        <strong>一行计算机计算都没有用</strong>——那是一个纯粹、人可以读懂的数学论证。
+        黑尔斯自己说：「解决开普勒猜想之后，我以为每个问题都会很难。这一次，我感觉自己中了彩票。」
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 06 细节 ============ -->
+<section id="details">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-no">06 · THE DETAILS</div>
+      <h2>藏在细节里的惊喜</h2>
+      <div class="sec-sub">三个我百看不厌的小事实</div>
+    </div>
+    <div class="facts">
+      <div class="fact reveal">
+        <div class="fact-no">FACT 01</div>
+        <h3>蜡是用蜂蜜换的</h3>
+        <p>蜜蜂并非天生挥霍者。分泌一份蜡，它们大约要消耗八份蜂蜜（常被引用的比例约为 8:1）。
+        对一个蜂群来说，省下的每一毫米墙，都是全家越冬的口粮。<strong>省料不是审美，是生存。</strong></p>
+      </div>
+      <div class="fact reveal">
+        <div class="fact-no">FACT 02</div>
+        <h3>109°28′ 的巧合</h3>
+        <p>巢室底部菱形的钝角 109°28′，正是四面体分子的键角：甲烷的角度、金刚石的角度、
+        肥皂膜在四面体笼中自发形成的角度，都是同一个数。蜜蜂用蜡「砌」出它，化学用碳「长」出它——
+        <strong>这个巧合至今没有人完全解释。</strong></p>
+      </div>
+      <div class="fact reveal">
+        <div class="fact-no">FACT 03</div>
+        <h3>像石榴籽一样嵌合</h3>
+        <p>巢脾两面的巢室尖底逐一嵌合、共用一堵墙，如同两颗并排的石榴籽。
+        这种「共用底部」的设计比单层巢脾还要省蜡。<strong>蜜蜂可以说是天生的装配式建筑大师。</strong></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CODA ============ -->
+<section class="coda">
+  <div class="wrap reveal">
+    <div class="hexline">⬡ ⬡ ⬡</div>
+    <p>下次路过一面旧巢脾，不妨凑近看看。</p>
+    <p>那上面每一个六边形，都是一次无声的证明：<br>最省力的活法，往往也是最美的形状。</p>
+    <p style="font-size:15px;color:var(--muted)">两千年前，一位罗马人把它写了下来；两千年后，一位数学家证明了它。<br>
+    而在这之间，是一只小小的蜜蜂，日复一日地劳作，仿佛它一直都懂得。</p>
+    <div class="sign">—— 写于一个被蜂巢迷住的下午 · 工位 O</div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-hex">⬡ ⬡ ⬡</div>
+    <div>蜂室的几何学 · 一个关于蜜蜂、蜂蜡与等周不等式的互动小站 · 内容为原创整理，数值均可交互验证</div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var SVGNS="http://www.w3.org/2000/svg";
+  function el(name,attrs){
+    var e=document.createElementNS(SVGNS,name);
+    for(var k in attrs)e.setAttribute(k,attrs[k]);
+    return e;
+  }
+  function hexPoints(cx,cy,s){
+    var pts=[];
+    for(var k=0;k<6;k++){
+      var a=Math.PI/180*(60*k);
+      pts.push((cx+s*Math.cos(a)).toFixed(2)+","+(cy+s*Math.sin(a)).toFixed(2));
+    }
+    return pts.join(" ");
+  }
+
+  /* ---------- Hero hex grid ---------- */
+  function buildHeroGrid(){
+    var svg=document.getElementById("heroGrid");
+    if(!svg)return;
+    var s=34, W=460, H=400;
+    var dx=1.5*s, dy=Math.sqrt(3)*s;
+    var cx0=W/2, cy0=H/2;
+    var cols=Math.ceil(W/dx)+2, rows=Math.ceil(H/dy)+2;
+    var ox=-dx, oy=-dy;
+    for(var i=0;i<cols;i++){
+      for(var j=0;j<rows;j++){
+        var cx=ox+i*dx, cy=oy+j*dy+(i%2?dy/2:0);
+        var p=el("polygon",{points:hexPoints(cx,cy,s*0.96),"class":"cell"});
+        var d=Math.sqrt((cx-cx0)*(cx-cx0)+(cy-cy0)*(cy-cy0));
+        p.style.animationDelay=(d*0.045).toFixed(2)+"s";
+        svg.appendChild(p);
+      }
+    }
+  }
+
+  /* ---------- Polygon morph demo ---------- */
+  function polyPoints(cx,cy,R,n){
+    var pts=[];
+    for(var k=0;k<n;k++){
+      var a=-Math.PI/2+2*Math.PI*k/n;
+      pts.push((cx+R*Math.cos(a)).toFixed(2)+","+(cy+R*Math.sin(a)).toFixed(2));
+    }
+    return pts.join(" ");
+  }
+  function polyPerimeter(n){ // area = 1
+    return Math.sqrt(4*n*Math.tan(Math.PI/n));
+  }
+  function initPolygonDemo(){
+    var range=document.getElementById("polyRange");
+    var poly=document.getElementById("morphPoly");
+    var nEl=document.getElementById("polyN");
+    var pEl=document.getElementById("polyP");
+    if(!range||!poly)return;
+    var Rref=90;
+    function update(){
+      var n=parseInt(range.value,10);
+      var Rp=Rref*Math.sqrt((2*Math.PI)/(n*Math.sin(2*Math.PI/n)));
+      poly.setAttribute("points",polyPoints(0,0,Rp,n));
+      nEl.textContent=n;
+      pEl.textContent=polyPerimeter(n).toFixed(3);
+    }
+    range.addEventListener("input",update);
+    update();
+  }
+
+  /* ---------- Bars ---------- */
+  function initBars(){
+    var fills=document.querySelectorAll(".bar-fill");
+    var done=false;
+    function fill(){
+      if(done)return;done=true;
+      fills.forEach(function(f){f.style.width=f.getAttribute("data-w")+"%";});
+    }
+    // 先把宽度归零（此时尚未绘制，不会闪烁），进入视口时再动画到目标值
+    fills.forEach(function(f){f.style.transition="none";f.style.width="0%";});
+    // 强制回流，确保归零生效后再恢复过渡
+    void document.body.offsetWidth;
+    fills.forEach(function(f){f.style.transition="";});
+    var bars=document.getElementById("bars");
+    if("IntersectionObserver" in window&&bars){
+      var io=new IntersectionObserver(function(entries){
+        entries.forEach(function(en){if(en.isIntersecting){fill();io.disconnect();}});
+      },{threshold:0.3});
+      io.observe(bars);
+    }else{fill();}
+  }
+
+  /* ---------- Equal-area demo ---------- */
+  function drawCircles(svg,r){
+    svg.textContent="";
+    var W=420,H=280,sp=2*r;
+    var cols=Math.ceil(W/sp)+1, rows=Math.ceil(H/sp)+1;
+    var ox=(W-(cols-1)*sp)/2, oy=(H-(rows-1)*sp)/2;
+    for(var i=0;i<cols;i++){
+      for(var j=0;j<rows;j++){
+        svg.appendChild(el("circle",{cx:(ox+i*sp).toFixed(2),cy:(oy+j*sp).toFixed(2),r:(r*0.97).toFixed(2),"class":"cellcircle"}));
+      }
+    }
+  }
+  function drawSquares(svg,r){
+    svg.textContent="";
+    var W=420,H=280,a=Math.sqrt(Math.PI)*r;
+    var cols=Math.ceil(W/a), rows=Math.ceil(H/a);
+    var ox=(W-cols*a)/2, oy=(H-rows*a)/2;
+    for(var i=0;i<cols;i++){
+      for(var j=0;j<rows;j++){
+        svg.appendChild(el("rect",{x:(ox+i*a).toFixed(2),y:(oy+j*a).toFixed(2),width:a.toFixed(2),height:a.toFixed(2),"class":"cellsquare"}));
+      }
+    }
+  }
+  function drawHexes(svg,r){
+    svg.textContent="";
+    var W=420,H=280;
+    var A=Math.PI*r*r;
+    var s=Math.sqrt(2*A/(3*Math.sqrt(3)));
+    var dx=1.5*s, dy=Math.sqrt(3)*s;
+    var cols=Math.ceil(W/dx)+3, rows=Math.ceil(H/dy)+3;
+    for(var i=0;i<cols;i++){
+      for(var j=0;j<rows;j++){
+        var cx=-dx+i*dx, cy=-dy+j*dy+(i%2?dy/2:0);
+        svg.appendChild(el("polygon",{points:hexPoints(cx,cy,s),"class":"cellhex"}));
+      }
+    }
+  }
+  function initEqualAreaDemo(){
+    var range=document.getElementById("sizeRange");
+    if(!range)return;
+    var rVal=document.getElementById("rVal");
+    var circSvg=document.getElementById("circlePanel");
+    var sqSvg=document.getElementById("squarePanel");
+    var hexSvg=document.getElementById("hexPanel");
+    function update(){
+      var r=parseInt(range.value,10);
+      rVal.textContent=r;
+      drawCircles(circSvg,r);
+      drawSquares(sqSvg,r);
+      drawHexes(hexSvg,r);
+      var A=Math.PI*r*r;
+      var circP=2*Math.PI*r;
+      var sqP=4*Math.sqrt(A);
+      var s=Math.sqrt(2*A/(3*Math.sqrt(3)));
+      var hexP=6*s;
+      document.getElementById("roCircle").textContent=circP.toFixed(1);
+      document.getElementById("roSquare").textContent=sqP.toFixed(1);
+      document.getElementById("roHex").textContent=hexP.toFixed(1);
+      document.getElementById("roSquareS").textContent="比圆形多 "+((sqP/circP-1)*100).toFixed(1)+"% 的墙";
+      document.getElementById("roHexS").textContent="比圆形多 "+((hexP/circP-1)*100).toFixed(1)+"% 的墙";
+    }
+    range.addEventListener("input",update);
+    update();
+  }
+
+  /* ---------- Reveal on scroll ---------- */
+  function initReveal(){
+    var els=document.querySelectorAll(".reveal");
+    if(!("IntersectionObserver" in window)){
+      els.forEach(function(e){e.classList.add("in");});
+      return;
+    }
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){en.target.classList.add("in");io.unobserve(en.target);}
+      });
+    },{threshold:0.12});
+    els.forEach(function(e){io.observe(e);});
+  }
+
+  buildHeroGrid();
+  initPolygonDemo();
+  initBars();
+  initEqualAreaDemo();
+  initReveal();
+})();
+</script>
+</body>
+</html>

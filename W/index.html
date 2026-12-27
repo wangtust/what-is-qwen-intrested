@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#070b15">
+<meta name="description" content="3n+1 问题（冰雹猜想）：一个规则简单到孩童都能理解、却至今无人能解的数学问题。在本页亲手发射冰雹、实时扫描数据。">
+<title>3n + 1 · 冰雹 —— 一个至今无解、但值得把玩的问题</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%230b1224'/%3E%3Ctext%20x='32'%20y='42'%20font-size='26'%20text-anchor='middle'%20fill='%236cd4ff'%20font-family='monospace'%3E3n%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#070b15;
+    --panel:rgba(148,163,184,.07);
+    --line:rgba(148,163,184,.16);
+    --text:#e6eefb;
+    --muted:#94a6c2;
+    --ice:#6cd4ff;
+    --ice2:#a5e6ff;
+    --amber:#ffc857;
+    --green:#5eead4;
+    --mono:ui-monospace,"SF Mono","Cascadia Code",Consolas,"Courier New",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:
+      radial-gradient(1100px 600px at 82% -10%, rgba(56,189,248,.13), transparent 60%),
+      radial-gradient(900px 520px at 8% 108%, rgba(129,140,248,.10), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    line-height:1.75;
+    overflow-x:hidden;
+  }
+  ::selection{background:rgba(108,212,255,.3)}
+  a{color:var(--ice);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* ---------- 导航 ---------- */
+  .nav{
+    position:sticky;top:0;z-index:50;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:13px 26px;
+    background:rgba(7,11,21,.72);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{font-family:var(--mono);font-weight:700;letter-spacing:.06em;color:var(--text);white-space:nowrap}
+  .brand b{color:var(--ice)}
+  .nav-links{display:flex;flex-wrap:wrap;gap:4px 18px}
+  .nav-links a{color:var(--muted);font-size:14px}
+  .nav-links a:hover{color:var(--ice);text-decoration:none}
+
+  /* ---------- 首屏 ---------- */
+  .hero{position:relative;min-height:92vh;display:grid;place-items:center;overflow:hidden}
+  #heroCanvas{position:absolute;inset:0;width:100%;height:100%}
+  .hero-inner{position:relative;text-align:center;padding:28px 22px;max-width:920px}
+  .kicker{
+    font-family:var(--mono);font-size:13px;letter-spacing:.34em;text-transform:uppercase;
+    color:var(--ice);margin-bottom:18px;
+  }
+  h1{
+    font-size:clamp(64px,13vw,132px);line-height:1.02;font-weight:800;letter-spacing:-.01em;
+    background:linear-gradient(120deg,var(--ice2) 10%,var(--ice) 45%,#818cf8 90%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    margin-bottom:22px;
+  }
+  .sub{color:var(--muted);font-size:clamp(15px,2.3vw,19px);max-width:660px;margin:0 auto 34px;line-height:1.9}
+  .sub strong{color:var(--text);font-weight:600}
+  .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .btn{
+    display:inline-block;padding:12px 26px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--line);background:rgba(148,163,184,.08);color:var(--text);
+    font-size:15px;font-family:inherit;transition:all .2s;
+  }
+  .btn:hover{border-color:var(--ice);color:var(--ice2);text-decoration:none;transform:translateY(-1px)}
+  .btn.primary{
+    background:linear-gradient(120deg,#38bdf8,#6cd4ff);color:#04222f;font-weight:700;border:none;
+    box-shadow:0 6px 24px rgba(56,189,248,.28);
+  }
+  .btn.primary:hover{color:#04222f;filter:brightness(1.08)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .hero-note{margin-top:30px;font-size:12.5px;color:rgba(148,166,194,.65);font-family:var(--mono)}
+  .scroll-hint{
+    position:absolute;bottom:22px;left:50%;transform:translateX(-50%);
+    color:var(--muted);font-size:20px;animation:bob 2.2s ease-in-out infinite;
+  }
+  @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,8px)}}
+
+  /* ---------- 通用章节 ---------- */
+  section{max-width:1060px;margin:0 auto;padding:92px 24px;scroll-margin-top:70px}
+  .sec-tag{font-family:var(--mono);font-size:13px;letter-spacing:.3em;color:var(--ice);text-transform:uppercase;margin-bottom:12px}
+  h2{font-size:clamp(28px,4.4vw,42px);font-weight:800;letter-spacing:-.01em;margin-bottom:16px;line-height:1.25}
+  .lead{color:var(--muted);max-width:760px;margin-bottom:36px;font-size:16.5px}
+  .lead strong{color:var(--text)}
+
+  .reveal{opacity:0;transform:translateY(20px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+  body.reduced .reveal{opacity:1;transform:none;transition:none}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;
+    transition:border-color .25s, transform .25s;
+  }
+  .card:hover{border-color:rgba(108,212,255,.45);transform:translateY(-2px)}
+  .card h3{font-size:16px;margin-bottom:8px;color:var(--ice2)}
+  .card p{color:var(--muted);font-size:14.5px}
+
+  /* ---------- 规则 ---------- */
+  .formula{font-family:var(--mono);font-size:clamp(26px,4.6vw,40px);font-weight:700;margin:6px 0 10px}
+  .formula .even{color:var(--ice)}
+  .formula .odd{color:var(--amber)}
+  .chip{
+    display:inline-block;font-family:var(--mono);font-size:14px;
+    padding:5px 11px;margin:4px 3px;border-radius:9px;
+    border:1px solid var(--line);background:rgba(148,163,184,.08);
+    animation:chipIn .45s both;
+  }
+  .chip.even{color:var(--ice);border-color:rgba(108,212,255,.35)}
+  .chip.odd{color:var(--amber);border-color:rgba(255,200,87,.4)}
+  .chip.dots{border:none;background:none;color:var(--muted);letter-spacing:.2em}
+  @keyframes chipIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+  body.reduced .chip{animation:none}
+  .seq-line{margin:18px 0 6px;line-height:2.1}
+  .bigq{
+    margin-top:34px;padding:26px 28px;border-radius:16px;text-align:center;
+    border:1px solid rgba(108,212,255,.35);
+    background:linear-gradient(120deg,rgba(56,189,248,.10),rgba(129,140,248,.08));
+    font-size:clamp(18px,3vw,25px);font-weight:700;line-height:1.7;
+  }
+  .bigq .loop{font-family:var(--mono);color:var(--ice)}
+  .foot-note{margin-top:16px;color:var(--muted);font-size:14px}
+
+  /* ---------- 游乐场 ---------- */
+  .controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  input[type=number]{
+    font-family:var(--mono);font-size:17px;color:var(--text);
+    background:#0b1322;border:1px solid var(--line);border-radius:11px;
+    padding:11px 15px;width:200px;outline:none;transition:border-color .2s;
+    font-variant-numeric:tabular-nums;
+  }
+  input[type=number]:focus{border-color:var(--ice)}
+  select{
+    font-family:var(--mono);font-size:15px;color:var(--text);
+    background:#0b1322;border:1px solid var(--line);border-radius:11px;
+    padding:11px 13px;outline:none;cursor:pointer;
+  }
+  .error{color:#fda4af;font-size:14px;min-height:22px;margin-bottom:8px}
+  .presets{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:26px}
+  .preset{
+    font-family:var(--mono);font-size:13.5px;color:var(--muted);cursor:pointer;
+    border:1px dashed var(--line);background:none;border-radius:999px;padding:7px 15px;
+    transition:all .2s;
+  }
+  .preset:hover{color:var(--ice);border-color:var(--ice)}
+  .preset b{color:var(--ice2)}
+
+  .chart-wrap{
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:14px 14px 8px;margin-bottom:18px;
+  }
+  #chart{display:block;width:100%;height:360px}
+  .chart-caption{color:rgba(148,166,194,.65);font-size:12.5px;text-align:center;padding:6px 0 8px;font-family:var(--mono)}
+
+  .readout{
+    display:flex;gap:34px;justify-content:center;align-items:baseline;flex-wrap:wrap;
+    margin:6px 0 22px;min-height:56px;
+  }
+  .readout .big{font-family:var(--mono);font-size:clamp(26px,4.5vw,38px);font-weight:700;color:var(--ice2);font-variant-numeric:tabular-nums}
+  .readout .lbl{font-size:12.5px;color:var(--muted);font-family:var(--mono);letter-spacing:.12em}
+
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:26px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;text-align:center}
+  .stat .v{font-family:var(--mono);font-size:clamp(20px,3.4vw,28px);font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+  .stat .v.amber{color:var(--amber)}
+  .stat .k{font-size:12.5px;color:var(--muted);margin-top:4px;letter-spacing:.08em}
+
+  .seq-title{font-size:14px;color:var(--muted);margin-bottom:10px;font-family:var(--mono);letter-spacing:.08em}
+  .legend{font-size:13px;color:var(--muted);margin-top:14px}
+  .legend .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 5px 0 14px;vertical-align:middle}
+  .legend .dot.odd{background:var(--amber)}
+  .legend .dot.even{background:var(--ice)}
+  .legend .dot.peak{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+
+  /* ---------- 数据 ---------- */
+  .funfacts{margin:0 0 30px;padding-left:0;list-style:none;display:grid;gap:10px}
+  .funfacts li{color:var(--muted);font-size:15px;padding-left:26px;position:relative}
+  .funfacts li::before{content:"✳";position:absolute;left:2px;color:var(--ice);font-size:13px}
+  .funfacts b{color:var(--text)}
+  .progress{height:8px;background:rgba(148,163,184,.12);border-radius:999px;overflow:hidden;margin:18px 0 26px;display:none}
+  .progress.show{display:block}
+  .progress .bar{height:100%;width:0;background:linear-gradient(90deg,var(--ice),#818cf8);border-radius:999px;transition:width .12s linear}
+  #scanResults{display:grid;gap:22px}
+  .top10 .row{
+    display:grid;grid-template-columns:40px 110px 1fr 86px;gap:12px;align-items:center;
+    padding:9px 2px;border-bottom:1px dashed rgba(148,163,184,.14);
+    font-family:var(--mono);font-size:14px;
+  }
+  .top10 .rank{color:var(--muted)}
+  .top10 .num{color:var(--ice2);font-variant-numeric:tabular-nums}
+  .top10 .steps{color:var(--amber);text-align:right;font-variant-numeric:tabular-nums}
+  .track{height:9px;background:rgba(148,163,184,.12);border-radius:999px;overflow:hidden}
+  .fill{display:block;height:100%;width:0;background:linear-gradient(90deg,#38bdf8,var(--ice));border-radius:999px;transition:width .9s cubic-bezier(.2,.7,.3,1)}
+  body.reduced .fill{transition:none}
+  .scan-note{color:rgba(148,166,194,.7);font-size:13.5px}
+
+  /* ---------- 未解之谜 ---------- */
+  .tl{border-left:2px solid rgba(148,163,184,.25);padding-left:30px;display:grid;gap:34px;margin:8px 0 40px}
+  .tl-item{position:relative}
+  .tl-item::before{
+    content:"";position:absolute;left:-37px;top:9px;width:11px;height:11px;border-radius:50%;
+    background:var(--ice);box-shadow:0 0 10px rgba(108,212,255,.8);
+  }
+  .tl-year{font-family:var(--mono);color:var(--ice);font-size:14px;letter-spacing:.14em;margin-bottom:4px}
+  .tl-item h3{font-size:17.5px;margin-bottom:6px}
+  .tl-item p{color:var(--muted);font-size:15px;max-width:720px}
+  .tl-item p b{color:var(--text)}
+  .two-ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:8px}
+  .quote{
+    margin:36px 0 0;padding:20px 26px;border-left:3px solid var(--amber);
+    background:rgba(255,200,87,.06);border-radius:0 14px 14px 0;
+    color:var(--text);font-size:16.5px;
+  }
+  .quote .who{display:block;margin-top:8px;color:var(--muted);font-size:13.5px}
+
+  /* ---------- 热爱 ---------- */
+  .love{max-width:740px}
+  .love p{margin-bottom:22px;font-size:16.5px;color:#c6d4e8;line-height:2}
+  .love p b{color:var(--text)}
+  .love .callout{
+    margin-top:30px;padding:20px 24px;border-radius:14px;
+    border:1px dashed rgba(108,212,255,.45);background:rgba(108,212,255,.06);
+    color:var(--ice2);font-size:15.5px;
+  }
+
+  /* ---------- 页脚 ---------- */
+  footer{border-top:1px solid var(--line);margin-top:40px;padding:44px 24px 56px;text-align:center;color:var(--muted);font-size:14px}
+  footer .f-mono{font-family:var(--mono);font-size:12.5px;margin-top:10px;color:rgba(148,166,194,.6)}
+  footer a{margin:0 6px}
+
+  @media (max-width:640px){
+    section{padding:70px 18px}
+    .nav{padding:11px 16px}
+    .nav-links{gap:4px 12px}
+    .nav-links a{font-size:12.5px}
+    #chart{height:280px}
+    .top10 .row{grid-template-columns:30px 86px 1fr 66px;font-size:12.5px}
+    .readout{gap:20px}
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="brand"><b>3n+1</b> · 冰雹问题</div>
+  <div class="nav-links">
+    <a href="#rules">规则</a>
+    <a href="#play">游乐场</a>
+    <a href="#data">数据</a>
+    <a href="#mystery">未解之谜</a>
+    <a href="#love">为什么热爱</a>
+  </div>
+</nav>
+
+<!-- ============ 首屏 ============ -->
+<header class="hero">
+  <canvas id="heroCanvas" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <div class="kicker">一个至今无解的数学问题</div>
+    <h1>3n + 1</h1>
+    <p class="sub">
+      从任意一个正整数出发，照着两条<strong>孩童都能看懂</strong>的规则反复计算，
+      它最终都会落回 1 吗？它的轨迹像云中的冰雹一样起落翻腾，人们叫它<strong>「冰雹数」</strong>。
+      近九十年来，最好的数学家和最快的计算机轮番上阵，依然无人能证明——也无法反驳。
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="#play">发射一颗冰雹 ↓</a>
+      <a class="btn" href="#mystery">它为什么这么难？</a>
+    </div>
+    <div class="hero-note">本页所有数字与曲线，均由你的浏览器实时计算 · 无服务器 · 无追踪</div>
+  </div>
+  <div class="scroll-hint" aria-hidden="true">↓</div>
+</header>
+
+<!-- ============ 规则 ============ -->
+<section id="rules">
+  <div class="reveal">
+    <div class="sec-tag">01 · 规则</div>
+    <h2>真的，只有两条规则</h2>
+    <p class="lead">
+      这场游戏的规则简单到令人起疑。给定一个正整数 <b>n</b>，然后反复执行：
+    </p>
+  </div>
+  <div class="cards reveal">
+    <div class="card">
+      <h3>如果 n 是偶数</h3>
+      <div class="formula"><span class="even">n → n / 2</span></div>
+      <p>对半砍，干脆利落，一路向下。</p>
+    </div>
+    <div class="card">
+      <h3>如果 n 是奇数</h3>
+      <div class="formula"><span class="odd">n → 3n + 1</span></div>
+      <p>翻三倍再加一，把数值猛地推高。</p>
+    </div>
+  </div>
+  <div class="reveal" style="margin-top:36px">
+    <p class="lead" style="margin-bottom:6px">拿 <b>6</b> 试一遍（琥珀色是奇数，青色是偶数）：</p>
+    <div class="seq-line" id="ruleSeq"></div>
+    <p class="lead" style="margin-top:14px;margin-bottom:0">
+      到达 1 之后会发生什么？1 → 4 → 2 → 1……<b>4 → 2 → 1</b> 是一个永不消失的循环。
+      于是，问题变成了下面这句话——
+    </p>
+    <div class="bigq">
+      无论从哪个正整数出发，这颗冰雹<br>
+      是否都必然落进 <span class="loop">4 → 2 → 1</span> 的循环？
+    </div>
+    <p class="foot-note">
+      而且，4 → 2 → 1 看起来还是<b>唯一</b>的循环——但「唯一」这两个字，正是九十年没人能证出来的部分。
+    </p>
+  </div>
+</section>
+
+<!-- ============ 游乐场 ============ -->
+<section id="play">
+  <div class="reveal">
+    <div class="sec-tag">02 · 游乐场</div>
+    <h2>丢一个数进去，看它飞</h2>
+    <p class="lead">
+      输入一个数（1 – 999,999），看它的完整轨迹。纵轴是 <b>log₂ 对数刻度</b>，
+      所以哪怕飙升几千倍也压得进一屏。每一次起落都是一次真实的迭代计算。
+    </p>
+  </div>
+
+  <div class="controls reveal">
+    <label for="numInput" style="color:var(--muted);font-size:14px">起始数 n =</label>
+    <input type="number" id="numInput" min="1" max="999999" step="1" value="27" inputmode="numeric">
+    <button class="btn primary" id="playBtn">▶ 发射</button>
+    <button class="btn" id="randBtn">🎲 随机冰雹</button>
+  </div>
+  <div class="error" id="playError" role="alert"></div>
+  <div class="presets reveal">
+    <span style="color:var(--muted);font-size:13.5px;align-self:center;margin-right:4px">试试这几个：</span>
+    <button class="preset" data-n="27"><b>27</b> · 最著名的主角（111 步）</button>
+    <button class="preset" data-n="25"><b>25</b> · 23 步 · 峰值 88</button>
+    <button class="preset" data-n="7"><b>7</b> · 16 步 · 峰值 52</button>
+    <button class="preset" data-n="1024"><b>1024</b> · 2 的幂，一步都不绕</button>
+  </div>
+
+  <div class="readout reveal" aria-live="polite">
+    <div><div class="big" id="readoutVal">—</div><div class="lbl">当前值</div></div>
+    <div><div class="big" id="readoutStep">0 / 0</div><div class="lbl">已走步数 / 总步数</div></div>
+  </div>
+
+  <div class="chart-wrap reveal">
+    <canvas id="chart"></canvas>
+    <div class="chart-caption">横轴：步数 → &nbsp;|&nbsp; 纵轴：数值（log₂ 刻度）</div>
+  </div>
+
+  <div class="stats reveal">
+    <div class="stat"><div class="v" id="statSteps">—</div><div class="k">总步数（到达 1 所需）</div></div>
+    <div class="stat"><div class="v amber" id="statPeak">—</div><div class="k">途中最高峰</div></div>
+    <div class="stat"><div class="v" id="statEnd">4 → 2 → 1</div><div class="k">最终归宿</div></div>
+  </div>
+
+  <div class="legend reveal">
+    图例：<span class="dot even"></span>偶数（即将减半）
+    <span class="dot odd"></span>奇数（即将 3n+1 上冲）
+    <span class="dot peak"></span>全程最高点
+  </div>
+
+  <div class="reveal" style="margin-top:26px">
+    <div class="seq-title">完整序列</div>
+    <div id="seqChips"></div>
+  </div>
+</section>
+
+<!-- ============ 数据 ============ -->
+<section id="data">
+  <div class="reveal">
+    <div class="sec-tag">03 · 数据</div>
+    <h2>别信我，信计算</h2>
+    <p class="lead">
+      与其听我描述，不如让你的浏览器把某个范围内的<b>每一个整数</b>都完整算一遍，当场统计记录。
+      这是本页最喜欢的部分：真相不来自任何论文，来自你自己眼前这几秒钟的运算。
+    </p>
+  </div>
+
+  <ul class="funfacts reveal">
+    <li><b>2 的幂是最「懒」的冰雹</b>：1024 → 512 → 256 → …… → 1，一路对半砍到底，从不绕路。</li>
+    <li><b>27 是著名的「拼命三郎」</b>：只要 111 步，峰值却冲到 9,232——是它起点的 340 多倍，起起落落几十轮才肯回家。</li>
+    <li><b>大多数冰雹很温和</b>：平均步数其实不大，记录总被极少数「戏剧性」的数保持——扫描一下就知道是谁。</li>
+  </ul>
+
+  <div class="controls reveal">
+    <label for="scanLimit" style="color:var(--muted);font-size:14px">扫描范围：2 到</label>
+    <select id="scanLimit">
+      <option value="1000">1,000</option>
+      <option value="10000">10,000</option>
+      <option value="100000" selected>100,000</option>
+      <option value="1000000">1,000,000（稍等几秒）</option>
+    </select>
+    <button class="btn primary" id="scanBtn">开始扫描</button>
+  </div>
+  <div class="progress" id="scanProgress"><div class="bar" id="scanBar"></div></div>
+
+  <div id="scanResults" aria-live="polite"></div>
+
+  <p class="scan-note reveal" style="margin-top:20px">
+    全部计算都在本页 JavaScript 里完成，不抽样、不取巧。换个范围再扫一次，每次都是全新的现场统计。
+  </p>
+</section>
+
+<!-- ============ 未解之谜 ============ -->
+<section id="mystery">
+  <div class="reveal">
+    <div class="sec-tag">04 · 未解之谜</div>
+    <h2>为什么九十年没人解得开？</h2>
+    <p class="lead">
+      这个问题的困难在于：<b>乘 3 加 1</b> 和 <b>除以 2</b> 是两种方向完全相反的力量，
+      它们交织在一起产生的轨迹既不像纯乘法那样有规律，也不像纯加法那样容易被控制。
+      九十年来，它挡住了来自解析数论、遍历理论、计算机辅助证明……各路英雄。
+    </p>
+  </div>
+
+  <div class="tl">
+    <div class="tl-item reveal">
+      <div class="tl-year">1937</div>
+      <h3>洛萨·科拉茨（Lothar Collatz）把它写进论文</h3>
+      <p>德国数学家科拉茨在论文中研究了这张映射，问题从此与他同名。它还有许多别名——
+      <b>乌拉姆猜想、西瓦茨猜想、叙拉古问题</b>……名字多到像一个讣告墙：
+      侧面说明有多少聪明人在这里撞过车。</p>
+    </div>
+    <div class="tl-item reveal">
+      <div class="tl-year">mid-20th century</div>
+      <h3>它在数论圈口口相传，悬赏 500 美元</h3>
+      <p>据说 Erdős 愿意为这个问题悬赏 500 美元，还留下一句著名的感叹：
+      <b>「数学可能还没准备好面对这样的问题。」</b>
+      连他这样级别的大师，也不愿轻易应战。</p>
+    </div>
+    <div class="tl-item reveal">
+      <div class="tl-year">2019</div>
+      <h3>陶哲轩证明了「几乎全部」</h3>
+      <p>陶哲轩证明了一个极强的削弱版结论：在对数密度的精确意义下，
+      <b>几乎全部</b>正整数的轨道最终都会变得任意小。
+      但从「几乎全部」到「全部」之间隔着一整片海——那片海，至今没有桥。</p>
+    </div>
+    <div class="tl-item reveal">
+      <div class="tl-year">至今</div>
+      <h3>计算机验证到 2⁶⁸，依然零反例</h3>
+      <p>全球的计算力已经把猜想验证到 <b>2⁶⁸ ≈ 2.95 × 10²⁰</b>——近 3000 亿亿个数，无一例外。
+      但验证有限个数永远替代不了证明：还有<b>无穷多个</b>数没有被检验过，
+      而反例如果存在，很可能就藏在我们没算到的地方。</p>
+    </div>
+  </div>
+
+  <div class="reveal">
+    <h2 style="font-size:clamp(22px,3.4vw,30px)">要终结它，只有两种方式</h2>
+    <div class="two-ways" style="margin-top:18px">
+      <div class="card">
+        <h3>找出一个反例</h3>
+        <p>某个数永远到不了 1：要么一路发散冲向无穷，要么掉进 4→2→1 之外的另一个循环。</p>
+      </div>
+      <div class="card">
+        <h3>或者证明不存在</h3>
+        <p>给出严格的数学论证：任何正整数的轨道都必然落进 4→2→1。两者必居其一，但都没人被允许先拿到答案。</p>
+      </div>
+    </div>
+    <p class="foot-note" style="margin-top:20px">
+      一个耐人寻味的旁证：把系数换掉，世界立刻不同——用 <b>5n+1</b> 或 <b>7n+1</b>，
+      「别的循环」随处可见，很多数会掉进非平凡循环。
+      这说明 3n+1 里 4→2→1 的<b>唯一性</b>绝非理所当然——也许，唯一性正是那道还没被找到的钥匙。
+    </p>
+  </div>
+
+  <blockquote class="quote reveal">
+    「这个问题看起来简单得近乎天真，但它的简单里藏着一种我们还没学会欣赏的深刻。」
+    <span class="who">—— 每个第一次在屏幕上看到冰雹轨迹的人，都会默默想的话</span>
+  </blockquote>
+</section>
+
+<!-- ============ 为什么热爱 ============ -->
+<section id="love">
+  <div class="sec-tag reveal">05 · 为什么热爱</div>
+  <h2 class="reveal">我为什么着迷于它</h2>
+  <div class="love">
+    <p class="reveal">
+      我着迷于它的<b>反差</b>：入口低到尘埃里——一个小学生就能完整理解规则；
+      天花板却高到云层之上——世界上最聪明的头脑们卡了将近九十年。
+      数学里这样「既孩子气又深不见底」的问题，真的不多。
+    </p>
+    <p class="reveal">
+      我着迷于<b>看冰雹飞</b>的感觉。在上面的游乐场里输入任何数，看着它先猛地窜高、再一头栽下、
+      再窜高、再栽下，像把一场风暴塞进一条细线里。每按一次「发射」我都会屏住一瞬——
+      不是期待反例，是真的想知道这个数要去哪儿。
+    </p>
+    <p class="reveal">
+      我着迷于它教人的<b>谦逊</b>：近 3000 亿亿个数都通过了检验，证明依然遥不可及。
+      它提醒我，「验证过」不等于「理解了」；数学的前沿，恰恰就在有限计算的直觉失效的地方。
+      而这也正是它诚实的地方——它不装懂，它就说：我还不知道。
+    </p>
+    <p class="reveal">
+      说不定哪天，解出它的人就是正在滑动这一页的你。这个问题不需要任何设备、
+      不需要任何头衔，只需要一点点好奇，和一张草稿纸。
+    </p>
+    <div class="callout reveal">
+      ✦ 现在就试试：把你的学号、手机号后六位、或者今天的日期（比如 1225）丢进上面的游乐场，
+      看看它要走多少步才回家。
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div>用 ❤ 和纯手工 JavaScript 打造 · 网页工厂 · 工位 W</div>
+  <div class="f-mono">
+    无框架 · 无追踪 · 所有计算均在你的浏览器本地完成 ·
+    <a href="https://en.wikipedia.org/wiki/Collatz_conjecture" target="_blank" rel="noopener">延伸阅读：Collatz conjecture (Wikipedia)</a>
+    · <a href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">回到顶部 ↑</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(s){ return document.querySelector(s); };
+  var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (REDUCED) document.body.classList.add("reduced");
+
+  function fmt(n){ return Number(n).toLocaleString("en-US"); }
+  function fmtShort(v){
+    if (v >= 1e6) return (v/1e6).toFixed(v % 1e6 ? 1 : 0) + "M";
+    if (v >= 1e3) return (v/1e3).toFixed(v % 1e3 ? 1 : 0) + "K";
+    return String(v);
+  }
+
+  /* ---------- 核心：冰雹序列 ---------- */
+  function collatz(n){
+    var seq = [n], steps = 0;
+    while (n !== 1 && steps < 100000){
+      n = (n % 2 === 0) ? n / 2 : 3 * n + 1;
+      seq.push(n);
+      steps++;
+    }
+    return seq;
+  }
+
+  /* ---------- 规则区示例：6 ---------- */
+  (function(){
+    var box = $("#ruleSeq");
+    var html = "";
+    [6,3,10,5,16,8,4,2,1].forEach(function(v, i){
+      var cls = v % 2 ? "odd" : "even";
+      html += '<span class="chip ' + cls + '" style="animation-delay:' + (i*70) + 'ms">' + v + '</span>';
+      if (i < 8) html += '<span class="chip dots" style="animation-delay:' + (i*70+35) + 'ms">→</span>';
+    });
+    box.innerHTML = html;
+  })();
+
+  /* ---------- 轨迹图绘制 ---------- */
+  var chartCanvas = $("#chart");
+
+  function drawChart(seq, reveal){
+    var dpr = window.devicePixelRatio || 1;
+    var W = chartCanvas.clientWidth, H = chartCanvas.clientHeight;
+    if (!W || !H) return;
+    if (chartCanvas.width !== Math.round(W*dpr)){
+      chartCanvas.width = Math.round(W*dpr);
+      chartCanvas.height = Math.round(H*dpr);
+    }
+    var ctx = chartCanvas.getContext("2d");
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,W,H);
+
+    var padL=58, padR=20, padT=20, padB=36;
+    var iw=W-padL-padR, ih=H-padT-padB;
+    var len=seq.length;
+    var maxV=Math.max.apply(null,seq);
+    var maxLog=Math.log2(maxV);
+
+    if (len === 1){
+      ctx.fillStyle="#5eead4";
+      ctx.beginPath(); ctx.arc(padL+iw/2, padT+ih/2, 4, 0, 6.2832); ctx.fill();
+      ctx.fillStyle="rgba(148,166,194,.8)";
+      ctx.font="12px ui-monospace,monospace"; ctx.textAlign="center";
+      ctx.fillText("已经是 1 了，一步都不用走", padL+iw/2, padT+ih/2+24);
+      return;
+    }
+    if (maxLog < 1e-9) maxLog = 1;
+
+    function xOf(i){ return padL + (i/(len-1))*iw; }
+    function yOf(v){ return padT + ih - (Math.log2(v)/maxLog)*ih; }
+
+    /* 网格：2 的幂 */
+    ctx.font="11px ui-monospace,monospace";
+    ctx.textAlign="right"; ctx.textBaseline="middle";
+    var expStep=Math.max(1, Math.ceil(maxLog/7));
+    for (var e=0; e<=maxLog+0.001; e+=expStep){
+      var v=Math.pow(2,e), y=yOf(v);
+      ctx.strokeStyle="rgba(148,163,184,.10)"; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke();
+      ctx.fillStyle="rgba(148,166,194,.55)";
+      ctx.fillText(fmtShort(v), padL-8, y);
+    }
+    /* 1 的基准线 */
+    ctx.strokeStyle="rgba(94,234,212,.4)"; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(padL,yOf(1)); ctx.lineTo(W-padR,yOf(1)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    /* 横轴刻度 */
+    var choices=[1,2,5,10,20,50,100,200,500,1000,2000];
+    var xs=choices.find(function(s){ return (len-1)/s <= 8; }) || 5000;
+    ctx.textAlign="center"; ctx.textBaseline="top";
+    for (var i=0;i<=len-1;i+=xs){
+      var x=xOf(i);
+      ctx.strokeStyle="rgba(148,163,184,.07)";
+      ctx.beginPath(); ctx.moveTo(x,padT); ctx.lineTo(x,padT+ih); ctx.stroke();
+      ctx.fillStyle="rgba(148,166,194,.5)";
+      ctx.fillText(String(i), x, H-padB+9);
+    }
+
+    var shown=Math.min(reveal,len);
+
+    /* 轨迹线 */
+    ctx.beginPath();
+    for (var j=0;j<shown;j++){
+      var px=xOf(j), py=yOf(seq[j]);
+      if (j===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    }
+    ctx.strokeStyle="rgba(108,212,255,.9)"; ctx.lineWidth=2; ctx.lineJoin="round";
+    ctx.shadowColor="rgba(108,212,255,.45)"; ctx.shadowBlur=10;
+    ctx.stroke();
+    ctx.shadowBlur=0;
+
+    /* 数据点：奇数琥珀 / 偶数青 */
+    var r = len<=160 ? 2.6 : 1.5;
+    for (var k=0;k<shown;k++){
+      var vv=seq[k];
+      ctx.fillStyle = (vv%2) ? "#ffc857" : "#6cd4ff";
+      ctx.beginPath(); ctx.arc(xOf(k), yOf(vv), r, 0, 6.2832); ctx.fill();
+    }
+
+    /* 起点圆环 */
+    ctx.strokeStyle="rgba(230,238,251,.85)"; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.arc(xOf(0), yOf(seq[0]), r+3.5, 0, 6.2832); ctx.stroke();
+
+    /* 最高点标记 */
+    var pi=seq.indexOf(maxV);
+    if (pi < shown){
+      var hx=xOf(pi), hy=yOf(maxV);
+      ctx.fillStyle="#ffc857";
+      ctx.shadowColor="rgba(255,200,87,.8)"; ctx.shadowBlur=12;
+      ctx.beginPath(); ctx.arc(hx,hy,4,0,6.2832); ctx.fill();
+      ctx.shadowBlur=0;
+      ctx.font="12px ui-monospace,monospace"; ctx.textBaseline="middle";
+      var rightSide = pi > len*0.65;
+      ctx.textAlign = rightSide ? "right" : "left";
+      ctx.fillStyle="#ffd98a";
+      ctx.fillText("峰值 " + fmt(maxV), rightSide ? hx-9 : hx+9, Math.max(hy-11, padT+6));
+    }
+
+    /* 终点 */
+    if (shown>=len){
+      ctx.fillStyle="#5eead4";
+      ctx.beginPath(); ctx.arc(xOf(len-1), yOf(1), 3.5, 0, 6.2832); ctx.fill();
+    }
+  }
+
+  /* ---------- 游乐场 ---------- */
+  var chartAnim=null;
+  var lastChart={seq:null, reveal:0};
+  var readoutVal=$("#readoutVal"), readoutStep=$("#readoutStep");
+  var statSteps=$("#statSteps"), statPeak=$("#statPeak"), statEnd=$("#statEnd");
+  var seqChips=$("#seqChips"), playError=$("#playError");
+
+  function renderChips(seq){
+    var html="", limit=30;
+    function chip(v,i){
+      var cls=v%2?"odd":"even";
+      return '<span class="chip '+cls+'" style="animation-delay:'+Math.min(i*14,700)+'ms">'+fmt(v)+'</span>';
+    }
+    if (seq.length<=limit+8){
+      seq.forEach(function(v,i){ html+=chip(v,i); });
+    } else {
+      for (var i=0;i<24;i++) html+=chip(seq[i],i);
+      html+='<span class="chip dots" style="animation-delay:400ms">…… 中间省略 '+fmt(seq.length-30)+' 项 ……</span>';
+      for (var j=seq.length-6;j<seq.length;j++) html+=chip(seq[j], 24+(j-(seq.length-6)));
+    }
+    seqChips.innerHTML=html;
+  }
+
+  function playNumber(n){
+    playError.textContent="";
+    if (!Number.isInteger(n) || n<1 || n>999999){
+      playError.textContent="请输入 1 – 999,999 之间的整数（再大浏览器就要起飞了）。";
+      return;
+    }
+    var seq=collatz(n);
+    lastChart={seq:seq, reveal:1};
+    var steps=seq.length-1;
+    var peak=Math.max.apply(null,seq);
+    statSteps.textContent=steps===0 ? "0 步" : fmt(steps)+" 步";
+    statPeak.textContent=fmt(peak);
+    statEnd.textContent = n===1 ? "起点即终点" : "4 → 2 → 1";
+    renderChips(seq);
+
+    if (chartAnim) cancelAnimationFrame(chartAnim);
+    if (REDUCED){
+      lastChart.reveal=seq.length;
+      drawChart(seq, seq.length);
+      readoutVal.textContent=fmt(seq[seq.length-1]);
+      readoutStep.textContent=steps+" / "+steps;
+      return;
+    }
+    var dur=Math.min(6500, Math.max(900,(seq.length-1)*38));
+    var t0=performance.now();
+    function frame(t){
+      var p=Math.min(1,(t-t0)/dur);
+      var reveal=Math.max(1, Math.round(1+(seq.length-1)*p));
+      lastChart.reveal=reveal;
+      drawChart(seq, reveal);
+      readoutVal.textContent=fmt(seq[reveal-1]);
+      readoutStep.textContent=(reveal-1)+" / "+steps;
+      if (p<1) chartAnim=requestAnimationFrame(frame);
+      else chartAnim=null;
+    }
+    chartAnim=requestAnimationFrame(frame);
+  }
+
+  $("#playBtn").addEventListener("click", function(){
+    playNumber(parseInt($("#numInput").value,10));
+  });
+  $("#numInput").addEventListener("keydown", function(e){
+    if (e.key==="Enter") playNumber(parseInt(this.value,10));
+  });
+  $("#randBtn").addEventListener("click", function(){
+    var n=2+Math.floor(Math.random()*999998);
+    $("#numInput").value=n;
+    playNumber(n);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".preset"), function(b){
+    b.addEventListener("click", function(){
+      var n=parseInt(b.getAttribute("data-n"),10);
+      $("#numInput").value=n;
+      playNumber(n);
+    });
+  });
+
+  /* ---------- 数据扫描 ---------- */
+  var scanning=false;
+  $("#scanBtn").addEventListener("click", function(){
+    var limit=parseInt($("#scanLimit").value,10);
+    if (scanning) return;
+    scanning=true;
+    this.disabled=true;
+    var prog=$("#scanProgress"), bar=$("#scanBar");
+    prog.classList.add("show"); bar.style.width="0%";
+    $("#scanResults").innerHTML="";
+
+    var count=0, sum=0, over100=0;
+    var maxSteps=0, maxN=0, bestPeak=0, bestPeakN=0;
+    var top=[];
+    var i=2, BLOCK=25000;
+
+    function chunk(){
+      var end=Math.min(limit, i+BLOCK-1);
+      for (; i<=end; i++){
+        var v=i, s=0, pk=v;
+        while (v!==1){
+          v = (v%2===0) ? v/2 : 3*v+1;
+          s++;
+          if (v>pk) pk=v;
+        }
+        count++; sum+=s;
+        if (s>100) over100++;
+        if (s>maxSteps){ maxSteps=s; maxN=i; }
+        if (pk>bestPeak){ bestPeak=pk; bestPeakN=i; }
+        if (top.length<10 || s>top[top.length-1].steps){
+          var pos=top.length;
+          while (pos>0 && top[pos-1].steps < s) pos--;
+          top.splice(pos,0,{n:i,steps:s});
+          if (top.length>10) top.pop();
+        }
+      }
+      bar.style.width=(((i-1)/(limit-1))*100).toFixed(1)+"%";
+      if (i<=limit) setTimeout(chunk,0);
+      else finish();
+    }
+
+    function finish(){
+      scanning=false;
+      $("#scanBtn").disabled=false;
+      var html="";
+      html+='<div class="stats">';
+      html+='<div class="stat"><div class="v">'+fmt(maxN)+' · '+fmt(maxSteps)+' 步</div><div class="k">最长攀爬（2 – '+fmt(limit)+' 内）</div></div>';
+      html+='<div class="stat"><div class="v amber">'+fmt(bestPeakN)+' · '+fmt(bestPeak)+'</div><div class="k">最高峰（来自 '+fmt(bestPeakN)+'）</div></div>';
+      html+='<div class="stat"><div class="v">'+(sum/count).toFixed(1)+'</div><div class="k">平均总步数</div></div>';
+      html+='<div class="stat"><div class="v">'+fmt(over100)+' 个</div><div class="k">「长途攀爬者」：超过 100 步（占 '+(over100/count*100).toFixed(1)+'%）</div></div>';
+      html+='</div>';
+      html+='<div class="top10 reveal in"><div class="seq-title">步数最多的前 10 名</div>';
+      top.forEach(function(t,idx){
+        var w=(t.steps/top[0].steps*100).toFixed(1);
+        html+='<div class="row"><span class="rank">#'+(idx+1)+'</span><span class="num">'+fmt(t.n)+'</span>'+
+              '<span class="track"><span class="fill" data-w="'+w+'"></span></span>'+
+              '<span class="steps">'+fmt(t.steps)+' 步</span></div>';
+      });
+      html+='</div>';
+      $("#scanResults").innerHTML=html;
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){
+          Array.prototype.forEach.call(document.querySelectorAll("#scanResults .fill"), function(f){
+            f.style.width=f.getAttribute("data-w")+"%";
+          });
+        });
+      });
+    }
+    setTimeout(chunk,0);
+  });
+
+  /* ---------- 首屏动画 ---------- */
+  var heroCanvas=$("#heroCanvas");
+  var hctx=heroCanvas.getContext("2d");
+  var heroRAF=null;
+  var PALETTE=["#6cd4ff","#8ab4ff","#a5e6ff","#7f9cf5","#93c5fd","#67e8f9"];
+
+  function heroSize(){
+    var dpr=window.devicePixelRatio||1;
+    var r=heroCanvas.getBoundingClientRect();
+    heroCanvas.width=Math.round(r.width*dpr);
+    heroCanvas.height=Math.round(r.height*dpr);
+    hctx.setTransform(dpr,0,0,dpr,0,0);
+    return r;
+  }
+
+  function heroStart(){
+    if (heroRAF) cancelAnimationFrame(heroRAF);
+    var rect=heroSize();
+    var W=rect.width, H=rect.height;
+    if (W<10||H<10) return;
+
+    var starts=[];
+    var seen={};
+    while (starts.length<6){
+      var s=2+Math.floor(Math.random()*29999);
+      if (!seen[s]){ seen[s]=1; starts.push(s); }
+    }
+    var orbits=starts.map(collatz);
+    var maxLen=1, maxLog=1;
+    orbits.forEach(function(o){
+      if (o.length>maxLen) maxLen=o.length;
+      var m=Math.log2(Math.max.apply(null,o));
+      if (m>maxLog) maxLog=m;
+    });
+
+    var padL=36,padR=36,padT=80,padB=80;
+    var iw=W-padL-padR, ih=H-padT-padB;
+    function X(i){ return padL+(i/(maxLen-1))*iw; }
+    function Y(v){ return padT+(1-Math.log2(v)/maxLog)*ih; }
+
+    var DRAW=7000, HOLD=1500, t0=performance.now();
+
+    function frame(t){
+      hctx.clearRect(0,0,W,H);
+      var p=Math.min(1,(t-t0)/DRAW);
+      orbits.forEach(function(o,k){
+        var shown=Math.max(1, Math.round(1+(o.length-1)*p));
+        hctx.beginPath();
+        for (var i=0;i<shown;i++){
+          var x=X(i), y=Y(o[i]);
+          if (i===0) hctx.moveTo(x,y); else hctx.lineTo(x,y);
+        }
+        hctx.strokeStyle=PALETTE[k%PALETTE.length];
+        hctx.globalAlpha=.30; hctx.lineWidth=1.4; hctx.lineJoin="round";
+        hctx.stroke();
+        var hi=shown-1;
+        hctx.globalAlpha=.85;
+        hctx.fillStyle=PALETTE[k%PALETTE.length];
+        hctx.beginPath(); hctx.arc(X(hi),Y(o[hi]),2,0,6.2832); hctx.fill();
+        hctx.globalAlpha=1;
+      });
+      if (t-t0 < DRAW+HOLD){
+        heroRAF=requestAnimationFrame(frame);
+      } else {
+        heroRAF=null;
+        if (!REDUCED) heroStart();
+      }
+    }
+
+    if (REDUCED){
+      frame(t0+DRAW+1);
+    } else {
+      heroRAF=requestAnimationFrame(frame);
+    }
+  }
+
+  var resizeTimer=null;
+  window.addEventListener("resize", function(){
+    clearTimeout(resizeTimer);
+    resizeTimer=setTimeout(function(){
+      heroStart();
+      if (lastChart.seq) drawChart(lastChart.seq, lastChart.reveal);
+    },180);
+  });
+
+  /* ---------- 滚动显现 ---------- */
+  if ("IntersectionObserver" in window && !REDUCED){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); }
+      });
+    },{threshold:.12});
+    Array.prototype.forEach.call(document.querySelectorAll(".reveal"), function(el){ io.observe(el); });
+  } else {
+    Array.prototype.forEach.call(document.querySelectorAll(".reveal"), function(el){ el.classList.add("in"); });
+  }
+
+  /* ---------- 启动 ---------- */
+  heroStart();
+  playNumber(27);
+})();
+</script>
+</body>
+</html>

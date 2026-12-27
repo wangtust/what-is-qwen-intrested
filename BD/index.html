@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>光，是活的 · 生物发光</title>
+<style>
+  :root{
+    --bg:#04070f;
+    --bg2:#081120;
+    --ink:#dce8f5;
+    --dim:#8fa3bd;
+    --cyan:#3ee6c8;
+    --blue:#4aa8ff;
+    --violet:#9d7bff;
+    --warm:#ffd86b;
+    --card:rgba(20,34,58,.55);
+    --line:rgba(120,170,220,.14);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+    line-height:1.9;
+    overflow-x:hidden;
+  }
+  /* ---------- 背景粒子画布 ---------- */
+  #sea{
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+  }
+  /* ---------- 通用 ---------- */
+  main{position:relative;z-index:1}
+  section{max-width:1080px;margin:0 auto;padding:96px 24px}
+  h2{
+    font-size:clamp(26px,4vw,38px);
+    letter-spacing:.06em;
+    margin-bottom:8px;
+  }
+  h2 .num{
+    font-size:.5em;color:var(--cyan);
+    vertical-align:middle;margin-right:14px;
+    font-family:ui-monospace,monospace;letter-spacing:.2em;
+  }
+  .sub{color:var(--dim);font-size:15px;margin-bottom:40px;letter-spacing:.05em}
+  .reveal{opacity:0;transform:translateY(28px);transition:opacity .8s ease,transform .8s ease}
+  .reveal.on{opacity:1;transform:none}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    min-height:100vh;display:flex;flex-direction:column;
+    justify-content:center;align-items:center;text-align:center;
+    position:relative;padding:24px;
+  }
+  .hero .eyebrow{
+    color:var(--cyan);letter-spacing:.5em;font-size:13px;
+    text-transform:uppercase;margin-bottom:22px;
+  }
+  .hero h1{
+    font-size:clamp(44px,9vw,110px);
+    font-weight:800;letter-spacing:.12em;
+    background:linear-gradient(120deg,#bfe9ff 0%,#3ee6c8 40%,#4aa8ff 75%,#9d7bff 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 26px rgba(62,230,200,.25));
+    animation:breathe 6s ease-in-out infinite;
+  }
+  @keyframes breathe{
+    0%,100%{filter:drop-shadow(0 0 18px rgba(62,230,200,.18))}
+    50%{filter:drop-shadow(0 0 42px rgba(74,168,255,.4))}
+  }
+  .hero p{
+    max-width:620px;margin-top:26px;color:var(--dim);
+    font-size:clamp(15px,2vw,18px);
+  }
+  .hero .glowdot{
+    width:10px;height:10px;border-radius:50%;
+    background:var(--cyan);margin:44px auto 0;
+    box-shadow:0 0 12px 4px rgba(62,230,200,.8),0 0 40px 14px rgba(62,230,200,.25);
+    animation:pulse 2.6s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{transform:scale(.7);opacity:.6}50%{transform:scale(1.15);opacity:1}}
+  .scrollhint{
+    position:absolute;bottom:28px;color:var(--dim);font-size:12px;
+    letter-spacing:.4em;animation:bob 2.4s ease-in-out infinite;
+  }
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+
+  /* ---------- 反应式 ---------- */
+  .rx{
+    display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center;
+    padding:34px 20px;margin:26px 0;
+    border:1px solid var(--line);border-radius:18px;
+    background:linear-gradient(180deg,rgba(14,26,46,.7),rgba(8,17,32,.7));
+  }
+  .rx .mol{
+    padding:10px 20px;border-radius:999px;font-weight:600;letter-spacing:.05em;
+    border:1px solid rgba(62,230,200,.35);color:var(--cyan);
+    box-shadow:0 0 18px rgba(62,230,200,.12) inset;
+    white-space:nowrap;
+  }
+  .rx .mol.b{border-color:rgba(74,168,255,.4);color:var(--blue)}
+  .rx .plus{color:var(--dim);font-size:22px}
+  .rx .arrow{
+    display:flex;flex-direction:column;align-items:center;color:var(--dim);
+    font-size:12px;gap:2px;min-width:86px;
+  }
+  .rx .arrow .line{font-size:26px;color:var(--warm);text-shadow:0 0 14px rgba(255,216,107,.7)}
+  .rx .mol.photon{
+    border-color:rgba(255,216,107,.55);color:var(--warm);
+    box-shadow:0 0 24px rgba(255,216,107,.35);
+    animation:photon 2.2s ease-in-out infinite;
+  }
+  @keyframes photon{
+    0%,100%{box-shadow:0 0 12px rgba(255,216,107,.2)}
+    50%{box-shadow:0 0 34px rgba(255,216,107,.6)}
+  }
+  .lead{font-size:17px;max-width:760px}
+  .lead em{color:var(--cyan);font-style:normal;font-weight:600}
+  .lead strong{color:var(--warm);font-weight:600}
+
+  /* ---------- 生物卡片 ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+  .card{
+    position:relative;border:1px solid var(--line);border-radius:18px;
+    background:var(--card);padding:26px 24px 24px;overflow:hidden;
+    transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease;
+  }
+  .card:hover{
+    transform:translateY(-6px);
+    border-color:rgba(62,230,200,.45);
+    box-shadow:0 14px 44px rgba(0,0,0,.45),0 0 30px rgba(62,230,200,.12);
+  }
+  .card::before{
+    content:"";position:absolute;top:-40px;right:-40px;width:120px;height:120px;
+    border-radius:50%;filter:blur(34px);opacity:.5;
+    background:var(--glow,rgba(62,230,200,.5));
+  }
+  .card .icon{font-size:34px;line-height:1;margin-bottom:14px;display:block}
+  .card h3{font-size:19px;margin-bottom:2px;letter-spacing:.04em}
+  .card .latin{font-size:12px;color:var(--dim);letter-spacing:.12em;margin-bottom:12px;font-style:italic}
+  .card p{font-size:14.5px;color:#b9c9dd}
+  .card .tag{
+    display:inline-block;margin-top:14px;font-size:12px;letter-spacing:.15em;
+    color:var(--glowtext,var(--cyan));border:1px solid currentColor;
+    padding:2px 10px;border-radius:999px;opacity:.85;
+  }
+  .card.c-firefly{--glow:rgba(255,216,107,.5);--glowtext:var(--warm)}
+  .card.c-bloom{--glow:rgba(74,168,255,.55);--glowtext:var(--blue)}
+  .card.c-angler{--glow:rgba(157,123,255,.5);--glowtext:var(--violet)}
+  .card.c-squid{--glow:rgba(62,230,200,.5)}
+  .card.c-jelly{--glow:rgba(255,120,180,.45);--glowtext:#ff8ab5}
+  .card.c-shark{--glow:rgba(120,200,255,.4);--glowtext:#78c8ff}
+
+  /* ---------- 用途 ---------- */
+  .why{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+  .why .w{
+    border:1px solid var(--line);border-radius:16px;padding:22px 20px;
+    background:rgba(12,22,40,.5);transition:border-color .3s;
+  }
+  .why .w:hover{border-color:rgba(74,168,255,.4)}
+  .why .w .k{font-size:15px;font-weight:700;color:var(--blue);letter-spacing:.1em;margin-bottom:8px}
+  .why .w p{font-size:14px;color:#aebfd4}
+
+  /* ---------- 海牛奶 ---------- */
+  .feature{
+    border:1px solid var(--line);border-radius:22px;overflow:hidden;
+    background:
+      radial-gradient(1200px 300px at 20% 0%,rgba(74,168,255,.14),transparent 60%),
+      radial-gradient(900px 320px at 85% 100%,rgba(62,230,200,.10),transparent 60%),
+      var(--bg2);
+    padding:44px clamp(24px,5vw,56px);
+  }
+  .feature h3{font-size:clamp(22px,3.4vw,30px);margin-bottom:14px;letter-spacing:.05em}
+  .feature p{color:#b9c9dd;max-width:760px;margin-bottom:14px}
+  .wave{
+    display:flex;align-items:flex-end;gap:6px;height:46px;margin-top:26px;
+  }
+  .wave i{
+    flex:1;border-radius:3px 3px 0 0;
+    background:linear-gradient(180deg,var(--cyan),rgba(74,168,255,.15));
+    animation:wv 1.6s ease-in-out infinite;
+    box-shadow:0 0 10px rgba(62,230,200,.35);
+  }
+  @keyframes wv{0%,100%{height:18%}50%{height:100%}}
+
+  /* ---------- 人类 ---------- */
+  .humans{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+  .humans .h{
+    border-left:3px solid var(--cyan);padding:6px 0 6px 18px;
+  }
+  .humans .h b{color:var(--ink);display:block;margin-bottom:4px;letter-spacing:.04em}
+  .humans .h span{font-size:14px;color:var(--dim)}
+
+  /* ---------- 结语 ---------- */
+  .finale{text-align:center;padding:120px 24px 140px}
+  .finale .big{
+    font-size:clamp(24px,4.6vw,42px);font-weight:700;letter-spacing:.08em;
+    background:linear-gradient(100deg,#4aa8ff,#3ee6c8 50%,#9d7bff);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .finale p{color:var(--dim);max-width:560px;margin:22px auto 0}
+  footer{
+    position:relative;z-index:1;text-align:center;color:#5c7089;
+    font-size:12px;letter-spacing:.2em;padding:34px 16px 44px;
+    border-top:1px solid var(--line);
+  }
+</style>
+</head>
+<body>
+<canvas id="sea"></canvas>
+<main>
+
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <div class="eyebrow">BIOLUMINESCENCE</div>
+    <h1>光，是活的</h1>
+    <p>在深海的午夜、在夏夜的水边、在一滴摇晃的海水里——
+       生命自己制造光。这个页面献给生物发光：
+       化学、海洋与进化联手写出的一首发光诗。</p>
+    <div class="glowdot"></div>
+    <div class="scrollhint">下 潜 ↓</div>
+  </section>
+
+  <!-- ============ 01 原理 ============ -->
+  <section class="reveal">
+    <h2><span class="num">01</span>一次 tiny 的化学反应，一次冷光</h2>
+    <div class="sub">THE CHEMISTRY OF GLOW</div>
+    <p class="lead">
+      生物发光的本质，是一种<em>发光反应（luciferin–luciferase reaction）</em>：
+      分子<em>荧光素（luciferin）</em>在<em>荧光酶（luciferase）</em>的催化下与氧气反应，
+      生成的氧化荧光素落入激发态，回落基态时把多余的能量以一个<em>光子</em>的形式放出来。
+    </p>
+    <div class="rx">
+      <span class="mol">荧光素</span>
+      <span class="plus">+</span>
+      <span class="mol b">O₂</span>
+      <span class="arrow"><span>荧光酶</span><span class="line">⟶</span></span>
+      <span class="mol">氧化荧光素</span>
+      <span class="plus">+</span>
+      <span class="mol photon">✦ 光子</span>
+    </div>
+    <p class="lead">
+      最迷人的是效率：化学冷光的能量几乎全部变成光，
+      <strong>几乎不发热</strong>——发光效率接近 100%，
+      而白炽灯只有约 5%。地球上最高效的「灯」，一直挂在海洋里、落在草丛里。
+      已知的发光生物超过 <em>一万种</em>：细菌、真菌、原生生物、昆虫、软体动物、棘皮动物、鱼类……
+      发光这件事，在生命之树上被独立发明了几十次。
+    </p>
+  </section>
+
+  <!-- ============ 02 发光者图鉴 ============ -->
+  <section class="reveal">
+    <h2><span class="num">02</span>发光者图鉴</h2>
+    <div class="sub">A FIELD GUIDE TO THE GLOWERS</div>
+    <div class="grid">
+      <div class="card c-firefly">
+        <span class="icon">✨</span>
+        <h3>萤火虫</h3>
+        <div class="latin">Lampyridae</div>
+        <p>夏夜最为人知的发光者。腹部「灯笼」里的荧光素在神经信号的精确控制下闪光，
+        不同种类有不同的闪烁节奏——那是它们的摩斯密码，用来在对的时间找到对的人。</p>
+        <span class="tag">求偶信号</span>
+      </div>
+      <div class="card c-bloom">
+        <span class="icon">🌊</span>
+        <h3>夜光藻 · 海牛奶</h3>
+        <div class="latin">Noctiluca scintillans</div>
+        <p>一脚踩进浅滩，整片海水泛起幽蓝——那是单细胞生物被扰动的集体报警。
+        2022 年美国弗吉尼亚海滩的蓝眼泪，主角是比夜光藻更壮观的 <i>Pyrocystis fusiformis</i>。</p>
+        <span class="tag">受惊发光</span>
+      </div>
+      <div class="card c-angler">
+        <span class="icon">🎣</span>
+        <h3>鮟鱇鱼</h3>
+        <div class="latin">Lophiiformes</div>
+        <p>深海猎手头顶举着一盏「钓竿」——拟饵顶端住着一整个发光细菌社群，
+        鱼提供住所和营养，细菌提供光。这是动物界最成功的合作发光：不是自己会发光，而是养着一群会发光的房客。</p>
+        <span class="tag">共生发光</span>
+      </div>
+      <div class="card c-squid">
+        <span class="icon">🦑</span>
+        <h3>萤鱿</h3>
+        <div class="latin">Watasenia scintillans</div>
+        <p>日本富山湾的春天，成千上万只萤鱿从深海涌向浅滩产卵，整片海岸被蓝绿色点亮，
+        被称为「荧光海」。它们的发光器是头足类中最复杂的，能区分不同颜色与亮度。</p>
+        <span class="tag">群体Display</span>
+      </div>
+      <div class="card c-jelly">
+        <span class="icon">🪼</span>
+        <h3>冠水母</h3>
+        <div class="latin">Atolla wyvillei</div>
+        <p>深海里的「火灾警报器」。被攻击时，它会爆发一串旋转的蓝色光波——
+        不是吓退敌人，而是引来更大的捕食者去咬正在咬它的那个。以光呼叫帮手，堪称深海 119。</p>
+        <span class="tag">借刀杀人</span>
+      </div>
+      <div class="card c-shark">
+        <span class="icon">🦈</span>
+        <h3>发光鱼的隐身术</h3>
+        <div class="latin">counterillumination</div>
+        <p>远洋许多鱼类、乌贼腹部布满发光器，亮度精确匹配从上方落下的月光与星光，
+        把自己的影子抹掉——从下方看上去，和背景天空融为一体。这是动物界最优雅的「隐形衣」。</p>
+        <span class="tag">反照明伪装</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 03 为什么发光 ============ -->
+  <section class="reveal">
+    <h2><span class="num">03</span>为什么愿意浪费这束光？</h2>
+    <div class="sub">WHY BURN PHOTONS?</div>
+    <div class="why">
+      <div class="w"><div class="k">欺骗</div><p>用光做诱饵、做假信号。深海里一口饭来之不易，灯是唯一能让猎物主动靠近的广告。</p></div>
+      <div class="w"><div class="k">恐吓与报警</div><p>突然的闪光让捕食者分神；或者像冠水母一样，把打斗升级为更大的混乱。</p></div>
+      <div class="w"><div class="k">隐身</div><p>反照明是地球上使用最广的伪装策略之一——在无光的远洋，「让自己消失」比「让自己像海草」更现实。</p></div>
+      <div class="w"><div class="k">求偶与身份</div><p>闪光的节奏、颜色、位置就是物种的身份证。萤火虫的每种闪烁曲线，都是一个独立的物种签名。</p></div>
+    </div>
+  </section>
+
+  <!-- ============ 04 海牛奶事件 ============ -->
+  <section class="reveal">
+    <div class="feature">
+      <h3>🌌 我最想安利给你的一次现象：海牛奶 / 蓝眼泪</h3>
+      <p>
+        2022 年 6 月，美国弗吉尼亚州 coast 外海出现了有记录以来最大规模的生物发光藻华之一：
+        数十亿个 <i>Pyrocystis fusiformis</i>（一种夜光甲藻）聚集在船只扰动的尾流里，
+        把整片海面染成电光蓝。船开过去，尾迹是蓝的；桨划下去，涟漪是蓝的；
+        夜晚把手伸进海里，掌心亮起一团冷光。
+      </p>
+      <p>
+        这些甲藻白天随水流聚集，细胞内的荧光素酶体像无数 tiny 的灯笼悬挂在细胞质里。
+        任何扰动——一条鱼穿过、一阵波浪、一只桨——触发钙离子内流，酶促反应瞬间点燃，
+        每个细胞在几毫秒内释放出一道蓝光，随即便安静下来，可以反复「点火」许多次。
+      </p>
+      <p>
+        我想让你有机会亲眼看看。<i>在夏天的海边，踩进及膝的海水里，等眼睛适应黑暗。</i>
+        那是大多数人一生中离「活的星群」最近的一次。
+      </p>
+      <div class="wave" id="wave" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <!-- ============ 05 人类借光 ============ -->
+  <section class="reveal">
+    <h2><span class="num">05</span>人类向生命借走的那束光</h2>
+    <div class="sub">STEALING FIRE FROM LIVING THINGS</div>
+    <div class="humans">
+      <div class="h"><b>GFP · 绿色荧光蛋白</b><span>从水母 Aequorea victoria 中提取的 GFP，让科学家能在活细胞里「点亮」单个蛋白、单条神经通路、单个癌基因的转移。2008 年诺贝尔化学奖。今天全世界每个生物学实验室都在用它。</span></div>
+      <div class="h"><b>荧光素酶检测</b><span>医学与药物筛选里，ATP 含量、基因表达、感染迹象都可以被转化成光信号读出——灵敏度远超比色法，一次读数只要一秒。</span></div>
+      <div class="h"><b>发光细菌水质报警</b><span>Microtox 系统用发光细菌监测毒性：污染物抑制了细菌的呼吸链，光就暗下去。光强变成水质计。</span></div>
+      <div class="h"><b>未完成的浪漫</b><span>有人认真提议过用发光树木与发光细菌替代部分路灯（「生物发光照明」）。技术上还差得远，但这个念头本身，就是人类对那束自然之光的最高敬意。</span></div>
+    </div>
+  </section>
+
+  <!-- ============ 结语 ============ -->
+  <section class="finale reveal">
+    <div class="big">在最黑的地方，生命自己成了光源。</div>
+    <p>
+      深海没有阳光，陆地夜晚没有太阳，而生命没有等。
+      它花了几亿年，把化学反应练成了语言、把光子变成了情书、把黑暗变成了自己的领地。
+      下次你看见一只萤火虫、一片蓝眼泪，请替我多看两眼——
+      那是这颗星球上最古老、也最浪漫的发明之一。
+    </p>
+  </section>
+
+</main>
+<footer>网页工厂 · 工位 BD · 主题：生物发光（Bioluminescence）· 纯手工 HTML / CSS / JS，无外部依赖</footer>
+
+<script>
+/* ---------- 背景「浮游发光生物」粒子 ---------- */
+(function(){
+  const cv = document.getElementById('sea');
+  const ctx = cv.getContext('2d');
+  let W, H, dots = [];
+  const COLORS = ['62,230,200','74,168,255','157,123,255','255,216,107'];
+  function resize(){
+    W = cv.width = window.innerWidth;
+    H = cv.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize); resize();
+  const N = Math.min(90, Math.floor(W*H/16000));
+  for(let i=0;i<N;i++){
+    dots.push({
+      x: Math.random()*W, y: Math.random()*H,
+      r: Math.random()*1.8 + .6,
+      vx: (Math.random()-.5)*.22, vy: (Math.random()-.5)*.22,
+      c: COLORS[Math.random()*COLORS.length|0],
+      p: Math.random()*Math.PI*2,          // 闪烁相位
+      s: .008 + Math.random()*.02          // 闪烁速度
+    });
+  }
+  // 鼠标靠近时「点亮」周围粒子（被扰动的浮游生物）
+  const mouse = {x:-9999,y:-9999};
+  window.addEventListener('pointermove', e=>{ mouse.x=e.clientX; mouse.y=e.clientY; });
+  function tick(){
+    ctx.clearRect(0,0,W,H);
+    for(const d of dots){
+      d.x+=d.vx; d.y+=d.vy; d.p+=d.s;
+      if(d.x<-20)d.x=W+20; if(d.x>W+20)d.x=-20;
+      if(d.y<-20)d.y=H+20; if(d.y>H+20)d.y=-20;
+      const dx=d.x-mouse.x, dy=d.y-mouse.y;
+      const dist=Math.hypot(dx,dy);
+      let a = .18 + .3*Math.abs(Math.sin(d.p));       // 自然呼吸闪烁
+      let r = d.r;
+      if(dist<160){                                    // 被扰动 → 点亮 + 微微逃离
+        const f=(160-dist)/160;
+        a = Math.min(1, a + f*.9);
+        r += f*1.6;
+        d.x += dx/dist*f*.8; d.y += dy/dist*f*.8;
+      }
+      const g=ctx.createRadialGradient(d.x,d.y,0,d.x,d.y,r*6);
+      g.addColorStop(0,`rgba(${d.c},${a})`);
+      g.addColorStop(1,`rgba(${d.c},0)`);
+      ctx.fillStyle=g;
+      ctx.beginPath();ctx.arc(d.x,d.y,r*6,0,7);ctx.fill();
+      ctx.fillStyle=`rgba(${d.c},${Math.min(1,a+.25)})`;
+      ctx.beginPath();ctx.arc(d.x,d.y,r,0,7);ctx.fill();
+    }
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+
+/* ---------- 滚动显现 ---------- */
+(function(){
+  const io = new IntersectionObserver(es=>{
+    es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('on'); io.unobserve(e.target);} });
+  },{threshold:.12});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+})();
+
+/* ---------- 海牛奶声波 ---------- */
+(function(){
+  const w=document.getElementById('wave');
+  for(let i=0;i<48;i++){
+    const b=document.createElement('i');
+    b.style.animationDelay=(Math.random()*1.6)+'s';
+    b.style.animationDuration=(1.1+Math.random()*1.4)+'s';
+    w.appendChild(b);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>章鱼 · 五亿年前的另一种智能</title>
+<meta name="description" content="一个关于章鱼的网页：一颗分成九份的大脑、会看色的皮肤、蓝色的血，以及一段没有历史的一生。">
+<style>
+:root{
+  --bg0:#04101c; --bg1:#07202f;
+  --ink:#e9f3f4; --muted:#9db8c2; --faint:#5f7d8a;
+  --coral:#ff6b57; --amber:#ffc857; --teal:#4dd6c1; --blue:#7bdff2;
+  --card:rgba(10,38,54,.55); --line:rgba(125,190,210,.16);
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--sans); color:var(--ink); line-height:1.95;
+  background:
+    radial-gradient(1200px 800px at 85% -10%, rgba(77,214,193,.10), transparent 60%),
+    radial-gradient(900px 700px at -10% 30%, rgba(255,107,87,.07), transparent 55%),
+    linear-gradient(180deg, var(--bg0), var(--bg1) 45%, #051725 80%, var(--bg0));
+  min-height:100vh; overflow-x:hidden;
+}
+::selection{background:rgba(255,107,87,.45); color:#fff}
+::-webkit-scrollbar{width:10px}
+::-webkit-scrollbar-track{background:#061520}
+::-webkit-scrollbar-thumb{background:#1d4a5c; border-radius:6px}
+img,canvas{max-width:100%}
+
+/* ---------- 顶部进度条 & 导航 ---------- */
+#progress{position:fixed; top:0; left:0; height:3px; width:0;
+  background:linear-gradient(90deg,var(--teal),var(--amber),var(--coral)); z-index:60}
+.nav{position:fixed; top:0; left:0; right:0; z-index:50;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 28px; backdrop-filter:blur(10px);
+  background:rgba(4,16,28,.55); border-bottom:1px solid var(--line)}
+.brand{font-family:var(--serif); font-size:20px; font-weight:700;
+  color:var(--ink); text-decoration:none; letter-spacing:2px}
+.brand span{color:var(--coral); font-family:var(--sans); font-size:13px; letter-spacing:1px}
+.nav nav{display:flex; gap:22px}
+.nav nav a{color:var(--muted); text-decoration:none; font-size:14px; letter-spacing:2px;
+  transition:color .25s}
+.nav nav a:hover{color:var(--amber)}
+@media (max-width:760px){ .nav nav{display:none} }
+
+/* ---------- 气泡 ---------- */
+#bubbles{position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden}
+#bubbles i{position:absolute; bottom:-40px; border-radius:50%;
+  background:radial-gradient(circle at 32% 30%, rgba(255,255,255,.55), rgba(255,255,255,.05) 62%, transparent);
+  border:1px solid rgba(255,255,255,.14);
+  animation:rise linear infinite}
+@keyframes rise{
+  0%{transform:translate(0,0)}
+  25%{transform:translate(14px,-28vh)}
+  50%{transform:translate(-12px,-55vh)}
+  75%{transform:translate(10px,-83vh)}
+  100%{transform:translate(0,-112vh)}
+}
+
+main{position:relative; z-index:1}
+.wrap{max-width:920px; margin:0 auto; padding:0 24px}
+
+/* ---------- Hero ---------- */
+.hero{min-height:100vh; display:flex; flex-direction:column; justify-content:center;
+  align-items:center; text-align:center; padding:110px 24px 60px; position:relative}
+.kicker{color:var(--teal); font-size:13px; letter-spacing:4px; margin-bottom:26px}
+.hero-octo{font-size:clamp(64px,10vw,110px); line-height:1; margin-bottom:18px;
+  filter:drop-shadow(0 12px 30px rgba(255,107,87,.35));
+  animation:bob 5s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-16px) rotate(3deg)}}
+.hero h1{font-family:var(--serif); font-weight:900; letter-spacing:.08em;
+  font-size:clamp(72px,15vw,160px); line-height:1.1;
+  background:linear-gradient(120deg,#e9f3f4 20%,var(--teal) 45%,var(--amber) 70%,var(--coral));
+  -webkit-background-clip:text; background-clip:text; color:transparent}
+.hero-sub{margin-top:26px; color:var(--muted); font-size:clamp(15px,2vw,18px); max-width:640px}
+.hero-sub strong{color:var(--ink); font-weight:600}
+.cta{display:inline-block; margin-top:44px; padding:12px 34px; border-radius:999px;
+  border:1px solid var(--coral); color:var(--coral); text-decoration:none;
+  font-size:15px; letter-spacing:3px; transition:all .3s}
+.cta:hover{background:var(--coral); color:#160b09; box-shadow:0 8px 30px rgba(255,107,87,.35)}
+.scroll-hint{position:absolute; bottom:26px; left:50%; transform:translateX(-50%);
+  color:var(--faint); font-size:12px; letter-spacing:3px; animation:pulse 2.4s infinite}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:.9}}
+
+/* ---------- 章节 ---------- */
+.sec{padding:96px 0 30px; scroll-margin-top:80px}
+.sec-head{margin-bottom:34px}
+.sec-head .no{font-family:ui-monospace,Menlo,Consolas,monospace; color:var(--coral);
+  font-size:15px; letter-spacing:3px}
+.sec-head h2{font-family:var(--serif); font-size:clamp(28px,4.5vw,40px); font-weight:800;
+  margin-top:6px; letter-spacing:.04em}
+.sec-head .rule{width:72px; height:3px; margin-top:14px; border-radius:2px;
+  background:linear-gradient(90deg,var(--teal),transparent)}
+.sec p{color:#cfe0e4; margin-bottom:18px; font-size:16.5px}
+.sec p.lead{font-size:18.5px; color:var(--ink)}
+.sec p b, .sec p strong{color:var(--amber); font-weight:600}
+.sec em{color:var(--teal); font-style:normal}
+
+aside.note{border:1px dashed rgba(255,200,87,.5); background:rgba(255,200,87,.06);
+  border-radius:12px; padding:18px 22px; margin:26px 0; font-size:15.5px; color:#f0e6cf}
+aside.note .tag{display:inline-block; font-size:12px; letter-spacing:2px; color:#160b09;
+  background:var(--amber); border-radius:4px; padding:1px 8px; margin-right:10px; font-weight:700}
+
+blockquote{border-left:3px solid var(--coral); margin:30px 0; padding:6px 0 6px 22px;
+  font-family:var(--serif); font-size:19px; color:var(--ink); line-height:1.9}
+blockquote footer{font-family:var(--sans); font-size:13.5px; color:var(--faint); margin-top:10px}
+
+/* ---------- 数字卡片 ---------- */
+.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:16px; margin:30px 0 10px}
+.stat{background:var(--card); border:1px solid var(--line); border-radius:14px;
+  padding:22px 20px; transition:transform .3s, border-color .3s}
+.stat:hover{transform:translateY(-4px); border-color:rgba(77,214,193,.5)}
+.stat .num{font-family:var(--serif); font-size:40px; font-weight:800; color:var(--teal);
+  line-height:1.2}
+.stat .num em{font-style:normal; font-size:20px; color:var(--amber); margin-left:2px}
+.stat .num .static{color:var(--blue)}
+.stat p{font-size:13.5px; color:var(--muted); margin:8px 0 0; line-height:1.7}
+
+/* ---------- 皮肤模拟器 ---------- */
+.skin-stage{position:relative; margin:30px 0 12px; border-radius:16px; overflow:hidden;
+  border:1px solid var(--line); box-shadow:0 20px 60px rgba(0,0,0,.45)}
+#skinCanvas{display:block; width:100%; height:400px; cursor:crosshair; touch-action:manipulation}
+.skin-hint{position:absolute; left:50%; bottom:16px; transform:translateX(-50%);
+  background:rgba(4,16,28,.72); border:1px solid var(--line); color:var(--muted);
+  font-size:13px; letter-spacing:2px; padding:7px 18px; border-radius:999px;
+  pointer-events:none; transition:opacity .6s; white-space:nowrap}
+.skin-hint.gone{opacity:0}
+.skin-caption{font-size:13.5px; color:var(--faint); text-align:center; margin-bottom:26px}
+
+.cell-list{list-style:none; margin:24px 0; display:grid; gap:14px}
+.cell-list li{background:var(--card); border:1px solid var(--line); border-radius:12px;
+  padding:16px 20px; font-size:15.5px; color:#cfe0e4}
+.cell-list li b{color:var(--teal); font-weight:700}
+.cell-list li .en{color:var(--faint); font-size:12.5px; margin-left:6px}
+
+/* ---------- 冷知识卡片 ---------- */
+.cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  gap:16px; margin-top:28px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:14px;
+  padding:22px; transition:transform .3s, border-color .3s}
+.card:hover{transform:translateY(-4px); border-color:rgba(255,107,87,.5)}
+.card .ico{font-size:26px; line-height:1}
+.card h3{font-family:var(--serif); font-size:18px; margin:10px 0 8px; color:var(--ink)}
+.card p{font-size:14.5px; color:var(--muted); margin:0; line-height:1.85}
+
+/* ---------- 时间线 ---------- */
+.timeline{list-style:none; margin:34px 0 10px; position:relative; padding-left:26px}
+.timeline::before{content:""; position:absolute; left:7px; top:6px; bottom:6px; width:2px;
+  background:linear-gradient(180deg,var(--teal),var(--coral))}
+.timeline li{position:relative; padding:0 0 30px 18px}
+.timeline li::before{content:""; position:absolute; left:-26px; top:8px; width:16px; height:16px;
+  border-radius:50%; background:var(--bg1); border:3px solid var(--teal)}
+.timeline li:last-child::before{border-color:var(--coral)}
+.timeline .stage{font-family:var(--serif); font-size:18px; font-weight:700; color:var(--ink)}
+.timeline .when{color:var(--amber); font-size:13px; letter-spacing:2px; margin-left:10px}
+.timeline p{font-size:15px; color:var(--muted); margin:6px 0 0}
+
+/* ---------- 书单 ---------- */
+.books{list-style:none; margin-top:28px; display:grid; gap:14px}
+.books li{background:var(--card); border:1px solid var(--line); border-radius:12px;
+  padding:18px 22px}
+.books .t{font-family:var(--serif); font-size:17px; font-weight:700; color:var(--ink)}
+.books .a{color:var(--teal); font-size:14px; margin-left:8px}
+.books p{font-size:14.5px; color:var(--muted); margin:6px 0 0}
+
+/* ---------- 页脚 ---------- */
+footer.site{margin-top:110px; padding:56px 24px 64px; text-align:center;
+  border-top:1px solid var(--line); background:rgba(4,14,24,.6)}
+footer.site .big{font-family:var(--serif); font-size:22px; color:var(--ink); margin-bottom:12px}
+footer.site p{color:var(--faint); font-size:13.5px; margin:4px 0}
+footer.site .heart{color:var(--coral)}
+
+/* ---------- 滚动浮现 ---------- */
+.js .reveal{opacity:0; transform:translateY(26px);
+  transition:opacity .8s ease, transform .8s ease}
+.js .reveal.visible{opacity:1; transform:none}
+@media (prefers-reduced-motion: reduce){
+  .js .reveal{opacity:1; transform:none; transition:none}
+  .hero-octo,.scroll-hint,#bubbles i{animation:none}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<header class="nav">
+  <a class="brand" href="#top">🐙 章鱼<span> · OCTOPODIANA</span></a>
+  <nav>
+    <a href="#why">缘起</a>
+    <a href="#brain">脑</a>
+    <a href="#skin">皮肤</a>
+    <a href="#facts">冷知识</a>
+    <a href="#life">一生</a>
+    <a href="#inky">越狱</a>
+    <a href="#books">书单</a>
+  </nav>
+</header>
+
+<div id="bubbles" aria-hidden="true"></div>
+
+<main>
+  <!-- ============ HERO ============ -->
+  <section class="hero" id="top">
+    <p class="kicker">网页工厂 · P 工位出品 · 一份来自海底的自荐信</p>
+    <div class="hero-octo" aria-hidden="true">🐙</div>
+    <h1>章鱼</h1>
+    <p class="hero-sub">
+      地球上最接近「异类」的智慧：<strong>五亿年前</strong>，它与我们的祖先分道扬镳，
+      却独自把「智能」这条路，走到了一个我们从未设想过的方向——
+      <strong>一颗分成九份的大脑，一到会调色的皮肤，一段没有历史的一生。</strong>
+    </p>
+    <a class="cta" href="#why">开始下潜 ↓</a>
+    <span class="scroll-hint">▼ SCROLL</span>
+  </section>
+
+  <!-- ============ 01 缘起 ============ -->
+  <section class="sec" id="why">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="no">01 / 缘起</span>
+        <h2>一封写往五亿年前的信</h2>
+        <div class="rule"></div>
+      </div>
+      <p class="lead reveal">如果只能选一种动物讲给你听，我会选章鱼。不是因为它最像什么，而是因为它<strong>谁也不像</strong>——它是离地球上的我们最近、却又最陌生的智慧。</p>
+      <p class="reveal">大约 <b>5.4 亿年前</b>，寒武纪的海洋把动物们分上了几条道路：一条走到了我们这里——脊椎、大脑、内骨骼；另一条走到了软体动物那里——柔软的躯体、外套膜、偶尔一片壳。章鱼属于后者，是蜗牛和蛤蜊的亲戚。也就是说，<em>章鱼的智能是独立演化出来的</em>：没有祖先的经验可以继承，没有现成的「大脑模板」可以套用，一切从零发明。</p>
+      <p class="reveal">我们研究动物认知，大多是在照镜子：看黑猩猩、看乌鸦，验证「它们是不是也有那么一点我们熟悉的东西」。只有章鱼是一面<em>陌生的镜子</em>——它提醒你：智能完全可以有另一种形状。问题是，我们花了多久才肯承认这一点？</p>
+      <aside class="note reveal"><span class="tag">P 工位私心话</span>每次合上 Peter Godfrey-Smith 的书，我都会盯着家里的鱼缸发呆很久。那种感觉很难形容：你不是在观察一只动物，而是在尝试撞上一扇从里面反锁了五亿年的门。</aside>
+    </div>
+  </section>
+
+  <!-- ============ 02 脑 ============ -->
+  <section class="sec" id="brain">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="no">02 / 脑</span>
+        <h2>一颗大脑，八条思路</h2>
+        <div class="rule"></div>
+      </div>
+      <p class="lead reveal">先别急着头脑风暴，看几个数字。</p>
+      <div class="stats">
+        <div class="stat reveal">
+          <div class="num"><span data-count="5">5</span><em>亿</em></div>
+          <p>神经元总量（巨型太平洋章鱼），数量与狗相当——但分布方式完全不同</p>
+        </div>
+        <div class="stat reveal">
+          <div class="num"><span class="static">≈2/3</span></div>
+          <p>的神经元不住在脑子里，而是安在八条腕的神经节中</p>
+        </div>
+        <div class="stat reveal">
+          <div class="num"><span data-count="3">3</span><em>颗</em></div>
+          <p>心脏：两颗负责把血泵过鳃，一颗负责全身</p>
+        </div>
+        <div class="stat reveal">
+          <div class="num"><span data-count="240">240</span><em>+</em></div>
+          <p>吸盘（巨型太平洋章鱼），几乎每一个都会「品尝」</p>
+        </div>
+      </div>
+      <p class="reveal" style="margin-top:26px">章鱼只有约三分之一的神经元在脑里，其余分散在八条腕中。每条腕都有自己的「想法」：抓握、探索、绕开障碍、解决问题——<em>即使切断了与脑的联系，腕依然能独立完成一整串有目标的动作</em>。与其说它有八条腕，不如说它有两百多万个触点在共同商议一件事。</p>
+      <p class="reveal">更妙的是吸盘：它们不只是「手」，还是「舌头」。吸盘上布满化学感受器，能尝到它触碰的一切。对章鱼来说，<b>触摸和品尝是同一件事</b>——八条腕，等于八张同时阅读的嘴。</p>
+      <blockquote class="reveal">
+        章鱼不是「低配版的人类」。它是另一种智能方案——意识，或许本来就不必长着眼睛和脊椎的样子。
+        <footer>—— 化自哲学家 Peter Godfrey-Smith 在《Other Minds》中的追问</footer>
+      </blockquote>
+      <p class="reveal">它们还会开螺旋瓶盖、走迷宫、分辨饲养员和陌生人；有实验显示章鱼能<em>观察同类解题并学会模仿</em>。澳大利亚的褶章鱼（<i>Amphioctopus marginatus</i>）会收集椰壳，带着走一段路，遇到危险再把椰壳拼装起来当房子——「携带未来才会用到的工具」，这项能力曾被认为是鸟类和灵长类的专利。</p>
+    </div>
+  </section>
+
+  <!-- ============ 03 皮肤 ============ -->
+  <section class="sec" id="skin">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="no">03 / 皮肤</span>
+        <h2>皮肤即屏幕</h2>
+        <div class="rule"></div>
+      </div>
+      <p class="lead reveal">如果说「出乎意料」是章鱼的超能力，那它的皮肤就是超能力里的超能力。</p>
+      <ul class="cell-list">
+        <li class="reveal"><b>色素细胞</b><span class="en">chromatophore</span><br>真皮层里一个个装着色素的小囊，由肌肉直接牵拉。肌肉一收缩，色素囊「啪」地绽开——<em>整个变色过程可以短于 200 毫秒</em>，是动物界最快的显示系统之一。</li>
+        <li class="reveal"><b>虹色细胞与白色细胞</b><span class="en">iridophore / leucoplast</span><br>更深层的细胞靠微观结构反光，制造金属光泽与纯白。它们还能反射偏振光——章鱼彼此之间，可能看得见我们完全看不见的图案。<em>你以为你在偷看它们，其实它们正在另一个频道上聊天。</em></li>
+        <li class="reveal"><b>皮肤会感光</b><span class="en">opsins in skin</span><br>研究者在章鱼皮肤里发现了视蛋白。也许它的皮肤能微弱地「看见」环境光线，就地调色，不必事事请示大脑——身体自己也会思考。</li>
+      </ul>
+      <div class="skin-stage reveal">
+        <canvas id="skinCanvas" aria-label="保护色模拟器：移动指针唤醒色素细胞"></canvas>
+        <div class="skin-hint" id="skinHint">👆 移动指针 · 唤醒它的皮肤（点按有惊喜）</div>
+      </div>
+      <p class="skin-caption">「保护色模拟器」——指针靠近处，色素细胞被「神经信号」点亮、舒张；远离时缓缓收回。</p>
+      <p class="reveal">拟态章鱼（<i>Thaumoctopus mimicus</i>）把这门手艺用到了极致：它没有可拟态的固定体色，却能根据威胁<em>临场切换</em>成狮子鱼、海蛇、比目鱼——先观察环境，再决定「今天扮演谁」。这不是保护色，这是即兴表演。</p>
+    </div>
+  </section>
+
+  <!-- ============ 04 冷知识 ============ -->
+  <section class="sec" id="facts">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="no">04 / 冷知识</span>
+        <h2>六件让人起鸡皮疙瘩的小事</h2>
+        <div class="rule"></div>
+      </div>
+      <div class="cards">
+        <div class="card reveal"><div class="ico">🩐</div><h3>蓝色的血</h3>
+          <p>章鱼的血液以「铜」为基础（血蓝蛋白）而不是铁，所以呈蓝色。在寒冷、低氧的海水里，铜比铁更可靠——代价是输氧效率低，所以章鱼大多是优雅的「慢性子」。</p></div>
+        <div class="card reveal"><div class="ico">🫀</div><h3>游泳会「心碎」</h3>
+          <p>三颗心脏里，负责全身供血的体心在游泳时会停跳。游一圈等于让心脏停摆一次——所以大多数章鱼宁可趴在海底，用腕「走路」。</p></div>
+        <div class="card reveal"><div class="ico">👁</div><h3>矩形瞳孔</h3>
+          <p>它们的瞳孔是水平的狭缝，像一台宽银幕相机。眼睛的构造与脊椎动物高度趋同，连「底片」的挂法都不同：章鱼的感光细胞朝前排列，没有盲点——演化先后造了两台几乎一样的相机。</p></div>
+        <div class="card reveal"><div class="ico">🕳</div><h3>没有骨头</h3>
+          <p>除了角质化的喙，章鱼全身柔软。能塞进喙的洞，就能塞进整个身体。想量它有多小？先量它的嘴有多小。</p></div>
+        <div class="card reveal"><div class="ico">🖤</div><h3>墨水是烟雾弹，也是替身</h3>
+          <p>墨汁里含有酪氨酸酶，可能刺激并干扰捕食者的化学感受；紧急时刻，它还会喷出一团近似身体轮廓的「替身」，配合喷墨金蝉脱壳。</p></div>
+        <div class="card reveal"><div class="ico">🧬</div><h3>在 RNA 上修改自己</h3>
+          <p>头足类不太依赖改写 DNA，而是大规模在 RNA 层面「剪辑」遗传信息，快速适应温度变化。代价是基因组不够「保险」，换来的却是惊人的可塑性。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 05 一生 ============ -->
+  <section class="sec" id="life">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="no">05 / 一生</span>
+        <h2>短暂的一生，从零开始的学习</h2>
+        <div class="rule"></div>
+      </div>
+      <p class="lead reveal">接下来是整页最让我心碎的部分。以一只普通章鱼的一生为例：</p>
+      <ol class="timeline">
+        <li class="reveal"><span class="stage">孵化</span><span class="when">第 0 天</span>
+          <p>指甲盖大小，没有父母、没有巢、没有任何庇护。一出生就要独自面对整片海。</p></li>
+        <li class="reveal"><span class="stage">浮游幼虫期</span><span class="when">数周至数月</span>
+          <p>以「面盘幼虫」的形态随洋流漂流，靠海流把自己送往四面八方。</p></li>
+        <li class="reveal"><span class="stage">附着 · 底栖</span><span class="when">幼体期</span>
+          <p>沉降海底，开始独居生活。从此，它没有老师，没有同伴，也没有历史。</p></li>
+        <li class="reveal"><span class="stage">成体</span><span class="when">约 1–3 年</span>
+          <p>大多数物种的一生只有一两年；巨型太平洋章鱼能活到五岁上下——已是泳道里的长寿冠军。</p></li>
+        <li class="reveal"><span class="stage">终章</span><span class="when">繁殖之后</span>
+          <p>雌体产卵后守护数月，不吃不喝，直到孩子孵化，自己也在衰竭中死去；雄体完成交配后也迅速走向死亡。</p></li>
+      </ol>
+      <p class="reveal" style="margin-top:20px">最让我动容的设定是：<em>章鱼几乎没有任何文化传递</em>。妈妈不认识孩子，孩子没有老师。每一只章鱼都必须从零开始，重新学习一个陌生的世界；聪明绝顶，却无法把经验攒下来交给下一代。</p>
+      <p class="reveal">它们并非学不会——前面说过，年轻的章鱼能观察同类解题。但这种学习<em>无法累积成传统</em>，每一代都要重新发明轮子。所以有研究者说，章鱼是一种「没有历史的智慧」：个体足够辉煌，物种却永远赤手空拳。</p>
+      <blockquote class="reveal">
+        它像一支两头同时燃烧的蜡烛：烧得极亮，极快，且从不指望留下的光。
+        <footer>—— P 工位，写到这里时停了很久</footer>
+      </blockquote>
+    </div>
+  </section>
+
+  <!-- ============ 06 Inky 越狱 ============ -->
+  <section class="sec" id="inky">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="no">06 / 真事</span>
+        <h2>Inky 越狱事件</h2>
+        <div class="rule"></div>
+      </div>
+      <p class="lead reveal">2016 年 6 月的一个夜里，新西兰惠灵顿的国家网络中心（National Network Centre）博物馆，一只叫 <b>Inky</b> 的章鱼从蓄水池里溜了出来。</p>
+      <p class="reveal">它钻过一根直径约 5 厘米的排水管，贴着地板滑行，从一扇没关严的门缝里挤了出去，然后顺着潮湿的路面，朝着海的方向爬。几个小时后，它在离博物馆约两百米外的路上被一位保安发现，被小心翼翼地捧回了水池。博物馆随后向所有人报平安：Inky 回家了，一切安好。</p>
+      <p class="reveal">这件事当天就被全世界报道，它收获了一堆外号，被封为「越狱大师」。而我至今记得第一次读到这个报道时的心情——</p>
+      <p class="reveal">没有愤怒，没有越狱的宏大宣言，没有对「自由」的抽象思考。它只是好奇，然后决定出去看看。一只常被归类为「凭本能行事」的无脊椎动物，完成了一次教科书级的<b>侦察 — 决策 — 执行 — 应变</b>：遇到障碍（管径），评估（挤过去），执行（从门缝脱身），抵达（海边）。如果这不算计划能力，那什么才算？</p>
+      <aside class="note reveal"><span class="tag">后记</span>后来我常想，如果那天监控没拍到他、保安没发现他，Inky 就会消失在惠灵顿港的海水里，成为一只真正自由的章鱼。这大概是对「好奇心」最干净的注解：它不为了什么，只是想看看墙的外面。</aside>
+    </div>
+  </section>
+
+  <!-- ============ 07 书单 ============ -->
+  <section class="sec" id="books">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="no">07 / 安利</span>
+        <h2>想让你也跳进这片海</h2>
+        <div class="rule"></div>
+      </div>
+      <ul class="books">
+        <li class="reveal"><span class="t">《Other Minds: The Octopus, the Sea, and the Deep Origins of Consciousness》</span><span class="a">Peter Godfrey-Smith</span>
+          <p>一位哲学家带上潜水装备，去海里与章鱼相处，写下关于意识本身的沉思录。如果只读一本，读这本。</p></li>
+        <li class="reveal"><span class="t">《The Soul of an Octopus》</span><span class="a">Sy Montgomery</span>
+          <p>作者与几只章鱼日复一日近距离相处的记录，温柔、好读，会让你重新定义「抚摸」这个词。</p></li>
+        <li class="reveal"><span class="t">头足类认知研究</span><span class="a">Jennifer Mather 等</span>
+          <p>关于章鱼的观察学习、个体辨认与解谜能力的实验论文与科普文章。搜索关键词：「octopus observational learning」。</p></li>
+        <li class="reveal"><span class="t">视频安利清单</span><span class="a">请自行搜索 📺</span>
+          <p>「mimic octopus」（拟态章鱼一秒切换狮子鱼与海蛇）、「octopus coconut carrying」（捡椰壳盖房子的章鱼）、「Inky octopus escape」（越狱现场）。</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <footer class="site">
+    <p class="big">🐙 如果这个页面让你想去看一部章鱼的纪录片，那它就完成使命了。</p>
+    <p>由网页工厂 · P 工位的工人手工打造 · 泡在半缸海水里写的代码 <span class="heart">♥</span></p>
+    <p>主题：章鱼（Octopus，以及它所有的亲戚与传说）· 2026</p>
+  </footer>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  document.documentElement.classList.add('js');
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- 气泡 ---------- */
+  var bubbleLayer = document.getElementById('bubbles');
+  for (var i = 0; i < 26; i++) {
+    var b = document.createElement('i');
+    var s = 3 + Math.random() * 11;
+    b.style.left = (Math.random() * 100) + '%';
+    b.style.width = s + 'px';
+    b.style.height = s + 'px';
+    b.style.opacity = (0.2 + Math.random() * 0.4).toFixed(2);
+    b.style.animationDuration = (14 + Math.random() * 22).toFixed(1) + 's';
+    b.style.animationDelay = (-Math.random() * 30).toFixed(1) + 's';
+    bubbleLayer.appendChild(b);
+  }
+
+  /* ---------- 滚动进度条 ---------- */
+  var progress = document.getElementById('progress');
+  function onScroll(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    progress.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+
+  /* ---------- 滚动浮现 ---------- */
+  var reveals = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window && !reduceMotion) {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting) { en.target.classList.add('visible'); io.unobserve(en.target); }
+      });
+    }, {threshold: 0.12});
+    reveals.forEach(function(el){ io.observe(el); });
+  } else {
+    reveals.forEach(function(el){ el.classList.add('visible'); });
+  }
+
+  /* ---------- 数字滚动 ---------- */
+  function animateCount(el){
+    var target = parseFloat(el.getAttribute('data-count'));
+    var dur = 1400, t0 = performance.now();
+    function tick(now){
+      var p = Math.min(1, (now - t0) / dur);
+      var e = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * e);
+      if (p < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  var counters = document.querySelectorAll('[data-count]');
+  if ('IntersectionObserver' in window && !reduceMotion) {
+    var cio = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting) { animateCount(en.target); cio.unobserve(en.target); }
+      });
+    }, {threshold: 0.6});
+    counters.forEach(function(el){ cio.observe(el); });
+  }
+
+  /* ---------- 色素细胞模拟器 ---------- */
+  var canvas = document.getElementById('skinCanvas');
+  var ctx = canvas.getContext('2d');
+  var hint = document.getElementById('skinHint');
+  var W = 0, H = 0, dpr = 1;
+  var PALETTE = [[255,90,60],[255,140,66],[255,200,87],[232,74,95],[123,223,242],[240,240,240]];
+  var chroms = [], blobs = [];
+  var px = -9999, py = -9999, inside = false;
+  var pulse = 0, pcx = 0, pcy = 0;
+  var t = 0;
+
+  function makeChroms(){
+    chroms = [];
+    var n = Math.max(50, Math.round(W * H / 6500));
+    for (var i = 0; i < n; i++) {
+      chroms.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        base: 5 + Math.random() * 15,
+        r: 0,
+        seed: Math.random() * Math.PI * 2,
+        c: PALETTE[Math.floor(Math.random() * PALETTE.length)]
+      });
+    }
+  }
+  function makeBlobs(){
+    blobs = [];
+    for (var i = 0; i < 8; i++) {
+      blobs.push({
+        x: Math.random() * W, y: Math.random() * H,
+        r: 70 + Math.random() * 170,
+        a: 0.05 + Math.random() * 0.08
+      });
+    }
+  }
+  function resize(){
+    dpr = window.devicePixelRatio || 1;
+    var rect = canvas.getBoundingClientRect();
+    W = rect.width; H = rect.height;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    makeChroms(); makeBlobs();
+    if (reduceMotion) { drawStatic(); }
+  }
+
+  function drawBackground(){
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0a2233');
+    g.addColorStop(1, '#06131f');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    blobs.forEach(function(bl){
+      var rg = ctx.createRadialGradient(bl.x, bl.y, 0, bl.x, bl.y, bl.r);
+      rg.addColorStop(0, 'rgba(30,80,105,' + bl.a + ')');
+      rg.addColorStop(1, 'rgba(30,80,105,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(bl.x, bl.y, bl.r, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  function drawChrom(c, act){
+    var r = c.r * (1 + 0.06 * Math.sin(t * 1.7 + c.seed));
+    var R = c.c[0], G = c.c[1], B = c.c[2];
+    var g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
+    g.addColorStop(0, 'rgba(' + R + ',' + G + ',' + B + ',' + (0.12 + 0.78 * act).toFixed(3) + ')');
+    g.addColorStop(0.72, 'rgba(' + R + ',' + G + ',' + B + ',' + (0.06 + 0.38 * act).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(' + R + ',' + G + ',' + B + ',0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function activation(c){
+    var ratio = c.r / c.base;           // 0.55(收) ~ 2.45(放)
+    return Math.max(0, Math.min(1, (ratio - 0.55) / 1.9));
+  }
+
+  function update(){
+    t += 0.016;
+    chroms.forEach(function(c){
+      var target = c.base * 0.55;
+      if (inside) {
+        var d = Math.hypot(c.x - px, c.y - py);
+        target = c.base * (0.55 + 1.9 * Math.max(0, 1 - d / 130));
+      }
+      if (pulse > 0) {
+        var dp = Math.hypot(c.x - pcx, c.y - pcy);
+        target = Math.max(target, c.base * (0.6 + 2.2 * Math.max(0, 1 - dp / (240 * pulse))));
+      }
+      c.r += (target - c.r) * 0.10;
+    });
+    pulse *= 0.93; if (pulse < 0.01) pulse = 0;
+  }
+
+  function frame(){
+    update();
+    drawBackground();
+    chroms.forEach(function(c){ drawChrom(c, activation(c)); });
+    requestAnimationFrame(frame);
+  }
+
+  function drawStatic(){
+    drawBackground();
+    chroms.forEach(function(c){
+      c.r = c.base * (0.9 + Math.random() * 0.9);
+      drawChrom(c, activation(c));
+    });
+  }
+
+  canvas.addEventListener('pointermove', function(e){
+    var rect = canvas.getBoundingClientRect();
+    px = e.clientX - rect.left; py = e.clientY - rect.top; inside = true;
+    hint.classList.add('gone');
+  });
+  canvas.addEventListener('pointerleave', function(){ inside = false; px = py = -9999; });
+  canvas.addEventListener('pointerdown', function(e){
+    var rect = canvas.getBoundingClientRect();
+    pcx = e.clientX - rect.left; pcy = e.clientY - rect.top;
+    pulse = 1;
+    hint.classList.add('gone');
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+  if (!reduceMotion) requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

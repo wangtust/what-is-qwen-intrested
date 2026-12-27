@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>素数：数学的原子 · 网页工厂 L 工位</title>
+<style>
+:root{
+  --bg:#0a0c14;
+  --bg2:#0e1120;
+  --panel:#121627;
+  --panel2:#161b30;
+  --line:rgba(255,255,255,.09);
+  --text:#e9e7de;
+  --muted:#98a0b3;
+  --gold:#f2c14e;
+  --gold-soft:rgba(242,193,78,.14);
+  --blue:#8fb3ff;
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:var(--sans);line-height:1.8;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:rgba(242,193,78,.35)}
+
+/* ---------- 导航 ---------- */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  background:rgba(10,12,20,.72);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.nav-inner{
+  max-width:960px;margin:0 auto;padding:10px 20px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+}
+.brand{
+  font-family:var(--serif);font-weight:700;font-size:17px;color:var(--text);
+  text-decoration:none;letter-spacing:.08em;white-space:nowrap;
+}
+.brand em{color:var(--gold);font-style:normal;margin:0 4px}
+.nav-links{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.nav-links::-webkit-scrollbar{display:none}
+.nav-links a{
+  color:var(--muted);text-decoration:none;font-size:14px;
+  padding:5px 11px;border-radius:999px;white-space:nowrap;transition:.15s;
+}
+.nav-links a:hover{color:var(--text);background:rgba(255,255,255,.06)}
+
+/* ---------- Hero ---------- */
+.hero{
+  position:relative;min-height:96vh;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  background:radial-gradient(1200px 700px at 50% 20%,#101528 0%,var(--bg) 60%);
+}
+#heroCanvas{position:absolute;inset:0;width:100%;height:100%}
+.hero::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at center,rgba(10,12,20,0) 30%,rgba(10,12,20,.5) 78%,rgba(10,12,20,.92) 100%);
+}
+.hero-inner{position:relative;z-index:2;padding:90px 24px 60px;max-width:820px}
+.kicker{
+  color:var(--muted);font-size:13px;letter-spacing:.42em;text-indent:.42em;
+  margin-bottom:18px;
+}
+.hero h1{
+  font-family:var(--serif);font-weight:900;margin:0;
+  font-size:clamp(72px,16vw,168px);line-height:1.12;letter-spacing:.06em;
+  background:linear-gradient(180deg,#fbe7b0 0%,var(--gold) 55%,#c98f1b 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 6px 30px rgba(242,193,78,.25));
+}
+.hero .tagline{
+  font-family:var(--serif);font-size:clamp(17px,2.6vw,23px);
+  color:#d8d4c6;margin:18px auto 26px;max-width:560px;
+}
+.prime-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:560px;margin:0 auto}
+.prime-chips span{
+  border:1px solid rgba(242,193,78,.4);color:var(--gold);
+  border-radius:999px;padding:2px 13px;font-size:14px;
+  font-variant-numeric:tabular-nums;background:rgba(242,193,78,.06);
+}
+.scroll-hint{
+  position:absolute;bottom:26px;left:50%;transform:translateX(-50%);
+  color:var(--muted);font-size:13px;letter-spacing:.2em;z-index:2;
+  animation:bob 2.4s ease-in-out infinite;
+}
+@keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,8px)}}
+
+/* ---------- 章节 ---------- */
+section{max-width:920px;margin:0 auto;padding:86px 24px;scroll-margin-top:60px}
+.sec-head{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+.sec-num{
+  font-family:var(--serif);color:var(--gold);font-size:14px;
+  letter-spacing:.28em;white-space:nowrap;
+}
+h2{
+  font-family:var(--serif);font-weight:800;margin:0;
+  font-size:clamp(26px,4.4vw,38px);letter-spacing:.03em;
+}
+.sec-sub{color:var(--muted);margin:10px 0 0;font-size:15.5px}
+hr.rule{border:none;border-top:1px solid var(--line);margin:22px 0 30px}
+p{margin:0 0 16px}
+p.lead{font-size:17px;color:#ded9cb}
+.gold{color:var(--gold)}
+.small{font-size:13.5px;color:var(--muted)}
+
+.card{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:14px;padding:22px 24px;
+}
+.card h3{
+  font-family:var(--serif);margin:0 0 10px;font-size:19px;color:#f0ecdf;
+}
+.card p{margin:0 0 10px;font-size:15px;color:#c9c6ba}
+.card p:last-child{margin-bottom:0}
+.grid{display:grid;gap:16px}
+.grid.cols-2{grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+
+.facts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin:26px 0}
+.fact{
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:14px 16px;font-size:14.5px;color:#cfccc0;
+}
+.fact b{color:var(--gold);font-weight:600;display:block;margin-bottom:2px;font-size:14px}
+
+.proof{
+  border-left:3px solid var(--gold);background:var(--gold-soft);
+  padding:20px 24px;border-radius:0 12px 12px 0;
+  font-family:var(--serif);font-size:16.5px;color:#efe9d8;margin:26px 0;
+}
+.proof .qed{float:right;color:var(--gold)}
+.proof .caption{
+  font-family:var(--sans);font-size:13.5px;color:var(--muted);
+  margin-top:12px;line-height:1.7;
+}
+
+/* ---------- 控件 ---------- */
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 14px}
+.btn{
+  background:var(--gold);color:#221a05;border:none;border-radius:10px;
+  padding:10px 22px;font-size:15px;font-weight:700;cursor:pointer;
+  font-family:var(--sans);transition:.15s;
+}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line);font-weight:500}
+.btn.ghost:hover{border-color:rgba(255,255,255,.3);filter:none}
+select,input[type=number],input[type=text]{
+  background:var(--panel2);color:var(--text);border:1px solid var(--line);
+  border-radius:10px;padding:9px 12px;font-size:14.5px;font-family:var(--sans);
+  outline:none;
+}
+select:focus,input:focus{border-color:rgba(242,193,78,.55)}
+.status{
+  min-height:26px;font-size:14.5px;color:var(--muted);
+  font-variant-numeric:tabular-nums;margin:6px 0 14px;
+}
+.status b{color:var(--gold);font-weight:600}
+
+/* ---------- 筛法 ---------- */
+.sieve-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));
+  gap:5px;user-select:none;
+}
+.cell{
+  background:rgba(255,255,255,.035);border-radius:7px;text-align:center;
+  padding:7px 0;font-size:14px;color:rgba(233,231,222,.78);
+  font-variant-numeric:tabular-nums;transition:background .25s,color .25s;
+}
+.cell.out{color:rgba(233,231,222,.2);text-decoration:line-through}
+.cell.prime{
+  background:linear-gradient(180deg,#f7d488,var(--gold));
+  color:#221a05;font-weight:700;
+}
+.cell.active-p{outline:2px solid var(--gold);outline-offset:1px;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(242,193,78,.5)}50%{box-shadow:0 0 0 6px rgba(242,193,78,0)}}
+
+/* ---------- 螺旋 ---------- */
+.spiral-wrap{position:relative;margin:8px auto 0;max-width:720px}
+#spiralCanvas{
+  display:block;margin:0 auto;border-radius:16px;
+  background:radial-gradient(600px 420px at 50% 45%,#10152a 0%,#0b0e1a 75%);
+  border:1px solid var(--line);cursor:crosshair;
+}
+.tooltip{
+  position:absolute;pointer-events:none;z-index:5;opacity:0;transition:opacity .12s;
+  background:#1d2338;border:1px solid var(--line);border-radius:9px;
+  padding:6px 11px;font-size:13px;white-space:nowrap;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);font-variant-numeric:tabular-nums;
+}
+.tooltip .tp{color:var(--gold);font-weight:700}
+.range-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center;margin:16px 0 4px}
+.range-row label{font-size:14px;color:var(--muted)}
+input[type=range]{accent-color:var(--gold);width:200px}
+.pi-line{text-align:center;color:var(--muted);font-size:14.5px;margin-top:12px;font-variant-numeric:tabular-nums}
+.pi-line b{color:var(--gold);font-weight:600}
+
+/* ---------- 工具 ---------- */
+.tool-row{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 14px}
+.tool-row input{flex:1;min-width:200px}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.presets button{
+  background:transparent;border:1px dashed rgba(255,255,255,.22);color:var(--muted);
+  border-radius:999px;padding:4px 13px;font-size:13px;cursor:pointer;transition:.15s;
+  font-variant-numeric:tabular-nums;
+}
+.presets button:hover{color:var(--gold);border-color:rgba(242,193,78,.5)}
+.result{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:20px 24px;font-size:15.5px;min-height:56px;
+}
+.result .verdict{font-family:var(--serif);font-size:19px;margin-bottom:8px}
+.result .verdict .yes{color:var(--gold)}
+.result .verdict .no{color:var(--blue)}
+.factor-line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.factor-line .chip{
+  background:var(--gold-soft);border:1px solid rgba(242,193,78,.4);color:var(--gold);
+  padding:3px 12px;border-radius:8px;font-variant-numeric:tabular-nums;font-size:15px;
+}
+.tagline-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tagline-badges span{
+  font-size:12.5px;color:var(--muted);border:1px solid var(--line);
+  padding:2px 10px;border-radius:999px;
+}
+
+/* ---------- 结语 ---------- */
+blockquote{
+  margin:34px 0;padding:8px 0 8px 24px;border-left:3px solid var(--gold);
+  font-family:var(--serif);font-size:clamp(19px,3vw,24px);color:#f4efe2;line-height:1.9;
+}
+blockquote footer{
+  font-family:var(--sans);font-size:14px;color:var(--muted);margin-top:10px;
+}
+.closing{font-size:16.5px;color:#d9d5c8}
+
+footer.page{
+  border-top:1px solid var(--line);margin-top:40px;
+  padding:34px 24px 44px;text-align:center;color:var(--muted);font-size:13.5px;
+}
+footer.page .gold{color:var(--gold)}
+
+@media (max-width:560px){
+  section{padding:64px 18px}
+  .cell{padding:6px 0;font-size:13px}
+  .sieve-grid{grid-template-columns:repeat(auto-fill,minmax(36px,1fr))}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a class="brand" href="#top">素数<em>·</em>PRIMES</a>
+    <div class="nav-links">
+      <a href="#def">定义</a>
+      <a href="#sieve">筛法</a>
+      <a href="#spiral">螺旋</a>
+      <a href="#mysteries">未解之谜</a>
+      <a href="#world">人间</a>
+      <a href="#end">结语</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <canvas id="heroCanvas" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <div class="kicker">网页工厂 · L 号工位 · 主题提案</div>
+    <h1>素数</h1>
+    <p class="tagline">只能用 1 和它自己整除的数。<br>最简单的问题，最深奥的数学。</p>
+    <div class="prime-chips">
+      <span>2</span><span>3</span><span>5</span><span>7</span><span>11</span><span>13</span>
+      <span>17</span><span>19</span><span>23</span><span>29</span><span>31</span><span>…</span>
+    </div>
+  </div>
+  <div class="scroll-hint">↓ 往下滚，亲手筛一筛</div>
+</header>
+
+<!-- ================= 01 定义 ================= -->
+<section id="def">
+  <div class="sec-head">
+    <span class="sec-num">01</span>
+    <h2>素数是什么：整数的原子</h2>
+  </div>
+  <p class="sec-sub">半句话就能说完的定义，却困住了人类两千多年。</p>
+  <hr class="rule">
+
+  <p class="lead">
+    素数，就是大于 1、且除了 1 和它自己以外谁也整除不了的整数：
+    <span class="gold">2, 3, 5, 7, 11, 13, 17, 19, 23, 29, …</span>
+    别小看这份朴素的名单。算术基本定理说：任何大于 1 的整数，都能
+    <b>唯一地</b> 写成若干素数的乘积。素数就是整数的「原子」——
+    就像化学元素是物质的原子一样。6 = 2×3，2024 = 2³ × 11 × 23，
+    你手机里的每一条加密消息、每一次网银登录，都建立在这些原子之上。
+  </p>
+
+  <div class="facts">
+    <div class="fact"><b>2 是唯一的偶素数</b>其余偶数都能被 2 整除，所以全被排除在外。</div>
+    <div class="fact"><b>大于 3 的素数都形如 6k±1</b>6k、6k+2、6k+4 是偶数，6k+3 被 3 整除——但反过来不成立，25 = 5² 就是 6×4+1。</div>
+    <div class="fact"><b>1 不是素数</b>为了保证「唯一分解」成立，数学家一致把 1 请出了素数的队伍。</div>
+    <div class="fact"><b>素数有无穷多个</b>欧几里得在公元前三世纪就证明了，证明美得离谱，见下方。</div>
+  </div>
+
+  <div class="proof">
+    <span class="qed">∎</span>
+    假设素数只有有限个：p₁, p₂, …, p<sub>k</sub>。<br>
+    令 N = p₁ × p₂ × … × p<sub>k</sub> + 1。<br>
+    N 要么本身是素数，要么有一个素因子；但 N 除列表中任何一个 p<sub>i</sub> 都余 1，
+    所以这个素因子不在列表里。<br>
+    矛盾。所以素数有无穷多个。
+    <div class="caption">
+      欧几里得《几何原本》第九卷命题 20，约公元前 300 年。反证法的典范之作：
+      假设反面成立，推导出矛盾，真理便不证自明。两千年过去，它仍是许多人心中的「第一证明」。
+    </div>
+  </div>
+
+  <h3 style="font-family:var(--serif);margin:34px 0 10px">验一验：随手查一个数</h3>
+  <p class="small">输入任意整数（≤ 10¹⁵），现场分解给你看——素数判定、质因数分解、彩蛋身份一次搞定。</p>
+  <div class="tool-row">
+    <input type="number" id="numInput" min="1" max="1000000000000000" placeholder="例如 97、496、600851475143 …" aria-label="要检查的整数">
+    <button class="btn" id="checkBtn">检查</button>
+  </div>
+  <div class="presets">
+    <button data-n="1">1</button>
+    <button data-n="97">97</button>
+    <button data-n="496">496（完全数）</button>
+    <button data-n="600851475143">600851475143</button>
+    <button data-n="136279841">136279841</button>
+    <button data-n="2024">2024</button>
+  </div>
+  <div class="result" id="checkResult">结果会显示在这里。</div>
+</section>
+
+<!-- ================= 02 筛法 ================= -->
+<section id="sieve">
+  <div class="sec-head">
+    <span class="sec-num">02</span>
+    <h2>埃拉托斯特尼筛法</h2>
+  </div>
+  <p class="sec-sub">公元前 240 年的算法，今天依然是一切素数猎手的起点。</p>
+  <hr class="rule">
+
+  <p>
+    希腊学者埃拉托斯特尼（据说他同时还是地理学家、诗人和图书馆员）想找出某个范围内的全部素数。
+    他的办法简单到惊人：把 2 留下，划掉它所有倍数；下一个没被划掉的是 3，留下，划掉它的倍数；
+    再下一个没被划掉的是 5……<b>每一轮幸存者都是素数，每一个合数都逃不过被自己最小素因子划掉的命运。</b>
+    两千年后的今天，这台机器还在运转——只是规模大到了十的十五次方。
+  </p>
+
+  <div class="controls">
+    <button class="btn" id="sieveBtn">开始筛</button>
+    <button class="btn ghost" id="sieveReset">重置</button>
+    <label class="small" for="sieveSpeed">速度</label>
+    <select id="sieveSpeed">
+      <option value="1.7">慢</option>
+      <option value="1" selected>中</option>
+      <option value="0.5">快</option>
+    </select>
+  </div>
+  <div class="status" id="sieveStatus">按下「开始筛」，看 120 以内的素数如何一个个浮出水面。</div>
+  <div class="sieve-grid" id="sieveGrid" aria-label="1 到 120 的筛法演示"></div>
+  <p class="small" style="margin-top:16px">
+    顺便一提：同一位埃拉托斯特尼，还用亚历山大里亚和赛伊尼两地的影子夹角算出了地球周长，
+    误差不到 2%——那也是两千年前。
+  </p>
+</section>
+
+<!-- ================= 03 螺旋 ================= -->
+<section id="spiral">
+  <div class="sec-head">
+    <span class="sec-num">03</span>
+    <h2>乌拉姆螺旋：混沌里的对角线</h2>
+  </div>
+  <p class="sec-sub">1963 年一次走神留下的图案，至今没有完美的解释。</p>
+  <hr class="rule">
+
+  <p>
+    1963 年，数学家斯坦恩·乌拉姆（Stanislaw Ulam）在一场冗长的讲座上走神，
+    随手把 1, 2, 3, … 排成一条螺旋，然后圈出了其中的素数。
+    惊人的一幕出现了：<b>素数偏好落在某些对角线上，一绕就是好几圈</b>，
+    仿佛一张素数画好的隐藏星图。当时没有计算机，他和同事手算到六万五千多，图案依然清晰。
+    为什么会有对角线？没人完全知道。这是素数留给世界的、至今悬而未决的美。
+  </p>
+
+  <div class="range-row">
+    <label for="spiralN">规模 N = <b class="gold" id="spiralNLabel">10000</b></label>
+    <input type="range" id="spiralN" min="0" max="3" step="1" value="1" aria-label="螺旋规模">
+    <label for="spiralMode">显示</label>
+    <select id="spiralMode" aria-label="显示模式">
+      <option value="prime" selected>只看素数</option>
+      <option value="all">全部数字</option>
+    </select>
+  </div>
+  <div class="spiral-wrap" id="spiralWrap">
+    <canvas id="spiralCanvas" aria-label="乌拉姆螺旋交互图"></canvas>
+    <div class="tooltip" id="spiralTip"></div>
+  </div>
+  <div class="pi-line" id="spiralStats"></div>
+  <p class="small" style="text-align:center;margin-top:10px">把鼠标悬停在图上，可以查看任意位置的数字。</p>
+</section>
+
+<!-- ================= 04 未解之谜 ================= -->
+<section id="mysteries">
+  <div class="sec-head">
+    <span class="sec-num">04</span>
+    <h2>未解之谜：素数欠人类的债</h2>
+  </div>
+  <p class="sec-sub">定义半句话，问题一千年。下面每一个都价值连城。</p>
+  <hr class="rule">
+
+  <div class="grid cols-2">
+    <div class="card">
+      <h3>歌德巴赫猜想 · 1742</h3>
+      <p>任何不小于 4 的偶数，都能写成两个素数之和。4 = 2+2，6 = 3+3，2024 = 7 + 2017（2017 是素数）。</p>
+      <p>欧拉无法证明，数学家验证到了 4×10¹⁸，仍然没人能给出一般性证明。陈景润 1966 年宣布的「1+2」（每个充分大偶数 = 一个素数 + 至多两个素数之积）至今仍是距猜想最近的堡垒。</p>
+    </div>
+    <div class="card">
+      <h3>孪生素数猜想</h3>
+      <p>相差 2 的素数对有无穷多吗？3 和 5、11 和 13、101 和 103、1073 和 1075……看起来到处都是，证明却千难万难。</p>
+      <p>2013 年，张益唐给出惊世一刀：存在无穷多对差距小于 7 千万的素数。随后 Polymath 计划把界限压到 246。但「2」本身，仍在等待。</p>
+    </div>
+    <div class="card">
+      <h3>黎曼猜想 · 1859</h3>
+      <p>π(x)（不超过 x 的素数个数）的波动，完全编码在 ζ 函数零点的分布里。黎曼猜想说：所有非平凡零点的实部都是 1/2——换句话说，素数的分布「随机得恰到好处」。</p>
+      <p>希尔伯特说「如果我睡三天后醒来，会先问黎曼猜想被证明了吗」。人们已验证前 10 万亿个零点都在这条直线上，但证明仍是千禧年问题，悬赏 100 万美元。</p>
+    </div>
+    <div class="card">
+      <h3>完全数之谜</h3>
+      <p>等于自己所有真因子之和的数：6 = 1+2+3，28 = 1+2+4+7+14。欧几里得证明：每当 2^p − 1 是素数（梅森素数），2^(p−1)(2^p − 1) 就是完全数；欧拉补上了反向。</p>
+      <p>但<b>奇完全数存在吗？</b>两千多年了，没人找到任何一个，也没人证明不存在。已知的每个完全数都尾随 6 或 8 结尾，像被什么诅咒过。</p>
+    </div>
+    <div class="card">
+      <h3>最大的素数</h3>
+      <p>2024 年 10 月，全球志愿者网格计算项目 GIMPS 发现了第 52 个梅森素数 2¹³⁶²⁷⁹⁸⁴¹ − 1，共 41,024,320 位——写满需要几十页纸。它是目前已知最大的素数，也是人类耐心的纪念碑。</p>
+      <p>顺便：梅森素数有无穷多个吗？不知道。每个合数都含素因子吗？那倒是欧几里得早证过了。</p>
+    </div>
+    <div class="card">
+      <h3>素数之间有多挤？</h3>
+      <p>素数越来越稀疏：π(x) ≈ x / ln x，但间隙可以任意大——对任意 n，(n+1)! + 2, …, (n+1)! + (n+1) 这 n 个数全是合数。可反过来，间隙「有上界」的素数对却无穷多，这正是张益唐定理的形状。</p>
+      <p>稀疏与聚集并存，随机与结构共生——素数同时是两个极端。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 05 人间 ================= -->
+<section id="world">
+  <div class="sec-head">
+    <span class="sec-num">05</span>
+    <h2>素数在人间</h2>
+  </div>
+  <p class="sec-sub">从银行服务器到北美树林里的蝉。</p>
+  <hr class="rule">
+
+  <div class="grid cols-2">
+    <div class="card">
+      <h3>🔐 你今天的每条加密消息</h3>
+      <p>RSA 密码（1977）把两个三百多位的大素数乘起来——易如反掌；但想从乘积反推回素数，以目前的经典算法，用到宇宙年龄都不够。全球安全通信的护栏，就是这道「单向门」。</p>
+      <p>量子计算机的 Shor 算法有朝一日能推倒它，所以各国已在 2024 年颁布了后量子密码标准。素数，正站在下一次军备竞赛的最前线。</p>
+    </div>
+    <div class="card">
+      <h3>🦗 十七年蝉的阴谋</h3>
+      <p>北美的周期蝉（Magicicada）在地下蛰伏整整 13 年或 17 年，然后同时破土、鸣唱、交配、死亡。这两个数都是素数——主流假说：素数周期让它们无法与捕食者的种群周期同步，避免被一次性吃光。</p>
+      <p>也就是说，昆虫用演化实现了数论优化。每次蝉鸣，都是素数在树林里的胜利。</p>
+    </div>
+    <div class="card">
+      <h3>🧮 程序员的日常</h3>
+      <p>哈希表的容量常取素数，多项式滚动哈希的模数也常取素数——为了让余数分布更「散」，减少碰撞。你写的每一次 <code>map.get(key)</code> 背后，都站着一个素数。</p>
+    </div>
+    <div class="card">
+      <h3>⚙️ 齿轮的互斥设计</h3>
+      <p>机械师常把啮合齿轮的齿数设计成互素（常用素数），让每个小齿轮流磨损大齿轮的每一个齿，而不是反复啃同几个坑——这叫「狩猎齿」设计，能显著延长寿命。</p>
+      <p>让磨损均匀的方法，是让两个数没有公因子。数论早就把答案写好了，工程师只是照抄。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 06 结语 ================= -->
+<section id="end">
+  <div class="sec-head">
+    <span class="sec-num">06</span>
+    <h2>结语：为什么是素数</h2>
+  </div>
+  <hr class="rule">
+
+  <blockquote>
+    数学是科学的皇后，而数论是数学的皇后。
+    <footer>—— 卡尔·弗里德里希·高斯</footer>
+  </blockquote>
+
+  <div class="closing">
+    <p>有人问我为什么做素数这个主题。</p>
+    <p>
+      我着迷于这种反差：它的定义只有半句话，小学生都能上手；
+      可就是这半句话，藏着千禧年难题，藏着 1963 年一次走神撞见的星图，
+      藏着 4100 万位的最大素数，藏着一片树林里用 17 年唱一次歌的蝉。
+      它门槛低到近乎谦卑，深度却深到没有底。
+    </p>
+    <p>
+      欧几里得证明素数无穷多时，没有计算机，没有解析延拓，只有一支笔和一句「假设……那么……矛盾」。
+      两千年后我们依然在处理同一个问题。<b>数学就是这样：你永远可以回到起点，而起点永远比你想象的深。</b>
+    </p>
+    <p>
+      如果数学是一座城市，素数就是它的城徽。
+      欢迎来到这里——从 2 开始。
+    </p>
+  </div>
+</section>
+
+<footer class="page">
+  <div>网页工厂 · L 号工位 · 2026</div>
+  <div class="small" style="margin-top:6px">本页所有素数都是现场用 JavaScript 算出来的 · <span class="gold">2 3 5 7 11 13 …</span></div>
+</footer>
+
+<script>
+"use strict";
+
+/* ================= 公共工具 ================= */
+function isPrime(n){
+  if(n < 2) return false;
+  if(n < 4) return true;
+  if(n % 2 === 0) return false;
+  for(let i = 3; i * i <= n; i += 2){
+    if(n % i === 0) return false;
+  }
+  return true;
+}
+function makeSieve(n){
+  const s = new Uint8Array(n + 1).fill(1);
+  s[0] = 0; s[1] = 0;
+  for(let i = 2; i * i <= n; i++){
+    if(s[i]) for(let j = i * i; j <= n; j += i) s[j] = 0;
+  }
+  return s;
+}
+function factorize(n){
+  const f = [];
+  for(let d = 2; d * d <= n; d += (d === 2 ? 1 : 2)){
+    if(n % d === 0){
+      let e = 0;
+      while(n % d === 0){ n /= d; e++; }
+      f.push([d, e]);
+    }
+  }
+  if(n > 1) f.push([n, 1]);
+  return f;
+}
+function smallestFactor(n){
+  if(n % 2 === 0) return 2;
+  for(let i = 3; i * i <= n; i += 2) if(n % i === 0) return i;
+  return n;
+}
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ================= 验数工具 ================= */
+const numInput = document.getElementById("numInput");
+const checkResult = document.getElementById("checkResult");
+
+function renderCheck(){
+  const raw = numInput.value.trim();
+  if(!raw){ checkResult.textContent = "先输入一个数吧。"; return; }
+  const n = Number(raw);
+  if(!Number.isInteger(n) || n < 1 || n > 1e15){
+    checkResult.innerHTML = '<span class="verdict no">请输入 1 到 10¹⁵ 之间的整数。</span>';
+    return;
+  }
+  if(n === 1){
+    checkResult.innerHTML =
+      '<div class="verdict"><span class="no">1 既不是素数，也不是合数。</span></div>' +
+      '它是乘法单位的「幽灵」——正是为了把 1 请出素数的队伍，算术基本定理里的「唯一分解」才成立。';
+    return;
+  }
+  const badges = [];
+  const p = isPrime(n);
+  if(p){
+    if(isPrime(n - 2) || isPrime(n + 2)){
+      const mate = isPrime(n - 2) ? n - 2 : n + 2;
+      badges.push("孪生素数（与 " + mate + " 配对）");
+    }
+    checkResult.innerHTML =
+      '<div class="verdict"><span class="yes">' + n.toLocaleString("en-US") + " 是素数。" +
+      "它不可被分解，像一块纯金。</span></div>" +
+      '<div class="tagline-badges">' + badges.map(b => "<span>" + b + "</span>").join("") + "</div>";
+    return;
+  }
+  const f = factorize(n);
+  const chips = f.map(function(pair){
+    return pair[1] === 1 ? pair[0] : pair[0] + "<sup>" + pair[1] + "</sup>";
+  });
+  const s = Math.round(Math.sqrt(n));
+  if(s * s === n) badges.push("完全平方数（" + s + "²）");
+  const k = (Math.sqrt(8 * n + 1) - 1) / 2;
+  if(Number.isInteger(k)) badges.push("三角形数（1+2+…+" + k + "）");
+  const str = String(n);
+  if(str === str.split("").reverse().join("")) badges.push("回文数");
+  checkResult.innerHTML =
+    '<div class="verdict"><span class="no">' + n.toLocaleString("en-US") + " 是合数</span>，它的素数「原子」分解如下：</div>" +
+    '<div class="factor-line"><span class="chip">' + n + '</span><span style="color:var(--muted)">=</span>' +
+    chips.map(c => '<span class="chip">' + c + "</span>").join('<span style="color:var(--muted)">×</span>') + "</div>" +
+    (badges.length ? '<div class="tagline-badges">' + badges.map(b => "<span>" + b + "</span>").join("") + "</div>" : "");
+}
+document.getElementById("checkBtn").addEventListener("click", renderCheck);
+numInput.addEventListener("keydown", function(e){ if(e.key === "Enter") renderCheck(); });
+document.querySelectorAll(".presets button").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    numInput.value = btn.dataset.n;
+    renderCheck();
+  });
+});
+
+/* ================= 筛法演示 ================= */
+const SIEVE_N = 120;
+const sieveGrid = document.getElementById("sieveGrid");
+const sieveBtn = document.getElementById("sieveBtn");
+const sieveReset = document.getElementById("sieveReset");
+const sieveSpeed = document.getElementById("sieveSpeed");
+const sieveStatus = document.getElementById("sieveStatus");
+const sieveCells = [null];
+let sieveTimeline = [], sieveIdx = 0, sieveRunning = false, sieveTimer = null;
+
+(function buildSieveGrid(){
+  const frag = document.createDocumentFragment();
+  for(let n = 1; n <= SIEVE_N; n++){
+    const d = document.createElement("div");
+    d.className = "cell";
+    d.textContent = n;
+    frag.appendChild(d);
+    sieveCells.push(d);
+  }
+  sieveGrid.appendChild(frag);
+})();
+
+function buildSieveTimeline(){
+  const comp = new Array(SIEVE_N + 1).fill(false);
+  const ev = [];
+  for(let p = 2; p * p <= SIEVE_N; p++){
+    if(comp[p]) continue;
+    (function(pr){
+      ev.push({gap: 750, msg: "幸存者 <b>" + pr + "</b> 是素数！开始划掉它的倍数……",
+        fn: function(){ sieveCells[pr].classList.add("prime", "active-p"); }});
+      for(let m = pr * pr; m <= SIEVE_N; m += pr){
+        if(!comp[m]){
+          comp[m] = true;
+          ev.push({gap: 42, msg: "划掉 <b>" + m + "</b>（" + pr + " 的倍数）",
+            fn: function(){ sieveCells[m].classList.add("out"); }});
+        }
+      }
+      ev.push({gap: 150, msg: "",
+        fn: function(){ sieveCells[pr].classList.remove("active-p"); }});
+    })(p);
+  }
+  ev.push({gap: 800, msg: "收尾：所有没被划掉的，都是素数。",
+    fn: function(){
+      for(let n = 2; n <= SIEVE_N; n++) if(!comp[n]) sieveCells[n].classList.add("prime");
+    }});
+  return ev;
+}
+
+function sieveTick(){
+  if(!sieveRunning) return;
+  if(sieveIdx >= sieveTimeline.length){
+    sieveRunning = false;
+    sieveBtn.textContent = "重新筛一遍";
+    sieveStatus.innerHTML = "完成！120 以内共有 <b>30</b> 个素数。每一轮的幸存者都是素数，每一个合数都会被自己最小的素因子捕获。";
+    return;
+  }
+  const ev = sieveTimeline[sieveIdx];
+  sieveTimer = setTimeout(function(){
+    ev.fn();
+    if(ev.msg) sieveStatus.innerHTML = ev.msg;
+    sieveIdx++;
+    sieveTick();
+  }, ev.gap * parseFloat(sieveSpeed.value));
+}
+function resetSieveVisual(){
+  sieveCells.forEach(function(c){ if(c) c.classList.remove("out", "prime", "active-p"); });
+}
+sieveBtn.addEventListener("click", function(){
+  if(sieveRunning){
+    sieveRunning = false;
+    clearTimeout(sieveTimer);
+    sieveBtn.textContent = "继续";
+    sieveStatus.textContent = "已暂停。";
+    return;
+  }
+  if(sieveIdx === 0) sieveTimeline = buildSieveTimeline();
+  if(sieveIdx >= sieveTimeline.length){
+    resetSieveVisual();
+    sieveIdx = 0;
+    sieveTimeline = buildSieveTimeline();
+  }
+  sieveRunning = true;
+  sieveBtn.textContent = "暂停";
+  sieveTick();
+});
+sieveReset.addEventListener("click", function(){
+  clearTimeout(sieveTimer);
+  sieveRunning = false;
+  sieveIdx = 0;
+  sieveTimeline = [];
+  resetSieveVisual();
+  sieveBtn.textContent = "开始筛";
+  sieveStatus.textContent = "已重置。按下「开始筛」，看公元前 240 年的算法如何运转。";
+});
+
+/* ================= 乌拉姆螺旋 ================= */
+const SPIRAL_STEPS = [1000, 10000, 50000, 100000];
+const spiralN = document.getElementById("spiralN");
+const spiralNLabel = document.getElementById("spiralNLabel");
+const spiralMode = document.getElementById("spiralMode");
+const spiralCanvas = document.getElementById("spiralCanvas");
+const spiralWrap = document.getElementById("spiralWrap");
+const spiralTip = document.getElementById("spiralTip");
+const spiralStats = document.getElementById("spiralStats");
+let spiralSieveCache = {};
+
+function computeSpiralPositions(n){
+  const pts = new Array(n + 1);
+  const dirs = [[1,0],[0,1],[-1,0],[0,-1]]; // 右、上、左、下（y 向上）
+  let x = 0, y = 0, dir = 0, steps = 1, dirCount = 0;
+  pts[1] = {x: 0, y: 0};
+  let placed = 1;
+  while(placed < n){
+    for(let k = 0; k < steps && placed < n; k++){
+      x += dirs[dir][0]; y += dirs[dir][1];
+      pts[++placed] = {x: x, y: y};
+    }
+    dir = (dir + 1) % 4;
+    if(++dirCount % 2 === 0) steps++;
+  }
+  return pts;
+}
+
+let spiralGeom = null, spiralMap = null, spiralPts = null;
+
+function drawSpiral(){
+  const N = SPIRAL_STEPS[+spiralN.value];
+  spiralNLabel.textContent = N.toLocaleString("en-US");
+  const cssSize = Math.min(spiralWrap.clientWidth || 680, 680);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  spiralCanvas.style.width = cssSize + "px";
+  spiralCanvas.style.height = cssSize + "px";
+  spiralCanvas.width = Math.round(cssSize * dpr);
+  spiralCanvas.height = Math.round(cssSize * dpr);
+  const ctx = spiralCanvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssSize, cssSize);
+
+  if(!spiralSieveCache[N]) spiralSieveCache[N] = makeSieve(N);
+  const sieve = spiralSieveCache[N];
+  const pts = computeSpiralPositions(N);
+  spiralPts = pts;
+
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for(let n = 1; n <= N; n++){
+    const p = pts[n];
+    if(p.x < minX) minX = p.x; if(p.x > maxX) maxX = p.x;
+    if(p.y < minY) minY = p.y; if(p.y > maxY) maxY = p.y;
+  }
+  const spanX = maxX - minX + 1, spanY = maxY - minY + 1;
+  const pad = 1.5;
+  const cell = cssSize / (Math.max(spanX, spanY) + pad * 2);
+  const cx = cssSize / 2 - ((minX + maxX) / 2) * cell;
+  const cy = cssSize / 2 + ((minY + maxY) / 2) * cell; // 屏幕 y 向下
+  spiralGeom = {cell: cell, cx: cx, cy: cy};
+  spiralMap = new Map();
+
+  const showAll = spiralMode.value === "all";
+  const dotR = Math.max(cell * 0.16, 0.5);
+  const primeR = Math.max(cell * 0.36, 0.9);
+  let primeCount = 0;
+
+  if(showAll){
+    ctx.fillStyle = "rgba(128,140,172,0.30)";
+    for(let n = 1; n <= N; n++){
+      if(sieve[n]) continue;
+      const p = pts[n];
+      ctx.fillRect(cx + p.x * cell - dotR, cy - p.y * cell - dotR, dotR * 2, dotR * 2);
+    }
+  }
+  // 素数光晕
+  if(cell >= 3){
+    ctx.fillStyle = "rgba(242,193,78,0.16)";
+    for(let n = 2; n <= N; n++){
+      if(!sieve[n]) continue;
+      primeCount++;
+      const p = pts[n];
+      ctx.beginPath();
+      ctx.arc(cx + p.x * cell, cy - p.y * cell, cell * 0.95, 0, 6.2832);
+      ctx.fill();
+    }
+  }
+  ctx.fillStyle = "#f2c14e";
+  for(let n = 2; n <= N; n++){
+    if(!sieve[n]) continue;
+    if(cell < 3) primeCount++;
+    const p = pts[n];
+    ctx.beginPath();
+    ctx.arc(cx + p.x * cell, cy - p.y * cell, primeR, 0, 6.2832);
+    ctx.fill();
+  }
+  for(let n = 1; n <= N; n++){
+    const p = pts[n];
+    spiralMap.set(p.x + "," + p.y, n);
+  }
+  const pct = (primeCount / N * 100).toFixed(1);
+  spiralStats.innerHTML =
+    "1 – " + N.toLocaleString("en-US") + " 中共有 <b>π(N) = " + primeCount.toLocaleString("en-US") +
+    "</b> 个素数，占比约 " + pct + "%。注意那些金色对角线。";
+}
+
+spiralCanvas.addEventListener("mousemove", function(e){
+  if(!spiralGeom || !spiralMap) return;
+  const rect = spiralCanvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const gx = Math.round((mx - spiralGeom.cx) / spiralGeom.cell);
+  const gy = Math.round((spiralGeom.cy - my) / spiralGeom.cell);
+  const n = spiralMap.get(gx + "," + gy);
+  if(!n){ spiralTip.style.opacity = 0; return; }
+  let html;
+  if(isPrime(n)){
+    html = "<b>" + n + "</b> · <span class='tp'>素数 ✓</span>";
+  }else{
+    const sf = smallestFactor(n);
+    html = "<b>" + n + "</b> = " + sf + " × " + (n / sf);
+  }
+  spiralTip.innerHTML = html;
+  spiralTip.style.opacity = 1;
+  const wrapRect = spiralWrap.getBoundingClientRect();
+  let tx = e.clientX - wrapRect.left + 14;
+  let ty = e.clientY - wrapRect.top - 34;
+  if(tx > wrapRect.width - 150) tx -= 170;
+  if(ty < 0) ty = e.clientY - wrapRect.top + 18;
+  spiralTip.style.left = tx + "px";
+  spiralTip.style.top = ty + "px";
+});
+spiralCanvas.addEventListener("mouseleave", function(){ spiralTip.style.opacity = 0; });
+spiralN.addEventListener("input", drawSpiral);
+spiralMode.addEventListener("change", drawSpiral);
+
+/* ================= Hero 螺旋动画 ================= */
+const hero = document.getElementById("top");
+const heroCanvas = document.getElementById("heroCanvas");
+const HERO_N = 16000;
+let heroPts = null, heroGeom = null, heroIdx = 1, heroRaf = null;
+
+function heroDrawOne(n){
+  const ctx = heroCanvas.getContext("2d");
+  const p = heroPts[n];
+  const X = heroGeom.cx + p.x * heroGeom.cell;
+  const Y = heroGeom.cy - p.y * heroGeom.cell;
+  if(isPrime(n)){
+    ctx.fillStyle = "rgba(242,193,78,0.14)";
+    ctx.beginPath(); ctx.arc(X, Y, 4.2, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = "rgba(247,214,136,0.95)";
+    ctx.beginPath(); ctx.arc(X, Y, 1.7, 0, 6.2832); ctx.fill();
+  }else{
+    ctx.fillStyle = "rgba(140,152,185,0.30)";
+    ctx.beginPath(); ctx.arc(X, Y, 1.0, 0, 6.2832); ctx.fill();
+  }
+}
+function heroLoop(){
+  if(!heroPts) return;
+  const batch = Math.ceil(HERO_N / 240);
+  const end = Math.min(heroIdx + batch, HERO_N);
+  for(; heroIdx <= end; heroIdx++) heroDrawOne(heroIdx);
+  if(heroIdx <= HERO_N) heroRaf = requestAnimationFrame(heroLoop);
+}
+function heroSetup(){
+  if(heroRaf) cancelAnimationFrame(heroRaf);
+  const w = hero.clientWidth, h = hero.clientHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  heroCanvas.width = Math.round(w * dpr);
+  heroCanvas.height = Math.round(h * dpr);
+  const ctx = heroCanvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  heroPts = computeSpiralPositions(HERO_N);
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for(let n = 1; n <= HERO_N; n++){
+    const p = heroPts[n];
+    if(p.x < minX) minX = p.x; if(p.x > maxX) maxX = p.x;
+    if(p.y < minY) minY = p.y; if(p.y > maxY) maxY = p.y;
+  }
+  const span = Math.max(maxX - minX, maxY - minY) + 1;
+  const cell = Math.min(w, h) * 0.98 / span;
+  heroGeom = {
+    cell: cell,
+    cx: w / 2 - ((minX + maxX) / 2) * cell,
+    cy: h / 2 + ((minY + maxY) / 2) * cell
+  };
+  heroIdx = 1;
+  if(reducedMotion){
+    for(; heroIdx <= HERO_N; heroIdx++) heroDrawOne(heroIdx);
+  }else{
+    heroLoop();
+  }
+}
+
+/* ================= 启动 & 缩放 ================= */
+function redrawAll(){
+  heroSetup();
+  drawSpiral();
+}
+let resizeTimer = null;
+window.addEventListener("resize", function(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(redrawAll, 200);
+});
+redrawAll();
+</script>
+</body>
+</html>

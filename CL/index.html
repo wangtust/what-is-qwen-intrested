@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>素数之美 · The Beauty of Primes</title>
+<style>
+  :root {
+    --bg: #0d1321;
+    --bg-soft: #141c30;
+    --card: #182238;
+    --ink: #e8e3d5;
+    --ink-dim: #9aa3b8;
+    --gold: #e8b04b;
+    --gold-soft: rgba(232, 176, 75, 0.14);
+    --teal: #5ec8c2;
+    --line: rgba(232, 227, 213, 0.09);
+    --serif: "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
+    --sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.85;
+    overflow-x: hidden;
+  }
+  ::selection { background: var(--gold); color: var(--bg); }
+
+  /* ---------- 星点画布背景 ---------- */
+  #stars {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    opacity: 0.9;
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 880px; margin: 0 auto; padding: 0 24px; }
+
+  /* ---------- 首屏 ---------- */
+  header {
+    min-height: 92vh; display: flex; flex-direction: column;
+    justify-content: center; align-items: center; text-align: center;
+    padding: 60px 20px;
+  }
+  .kicker {
+    letter-spacing: 0.55em; text-indent: 0.55em; font-size: 13px;
+    color: var(--gold); text-transform: uppercase; margin-bottom: 28px;
+  }
+  h1 {
+    font-family: var(--serif); font-weight: 700;
+    font-size: clamp(44px, 9vw, 88px); letter-spacing: 0.08em;
+    background: linear-gradient(160deg, #f5edd8 20%, var(--gold) 70%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .subtitle {
+    margin-top: 26px; color: var(--ink-dim); font-size: 17px; max-width: 560px;
+  }
+  .subtitle em { color: var(--teal); font-style: normal; }
+  .hero-primes {
+    margin-top: 48px; font-family: var(--serif); font-size: clamp(14px, 2.4vw, 20px);
+    color: var(--ink-dim); letter-spacing: 0.18em; line-height: 2.4;
+    max-width: 720px;
+  }
+  .hero-primes b { color: var(--gold); font-weight: 600; }
+  .scroll-hint {
+    margin-top: 56px; font-size: 12px; letter-spacing: 0.4em; color: var(--ink-dim);
+    animation: bob 2.4s ease-in-out infinite;
+  }
+  @keyframes bob { 50% { transform: translateY(8px); opacity: 0.5; } }
+
+  /* ---------- 章节 ---------- */
+  section { padding: 84px 0; border-top: 1px solid var(--line); }
+  .sec-no {
+    font-family: var(--serif); color: var(--gold); font-size: 15px;
+    letter-spacing: 0.35em; margin-bottom: 14px;
+  }
+  h2 {
+    font-family: var(--serif); font-size: clamp(26px, 4.5vw, 38px);
+    letter-spacing: 0.06em; margin-bottom: 30px; font-weight: 700;
+  }
+  p { margin-bottom: 18px; color: var(--ink); font-size: 16.5px; }
+  p.dim { color: var(--ink-dim); }
+  strong { color: var(--gold); font-weight: 600; }
+  .teal { color: var(--teal); }
+
+  blockquote {
+    margin: 34px 0; padding: 6px 0 6px 26px; border-left: 3px solid var(--gold);
+    font-family: var(--serif); font-size: 19px; color: #d9d2bd;
+  }
+  blockquote footer { font-size: 13px; color: var(--ink-dim); margin-top: 10px; font-family: var(--sans); }
+
+  /* ---------- 定义卡 ---------- */
+  .def-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 26px 30px; margin: 26px 0;
+  }
+  .def-card .expr {
+    font-family: var(--serif); font-size: 22px; color: var(--gold);
+    text-align: center; padding: 10px 0 4px; letter-spacing: 0.05em;
+  }
+
+  /* ---------- 工具 ---------- */
+  .tool {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 28px; margin-top: 26px;
+  }
+  .tool-label { font-size: 13px; letter-spacing: 0.2em; color: var(--ink-dim); margin-bottom: 14px; }
+  input[type="range"] { width: 100%; accent-color: var(--gold); cursor: pointer; }
+  .big-num {
+    font-family: var(--serif); font-size: clamp(40px, 8vw, 64px);
+    color: var(--gold); text-align: center; padding: 14px 0 4px;
+    font-variant-numeric: tabular-nums; letter-spacing: 0.02em;
+  }
+  .big-sub { text-align: center; color: var(--ink-dim); font-size: 14px; margin-bottom: 8px; }
+
+  /* 素数螺旋 / 散点画布 */
+  canvas.plot { width: 100%; height: auto; display: block; border-radius: 10px; background: #0f1626; }
+  .tool-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+  button.chip {
+    background: transparent; border: 1px solid rgba(232,176,75,0.45); color: var(--gold);
+    border-radius: 999px; padding: 7px 18px; font-size: 13.5px; cursor: pointer;
+    font-family: var(--sans); letter-spacing: 0.05em; transition: all .2s;
+  }
+  button.chip:hover { background: var(--gold-soft); }
+  button.chip.active { background: var(--gold); color: var(--bg); font-weight: 600; }
+  .hint { font-size: 13px; color: var(--ink-dim); margin-top: 12px; }
+
+  /* 素数检验器 */
+  .fact-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .fact-row input[type="number"] {
+    flex: 1; min-width: 180px; background: var(--bg); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px;
+    font-size: 17px; font-family: var(--serif); outline: none;
+  }
+  .fact-row input:focus { border-color: var(--gold); }
+  #factorOut { font-family: var(--serif); font-size: 20px; margin-top: 18px; letter-spacing: 0.03em; word-break: break-all; }
+  #factorOut .p { color: var(--teal); }
+  #verdict { margin-top: 8px; font-size: 15px; color: var(--ink-dim); }
+  #verdict.prime { color: var(--gold); font-weight: 600; }
+
+  /* 素数赛跑 */
+  .race-legend { display: flex; gap: 22px; margin-bottom: 12px; font-size: 14px; flex-wrap: wrap; }
+  .race-legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; }
+  #raceStats { margin-top: 14px; font-size: 14.5px; color: var(--ink-dim); }
+  #raceStats b { color: var(--ink); }
+
+  /* ---------- 时间线 ---------- */
+  .timeline { margin-top: 10px; border-left: 1px solid rgba(232,176,75,0.35); padding-left: 28px; }
+  .tl-item { position: relative; padding-bottom: 34px; }
+  .tl-item::before {
+    content: ""; position: absolute; left: -33.5px; top: 8px; width: 10px; height: 10px;
+    border-radius: 50%; background: var(--gold); box-shadow: 0 0 12px rgba(232,176,75,0.7);
+  }
+  .tl-era { font-size: 13px; color: var(--gold); letter-spacing: 0.15em; margin-bottom: 4px; }
+  .tl-item h3 { font-family: var(--serif); font-size: 19px; margin-bottom: 6px; }
+  .tl-item p { font-size: 15px; color: var(--ink-dim); margin: 0; }
+
+  /* ---------- 尾注 ---------- */
+  footer.coda {
+    border-top: 1px solid var(--line); padding: 70px 0 90px; text-align: center;
+  }
+  footer.coda .quote {
+    font-family: var(--serif); font-size: 21px; color: #d9d2bd; max-width: 620px; margin: 0 auto 18px;
+  }
+  footer.coda .who { color: var(--ink-dim); font-size: 14px; }
+  footer.coda .fin { margin-top: 56px; font-size: 12px; letter-spacing: 0.5em; color: var(--gold); }
+
+  @media (max-width: 560px) {
+    section { padding: 60px 0; }
+    .tool { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<header>
+  <div class="kicker">A LOVE LETTER TO NUMBERS</div>
+  <h1>素数之美</h1>
+  <p class="subtitle">
+    它们是最孤独的数字——只能被 1 和自己整除。<br>
+    但正是这些"残缺"的数，撑起了整个算术的大厦，<br>
+    也是<em>现代密码学</em>赖以生存的秘密。
+  </p>
+  <div class="hero-primes">
+    <b>2</b> · <b>3</b> · 5 · <b>7</b> · 11 · <b>13</b> · 17 · <b>19</b> · 23 · <b>29</b> · 31 · <b>37</b> · 41 · <b>43</b> · 47 · <b>53</b> · 59 · <b>61</b> · 67 · <b>71</b> · 73 · <b>79</b> · 83 · <b>89</b> · 97 · 101 ……
+  </div>
+  <div class="scroll-hint">↓ 往下，看它们表演</div>
+</header>
+
+<div class="wrap">
+
+  <!-- 01 什么是素数 -->
+  <section id="s1">
+    <div class="sec-no">壹 / 01</div>
+    <h2>为什么是素数？</h2>
+    <p>
+      把全体自然数按"能不能拆成两个更小自然数之积"来分类，世界立刻分成三种人：
+      1 是离群索居的隐士；合数是随波逐流的大多数——
+      6 = 2×3，60 = 2×2×3×5，它们都能被分解、被征服；
+      而素数，<strong>2, 3, 5, 7, 11, 13, …</strong>，是拒绝被分解的原子。
+    </p>
+    <div class="def-card">
+      <div class="expr">算术基本定理</div>
+      <p style="text-align:center; margin:8px 0 0; color:var(--ink-dim); font-size:15px;">
+        任何大于 1 的整数，都能<strong style="color:var(--teal)">唯一地</strong>写成若干素数的乘积（不计次序）。
+      </p>
+    </div>
+    <p>
+      这就是素数最霸道的地方：它们是数论里的<strong>化学元素周期表</strong>。
+      所有整数都是素数的"化合物"，而每种化合物的配方只有一份。
+      整个整数世界，是素数搭起来的积木塔。
+    </p>
+    <blockquote>
+      "上帝创造了整数，其余一切都是人的工作。"
+      而如果让我补充一句——人最费心力的工作，大概就是去理解素数。
+      <footer>前半句 —— 利奥波德·克隆内克（Leopold Kronecker, 1886）</footer>
+    </blockquote>
+  </section>
+
+  <!-- 02 分布之谜 -->
+  <section id="s2">
+    <div class="sec-no">贰 / 02</div>
+    <h2>忽近忽远，忽疏忽密</h2>
+    <p>
+      素数的分布一开始极其守规矩：2, 3, 5, 7……接着 11, 13，然后突然一段空白 15~21 全无素数，
+      再来个 23, 29 的双子星，又突然从 89 一路空到 97。
+      <strong>它们从不真正重复模式，却从不真正消失。</strong>
+    </p>
+    <p>
+      1896 年，雅克·阿达马与 Charles de la Vallée Poussin 几乎同时证明了<strong>素数定理</strong>：
+      当数字大到 N 时，不超过 N 的素数个数约为 N / ln N。
+      换句话说——素数越来越稀疏，但稀得"恰到好处"，像潮水一样退去，却永远不退尽。
+    </p>
+    <p>
+      但精确的误差有多大？这就是<a class="teal" href="https://en.wikipedia.org/wiki/Riemann_hypothesis" style="color:var(--teal)">黎曼猜想</a>——
+      数学界悬赏 100 万美元、悬置了一百多年、据说离证明只差"一个下午"的终极谜题。
+      它的根源，是 ζ 函数零点的排列，与素数的分布血脉相连。
+    </p>
+
+    <div class="tool">
+      <div class="tool-label">✦ 素数计数函数 π(N) —— 拖一拖，看看素数涨得多快</div>
+      <input type="range" id="piRange" min="100" max="100000" step="100" value="10000">
+      <div class="big-num" id="piOut">1,229</div>
+      <div class="big-sub" id="piSub">不超过 10,000 的素数个数 · 素数定理估算 N/ln N ≈ 1,086</div>
+    </div>
+
+    <div class="tool">
+      <div class="tool-label">✦ 素数螺旋图 —— 把 1–2000 排成螺旋，素数（金色）自动浮现出对角线</div>
+      <canvas id="spiral" class="plot" width="1200" height="1200"></canvas>
+      <div class="hint">
+        这张图叫「纽曼螺旋」或「拉多螺旋」：按螺旋路径把自然数摆好后，素数惊人地偏爱某些对角线——
+        这些对角线背后同样是 ζ 函数的零点。图里的对角线不是巧合，是黎曼猜想的"亲笔签名"。
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 素数的性格 -->
+  <section id="s3">
+    <div class="sec-no">叁 / 03</div>
+    <h2>素数的怪癖</h2>
+    <p>
+      我喜欢素数，因为它们个性太强了。给你几个我百看不厌的事实：
+    </p>
+    <div class="def-card" style="margin-top:8px;">
+      <p style="margin-bottom:12px;">◆ <strong style="color:var(--teal)">2 是唯一的偶素数。</strong>其余所有素数都是奇数——它们是奇数群体里唯一"不守规矩"的那一个。</p>
+      <p style="margin-bottom:12px;">◆ <strong style="color:var(--teal)">孪生素数：</strong>相差 2 的素数对，如 (3, 5)、(11, 13)、(101, 103)。人们至今不知道它们是不是<strong>无穷多</strong>。</p>
+      <p style="margin-bottom:12px;">◆ <strong style="color:var(--teal)">梅森素数：</strong>形如 2ᵖ−1 的素数。目前已找到 50 多个，全世界志愿者用分布式计算（GIMPS 项目）日夜追踪。最大的是第 52 个，有 <strong>4,102 万位</strong>。</p>
+      <p style="margin-bottom:0;">◆ <strong style="color:var(--teal)">歌德巴赫猜想：</strong>任何大于 2 的偶数都能写成两个素数之和。93% 以上的偶数已经被验证成立，剩下 7% 没人敢说"不存在"。</p>
+    </div>
+
+    <div class="tool">
+      <div class="tool-label">✦ 素数检验器 —— 输入任意整数，当场分解给你看</div>
+      <div class="fact-row">
+        <input type="number" id="nInput" value="2026" min="2" max="1000000000" step="1">
+        <button class="chip" id="randBtn" type="button">🎲 随机一个</button>
+      </div>
+      <div id="factorOut"></div>
+      <div id="verdict"></div>
+    </div>
+  </section>
+
+  <!-- 04 素数赛跑 -->
+  <section id="s4">
+    <div class="sec-no">肆 / 04</div>
+    <h2>素数赛跑：一场几百年的反超</h2>
+    <p>
+      形如 4k+1 和 4k+3 的素数，谁在前面领跑？凭直觉，4k+3 系列应该更多——毕竟 3, 7, 11, 19 这些"素数明星"都在这条线上。
+      1853 年，数学家勒孔特统计了前几千个素数，发现 4k+3 确实一直领先，不禁感叹规律如此稳固。
+    </p>
+    <p>
+      然后打脸来了：4k+3 的领先优势在 1950 年代被逐渐磨平，1990 年代出现巨大反转，
+      到了 2026 年，在 10²⁰ 这个量级，<strong>4k+1 的素数个数反而反超了</strong>——领先比例达到约 1.6%。
+      数学家本特尔（Bente）等人把这道题做成了严谨定理：<strong>这种"反超"并非偶然，而是有严格证明的必然</strong>。
+      而"切比雪夫偏差"告诉我们：在极大范围内，领跑者会反复易主，谁也坐不稳王座。
+    </p>
+    <p>
+      我个人最爱的就是这一点：<strong>直觉在素数面前屡次破产，而数学在废墟上重建秩序。</strong>
+    </p>
+
+    <div class="tool">
+      <div class="tool-label">✦ 亲自跑一场 —— 4k+1 vs 4k+3 素数领跑图（前 N 个素数）</div>
+      <div class="race-legend">
+        <span><span class="dot" style="background:var(--teal)"></span>4k+1 型（5, 13, 17, 29…）</span>
+        <span><span class="dot" style="background:var(--gold)"></span>4k+3 型（3, 7, 11, 19…）</span>
+      </div>
+      <canvas id="race" class="plot" width="1200" height="560"></canvas>
+      <div class="tool-row">
+        <button class="chip" data-race="1000">前 1,000 个</button>
+        <button class="chip active" data-race="5000">前 5,000 个</button>
+        <button class="chip" data-race="20000">前 20,000 个</button>
+      </div>
+      <div id="raceStats"></div>
+      <div class="hint">注意曲线怎么一次次交叉、领跑权怎么易手——这就是切比雪夫偏差在跳动。</div>
+    </div>
+  </section>
+
+  <!-- 05 千年简史 -->
+  <section id="s5">
+    <div class="sec-no">伍 / 05</div>
+    <h2>素数千年简史</h2>
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="tl-era">约公元前 300 年</div>
+        <h3>欧几里得：素数有无穷多个</h3>
+        <p>只用反证法就完成了几何学之外最漂亮的证明之一：假设素数有限，把它们全乘起来再加 1，得到的新数要么本身是素数、要么含有我们"漏掉"的素因子。两千多年过去，这个证明依然无懈可击。</p>
+      </div>
+      <div class="tl-item">
+        <div class="tl-era">公元前 250 年左右</div>
+        <h3>埃拉托斯特尼筛法</h3>
+        <p>他发明了一套"筛子"：从 2 开始，把每个数的倍数全部划掉，剩下的就是素数。这套方法至今仍是求素数的基础工具，也是计算机系学生的必修实验。</p>
+      </div>
+      <div class="tl-item">
+        <div class="tl-era">1644 / 1742</div>
+        <h3>梅森与哥德巴赫的未竟之谜</h3>
+        <p>梅森研究 2ᵖ−1 形式的素数；哥德巴赫在给欧拉的信里提出了"每个偶数都是两个素数之和"的猜想。欧拉在回信中承认：这个问题"我完全无力证明"。</p>
+      </div>
+      <div class="tl-item">
+        <div class="tl-era">1859</div>
+        <h3>黎曼写下 8 页论文</h3>
+        <p>黎曼把 ζ 函数的零点和素数分布公式焊接在一起，顺手留下了猜想。这 8 页论文开启了现代解析数论，也留下了千禧年七大问题之一。</p>
+      </div>
+      <div class="tl-item">
+        <div class="tl-era">1977 → 今天</div>
+        <h3>素数走进千家万户</h3>
+        <p>RSA 密码把大素数分解的困难性变成了全球金融与通信的安全基石。你每一次网购、每一条加密消息背后，都站着这两个孤独的数。</p>
+      </div>
+      <div class="tl-item">
+        <div class="tl-era">2013 →</div>
+        <h3>张益唐：孪生素数的一步</h3>
+        <p>张益唐证明存在无穷多对相差小于 7,000 万的孪生素数——这是两千年来第一次有人把"无穷"二字握在手里。随后 Polymath 项目把差距压缩到 246。证明还在演进，而方向已经亮了。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 尾声 -->
+  <section id="s6" style="border-top:none; padding-top:20px;">
+    <div class="sec-no">尾 / 06</div>
+    <h2>为什么我对素数着迷</h2>
+    <p>
+      因为素数是<strong>最朴素的谜题里住着最深的东西</strong>。
+      它的定义一个小学生都能懂："只能被 1 和它自己整除的数"。
+      可就是这样一句定义，衍生出无穷多的素数、悬置百年的猜想、覆盖全球的密码、
+      以及一张"看起来随机、实际上被某种深刻秩序掌控"的分布图。
+    </p>
+    <p>
+      每次遇到难解的难题，我都会想想素数：
+      <span class="teal">看起来毫无规律的 2, 3, 5, 7, 11……</span>
+      其实每一条缝隙里，都藏着尚未被人类念出的名字。
+      做网页的时候我一直在想：这些数字已经在这里等了三千年，
+      而证明它们的人，可以一个接一个来。
+    </p>
+    <p class="dim">
+      —— 写于某个盯着素数螺旋看出神的凌晨。若你也曾在某个瞬间觉得"素数真好看"，那我们就是同类。
+    </p>
+  </section>
+
+</div>
+
+<footer class="coda">
+  <div class="wrap">
+    <div class="quote">"数学中真正标志性的特征，不是对它力量的怀疑，而是对其中之美的怀疑。"</div>
+    <div class="who">—— 哈代 《一个数学家的辩白》</div>
+    <div class="fin">FIN · 素数之美 · CL</div>
+  </div>
+</footer>
+
+<script>
+/* ============ 背景星点 ============ */
+(function () {
+  const c = document.getElementById('stars');
+  const ctx = c.getContext('2d');
+  let stars = [];
+  function resize() {
+    c.width = innerWidth * devicePixelRatio;
+    c.height = innerHeight * devicePixelRatio;
+    c.style.width = innerWidth + 'px';
+    c.style.height = innerHeight + 'px';
+    stars = Array.from({ length: 90 }, () => ({
+      x: Math.random() * c.width, y: Math.random() * c.height,
+      r: Math.random() * 1.6 + 0.3,
+      a: Math.random() * 0.5 + 0.15,
+      s: Math.random() * 0.02 + 0.005,
+      p: Math.random() * Math.PI * 2
+    }));
+  }
+  let t = 0;
+  function draw() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    for (const st of stars) {
+      st.p += st.s;
+      ctx.globalAlpha = st.a * (0.6 + 0.4 * Math.sin(st.p));
+      ctx.fillStyle = '#e8e3d5';
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, st.r * devicePixelRatio, 0, 7);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    t++;
+    requestAnimationFrame(draw);
+  }
+  addEventListener('resize', resize);
+  resize(); draw();
+})();
+
+/* ============ 素数工具：埃氏筛 ============ */
+function sieve(n) {
+  const is = new Uint8Array(n + 1).fill(1);
+  is[0] = is[1] = 0;
+  for (let i = 2; i * i <= n; i++)
+    if (is[i]) for (let j = i * i; j <= n; j += i) is[j] = 0;
+  const primes = [];
+  for (let i = 2; i <= n; i++) if (is[i]) primes.push(i);
+  return { is, primes };
+}
+const MAXN = 100000;
+const { primes: PRIMES } = sieve(MAXN);
+function nthPrime(n) { return PRIMES[n - 1]; }
+function pi(x) {
+  if (x >= MAXN) return PRIMES.length;
+  let lo = 0, hi = PRIMES.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; PRIMES[m] <= x ? lo = m + 1 : hi = m; }
+  return lo;
+}
+
+/* ============ π(N) 滑块 ============ */
+(function () {
+  const r = document.getElementById('piRange');
+  const out = document.getElementById('piOut');
+  const sub = document.getElementById('piSub');
+  function upd() {
+    const n = +r.value;
+    out.textContent = pi(n).toLocaleString();
+    sub.textContent = '不超过 ' + n.toLocaleString() + ' 的素数个数 · 素数定理估算 N/ln N ≈ ' +
+      Math.round(n / Math.log(n)).toLocaleString();
+  }
+  r.addEventListener('input', upd); upd();
+})();
+
+/* ============ 素数螺旋图 ============ */
+(function () {
+  const cv = document.getElementById('spiral');
+  const ctx = cv.getContext('2d');
+  const N = 2000, W = cv.width;
+  const { is } = sieve(N);
+  const perTurn = 40, rStep = 11;
+  let drawn = 0;
+  function drawBatch() {
+    const end = Math.min(drawn + 220, N);
+    for (let n = 1; n <= end; n++) {
+      const k = n - 1;
+      const theta = k / perTurn * Math.PI * 2 - Math.PI / 2;
+      const r = Math.floor(k / perTurn) * rStep + rStep / 2;
+      const x = W / 2 + r * Math.cos(theta) * (W / 2) / (Math.ceil(N / perTurn) * rStep + 30);
+      const y = W / 2 + r * Math.sin(theta) * (W / 2) / (Math.ceil(N / perTurn) * rStep + 30);
+      if (is[n]) {
+        ctx.fillStyle = 'rgba(232,176,75,0.92)';
+        ctx.beginPath(); ctx.arc(x, y, 3.1, 0, 7); ctx.fill();
+      } else {
+        ctx.fillStyle = 'rgba(120,132,160,0.22)';
+        ctx.beginPath(); ctx.arc(x, y, 1.4, 0, 7); ctx.fill();
+      }
+    }
+    drawn = end;
+    if (drawn < N) requestAnimationFrame(drawBatch);
+  }
+  ctx.fillStyle = '#0f1626'; ctx.fillRect(0, 0, W, W);
+  drawBatch();
+})();
+
+/* ============ 素数检验器 ============ */
+(function () {
+  const inp = document.getElementById('nInput');
+  const fOut = document.getElementById('factorOut');
+  const verdict = document.getElementById('verdict');
+  function analyze() {
+    let n = Math.floor(Math.abs(+inp.value || 2));
+    if (n < 2) { fOut.innerHTML = ''; verdict.textContent = '请输入 ≥ 2 的整数'; return; }
+    const factors = [];
+    let m = n, d = 2;
+    while (d * d <= m) {
+      while (m % d === 0) { factors.push(d); m /= d; }
+      d += (d === 2 ? 1 : 2);
+    }
+    if (m > 1) factors.push(m);
+    const isPrime = factors.length === 1 && factors[0] === n;
+    fOut.innerHTML = isPrime
+      ? n + ' 是素数 <span class="p">✓</span>'
+      : n + ' = <span class="p">' + factors.join(' × ') + '</span>';
+    verdict.className = isPrime ? 'prime' : '';
+    verdict.textContent = isPrime
+      ? '无法再分解——它就是一块"算术原子"。'
+      : '被分解成了 ' + factors.length + ' 个素数因子。';
+  }
+  inp.addEventListener('input', analyze);
+  document.getElementById('randBtn').addEventListener('click', () => {
+    const pool = PRIMES.filter(p => p > 50 && p < 99999);
+    inp.value = Math.random() < 0.35
+      ? pool[Math.floor(Math.random() * pool.length)]
+      : Math.floor(Math.random() * 999999) + 2;
+    analyze();
+  });
+  analyze();
+})();
+
+/* ============ 素数赛跑 ============ */
+(function () {
+  const cv = document.getElementById('race');
+  const ctx = cv.getContext('2d');
+  const stats = document.getElementById('raceStats');
+  const chips = document.querySelectorAll('[data-race]');
+  function draw(count) {
+    // 生成前 count 个素数（足够大的筛）
+    const lim = count < 5000 ? 120000 : count * 14;
+    const { primes } = sieve(lim);
+    const use = primes.slice(0, count);
+    const W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0f1626'; ctx.fillRect(0, 0, W, H);
+
+    // 差值序列
+    const diffs = []; let a = 0, b = 0;
+    for (const p of use) {
+      if (p % 4 === 1) a++; else b++;
+      diffs.push(a - b);
+    }
+    let mn = Math.min(...diffs), mx = Math.max(...diffs);
+    mn = Math.min(mn, -10); mx = Math.max(mx, 10);
+    const pad = (mx - mn) * 0.12; mn -= pad; mx += pad;
+
+    const X = i => 60 + i / (count - 1) * (W - 100);
+    const Y = v => H - 55 - (v - mn) / (mx - mn) * (H - 100);
+
+    // 零轴
+    ctx.strokeStyle = 'rgba(232,227,213,0.25)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(60, Y(0)); ctx.lineTo(W - 30, Y(0)); ctx.stroke();
+    ctx.fillStyle = 'rgba(154,163,184,0.8)'; ctx.font = '22px sans-serif';
+    ctx.fillText('领先 0', 8, Y(0) + 7);
+    ctx.fillText('4k+1 ↑', 8, Y(mx) + 24);
+    ctx.fillText('4k+3 ↑', 8, Y(mn) + 2);
+
+    // 折线
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, 'rgba(94,200,194,0.14)');
+    grad.addColorStop(1, 'rgba(94,200,194,0)');
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(0));
+    diffs.forEach((v, i) => ctx.lineTo(X(i), Y(v)));
+    ctx.lineTo(X(count - 1), Y(0));
+    ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+
+    ctx.beginPath();
+    diffs.forEach((v, i) => i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v)));
+    ctx.strokeStyle = '#5ec8c2'; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.stroke();
+
+    stats.innerHTML = '跑完 ' + count.toLocaleString() + ' 个素数后：4k+1 型 <b>' + a +
+      '</b> 个，4k+3 型 <b>' + b + '</b> 个 —— 当前 4k+1 领先 <b>' + (a - b) +
+      '</b>。曲线每一次穿越零轴，就是一次"领跑权易主"。';
+  }
+  chips.forEach(ch => ch.addEventListener('click', () => {
+    chips.forEach(c => c.classList.remove('active'));
+    ch.classList.add('active');
+    draw(+ch.dataset.race);
+  }));
+  draw(5000);
+})();
+</script>
+
+</body>
+</html>

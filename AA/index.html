@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="一个献给黏菌（Physarum polycephalum）的网页：没有大脑的单细胞生物，如何解迷宫、重建铁路网、并"思考"。">
+<title>黏菌：没有大脑的单细胞天才 · 网页工厂 工位AA</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23e8b64c'/%3E%3Ccircle cx='11' cy='13' r='3' fill='%23fff3cf'/%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:64px}
+  body{
+    margin:0;background:#0d0b07;color:#e8e0cd;overflow-x:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    line-height:1.85;font-size:16.5px;
+  }
+  ::selection{background:#e8b64c;color:#171208}
+  .serif{font-family:Georgia,"Times New Roman","Songti SC","STSong","Noto Serif CJK SC",serif}
+
+  nav{position:sticky;top:0;z-index:50;background:rgba(13,11,7,.84);backdrop-filter:blur(8px);border-bottom:1px solid rgba(232,182,76,.14)}
+  nav .navin{max-width:960px;margin:0 auto;padding:10px 20px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+  nav .brand{color:#e8b64c;font-weight:700;letter-spacing:.05em;font-size:14.5px}
+  nav a{color:#b3a888;text-decoration:none;font-size:13.5px}
+  nav a:hover{color:#f0d38a}
+
+  .hero{position:relative;height:94vh;min-height:620px;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center}
+  .hero canvas{position:absolute;inset:0;width:100%;height:100%}
+  .hero .veil{position:absolute;inset:0;background:
+    radial-gradient(ellipse at 50% 42%, rgba(13,11,7,.10), rgba(13,11,7,.80) 80%),
+    linear-gradient(180deg, rgba(13,11,7,.30), rgba(13,11,7,.55) 55%, #0d0b07)}
+  .hero-inner{position:relative;z-index:2;max-width:780px;padding:0 24px}
+  .kicker{color:#e8b64c;letter-spacing:.38em;font-size:13px;margin:0}
+  h1{font-family:Georgia,"Times New Roman","Songti SC","STSong","Noto Serif CJK SC",serif;
+     font-size:clamp(46px,9vw,88px);line-height:1.12;margin:20px 0 4px;color:#f5edd8;font-weight:700;letter-spacing:.04em}
+  .latin{display:block;font-size:clamp(15px,2.3vw,20px);font-style:italic;color:#c9a44e;letter-spacing:.06em;margin-top:14px;font-weight:400}
+  .lede{font-size:clamp(16px,2.4vw,19.5px);color:#dcd2b6;max-width:640px;margin:28px auto 0}
+  .hero-note{font-size:13px;color:#93896e;max-width:600px;margin:36px auto 0}
+  .scroll-hint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);color:#e8b64c;opacity:.75;font-size:20px;z-index:2;animation:bob 2.4s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,9px)}}
+
+  main{max-width:920px;margin:0 auto;padding:0 24px}
+  section{padding:80px 0 26px}
+  .sec-kicker{color:#e8b64c;font-size:12.5px;letter-spacing:.32em;margin:0}
+  h2{font-family:Georgia,"Times New Roman","Songti SC","STSong","Noto Serif CJK SC",serif;
+     font-size:clamp(28px,4.6vw,40px);color:#f2e9d2;margin:12px 0 28px;line-height:1.3}
+  p{margin:0 0 18px}
+  strong{color:#f0d38a;font-weight:600}
+  .quote{border-left:3px solid #e8b64c;padding:8px 0 8px 24px;margin:34px 0;
+     font-family:Georgia,"Times New Roman","Songti SC","Noto Serif CJK SC",serif;
+     font-size:20px;color:#ead9ae;line-height:1.7}
+  .quote .src{display:block;font-size:13px;color:#93896e;margin-top:10px;font-family:inherit;font-style:normal}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:28px 0}
+  .card{background:#151109;border:1px solid #2b2312;border-radius:14px;padding:18px 20px}
+  .card .k{font-size:12px;letter-spacing:.2em;color:#a5905a;margin-bottom:8px}
+  .card .v{font-size:15.5px;color:#e8e0cd}
+
+  .specimen{border:1px dashed rgba(232,182,76,.45);border-radius:14px;padding:20px 26px;background:rgba(232,182,76,.045);margin:32px 0}
+  .specimen h3{margin:0 0 10px;font-size:14px;letter-spacing:.28em;color:#e8b64c;font-weight:600}
+  .specimen .row{display:flex;gap:14px;padding:7px 0;border-bottom:1px dotted rgba(232,182,76,.2);font-size:15px}
+  .specimen .row:last-child{border-bottom:none}
+  .specimen .lab{color:#a5905a;min-width:118px;letter-spacing:.08em;flex-shrink:0}
+
+  .chain{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:24px 0}
+  .chain .node{background:#151109;border:1px solid #2b2312;border-radius:10px;padding:8px 14px;font-size:14.5px;color:#e8e0cd}
+  .chain .arr{color:#e8b64c;font-size:16px}
+  .chain .note{font-size:12.5px;color:#93896e}
+
+  .fig{background:#12100a;border:1px solid #2b2312;border-radius:16px;padding:18px;margin:36px 0;box-shadow:0 24px 70px rgba(0,0,0,.5)}
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
+  button{background:transparent;border:1px solid rgba(232,182,76,.5);color:#e8c877;border-radius:999px;
+     padding:7px 18px;font-size:14px;cursor:pointer;font-family:inherit;transition:background .15s}
+  button:hover{background:rgba(232,182,76,.13)}
+  .maze-box{display:flex;justify-content:center}
+  canvas.maze{display:block;border-radius:8px;background:#0e0b07}
+  .phase{font-size:14.5px;color:#dcd2b6;min-height:2.6em;margin:14px 2px 4px}
+  .ratio{display:flex;gap:12px;align-items:center;font-size:12.5px;color:#93896e;margin:8px 2px}
+  .ratio .lab{white-space:nowrap}
+  .ratio b{color:#e8c877;font-weight:600}
+  .ratio .track{flex:1;height:9px;background:#241d0f;border-radius:99px;overflow:hidden;display:flex}
+  .ratio .up{background:#77602c;height:100%;transition:width .3s}
+  .ratio .lo{background:#e8b64c;height:100%;transition:width .3s}
+  .legend{font-size:13px;color:#93896e;margin:12px 2px 0}
+
+  ul.fun{padding-left:0;list-style:none;margin:24px 0}
+  ul.fun li{padding:11px 0 11px 28px;position:relative;border-bottom:1px dashed rgba(232,182,76,.14)}
+  ul.fun li::before{content:"◉";position:absolute;left:2px;color:#e8b64c;font-size:11px;top:17px}
+
+  ol.steps{padding-left:22px}
+  ol.steps li{margin-bottom:10px}
+
+  .refs li{margin-bottom:12px}
+  .refs a{color:#e8c877}
+  .note{font-size:13.5px;color:#93896e;border-top:1px solid rgba(232,182,76,.16);margin-top:44px;padding-top:20px}
+
+  .divider{display:flex;gap:13px;justify-content:center;align-items:center;margin:60px 0 0}
+  .divider i{display:block;border-radius:50%;background:#e8b64c}
+  .divider i:nth-child(1){width:5px;height:5px;opacity:.45}
+  .divider i:nth-child(2){width:9px;height:9px;opacity:.9}
+  .divider i:nth-child(3){width:5px;height:5px;opacity:.45}
+
+  footer{border-top:1px solid rgba(232,182,76,.14);margin-top:70px;padding:36px 24px 50px;text-align:center;color:#93896e;font-size:13.5px;line-height:2}
+  footer .big{color:#c9a44e;font-size:15px}
+
+  @media (max-width:640px){
+    body{font-size:15.5px}
+    section{padding:58px 0 18px}
+    .fig{padding:12px}
+    .specimen{padding:16px 18px}
+    .specimen .row{flex-direction:column;gap:2px}
+    nav .navin{gap:12px}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="navin">
+    <span class="brand">◉ 黏菌 · 工位AA</span>
+    <a href="#what">它是什么</a>
+    <a href="#genius">没有大脑的天才</a>
+    <a href="#network">模仿人类</a>
+    <a href="#life">生命周期</a>
+    <a href="#play">亲手试试</a>
+    <a href="#refs">资料</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <canvas id="heroSim" aria-hidden="true"></canvas>
+  <div class="veil"></div>
+  <div class="hero-inner">
+    <p class="kicker">献给一种没有大脑的霉菌</p>
+    <h1>黏菌<span class="latin">Physarum polycephalum —— 一个有手掌大的「单细胞」</span></h1>
+    <p class="lede">没有大脑，没有神经元，没有眼睛，也没有肌肉。<br>
+    它却能解迷宫、重建铁路网、记得走过的路，还能预判接下来会发生什么。</p>
+    <p class="hero-note">背景是一个实时运行的小模拟：一群「原生质团」（移动的小点）在 8 片「燕麦片」（亮色圆点）之间生长出运输网络——真实里的黏菌，每天做的事和它一模一样。</p>
+  </div>
+  <div class="scroll-hint">↓</div>
+</header>
+
+<main>
+
+<!-- ============ 01 ============ -->
+<section id="what">
+  <p class="sec-kicker">01 · 它是什么</p>
+  <h2>先澄清三件事：它不是植物，不是动物，也不是真菌</h2>
+  <p>虽然它看起来像一滩打翻的金色颜料，但黏菌在分类上属于<strong>变形虫总界（Amoebozoa）</strong>的原生生物。在生命之树上，它和蘑菇的距离，跟你和蘑菇的距离差不多远——它俩只是「长得像的室友」：一个靠孢子开枝散叶的真菌，一个满山爬着找细菌吃的原生生物。</p>
+  <p>这一页的主角叫 <strong>多头绒泡菌</strong>（<em>Physarum polycephalum</em>，黏菌纲）。合适的季节里，它在潮湿的腐木上摊开一片橙黄色的脉络，边缘缓缓蠕动，像一张活着的地图。这个形态叫<strong>原生质团（plasmodium）</strong>，而重点来了——</p>
+  <p><strong>原生质团是一个细胞。</strong>一个细胞，装着以百万计的细胞核，却没有细胞壁把它们隔开。无数个细胞核共享同一份细胞质，整个生物因此可以流动、爬行、取食、决策——像一个由原生质组成的帝国，只有一位「身体」，没有一位「指挥官」。</p>
+
+  <div class="specimen">
+    <h3>标 本 记 录</h3>
+    <div class="row"><span class="lab">编号</span><span>AA-001（网页工厂特制）</span></div>
+    <div class="row"><span class="lab">学名</span><span><em>Physarum polycephalum</em>，中文「多头绒泡菌」</span></div>
+    <div class="row"><span class="lab">分类</span><span>原生生物 · 变形虫总界 · 黏菌纲——<strong>不是真菌！</strong></span></div>
+    <div class="row"><span class="lab">「身体」</span><span>一个细胞（原生质团），含数百万个细胞核</span></div>
+    <div class="row"><span class="lab">体型</span><span>通常几厘米，状态好时能覆盖一整段腐木</span></div>
+    <div class="row"><span class="lab">速度</span><span>约 1 厘米 / 小时，温暖（22–25°C）、黑暗、潮湿时更快</span></div>
+    <div class="row"><span class="lab">食谱</span><span>细菌、酵母、真菌孢子、腐木有机物（实验室里：燕麦片）</span></div>
+    <div class="row"><span class="lab">住址</span><span>全世界潮湿阴凉的腐木与落叶层</span></div>
+  </div>
+
+  <p>把它放在显微镜下，你会看到它的「心跳」：原生质在脉络里来回流动，每一两分钟完成一次完整的<strong> shuttle streaming（穿梭流动）</strong>。这套流动是它的发动机、它的骨架，也是它的「神经系统」——化学信号随着水流运遍全身，几秒钟就能通知到身体的另一端。没有神经元，却处处 coordinated。</p>
+
+  <div class="quote">
+    它没有大脑，却每一步都像有打算。
+    <span class="src">—— 我读到第三遍实验记录时的真实想法</span>
+  </div>
+</section>
+
+<!-- ============ 02 ============ -->
+<section id="genius">
+  <p class="sec-kicker">02 · 没有大脑的天才</p>
+  <h2>它是怎么「算」数学题的？</h2>
+  <p>秘密藏在一个正反馈循环里。黏菌的脉络不是死的管道，而是会被「使用」改变 shape 的活结构：</p>
+  <div class="chain">
+    <span class="node">原生质流动变多</span><span class="arr">→</span>
+    <span class="node">管壁被流「锻炼」得变粗</span><span class="arr">→</span>
+    <span class="node">管子越粗，流得越快</span><span class="arr">→</span>
+    <span class="node">更多流动汇聚过来</span><span class="arr">↺</span>
+  </div>
+  <p>反过来也成立：流动减少的管子会萎缩、崩解，流量被挤去别的路线。于是整个网络一直在用身体「投票」：<strong>越热闹 → 越粗 → 越热闹</strong>。没有地图，没有全局规划，没有神经元——只有局部物理规则，一遍一遍地迭代。可它交出来的答案，常常好得让工程师沉默。</p>
+
+  <h2 style="font-size:clamp(22px,3.4vw,30px)">最著名的证据：它解迷宫（2001，Nature）</h2>
+  <p>日本研究者中垣俊之（Toshiyuki Nakagaki）和同事把黏菌放进迷宫，两端各放一片食物。黏菌从一端涌出，试探所有死胡同，然后在<strong>一天之内</strong>把整张网络收缩到连接两端食物的最短通道上——仿佛事先「量」过迷宫一样。（原始论文：Nakagaki, Yamada &amp; Tóth, <em>Maze-solving by an amoeboid organism</em>, Nature 407, 470, 2001。）</p>
+  <p>下面这个交互模拟就是它的最小重写：网格是迷宫，亮点是食物，移动的小点是「原生质团」。规则只有三条——<strong>朝着物质更多的地方走、走过的地方留下痕迹、痕迹慢慢蒸发</strong>。剩下的，交给正反馈。</p>
+
+  <figure class="fig">
+    <div class="toolbar">
+      <button type="button" id="btnRun">⟳ 重跑一遍</button>
+      <button type="button" id="btnSpeed">速度 ×1</button>
+      <span style="font-size:12.5px;color:#93896e">提示：下方那条路比上方短约 30%，猜猜它选哪边？</span>
+    </div>
+    <div class="maze-box"><canvas id="mazeSim" class="maze" aria-label="黏菌解迷宫模拟"></canvas></div>
+    <p class="phase" id="phaseText">① 探索阶段——原生质团向四面八方涌出，试探每一条可能的路。</p>
+    <div class="ratio">
+      <span class="lab">上方（长路） <b id="pctUp">–</b></span>
+      <div class="track"><i class="up" id="barUp" style="width:50%"></i><i class="lo" id="barLo" style="width:50%"></i></div>
+      <span class="lab">下方（短路） <b id="pctLo">–</b></span>
+    </div>
+    <p class="legend">亮色 = 原生质流密集的脉络 · 奶色圆点 = 燕麦片（食物） · 移动小点 = 流动的原生质（示意）。</p>
+  </figure>
+
+  <p>这是一个简化的玩具模型：真实的黏菌靠的是化学物质与原生质流动，而不是「小agent」。但思想是同一个——<strong>局部积累、正反馈、剪枝</strong>。真实实验里，它赢的几乎总是短路，因为短路往返一次更快，单位时间能投出的「票」更多。</p>
+
+  <h2 style="font-size:clamp(22px,3.4vw,30px)">还不止迷宫</h2>
+  <ul class="fun">
+    <li><strong>空间记忆：</strong>研究者观察到，它会避开已经采食过的区域，优先探索新地盘——像是给走过的地方留下了「此处已 visit」的记号。</li>
+    <li><strong>预判未来：</strong>如果按固定周期（比如每 24 小时）给它光暗或食物信号，几天后它能提前 anticipate 下一次变化，调整自己的状态——像带着一只内在的钟表。</li>
+    <li><strong>画几何图形：</strong>给它一组点，它能生长出近似 <strong>Voronoi 图</strong>（每个点圈出属于自己的「势力范围」）——计算几何里的经典问题，被它用「长身体」的方式解掉了。</li>
+    <li><strong>做逻辑题：</strong>在培养基上放置巧妙的挡板与营养源，脉络的走向可以实现逻辑门与路径规划——有人管这叫「<strong>黏菌计算机</strong>」。</li>
+  </ul>
+</section>
+
+<!-- ============ 03 ============ -->
+<section id="network">
+  <p class="sec-kicker">03 · 模仿人类</p>
+  <h2>它重建了东京的铁路网</h2>
+  <p>最常被引用的实验之一是：研究者把燕麦片摆在<strong>对应东京圈主要车站的位置</strong>上，让黏菌从「市中心」出发，自由生长约 <strong>26 小时</strong>。结果长出一张连接所有「车站」的脉络网络——<strong>总长度与真实铁路网相当</strong>，而且还保留了冗余的备份路线。真实铁路确实需要冗余：万一某段线路出问题，流量要能改道。</p>
+  <p>人类规划铁路网，要跑几天的优化算法；它用「生长」，一天做完，而且<strong>自愈</strong>：剪断某条脉络，原生质流会很快找到新的替代路径。这类实验催生了一个交叉领域——用黏菌做非常规计算、设计容错网络。甚至有工程师感慨：地铁图那种「既省总长、又留备份」的美感，可能和黏菌的脉络是同一套数学。</p>
+  <div class="quote">
+    最让我服气的是：它不是被「教」会这些的。没有训练，没有奖励函数——<br>它只是饿了，然后合理地长了个身。
+  </div>
+</section>
+
+<div class="divider"><i></i><i></i><i></i></div>
+
+<!-- ============ 04 ============ -->
+<section id="life">
+  <p class="sec-kicker">04 · 生命周期与冷知识</p>
+  <h2>原生质团只是它的「觅食形态」</h2>
+  <div class="chain">
+    <span class="node">孢子</span><span class="arr">→</span>
+    <span class="node">变形虫状细胞</span><span class="arr">→</span>
+    <span class="node">配对融合</span><span class="arr">→</span>
+    <span class="node">原生质团（觅食主角）</span><span class="arr">→</span>
+    <span class="node">菌丝体/子实体</span><span class="arr">→</span>
+    <span class="node">孢子</span>
+    <span class="note">↺ 循环</span>
+  </div>
+  <p>食物耗尽时，它可以把部分网络回收，「吃掉自己的尾巴」，撤退到富饶区；严重干旱时缩成一颗<strong>菌核（sclerotium）</strong>，几乎停止代谢，放着不管很久，一泡水又能复活。条件成熟后，它竖起一小撮带孢子的梗——子实体——把孢子交给路过的小虫，尤其是螨虫，搭免费便车去找下一段腐木。</p>
+
+  <div class="cards">
+    <div class="card">
+      <div class="k">它的 cousin，更戏剧化</div>
+      <div class="v"><strong>盘基网柄菌</strong>（<em>Dictyostelium</em>，细胞黏菌）：饿的时候，几万个独立细胞会集体聚集，爬成一个会动的「蛞蝓」，最后立起子实体——其中约两成的细胞<strong>牺牲自己</strong>变成支撑孢子的柄。发育生物学里著名的「利他主义」案例，模式生物就是它。</div>
+    </div>
+    <div class="card">
+      <div class="k">它曾经「站错队」</div>
+      <div class="v">黏菌长期被当作真菌的一类，在菌物学系里被研究了几百年。知道它其实和蘑菇不是一家的研究者，每次想到这个都有点想笑：一整篇论文的增长曲线，可能增长在错误的属里。</div>
+    </div>
+    <div class="card">
+      <div class="k">它没有「自我」</div>
+      <div class="v">没有中枢，没有方向感，甚至没有固定的形状——但行为看起来永远「有打算」。很多研究者说，研究黏菌让人重新思考：智能到底需不需要一个大脑？</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 05 ============ -->
+<section id="play">
+  <p class="sec-kicker">05 · 亲手试试</p>
+  <h2>你其实可以养一只（真的）</h2>
+  <p>这不是玄学，是实验室里最经典的练习之一。材料简单得令人感动：</p>
+  <ol class="steps">
+    <li><strong>容器：</strong>一个带盖的塑料盒或培养皿，铺一层湿润但不滴水的厨房纸/脱脂棉。</li>
+    <li><strong>食物：</strong>两三片燕麦片，彼此隔开 2–3 厘米（它们是黏菌界的「星光」）。</li>
+    <li><strong>菌种：</strong>网上能买到多头绒泡菌活体（很便宜）；也有运气派——雨后翻潮湿腐木，找橙黄色脉络的原生质团，需要一点眼力。</li>
+    <li><strong>环境：</strong>22–25°C、黑暗。每天看一眼：纸干了就喷点水；燕麦片发霉（很常见）就换掉。</li>
+    <li><strong>见证：</strong>一两天内你会看到它明显地朝燕麦片爬过去；一周左右，就能观察到它把几片燕麦「连接」成一张网——和你在这页上方看到的模拟，是同一件事。</li>
+  </ol>
+  <p style="font-size:14px;color:#93896e">注意：别吃它；摸完洗手；别让它和宠物共处一室。养挂了（杂菌污染）也别灰心——上面的模拟永远为你开着。</p>
+
+  <div class="quote">
+    我为什么对它着迷？因为它安静地推翻了一个假设：「聪明」需要大脑。<br>
+    只要反馈回路设计得够好，一个细胞也能「思考」。很多次我被某个「看似无解」的问题卡住时，会想起这盘霉菌——<br>
+    有时候解法不是更多计算，而是更好的流动。
+  </div>
+</section>
+
+<!-- ============ 06 ============ -->
+<section id="refs">
+  <p class="sec-kicker">06 · 资料与延伸阅读</p>
+  <h2>想继续深入？</h2>
+  <ul class="refs fun" style="list-style:none">
+    <li>📄 Nakagaki, T., Yamada, H. &amp; Tóth, Á. (2001). <em>Maze-solving by an amoeboid organism.</em> Nature 407, 470. —— 黏菌解迷宫的奠基论文。</li>
+    <li>📄 Tero, A. 等人的「Physarum 输运网络模型」系列论文（2007–2010）—— 解释脉络如何自我优化，也是铁路网实验的理论背景。</li>
+    <li>📄 Adamatzky, A. 的黏菌计算系列（逻辑门、路径规划、黏菌机器人）—— 想把它当计算机用的话，从这儿开始。</li>
+    <li>🔗 <a href="https://en.wikipedia.org/wiki/Physarum_polycephalum" target="_blank" rel="noopener">Wikipedia: Physarum polycephalum</a>（英文维基，细节最全）</li>
+    <li>🔗 <a href="https://en.wikipedia.org/wiki/Slime_mould" target="_blank" rel="noopener">Wikipedia: Slime mould（黏菌总览）</a> · <a href="https://en.wikipedia.org/wiki/Dictyostelium" target="_blank" rel="noopener">Dictyostelium（盘基网柄菌）</a></li>
+  </ul>
+  <p class="note">诚实声明：本页内容凭记忆与热爱写成，实验的具体年份、作者与数字以原始论文为准；若有差错，请原谅一个热情过头的工人。模拟代码是为这个页面现写的简化玩具模型，不是科学软件。</p>
+</section>
+
+</main>
+
+<footer>
+  <div class="big">◉ 网页工厂 · 工位 AA 出品</div>
+  <div>献给那种没有大脑、却让我们重新思考「聪明」二字的霉菌</div>
+  <div>2026 年冬 · 用大量热情制作</div>
+</footer>
+
+<script>
+(() => {
+'use strict';
+const DPR = Math.min(2, window.devicePixelRatio || 1);
+const DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
+const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function mulberry(seed){
+  let a = seed >>> 0;
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+/* 迷宫地图：# 墙，. 路，L 起点食物，R 终点食物。
+   下方通道短（约57步），上方蛇形通道长（约83步），两条路都真实连通。 */
+const MAZE = [
+"################################################",
+"#.......#...............#......................#",
+"#.......#...............#......................#",
+"#.......#.......#.......#.......#..............#",
+"#.......#.......#.......#.......#..............#",
+"#.......#.......#.......#.......#..............#",
+"#...............#...............#..............#",
+"#...............#...............#..............#",
+"#........##############################........#",
+"#........##############################........#",
+"#........##############################........#",
+"#........##############################........#",
+"#........##############################........#",
+"#...L....##############################....R...#",
+"#........##############################........#",
+"#........##############################........#",
+"#........##############################........#",
+"#........##############################........#",
+"#........##############################........#",
+"#........##############################........#",
+"#.....####################################.....#",
+"#.....####################################.....#",
+"##............................................##",
+"##............................................##",
+"##............................................##",
+"####################.....#######################",
+"####################.....#######################",
+"################################################",
+"################################################"
+];
+
+class Slime {
+  constructor(cv, opt){
+    this.cv = cv;
+    this.ctx = cv.getContext('2d');
+    this.cell = 10; this.agents = 300; this.substeps = 2;
+    this.evap = 0.995; this.flat = 0.001; this.dep = 0.02;
+    this.base = 0.02; this.foodDep = 0.5; this.diff = 0.07; this.mom = 1.5;
+    this.seed = 1; this.map = null; this.foodFrac = null;
+    Object.assign(this, opt);
+    this.visible = true;
+    this.build();
+  }
+
+  build(){
+    const cv = this.cv;
+    let w, h;
+    if(this.map){
+      this.W = this.map[0].length; this.H = this.map.length;
+      const box = cv.parentElement;
+      const avail = (box && box.clientWidth) ? box.clientWidth : 720;
+      this.cell = Math.max(5, Math.floor(avail / this.W));
+      w = this.cell * this.W; h = this.cell * this.H;
+      cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    } else {
+      w = cv.clientWidth || 800; h = cv.clientHeight || 500;
+      this.W = Math.max(10, Math.floor(w / this.cell));
+      this.H = Math.max(10, Math.floor(h / this.cell));
+    }
+    cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR);
+    const W = this.W, H = this.H;
+    this.wall = new Uint8Array(W * H);
+    this.isFood = new Uint8Array(W * H);
+    this.foods = [];
+    if(this.map){
+      for(let y = 0; y < H; y++){
+        const row = this.map[y];
+        for(let x = 0; x < W; x++){
+          const ch = row[x] || '#';
+          const i = y * W + x;
+          if(ch === '#') this.wall[i] = 1;
+          else if(ch === 'L' || ch === 'R'){ this.foods.push({x, y}); this.isFood[i] = 1; }
+        }
+      }
+    } else {
+      for(const [fx, fy] of this.foodFrac){
+        const x = Math.round(fx * (W - 1)), y = Math.round(fy * (H - 1));
+        this.foods.push({x, y}); this.isFood[y * W + x] = 1;
+      }
+    }
+    this.V = new Float32Array(W * H);
+    this.V2 = new Float32Array(W * H);
+    for(const f of this.foods) this.V[f.y * W + f.x] = 0.8;
+
+    const n = this.agents;
+    this.ax = new Int16Array(n); this.ay = new Int16Array(n);
+    this.dx = new Int8Array(n); this.dy = new Int8Array(n);
+    const rnd = mulberry(this.seed);
+    for(let k = 0; k < n; k++){
+      let x = 1, y = 1, tries = 0;
+      const central = !this.map && rnd() < 0.45;
+      do {
+        if(central){
+          x = Math.round(W * 0.5 + (rnd() * 2 - 1) * W * 0.07);
+          y = Math.round(H * 0.45 + (rnd() * 2 - 1) * H * 0.16);
+        } else {
+          x = 1 + Math.floor(rnd() * (W - 2));
+          y = 1 + Math.floor(rnd() * (H - 2));
+        }
+      } while(!this.open(x, y) && ++tries < 80);
+      if(!this.open(x, y)){
+        for(let i = 0; i < W * H; i++){ if(!this.wall[i]){ x = i % W; y = (i / W) | 0; break; } }
+      }
+      this.ax[k] = x; this.ay[k] = y;
+    }
+    this.ticks = 0;
+    this.paintBase();
+  }
+
+  open(x, y){
+    if(x < 0 || y < 0 || x >= this.W || y >= this.H) return false;
+    return !this.wall[y * this.W + x];
+  }
+
+  paintBase(){
+    const W = this.W, H = this.H, cell = this.cell;
+    const bc = this.baseCv || (this.baseCv = document.createElement('canvas'));
+    bc.width = this.cv.width; bc.height = this.cv.height;
+    const g = bc.getContext('2d');
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const w = W * cell, h = H * cell;
+    const grd = g.createLinearGradient(0, 0, 0, h);
+    if(this.map){ grd.addColorStop(0, '#120f0a'); grd.addColorStop(1, '#0e0b07'); }
+    else { grd.addColorStop(0, '#131007'); grd.addColorStop(1, '#0c0a06'); }
+    g.fillStyle = grd; g.fillRect(0, 0, w, h);
+    const rnd = mulberry(this.seed + 99);
+    for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
+      const i = y * W + x;
+      if(this.wall[i]){
+        g.fillStyle = 'rgb(' + (24 + (rnd() * 8 | 0)) + ',' + (19 + (rnd() * 6 | 0)) + ',' + (12 + (rnd() * 5 | 0)) + ')';
+        g.fillRect(x * cell, y * cell, cell, cell);
+      } else if(!this.map && rnd() < 0.05){
+        g.fillStyle = 'rgba(232,182,76,0.05)';
+        g.fillRect(x * cell + rnd() * cell, y * cell + rnd() * cell, 1.5, 1.5);
+      }
+    }
+  }
+
+  step(){
+    const W = this.W, H = this.H, n = this.agents;
+    for(let s = 0; s < this.substeps; s++){
+      const V = this.V;
+      for(let k = 0; k < n; k++){
+        const cx = this.ax[k], cy = this.ay[k];
+        let bi = -1, bw = 0, bdx = 0, bdy = 0;
+        for(let d = 0; d < 4; d++){
+          const nx = cx + DIRS[d][0], ny = cy + DIRS[d][1];
+          if(!this.open(nx, ny)) continue;
+          const j = ny * W + nx;
+          let w = (V[j] + this.base) * (0.85 + Math.random() * 0.3);
+          if(DIRS[d][0] === this.dx[k] && DIRS[d][1] === this.dy[k]) w *= this.mom;
+          if(w > bw){ bw = w; bi = j; bdx = DIRS[d][0]; bdy = DIRS[d][1]; }
+        }
+        if(bi >= 0){
+          this.ax[k] = bi % W; this.ay[k] = (bi / W) | 0;
+          this.dx[k] = bdx; this.dy[k] = bdy;
+          V[bi] += this.dep;
+          if(this.isFood[bi]) V[bi] += this.foodDep;
+        }
+      }
+      const k2 = this.diff, ev = this.evap, fl = this.flat, V2 = this.V2, wall = this.wall;
+      for(let y = 0; y < H; y++){
+        const ro = y * W;
+        for(let x = 0; x < W; x++){
+          const i = ro + x;
+          if(wall[i]){ V2[i] = 0; continue; }
+          let sum = 0, c = 0;
+          if(x > 0 && !wall[i - 1]){ sum += V[i - 1]; c++; }
+          if(x < W - 1 && !wall[i + 1]){ sum += V[i + 1]; c++; }
+          if(y > 0 && !wall[i - W]){ sum += V[i - W]; c++; }
+          if(y < H - 1 && !wall[i + W]){ sum += V[i + W]; c++; }
+          let v = V[i];
+          if(c > 0) v += k2 * (sum / c - v);
+          v = v * ev - fl;
+          if(v < 0) v = 0; else if(v > 6) v = 6;
+          V2[i] = v;
+        }
+      }
+      this.V = V2; this.V2 = V;
+      this.ticks++;
+    }
+    if(!this.map){
+      const V = this.V;
+      for(const f of this.foods) V[f.y * W + f.x] += 0.02;
+    }
+  }
+
+  render(){
+    const ctx = this.ctx, W = this.W, H = this.H, cell = this.cell;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(this.baseCv, 0, 0);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const V = this.V;
+    for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
+      const i = y * W + x;
+      if(this.wall[i]) continue;
+      const v = V[i];
+      if(v < 0.045) continue;
+      const t = 1 - Math.exp(-v * 0.55);
+      const px = x * cell, py = y * cell;
+      ctx.fillStyle = 'rgba(224,168,58,' + (0.10 + 0.8 * t).toFixed(3) + ')';
+      ctx.fillRect(px, py, cell, cell);
+      if(t > 0.7){
+        ctx.fillStyle = 'rgba(255,238,196,' + ((t - 0.7) * 1.5).toFixed(3) + ')';
+        ctx.fillRect(px + cell * 0.22, py + cell * 0.22, cell * 0.56, cell * 0.56);
+      }
+    }
+    for(const f of this.foods){
+      const px = f.x * cell + cell / 2, py = f.y * cell + cell / 2;
+      const g = ctx.createRadialGradient(px, py, 1, px, py, cell * 2.8);
+      g.addColorStop(0, 'rgba(246,228,166,0.4)');
+      g.addColorStop(1, 'rgba(246,228,166,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(px, py, cell * 2.8, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#f2e2ae';
+      ctx.beginPath(); ctx.ellipse(px, py, cell * 0.44, cell * 0.3, 0.5, 0, 6.2832); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(px - cell * 0.32, py + cell * 0.2, cell * 0.26, cell * 0.19, -0.5, 0, 6.2832); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(px + cell * 0.3, py - cell * 0.22, cell * 0.24, cell * 0.17, 1.0, 0, 6.2832); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,229,158,0.8)';
+    const s = Math.max(2, cell * 0.34);
+    for(let k = 0; k < this.agents; k++){
+      ctx.fillRect(this.ax[k] * cell + (cell - s) / 2, this.ay[k] * cell + (cell - s) / 2, s, s);
+    }
+  }
+}
+
+/* ---------- 页面初始化 ---------- */
+const heroCv = document.getElementById('heroSim');
+const mazeCv = document.getElementById('mazeSim');
+const phaseEl = document.getElementById('phaseText');
+const pctUp = document.getElementById('pctUp');
+const pctLo = document.getElementById('pctLo');
+const barUp = document.getElementById('barUp');
+const barLo = document.getElementById('barLo');
+const btnRun = document.getElementById('btnRun');
+const btnSpeed = document.getElementById('btnSpeed');
+
+const hero = new Slime(heroCv, {
+  cell: 9, agents: 280, seed: 11,
+  evap: 0.997, flat: 0.0004, dep: 0.025, foodDep: 0.3, substeps: 2, mom: 1.6,
+  foodFrac: [[0.10,0.30],[0.22,0.74],[0.40,0.18],[0.55,0.66],[0.70,0.30],[0.86,0.60],[0.90,0.18],[0.14,0.52]]
+});
+const maze = new Slime(mazeCv, {
+  map: MAZE, agents: 340, seed: 3,
+  evap: 0.995, flat: 0.001, dep: 0.02, foodDep: 0.5, substeps: 2, mom: 1.5, diff: 0.07
+});
+
+let running = !RM, speedMult = 1, frame = 0, started = false;
+let locked = false, winner = null;
+
+function mazeStats(){
+  const V = maze.V, wall = maze.wall, W = maze.W, H = maze.H;
+  let up = 0, lo = 0;
+  for(let y = 0; y < H; y++){
+    const band = y < 9 ? 1 : (y >= 22 ? 2 : 0);
+    if(!band) continue;
+    const ro = y * W;
+    for(let x = 0; x < W; x++){
+      const i = ro + x;
+      if(wall[i]) continue;
+      if(band === 1) up += V[i]; else lo += V[i];
+    }
+  }
+  return {up, lo};
+}
+
+function updateUI(){
+  const st = mazeStats();
+  const tot = st.up + st.lo;
+  const r = tot > 0 ? st.up / tot : 0.5;
+  const pu = Math.round(r * 100);
+  barUp.style.width = pu + '%';
+  barLo.style.width = (100 - pu) + '%';
+  pctUp.textContent = pu + '%';
+  pctLo.textContent = (100 - pu) + '%';
+  let txt;
+  if(maze.ticks < 400){
+    txt = '① 探索阶段——原生质团向四面八方涌出，试探每一条可能的路。（下方那条路比上方短约 30%，猜猜它选哪边？）';
+  } else {
+    if(!locked){
+      if(r < 0.40){ locked = true; winner = 'lo'; }
+      else if(r > 0.60){ locked = true; winner = 'up'; }
+    }
+    if(locked){
+      txt = winner === 'lo'
+        ? '③ 已剪枝到最短路径 🎉 —— 下方（较短）的那条路赢得了最多「投票」，成为唯一主干。真实的黏菌也是这么干的。'
+        : '③ 剪枝完成——这次是上方（较长的）路胜出。真实实验里黏菌通常选更短的路，小概率波动很正常，点「重跑一遍」再来。';
+    } else {
+      txt = '② 网络加固中——最热闹的脉络越来越粗，安静的正在慢慢萎缩……';
+    }
+  }
+  phaseEl.textContent = txt;
+}
+
+function loop(){
+  frame++;
+  if(hero.visible){ hero.step(); hero.render(); }
+  if(maze.visible && running){
+    maze.substeps = 2 * speedMult;
+    maze.step();
+    maze.render();
+    if(frame % 6 === 0) updateUI();
+  }
+  requestAnimationFrame(loop);
+}
+
+function startLoop(){
+  if(started) return;
+  started = true;
+  requestAnimationFrame(loop);
+}
+
+const io = new IntersectionObserver(entries => {
+  for(const e of entries){
+    const sim = (e.target === heroCv) ? hero : maze;
+    sim.visible = e.isIntersecting;
+  }
+}, {threshold: 0});
+io.observe(heroCv);
+io.observe(mazeCv);
+
+btnRun.addEventListener('click', () => {
+  if(!started){
+    started = true; running = true;
+    btnRun.textContent = '⟳ 重跑一遍';
+    startLoop();
+    return;
+  }
+  locked = false; winner = null;
+  maze.build();
+  running = true;
+  updateUI();
+});
+
+btnSpeed.addEventListener('click', () => {
+  speedMult = speedMult === 1 ? 2 : (speedMult === 2 ? 4 : 1);
+  btnSpeed.textContent = '速度 ×' + speedMult;
+});
+
+let rt;
+window.addEventListener('resize', () => {
+  clearTimeout(rt);
+  rt = setTimeout(() => {
+    hero.build(); maze.build();
+    hero.render(); maze.render();
+  }, 250);
+});
+
+if(RM){
+  for(let i = 0; i < 500; i++) hero.step();
+  hero.render();
+  for(let i = 0; i < 100; i++) maze.step();
+  maze.render();
+  updateUI();
+  btnRun.textContent = '▶ 开始模拟';
+} else {
+  startLoop();
+  updateUI();
+}
+})();
+</script>
+</body>
+</html>

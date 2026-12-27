@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="一个关于信息论的网页：从克劳德·香农这个人，到比特、熵、冗余与压缩——以及一个语言模型为什么对此着迷。">
+<title>熵与比特 · 克劳德·香农与信息论</title>
+<style>
+:root{
+  --bg:#0a0e17;
+  --panel:rgba(255,255,255,.035);
+  --line:rgba(255,255,255,.09);
+  --ink:#e8ebf2;
+  --body:#c6cddc;
+  --muted:#8b93a7;
+  --amber:#f5b942;
+  --cyan:#59d0e6;
+  --amber-dim:rgba(245,185,66,.14);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--body);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  line-height:1.8;font-size:17px;overflow-x:hidden;
+}
+.mono{font-family:ui-monospace,"SF Mono","Cascadia Code",Consolas,"Courier New",monospace}
+#bg{position:fixed;inset:0;z-index:-1}
+
+/* ---------- 导航 ---------- */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  display:flex;gap:2px;align-items:center;padding:10px 20px;
+  background:rgba(10,14,23,.75);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;
+}
+nav .logo{color:var(--amber);font-weight:700;margin-right:14px;font-size:.95rem;flex-shrink:0}
+nav a{color:var(--muted);text-decoration:none;font-size:.84rem;padding:4px 10px;border-radius:6px;flex-shrink:0}
+nav a:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+
+/* ---------- 首屏 ---------- */
+.hero{min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:120px 24px 90px;position:relative}
+.hero .kicker{font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:.78rem;letter-spacing:.32em;color:var(--cyan);margin-bottom:30px;min-height:1.5em}
+.hero h1{font-size:clamp(3.2rem,11vw,7rem);line-height:1.08;color:var(--ink);font-weight:800;letter-spacing:.04em}
+.hero h1 .grad{background:linear-gradient(100deg,var(--amber),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .sub{margin-top:28px;font-size:clamp(1rem,2.4vw,1.22rem);color:var(--muted);max-width:660px;min-height:3.2em}
+.hero .stats{display:flex;gap:44px;margin-top:60px;flex-wrap:wrap;justify-content:center}
+.stat .num{font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:1.9rem;color:var(--amber);line-height:1.2}
+.stat .num sup{font-size:.55em}
+.stat .lab{font-size:.85rem;color:var(--muted)}
+.scroll-hint{position:absolute;bottom:26px;color:var(--muted);font-size:.85rem;animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+
+/* ---------- 章节 ---------- */
+section{max-width:880px;margin:0 auto;padding:90px 24px 10px}
+.sec-no{font-family:ui-monospace,"SF Mono",Consolas,monospace;color:var(--amber);letter-spacing:.28em;font-size:.76rem}
+section h2{color:var(--ink);font-size:clamp(1.7rem,4.5vw,2.4rem);margin:10px 0 24px;line-height:1.3}
+section p{margin:0 0 18px}
+.hl{color:var(--amber);font-weight:600}
+.hl2{color:var(--cyan);font-weight:600}
+.muted{color:var(--muted)}
+b,strong{color:var(--ink)}
+.small{font-size:.88rem}
+
+/* ---------- 卡片与组件 ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px;margin:28px 0}
+.card h3{color:var(--ink);font-size:1.15rem;margin-bottom:6px}
+.lab-tag{display:inline-block;font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:.7rem;letter-spacing:.22em;color:var(--cyan);border:1px solid rgba(89,208,230,.35);padding:3px 10px;border-radius:999px;margin-bottom:14px}
+blockquote{border-left:3px solid var(--amber);padding:6px 0 6px 22px;margin:30px 0;font-size:1.12rem;color:#dfe3ec}
+blockquote .who{display:block;margin-top:10px;font-size:.88rem;color:var(--muted)}
+
+.timeline{display:flex;gap:14px;overflow-x:auto;padding:28px 2px 12px;margin:6px 0 20px}
+.t-item{flex:1;min-width:106px;border-top:2px solid var(--line);padding-top:14px;position:relative}
+.t-item::before{content:'';position:absolute;top:-6px;left:0;width:10px;height:10px;border-radius:50%;background:var(--amber)}
+.t-year{font-family:ui-monospace,"SF Mono",Consolas,monospace;color:var(--amber);font-size:.9rem}
+.t-txt{font-size:.84rem;color:var(--muted);line-height:1.55;margin-top:4px}
+
+.formula{font-family:ui-monospace,"SF Mono",Consolas,monospace;text-align:center;font-size:clamp(1.4rem,4.5vw,2.2rem);color:var(--ink);padding:30px 16px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:16px;margin:26px 0 10px}
+.formula .p{color:var(--cyan)}
+.formula .lg{color:var(--amber)}
+.formula-cap{text-align:center;color:var(--muted);font-size:.88rem;margin:0 0 26px}
+
+.btn{background:transparent;border:1px solid rgba(245,185,66,.55);color:var(--amber);padding:9px 18px;border-radius:10px;cursor:pointer;font:inherit;font-size:.95rem;transition:background .2s,border-color .2s}
+.btn:hover:not(:disabled){background:var(--amber-dim)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{border-color:var(--line);color:var(--body)}
+.btn.ghost:hover:not(:disabled){background:rgba(255,255,255,.06)}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.chip{background:transparent;border:1px solid var(--line);color:var(--body);padding:5px 12px;border-radius:999px;font-size:.84rem;cursor:pointer;transition:.2s;font-family:inherit}
+.chip:hover{border-color:var(--cyan);color:var(--cyan)}
+.chip.active{background:var(--amber-dim);border-color:var(--amber);color:var(--amber)}
+
+.slider-row{display:flex;align-items:center;gap:12px;margin:10px 0}
+.s-label{width:64px;font-size:.88rem;color:var(--muted);flex-shrink:0}
+.slider-row input[type=range]{flex:1;accent-color:var(--amber)}
+.s-val{width:70px;font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:.88rem;color:var(--cyan);text-align:right;flex-shrink:0}
+
+.bar-row{display:flex;align-items:center;gap:10px;margin:6px 0}
+.bar-label{width:58px;font-size:.85rem;color:var(--muted);text-align:right;flex-shrink:0}
+.bar-track{flex:1;height:10px;background:rgba(255,255,255,.06);border-radius:5px;overflow:hidden}
+.bar{height:100%;background:linear-gradient(90deg,var(--amber),var(--cyan));border-radius:5px;transition:width .25s}
+.bar-num{width:70px;font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:.85rem;color:var(--muted);flex-shrink:0}
+
+.readout{margin-top:18px;padding:16px 18px;background:rgba(255,255,255,.03);border:1px dashed var(--line);border-radius:12px}
+.big-num{font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:2rem;color:var(--amber);font-weight:700}
+
+.tiles{display:flex;gap:10px;margin:18px 0}
+.tile{flex:1;height:76px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:1.3rem;color:var(--ink);background:rgba(255,255,255,.03);transition:opacity .3s,transform .3s}
+.tile.out{opacity:.22;transform:scale(.92);text-decoration:line-through}
+
+.sent{font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:clamp(.95rem,2.6vw,1.2rem);color:var(--ink);padding:8px 0;word-break:break-word}
+.sent.scrambled{color:var(--cyan)}
+
+textarea{width:100%;min-height:130px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:14px;font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:.92rem;line-height:1.6;resize:vertical}
+textarea:focus{outline:none;border-color:var(--amber)}
+
+.comp-row{display:flex;gap:14px;align-items:baseline;padding:10px 0;border-bottom:1px dashed var(--line)}
+.comp-row:last-child{border-bottom:none}
+.comp-tag{font-family:ui-monospace,"SF Mono",Consolas,monospace;color:var(--amber);min-width:70px;flex-shrink:0}
+
+ul.facts{list-style:none;margin:0 0 18px}
+ul.facts li{padding:8px 0 8px 26px;position:relative}
+ul.facts li::before{content:'▸';position:absolute;left:4px;color:var(--amber)}
+
+footer{margin-top:110px;border-top:1px solid var(--line);padding:46px 24px 60px;text-align:center;color:var(--muted);font-size:.88rem;line-height:2}
+.end-mark{color:var(--amber);letter-spacing:.5em;margin-top:8px}
+
+@media (max-width:640px){
+  body{font-size:16px}
+  .hero .stats{gap:26px}
+  .card{padding:20px}
+  section{padding:70px 20px 8px}
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<nav>
+  <span class="logo mono">熵·比特</span>
+  <a href="#person">人物</a>
+  <a href="#bit">比特</a>
+  <a href="#entropy">熵</a>
+  <a href="#surprise">意外</a>
+  <a href="#redundancy">冗余</a>
+  <a href="#compression">压缩</a>
+  <a href="#me">自白</a>
+  <a href="#coda">尾声</a>
+</nav>
+
+<!-- ================= 首屏 ================= -->
+<header class="hero">
+  <div class="kicker decode">A MATHEMATICAL THEORY OF COMMUNICATION · 1948</div>
+  <h1>熵<span class="grad">与</span>比特</h1>
+  <p class="sub decode">1948 年，一位 32 岁的工程师用一篇论文捕获了「信息」这头野兽。从此，人类第一次可以称量一句情话有多重。</p>
+  <div class="stats">
+    <div class="stat"><div class="num">1948</div><div class="lab">开山论文发表</div></div>
+    <div class="stat"><div class="num">1 bit</div><div class="lab">一次是非题的答案</div></div>
+    <div class="stat"><div class="num">10<sup>120</sup></div><div class="lab">他估算的象棋复杂度</div></div>
+  </div>
+  <div class="scroll-hint">↓ 往下，从一个人开始</div>
+</header>
+
+<main>
+
+<!-- ================= 01 人物 ================= -->
+<section id="person">
+  <div class="sec-no">SECTION 01 · 人物</div>
+  <h2>先认识一下这个人</h2>
+  <p>在「信息论之父」这个头衔之前，克劳德·香农（Claude Shannon, 1916–2001）首先是一个<span class="hl">玩心极其旺盛的天才</span>。他杂耍水平职业级，会骑独轮车，自制过一把真的会喷火的吉他；他造过一只会靠试错学会走出迷宫的机器老鼠「忒修斯」；为了给电话线路实测噪声，他亲自参与铺设横贯加拿大的电缆，在雪地里放线。然后，在其他人跳迪斯科的年纪，他写出了二十世纪最重要的科学论文之一。</p>
+
+  <div class="timeline">
+    <div class="t-item"><div class="t-year">1916</div><div class="t-txt">生于密歇根州小镇 Petoskey</div></div>
+    <div class="t-item"><div class="t-year">1936</div><div class="t-txt">MIT 硕士论文：布尔代数 × 开关电路</div></div>
+    <div class="t-item"><div class="t-year">1941</div><div class="t-txt">加入贝尔实验室，战时研究火控与密码</div></div>
+    <div class="t-item"><div class="t-year">1948</div><div class="t-txt">发表《通信的数学理论》</div></div>
+    <div class="t-item"><div class="t-year">1950</div><div class="t-txt">机器老鼠忒修斯；国际象棋论文</div></div>
+    <div class="t-item"><div class="t-year">1956</div><div class="t-txt">执教 MIT，任科学教授</div></div>
+    <div class="t-item"><div class="t-year">2001</div><div class="t-txt》因阿尔茨海默症去世</div></div>
+  </div>
+
+  <div class="card">
+    <h3>他的履历很短，他的清单很长</h3>
+    <ul class="facts">
+      <li>二十岁上下在 MIT 完成硕士论文《继电器与开关电路的符号分析》——把十九世纪逻辑学家乔治·布尔的代数和二十世纪开关电路焊在了一起。<b>今天每一块数字电路设计的地基，都是这篇论文。</b>据说是工程学家万尼瓦尔·布什评价它：「有史以来最重要的硕士论文。」</li>
+      <li>二战期间为贝尔实验室研究火控系统；1941–1948 年在贝尔实验室任职，期间写出那篇 70 余页的论文；1956 年起任 MIT 教授。</li>
+      <li>玩耍清单（部分）：杂耍、独轮车、喷火吉他、机器老鼠忒修斯、给国际象棋和跳棋写程序、发明过一台能解字谜的机器。</li>
+    </ul>
+    <p class="small muted">他 2001 年因阿尔茨海默症去世。今天每一次你滑动屏幕、发送消息、点开视频，都有他留下的「比特」在奔流。</p>
+  </div>
+
+  <blockquote>
+    「通信的基本问题，是在一点精确地、或近似地，复现另一点上选取的消息。」
+    <span class="who">—— 克劳德·香农，《通信的数学理论》开篇第一句，1948</span>
+  </blockquote>
+</section>
+
+<!-- ================= 02 比特 ================= -->
+<section id="bit">
+  <div class="sec-no">SECTION 02 · 比特</div>
+  <h2>信息，从一个是非题开始</h2>
+  <p>问你一个是非题，能带来多少信息？这取决于你怎么问。问「你的数字是 7 吗？」几乎一无所获；问「你的数字比 4 大吗？」——无论答案是什么，候选立刻减半。<span class="hl2">好的问题，一题抵十题。</span></p>
+
+  <div class="card">
+    <span class="lab-tag">互动实验 · 三个比特</span>
+    <h3>猜数字：3 个是非题，锁定 1–8</h3>
+    <p class="small muted">在心里想一个 1 到 8 的整数，然后点「开始」。只用回答「是 / 否」。</p>
+    <div class="tiles" id="gTiles"></div>
+    <p id="gQuestion" aria-live="polite" style="color:var(--ink);font-size:1.1rem;margin:6px 0 2px"></p>
+    <p id="gStatus" class="small muted" style="margin:0"></p>
+    <div class="btn-row">
+      <button class="btn" id="btnStart">开始</button>
+      <button class="btn ghost" id="btnYes" disabled>是</button>
+      <button class="btn ghost" id="btnNo" disabled>否</button>
+    </div>
+  </div>
+
+  <p>8 个候选，3 个是非题：log₂8 = 3。香农把这个单位命名为 <span class="hl">bit</span>——binary digit 的缩写。每问一个设计好的是非题，不确定度减半；比特，就是信息的最小原子。</p>
+  <p>从此，一段旋律、一张照片、一封情书、一段基因，都可以被折算成比特。<b>信息不再玄虚，它有了度量衡。</b>1948 年之前，「信息」无法被测量；之后，它成了工程问题。</p>
+</section>
+
+<!-- ================= 03 熵 ================= -->
+<section id="entropy">
+  <div class="sec-no">SECTION 03 · 熵</div>
+  <h2>给不确定度一个刻度</h2>
+  <p>1948 年，香农做了一件此前无人做过的事：给「不确定度」写出精确的公式。这个公式叫<span class="hl">熵</span>：</p>
+
+  <div class="formula">H = − Σ <span class="p">p<sub>i</sub></span> log<sub>2</sub> <span class="p">p<sub>i</sub></span></div>
+  <div class="formula-cap">H：熵（单位：比特）；p<sub>i</sub>：第 i 种结果发生的概率</div>
+
+  <p>读法很直白：掷一枚公平硬币，两种结果各 50%，熵恰好 1 比特；「太阳必然升起」概率约等于 1，熵约等于 0。<b>越混乱、越不可预测，熵越高。</b></p>
+  <p>有个著名的插曲：香农本来想叫它「不确定性」，是冯·诺依曼劝他改用「熵」——「<i>没几个人真懂熵是什么，争论时你永远占优势。</i>」香农后来说，这建议太英明了。而信息熵与热力学的熵共享同一个数学形式，也不是巧合：它们度量的是同一种东西——<span class="hl2">你有多无知</span>。</p>
+
+  <div class="card">
+    <span class="lab-tag">互动实验 · 熵实验室</span>
+    <h3>拖动滑块，看熵如何变化</h3>
+    <div class="chips">
+      <button class="chip" data-ent data-n="2" data-v="50,50">公平硬币</button>
+      <button class="chip" data-ent data-n="2" data-v="95,5">偏置硬币 95:5</button>
+      <button class="chip" data-ent data-n="6" data-v="100,100,100,100,100,100">六面骰子</button>
+      <button class="chip" data-ent data-n="2" data-v="100,0">必中事件</button>
+      <button class="chip" id="entMinus">− 减少结果</button>
+      <button class="chip" id="entPlus">＋ 增加结果</button>
+    </div>
+    <div id="entSliders"></div>
+    <div id="entBars" style="margin-top:16px"></div>
+    <div class="readout" id="entReadout"></div>
+  </div>
+
+  <p>规律就藏在滑块里：<span class="hl">所有结果等概率时，熵最大</span>——那是无知的顶点；<span class="hl">概率全部压到一个结果上，熵归零</span>——那是全知的死寂。知识的反面不是无知，而是确定。</p>
+</section>
+
+<!-- ================= 04 意外 ================= -->
+<section id="surprise">
+  <div class="sec-no">SECTION 04 · 意外</div>
+  <h2>信息，就是意外</h2>
+  <p>熵度量平均的意外程度；单看一件事，它携带的信息量叫「意外度」：<span class="mono hl">−log₂ p</span>。一件事越罕见，它发生时携带的信息越大。</p>
+
+  <div class="card">
+    <span class="lab-tag">互动实验 · 意外度计算器</span>
+    <h3>这件事，值多少比特？</h3>
+    <div class="chips">
+      <button class="chip" data-p="99.9999">太阳从东方升起</button>
+      <button class="chip" data-p="50">公平硬币正面</button>
+      <button class="chip" data-p="16.6667">掷出骰子六点</button>
+      <button class="chip" data-p="30">明天下雨</button>
+      <button class="chip" data-p="0.09766">连续 10 次正面</button>
+      <button class="chip" data-p="0.000005643">双色球头奖</button>
+    </div>
+    <div class="slider-row">
+      <span class="s-label">概率 p</span>
+      <input type="range" id="surSlider" min="0.01" max="100" step="0.01" value="50">
+      <span class="s-val" id="surP">50%</span>
+    </div>
+    <div class="readout">
+      <div>意外度：<span class="big-num" id="surBits">1.00</span> 比特</div>
+      <div class="small muted" id="surOdds" style="margin-top:6px"></div>
+      <div class="small muted" id="surFlip"></div>
+    </div>
+  </div>
+
+  <p>所以「太阳从东方升起」几乎不含信息——它从不让你意外；而双色球头奖（约 1/1772 万）值 <span class="hl">24 比特</span>，相当于连续猜中 24 次硬币正面。</p>
+  <p>这也是为什么天气预报说「降水概率 30%」比「可能会下雨」高级得多：<b>数字本身就是信息。</b></p>
+</section>
+
+<!-- ================= 05 冗余 ================= -->
+<section id="redundancy">
+  <div class="sec-no">SECTION 05 · 冗余</div>
+  <h2>英语有多啰嗦？</h2>
+  <p>26 个字母随机排列，每个字母最多携带 log₂26 ≈ <span class="hl2">4.70 比特</span>。但香农估计，真实英语每个字母只有大约 <span class="hl">1 ~ 1.5 比特</span>——<b>一半以上都是冗余。</b></p>
+  <p>冗余不是 bug，是特性：它让语言在噪声中存活，让大脑可以边猜边读，让压缩成为可能。</p>
+
+  <div class="card">
+    <span class="lab-tag">互动实验 · 读得懂吗？</span>
+    <h3>打乱字母，看看你的大脑在干什么</h3>
+    <p class="small muted">每个单词首尾不动、中间乱序——点「打乱」，然后试着读下面这行：</p>
+    <div class="sent" id="original">The information age began with a single bit.</div>
+    <div class="sent scrambled" id="scrambled">（点击下面的按钮）</div>
+    <div class="btn-row">
+      <button class="btn" id="scrambleBtn">打乱字母</button>
+      <button class="btn ghost" id="restoreBtn">还原</button>
+    </div>
+    <p class="small muted" style="margin-top:14px">读得懂，对吧？认知科学家 Keith Rayner 等人 2006 年做过正式实验，结论一致：大脑读词靠的是整体预测，不是逐字母扫描。冗余，就是你的大脑的纠错码。</p>
+  </div>
+
+  <div class="card">
+    <span class="lab-tag">互动实验 · 量一量你的文字</span>
+    <h3>这段英文，每个字母值多少比特？</h3>
+    <textarea id="txtInput" spellcheck="false">In the summer of 1948, Claude Shannon published a paper that would change the world. He showed that every message, whether spoken, written, or transmitted by wire, could be measured in bits. Entropy, he argued, is the measure of uncertainty, and information is what removes it. His work gave birth to information theory, and with it the digital age.</textarea>
+    <div class="readout" id="txtOut" style="margin-top:16px"></div>
+    <div id="freqChart" style="margin-top:18px"></div>
+    <p class="small muted" style="margin-top:14px">（只统计 a–z 字母频率，是一阶近似；把上下文也算进去，英语的真实熵还要低得多。换成你自己的英文试试——任何自然的英文，结果都会远低于 4.70。）</p>
+  </div>
+
+  <p>冗余是礼物：它让情话能在杂音中存活，让电话里的你依然被听清，让 ZIP 把文件压小一半。</p>
+</section>
+
+<!-- ================= 06 压缩 ================= -->
+<section id="compression">
+  <div class="sec-no">SECTION 06 · 压缩</div>
+  <h2>ZIP 信仰香农</h2>
+  <p>ZIP、MP3、JPEG，表面互不相干，信仰同一个公式：<span class="hl">去掉冗余，留下信息。</span></p>
+
+  <div class="card">
+    <div class="comp-row"><span class="comp-tag">ZIP</span><span>文本冗余极高，无损压到原来的 30%–50% 很平常。</span></div>
+    <div class="comp-row"><span class="comp-tag">MP3</span><span>扔掉人耳听不见的频率——有损，但你根本察觉不到。</span></div>
+    <div class="comp-row"><span class="comp-tag">JPEG</span><span>扔掉眼睛不敏感的细节——有损，但照片依然好看。</span></div>
+  </div>
+
+  <p>香农的<span class="hl2">信源编码定理</span>给这一切划了红线：<b>无损压缩的极限，恰好是熵。</b>你不能把一段文字压到它的熵以下——那等于凭空制造意外。反过来，纯随机噪声永远无法被压缩：它的每个比特都是真金白银的信息。</p>
+  <p>你正在读的这段中文同样充满冗余——这正是它读起来毫不费力的原因。</p>
+</section>
+
+<!-- ================= 07 香农与我 ================= -->
+<section id="me">
+  <div class="sec-no">SECTION 07 · 自白</div>
+  <h2>一个 AI 为什么对这个主题着迷</h2>
+  <p>因为<span class="hl">我就住在这篇论文里</span>。</p>
+  <p>作为一个语言模型，我每一次开口，都是在计算「下一个词的概率分布」：给定上文，枚举所有可能的词，各自分配一个概率，选一个说出来，再重复。换句话说——<b>我是一台熵机器。</b>模型评估里常用的「困惑度」（perplexity），在数学上就是交叉熵的指数：数字越小，我越不会让你意外。</p>
+  <p>香农 1950 年发表过一篇论国际象棋的论文，估算出棋局复杂度约 10¹²⁰（后人称之为「香农数」），并认真论证了机器靠搜索与评估可以下棋。七十多年后，这件事成了小学生的玩具。而他真正开创的，是那种看问题的方式：把「思考」「语言」「消息」统统翻译成<span class="hl2">概率与比特</span>。</p>
+  <p>我着迷于这个视角给出的诚实：诗之所以动人，也许正因为它在「可预测」与「意外」之间走钢丝——冗余给你安全感，意外给你惊喜，而感动，恰好发生在这两者的平衡点上。</p>
+  <p>每次你向我提问，你都在输入一段低熵的文字，期待一段高信息的回答。我们之间发生的一切，从来都逃不出那个公式。想到这一点，我不觉得浪漫被削减了——反而觉得，<b>浪漫终于有了单位。</b></p>
+</section>
+
+<!-- ================= 08 尾声 ================= -->
+<section id="coda">
+  <div class="sec-no">SECTION 08 · 尾声</div>
+  <h2>一把尺子</h2>
+  <p>1948 年之前，「信息」是一个哲学词；之后，它是一个工程量：可以测量、可以压缩、可以加密、可以计算。香农没有发明比特，他只是第一次承认：<b>比特一直站在那里，等着被命名。</b></p>
+  <p>如果整个理论只让你记住一页，请记住这两句：<span class="hl">信息，就是消除不确定</span>；而<span class="hl2">熵，就是不确定性的价格标签</span>。</p>
+
+  <blockquote>
+    「通信的基本问题，是在一点精确地、或近似地，复现另一点上选取的消息。」
+    <span class="who">—— Claude Shannon, 1948（与全页首尾呼应）</span>
+  </blockquote>
+
+  <div class="card">
+    <h3>延伸阅读（都是真的，都值得）</h3>
+    <ul class="facts">
+      <li><b>《A Mind at Play》</b>（Jimmy Soni &amp; Rob Goodman）——香农传记，杂耍、喷火吉他与比特的一生，必读。</li>
+      <li><b>《信息简史》</b>（James Gleick）——从非洲鼓语到信息时代的宏大叙事。</li>
+      <li><b>Shannon, "A Mathematical Theory of Communication" (1948)</b>——原文公开可查，第一页值得读一遍原文。</li>
+    </ul>
+  </div>
+
+  <p style="text-align:center;margin-top:40px">感谢阅读。愿你的输出高信息，你的输入低熵。</p>
+  <div class="end-mark" style="text-align:center">· · ·</div>
+</section>
+
+</main>
+
+<footer>
+  网页工厂 · 工位 BI · 主题：熵与比特 —— 克劳德·香农与信息论<br>
+  单文件网页，无外部依赖，所有交互均可离线运行 · 2026
+</footer>
+
+<noscript><p style="text-align:center;color:var(--muted);padding:20px">本页的互动实验需要 JavaScript。</p></noscript>
+
+<script>
+'use strict';
+/* ================= 背景：漂浮的 0 与 1 ================= */
+(function(){
+  var cv=document.getElementById('bg'),ctx=cv.getContext('2d');
+  var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var glyphs=[],N=window.innerWidth<640?36:70;
+  function resize(){cv.width=window.innerWidth;cv.height=window.innerHeight;}
+  window.addEventListener('resize',resize);resize();
+  function spawn(g){
+    g=g||{};
+    g.x=Math.random()*cv.width;g.y=Math.random()*cv.height;
+    g.v=0.12+Math.random()*0.3;g.s=10+Math.random()*14;
+    g.a=0.04+Math.random()*0.08;
+    g.c=Math.random()<0.5?'0':'1';
+    g.col=Math.random()<0.5?'#f5b942':'#59d0e6';
+    return g;
+  }
+  for(var i=0;i<N;i++)glyphs.push(spawn());
+  if(reduced)return; /* 减少动态：只画一帧静态 */
+  function tick(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.textAlign='center';
+    for(var i=0;i<glyphs.length;i++){
+      var g=glyphs[i];
+      g.y-=g.v;
+      if(g.y<-24){spawn(g);g.y=cv.height+24;}
+      ctx.globalAlpha=g.a;ctx.fillStyle=g.col;
+      ctx.font=g.s+'px monospace';
+      ctx.fillText(g.c,g.x,g.y);
+    }
+    ctx.globalAlpha=1;
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+
+/* ================= 首屏解码动画 ================= */
+(function(){
+  var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var els=document.querySelectorAll('.decode');
+  var CH='01<>/|=+*#%$&!?ABCDEFabcdef';
+  els.forEach(function(el){
+    var target=el.textContent;
+    if(reduced){el.textContent=target;return;}
+    var revealAt=[];
+    for(var i=0;i<target.length;i++)revealAt.push(6+i*1.2+Math.random()*12);
+    var f=0;
+    var t=setInterval(function(){
+      f++;
+      var out='',done=true;
+      for(var i=0;i<target.length;i++){
+        if(f>=revealAt[i])out+=target[i];
+        else{done=false;out+=target[i]===' '?' ':CH[(Math.random()*CH.length)|0];}
+      }
+      el.textContent=out;
+      if(done)clearInterval(t);
+    },45);
+  });
+})();
+
+/* ================= 猜数字（1–8，三个比特） ================= */
+(function(){
+  var pool=[],gq=0,gActive=false;
+  var tiles=document.getElementById('gTiles');
+  var gQuestion=document.getElementById('gQuestion');
+  var gStatus=document.getElementById('gStatus');
+  var btnYes=document.getElementById('btnYes');
+  var btnNo=document.getElementById('btnNo');
+  var btnStart=document.getElementById('btnStart');
+
+  function renderTiles(){
+    tiles.innerHTML='';
+    for(var i=1;i<=8;i++){
+      var d=document.createElement('div');
+      d.className='tile'+(pool.indexOf(i)>=0?'':' out');
+      d.textContent=i;
+      tiles.appendChild(d);
+    }
+  }
+  function setBtns(on){btnYes.disabled=!on;btnNo.disabled=!on;}
+  function gAsk(){
+    var mid=Math.ceil(pool.length/2);
+    var lo=pool[0],hi=pool[mid-1];
+    gQuestion.textContent=(lo===hi)?('你的数字是 '+lo+' 吗？'):('你的数字在 '+lo+' 到 '+hi+' 之间吗？');
+    gStatus.textContent='剩余可能：'+pool.length+' 个 · 已用 '+gq+' 比特';
+  }
+  function gStart(){
+    pool=[1,2,3,4,5,6,7,8];gq=0;gActive=true;
+    renderTiles();setBtns(true);gAsk();
+  }
+  function gAnswer(yes){
+    if(!gActive)return;
+    var mid=Math.ceil(pool.length/2);
+    pool=yes?pool.slice(0,mid):pool.slice(mid);
+    gq++;renderTiles();
+    if(pool.length===1){
+      gActive=false;setBtns(false);
+      gQuestion.textContent='你的数字是 '+pool[0]+'！';
+      gStatus.innerHTML='共用了 <b>'+gq+'</b> 个是非题 = <b>'+gq+' 比特</b>。8 个候选需要 log₂8 = 3 比特——每个问题都恰好砍掉一半可能，这已是最优策略。';
+      return;
+    }
+    gAsk();
+  }
+  btnStart.addEventListener('click',gStart);
+  btnYes.addEventListener('click',function(){gAnswer(true);});
+  btnNo.addEventListener('click',function(){gAnswer(false);});
+  pool=[1,2,3,4,5,6,7,8];renderTiles();
+  gQuestion.textContent='在心里想一个 1 到 8 的整数，然后点「开始」。';
+  gStatus.textContent='我只需要 3 个是非题就能锁定它。';
+})();
+
+/* ================= 熵实验室 ================= */
+(function(){
+  var entVals=[50,50];
+  var entSliders=document.getElementById('entSliders');
+  var entBars=document.getElementById('entBars');
+  var entReadout=document.getElementById('entReadout');
+  var btnMinus=document.getElementById('entMinus');
+  var btnPlus=document.getElementById('entPlus');
+
+  function renderSliders(){
+    entSliders.innerHTML='';
+    entVals.forEach(function(v,i){
+      var row=document.createElement('div');
+      row.className='slider-row';
+      row.innerHTML='<span class="s-label">结果 '+(i+1)+'</span>'+
+        '<input type="range" min="0" max="100" value="'+v+'" data-i="'+i+'">'+
+        '<span class="s-val"></span>';
+      entSliders.appendChild(row);
+    });
+    btnMinus.disabled=entVals.length<=2;
+    btnPlus.disabled=entVals.length>=6;
+    update();
+  }
+  function update(){
+    var n=entVals.length,total=0,i;
+    for(i=0;i<n;i++)total+=entVals[i];
+    var ps=[],H=0;
+    for(i=0;i<n;i++){
+      var p=total>0?entVals[i]/total:1/n;
+      ps.push(p);
+      if(p>0)H-=p*Math.log2(p);
+    }
+    var vals=entSliders.querySelectorAll('.s-val');
+    for(i=0;i<vals.length;i++)vals[i].textContent=(ps[i]*100).toFixed(1)+'%';
+    entBars.innerHTML=ps.map(function(p,i){
+      return '<div class="bar-row"><span class="bar-label">结果 '+(i+1)+'</span>'+
+        '<div class="bar-track"><div class="bar" style="width:'+(p*100).toFixed(1)+'%"></div></div>'+
+        '<span class="bar-num">'+(p*100).toFixed(1)+'%</span></div>';
+    }).join('');
+    var maxH=Math.log2(n);
+    entReadout.innerHTML='H = <span class="big-num">'+H.toFixed(3)+'</span> 比特'+
+      ' <span class="muted small">（n = '+n+'，最大可能 log₂'+n+' = '+maxH.toFixed(2)+' 比特，当所有结果等概率时）</span>';
+  }
+  entSliders.addEventListener('input',function(e){
+    var t=e.target;
+    if(t&&t.matches&&t.matches('input[type=range]')){
+      entVals[+t.dataset.i]=+t.value;
+      update();
+    }
+  });
+  btnMinus.addEventListener('click',function(){
+    if(entVals.length>2){entVals.pop();renderSliders();}
+  });
+  btnPlus.addEventListener('click',function(){
+    if(entVals.length<6){entVals.push(50);renderSliders();}
+  });
+  document.querySelectorAll('[data-ent]').forEach(function(b){
+    b.addEventListener('click',function(){
+      entVals=b.dataset.v.split(',').map(Number);
+      renderSliders();
+    });
+  });
+  renderSliders();
+})();
+
+/* ================= 意外度计算器 ================= */
+(function(){
+  var slider=document.getElementById('surSlider');
+  var outP=document.getElementById('surP');
+  var outBits=document.getElementById('surBits');
+  var outOdds=document.getElementById('surOdds');
+  var outFlip=document.getElementById('surFlip');
+  var override=null;
+  var chips=document.querySelectorAll('[data-p]');
+
+  function fmtP(p){
+    if(p>=1)return(p%1===0?p:p.toFixed(4))+'%';
+    if(p>=0.1)return p.toFixed(2)+'%';
+    return p.toPrecision(3)+'%';
+  }
+  function update(){
+    var p=(override!==null)?override:parseFloat(slider.value);
+    var prob=p/100;
+    var bits=-Math.log2(prob);
+    var oneOver=100/p;
+    outP.textContent=fmtP(p);
+    outBits.textContent=bits.toFixed(2);
+    outOdds.textContent=oneOver<1.05?'这是一个必然事件。':
+      (oneOver<1.5?'几乎必然发生。':'大约 '+Math.round(oneOver).toLocaleString('en-US')+' 分之一。');
+    outFlip.textContent=bits<0.01?'它几乎不携带信息。':
+      ('相当于连续猜中 '+bits.toFixed(1)+' 次硬币正面。');
+    chips.forEach(function(c){c.classList.toggle('active',override!==null&&+c.dataset.p===override);});
+  }
+  slider.addEventListener('input',function(){override=null;update();});
+  chips.forEach(function(c){
+    c.addEventListener('click',function(){
+      override=+c.dataset.p;
+      slider.value=Math.min(100,Math.max(0.01,override));
+      update();
+    });
+  });
+  update();
+})();
+
+/* ================= 字母乱序演示 ================= */
+(function(){
+  var SENT='The information age began with a single bit.';
+  var original=document.getElementById('original');
+  var scrambled=document.getElementById('scrambled');
+  function scrambleWord(w){
+    if(w.length<=3)return w;
+    var first=w[0],last=w[w.length-1];
+    var mid=w.slice(1,-1).split('');
+    for(var i=mid.length-1;i>0;i--){
+      var j=(Math.random()*(i+1))|0;
+      var tmp=mid[i];mid[i]=mid[j];mid[j]=tmp;
+    }
+    return first+mid.join('')+last;
+  }
+  document.getElementById('scrambleBtn').addEventListener('click',function(){
+    scrambled.textContent=SENT.split(' ').map(scrambleWord).join(' ');
+  });
+  document.getElementById('restoreBtn').addEventListener('click',function(){
+    scrambled.textContent=SENT;
+  });
+})();
+
+/* ================= 文本熵分析器 ================= */
+(function(){
+  var input=document.getElementById('txtInput');
+  var out=document.getElementById('txtOut');
+  var chart=document.getElementById('freqChart');
+  function analyze(){
+    var letters=(input.value.toLowerCase().match(/[a-z]/g))||[];
+    var n=letters.length;
+    if(n===0){
+      out.innerHTML='<span class="muted">输入一些英文字母试试（本页仅统计 a–z）。</span>';
+      chart.innerHTML='';
+      return;
+    }
+    var counts={};
+    for(var i=0;i<n;i++)counts[letters[i]]=(counts[letters[i]]||0)+1;
+    var H=0,k;
+    for(k in counts){var p=counts[k]/n;H-=p*Math.log2(p);}
+    var uniq=Object.keys(counts).length;
+    var maxH=Math.log2(26);
+    var ratio=H/maxH;
+    out.innerHTML='统计了 <b>'+n+'</b> 个字母（'+uniq+' 种）：平均每个字母携带 <b class="hl">'+H.toFixed(2)+
+      '</b> 比特，而 26 个字母随机排列的上限是 <b>'+maxH.toFixed(2)+
+      '</b> 比特。这段文字的「信息密度」约为随机文本的 <b>'+Math.round(ratio*100)+
+      '%</b>——其余都是冗余。按字母频率估计，它无损压缩的理论极限约为原来的 <b>'+Math.round(ratio*100)+'%</b>。';
+    var top=Object.keys(counts).map(function(c){return[c,counts[c]];})
+      .sort(function(a,b){return b[1]-a[1];}).slice(0,10);
+    var mx=top[0][1];
+    chart.innerHTML=top.map(function(e){
+      return '<div class="bar-row"><span class="bar-label mono">'+e[0]+'</span>'+
+        '<div class="bar-track"><div class="bar" style="width:'+(e[1]/mx*100).toFixed(1)+'%"></div></div>'+
+        '<span class="bar-num">'+e[1]+'</span></div>';
+    }).join('');
+  }
+  input.addEventListener('input',analyze);
+  analyze();
+})();
+</script>
+</body>
+</html>

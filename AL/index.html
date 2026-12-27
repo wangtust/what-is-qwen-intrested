@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a0e0a">
+<meta name="description" content="黏菌（Physarum polycephalum）：一种没有大脑、没有神经元的单细胞生物，却会解迷宫、复刻东京铁路网、学习与记忆。一个关于「去中心化智能」的单页。">
+<title>黏菌 · 没有大脑的智能 | Physarum polycephalum</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23b8e94a'/%3E%3Ccircle cx='12' cy='12' r='3.4' fill='%230a0e0a'/%3E%3Ccircle cx='20' cy='19' r='2.2' fill='%230a0e0a'/%3E%3C/svg%3E">
+<style>
+/* ============================================================
+   黏菌 · 没有大脑的智能
+   网页工厂 · 工位 AL · 单文件，无外部依赖
+   ============================================================ */
+:root{
+  --bg:#0a0e0a;
+  --bg2:#0d130d;
+  --panel:#111a11;
+  --panel2:#152014;
+  --line:#26331f;
+  --text:#e9efe1;
+  --muted:#9cad91;
+  --dim:#6d7c64;
+  --accent:#b8e94a;
+  --accent-soft:rgba(184,233,74,.14);
+  --amber:#ffd166;
+  --radius:16px;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --serif:Georgia,"Songti SC","Noto Serif CJK SC","SimSun",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  line-height:1.85;
+  font-size:16px;
+  overflow-x:hidden;
+}
+::selection{background:var(--accent);color:#0a0e0a}
+
+/* ---------- 背景画布（首屏黏菌网络） ---------- */
+#hero-canvas{
+  position:fixed;inset:0;z-index:-1;
+  width:100%;height:100%;
+  background:var(--bg);
+}
+
+/* ---------- 顶部进度条 ---------- */
+#progress{
+  position:fixed;top:0;left:0;height:2px;width:0%;
+  background:linear-gradient(90deg,#7fae2f,var(--accent));
+  z-index:60;box-shadow:0 0 8px rgba(184,233,74,.8);
+}
+
+/* ---------- 导航 ---------- */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  display:flex;align-items:center;gap:18px;
+  padding:14px 22px;
+  background:rgba(10,14,10,.6);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid rgba(38,51,31,.7);
+}
+nav .brand{
+  font-weight:700;letter-spacing:.06em;color:var(--text);
+  text-decoration:none;white-space:nowrap;font-size:15px;
+}
+nav .brand em{color:var(--accent);font-style:normal}
+nav .links{
+  display:flex;gap:4px;margin-left:auto;
+  overflow-x:auto;scrollbar-width:none;
+}
+nav .links::-webkit-scrollbar{display:none}
+nav .links a{
+  color:var(--muted);text-decoration:none;font-size:13.5px;
+  padding:6px 12px;border-radius:999px;white-space:nowrap;
+  transition:color .25s,background .25s;
+}
+nav .links a:hover{color:var(--text);background:rgba(184,233,74,.08)}
+nav .links a.active{color:#0a0e0a;background:var(--accent);font-weight:600}
+
+/* ---------- 布局 ---------- */
+main{position:relative}
+section{padding:96px 22px}
+.wrap{max-width:920px;margin:0 auto}
+.kicker{
+  display:inline-block;font-size:12.5px;letter-spacing:.22em;
+  color:var(--accent);border:1px solid rgba(184,233,74,.35);
+  padding:4px 14px;border-radius:999px;margin-bottom:18px;
+  background:rgba(184,233,74,.06);
+}
+h2{
+  font-size:clamp(26px,4vw,38px);line-height:1.3;
+  margin-bottom:16px;font-weight:700;letter-spacing:.01em;
+}
+h2 .hl{color:var(--accent)}
+.lede{color:var(--muted);max-width:46em;margin-bottom:34px;font-size:16.5px}
+p{margin-bottom:1em}
+p.small,.note{color:var(--dim);font-size:13.5px}
+a{color:var(--accent)}
+strong{color:#fff}
+em.lat{font-style:italic;color:var(--muted)}
+
+/* ---------- 首屏 ---------- */
+#hero{
+  min-height:100svh;display:flex;flex-direction:column;
+  justify-content:center;padding-top:120px;position:relative;
+}
+#hero .latin{
+  font-size:13px;letter-spacing:.34em;color:var(--dim);
+  text-transform:uppercase;margin-bottom:10px;
+}
+#hero h1{
+  font-size:clamp(72px,17vw,168px);
+  line-height:1.02;font-weight:800;letter-spacing:.04em;
+  background:linear-gradient(160deg,#f4ffe0 10%,var(--accent) 55%,#6f9c22 95%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+  filter:drop-shadow(0 0 26px rgba(184,233,74,.22));
+  margin-bottom:22px;
+}
+#hero .lead{
+  max-width:38em;color:var(--muted);font-size:clamp(15px,1.6vw,17.5px);
+  margin-bottom:30px;
+}
+#hero .lead b{color:var(--text);font-weight:600}
+.badges{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:44px}
+.badge{
+  font-size:12.5px;color:var(--muted);
+  border:1px solid var(--line);border-radius:999px;
+  padding:5px 14px;background:rgba(17,26,17,.6);
+}
+.scroll-hint{
+  color:var(--dim);font-size:12.5px;letter-spacing:.2em;
+  display:flex;align-items:center;gap:10px;
+}
+.scroll-hint::after{
+  content:"";width:1px;height:34px;
+  background:linear-gradient(var(--accent),transparent);
+  animation:drip 2s ease-in-out infinite;
+}
+@keyframes drip{0%,100%{opacity:.25;transform:scaleY(.6)}50%{opacity:1;transform:scaleY(1)}}
+
+/* ---------- 数字带 ---------- */
+#stats{padding:44px 22px;background:var(--bg2);border-block:1px solid var(--line)}
+#stats .grid{
+  max-width:920px;margin:0 auto;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:18px;
+}
+.stat{text-align:left;padding:6px 4px}
+.stat .num{
+  font-size:clamp(28px,3.6vw,44px);font-weight:800;color:var(--accent);
+  line-height:1.15;font-variant-numeric:tabular-nums;
+  text-shadow:0 0 22px rgba(184,233,74,.25);
+}
+.stat .num small{font-size:.45em;color:var(--muted);font-weight:400;margin-left:2px}
+.stat .lbl{color:var(--dim);font-size:13px;margin-top:6px;line-height:1.5}
+
+/* ---------- 卡片 ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.card{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--radius);padding:22px 22px 18px;
+  transition:transform .35s,border-color .35s,box-shadow .35s;
+}
+.card:hover{
+  transform:translateY(-4px);border-color:rgba(184,233,74,.45);
+  box-shadow:0 14px 34px rgba(0,0,0,.35),0 0 0 1px rgba(184,233,74,.12);
+}
+.card .glyph{
+  font-size:20px;color:var(--accent);margin-bottom:10px;line-height:1;
+  font-family:var(--serif);
+}
+.card h3{font-size:16.5px;margin-bottom:8px;font-weight:700}
+.card p{color:var(--muted);font-size:14px;margin-bottom:0}
+
+/* ---------- 事实条 ---------- */
+.facts{
+  display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;
+}
+.fact{
+  font-size:13.5px;color:var(--muted);
+  background:var(--panel);border:1px solid var(--line);
+  border-left:3px solid var(--accent);
+  padding:9px 14px;border-radius:8px;
+}
+
+/* ---------- 图 ---------- */
+figure{margin:34px 0}
+figure .frame{
+  background:var(--bg2);border:1px solid var(--line);
+  border-radius:var(--radius);padding:20px 16px 10px;
+}
+figure svg{display:block;width:100%;height:auto}
+figcaption{
+  color:var(--dim);font-size:13px;margin-top:12px;text-align:center;
+  line-height:1.7;padding:0 8px;
+}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:720px){.duo{grid-template-columns:1fr}}
+
+/* ---------- 实验 / 培养皿 ---------- */
+#lab .dish{
+  position:relative;border-radius:20px;overflow:hidden;
+  border:1px solid var(--line);
+  background:
+    radial-gradient(120% 90% at 50% 0%,rgba(184,233,74,.05),transparent 60%),
+    #0b100b;
+  box-shadow:inset 0 0 80px rgba(0,0,0,.65),0 18px 50px rgba(0,0,0,.45);
+}
+#lab canvas{
+  display:block;width:100%;height:auto;cursor:crosshair;
+  touch-action:manipulation;
+}
+#lab .hint{
+  position:absolute;left:50%;bottom:16px;transform:translateX(-50%);
+  background:rgba(10,14,10,.78);border:1px solid rgba(184,233,74,.35);
+  color:var(--text);font-size:13px;padding:7px 18px;border-radius:999px;
+  pointer-events:none;transition:opacity .6s;white-space:nowrap;
+  backdrop-filter:blur(6px);
+}
+#lab .hint.hidden{opacity:0}
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.btn{
+  font-family:var(--sans);font-size:14px;cursor:pointer;
+  color:var(--text);background:transparent;
+  border:1px solid var(--line);border-radius:999px;
+  padding:9px 20px;transition:all .25s;
+}
+.btn:hover{border-color:var(--accent);color:var(--accent);box-shadow:0 0 18px rgba(184,233,74,.15)}
+.btn.primary{
+  background:var(--accent);border-color:var(--accent);
+  color:#0a0e0a;font-weight:700;
+}
+.btn.primary:hover{box-shadow:0 0 24px rgba(184,233,74,.4);color:#0a0e0a}
+.btn.on{border-color:var(--amber);color:var(--amber)}
+#lab-status{
+  margin-left:auto;color:var(--dim);font-size:13px;
+  font-variant-numeric:tabular-nums;
+}
+#lab .note{margin-top:14px}
+
+/* ---------- 引用块 ---------- */
+blockquote{
+  margin:44px auto;max-width:44em;text-align:center;
+  font-family:var(--serif);
+  font-size:clamp(19px,2.6vw,26px);line-height:1.9;color:var(--text);
+}
+blockquote .mark{color:var(--accent);font-size:1.4em;line-height:0;vertical-align:-.28em}
+blockquote .sub{
+  display:block;margin-top:14px;font-family:var(--sans);
+  font-size:13.5px;color:var(--dim);letter-spacing:.08em;
+}
+
+/* ---------- 个人笔记 ---------- */
+.personal{
+  margin-top:40px;padding:26px 28px;
+  border:1px dashed rgba(184,233,74,.4);border-radius:var(--radius);
+  background:linear-gradient(180deg,rgba(184,233,74,.05),transparent);
+}
+.personal h3{font-size:15px;color:var(--accent);margin-bottom:10px;letter-spacing:.08em}
+.personal p{color:var(--muted);font-size:15px;margin-bottom:.6em}
+.personal p:last-child{margin-bottom:0}
+
+/* ---------- 词典 ---------- */
+.dict{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.dict .entry{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;padding:16px 18px;
+}
+.dict dt{font-weight:700;font-size:15px;color:var(--text)}
+.dict dt span{color:var(--dim);font-weight:400;font-size:12.5px;margin-left:8px;font-style:italic}
+.dict dd{color:var(--muted);font-size:13.5px;margin-top:6px;line-height:1.75}
+
+/* ---------- 参考 ---------- */
+.refs{list-style:none;counter-reset:r}
+.refs li{
+  counter-increment:r;position:relative;
+  padding:14px 16px 14px 52px;margin-bottom:10px;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  color:var(--muted);font-size:14.5px;
+}
+.refs li::before{
+  content:counter(r,decimal-leading-zero);
+  position:absolute;left:16px;top:14px;
+  color:var(--accent);font-weight:700;font-size:14px;
+  font-variant-numeric:tabular-nums;
+}
+.refs b{color:var(--text)}
+
+/* ---------- 页脚 ---------- */
+footer{
+  border-top:1px solid var(--line);background:var(--bg2);
+  padding:44px 22px 54px;text-align:center;color:var(--dim);font-size:13px;
+}
+footer .spore{
+  display:inline-block;width:9px;height:9px;border-radius:50%;
+  background:var(--accent);margin-bottom:16px;
+  box-shadow:0 0 14px rgba(184,233,74,.8);
+  animation:pulse 3s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{transform:scale(.8);opacity:.6}50%{transform:scale(1.15);opacity:1}}
+footer p{margin-bottom:6px}
+
+/* ---------- 入场动画 ---------- */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+.reveal.in{opacity:1;transform:none}
+.reveal.d1{transition-delay:.08s}.reveal.d2{transition-delay:.16s}
+.reveal.d3{transition-delay:.24s}.reveal.d4{transition-delay:.32s}
+
+@media (max-width:640px){
+  section{padding:72px 18px}
+  #stats .grid{grid-template-columns:repeat(2,1fr)}
+  #lab-status{margin-left:0;width:100%}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none;transition:none}
+  .scroll-hint::after,.spore{animation:none}
+}
+</style>
+</head>
+<body>
+
+<canvas id="hero-canvas" aria-hidden="true"></canvas>
+<div id="progress" aria-hidden="true"></div>
+
+<nav aria-label="页面导航">
+  <a class="brand" href="#hero">黏菌 <em>·</em> PHYSARUM</a>
+  <div class="links">
+    <a href="#what">它是什么</a>
+    <a href="#maze">迷宫</a>
+    <a href="#tokyo">东京</a>
+    <a href="#lab">动手实验</a>
+    <a href="#mind">智能</a>
+    <a href="#refs">资料</a>
+  </div>
+</nav>
+
+<main>
+
+<!-- ================= 首屏 ================= -->
+<section id="hero">
+  <div class="wrap">
+    <p class="latin">Physarum polycephalum · 多头绒泡菌</p>
+    <h1>黏菌</h1>
+    <p class="lead">
+      它没有大脑，没有神经元，没有肌肉，甚至不属于植物、动物、真菌中的任何一类。
+      但它会<b>解迷宫</b>、会<b>复刻城市的铁路网</b>、会<b>学习</b>、会<b>计算最短路径</b>——
+      靠的只是一团会流动的、黄色的细胞质。
+      这个页面，为我真正着迷的东西而做。
+    </p>
+    <div class="badges">
+      <span class="badge"># 原生生物</span>
+      <span class="badge"># 去中心化智能</span>
+      <span class="badge"># 生物计算</span>
+      <span class="badge"># 没有脑子的数学家</span>
+    </div>
+    <p class="scroll-hint">向下滚动，进入培养皿</p>
+  </div>
+</section>
+
+<!-- ================= 数字带 ================= -->
+<section id="stats" aria-label关键数字">
+  <div class="grid">
+    <div class="stat reveal">
+      <div class="num">0</div>
+      <div class="lbl">个神经元、个脑细胞——<br>它从头到尾只有一个细胞</div>
+    </div>
+    <div class="stat reveal d1">
+      <div class="num">10 000<small>+</small></div>
+      <div class="lbl">个细胞核共享同一团细胞质<br>（多核体，"一个巨大的变形虫"）</div>
+    </div>
+    <div class="stat reveal d2">
+      <div class="num"><span data-count="26">0</span><small> 小时</small></div>
+      <div class="lbl">黏菌"画出"近似东京铁路网<br>所需的时间（示意实验）</div>
+    </div>
+    <div class="stat reveal d3">
+      <div class="num"><span data-count="31">0</span><small> 个</small></div>
+      <div class="lbl">实验中的"车站"——<br>31 片燕麦，摆在东京铁路节点上</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 它是什么 ================= -->
+<section id="what">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="kicker">身份档案</span>
+      <h2>它到底<span class="hl">算</span>什么？</h2>
+      <p class="lede">
+        名字里带"菌"，它却既不是真菌，也不是植物或动物。在分类学上，黏菌属于
+        <strong>原生生物</strong>（变形虫总门 Amoebozoa）——说得直白点：
+        它是一只大得离谱、没有外壳的<strong>变形虫</strong>。
+        我们今天讲的主角 <em class="lat">Physarum polycephalum</em>（多头绒泡菌，
+        又称实黏菌），是其中最有名的一位：温带林地的腐木与落叶层里，
+        一片亮黄色、会缓缓爬行的"路网"。
+      </p>
+    </div>
+
+    <div class="cards">
+      <div class="card reveal">
+        <div class="glyph">✕</div>
+        <h3>不是植物</h3>
+        <p>不进行光合作用。它以细菌、孢子与有机碎屑为食，靠吞噬和胞外消化"吃饭"。</p>
+      </div>
+      <div class="card reveal d1">
+        <div class="glyph">✕</div>
+        <h3>不是动物</h3>
+        <p>没有嘴、没有腿、没有神经，更没有器官。它靠整个身体变形移动（变形运动）。</p>
+      </div>
+      <div class="card reveal d2">
+        <div class="glyph">✕</div>
+        <h3>不是真菌</h3>
+        <p>旧时因"像菌"而被归入真菌界；分子系统学显示它与真正的真菌相距甚远。</p>
+      </div>
+      <div class="card reveal d3">
+        <div class="glyph">✓</div>
+        <h3>它真正的样子</h3>
+        <p>一团没有固定形状、不断蔓延的<strong>原生质团</strong>（plasmodium）——"它"其实就是这团流动的物质本身。</p>
+      </div>
+    </div>
+
+    <figure class="reveal">
+      <div class="frame">
+        <!-- 生命周期 -->
+        <svg viewBox="0 0 760 190" role="img" aria-label="黏菌生命周期示意：孢子、萌发融合、原生质团、子实体">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#b8e94a"/>
+            </marker>
+          </defs>
+          <!-- 回环箭头 -->
+          <path d="M 640 46 C 640 12, 120 12, 120 46" fill="none" stroke="#6d7c64" stroke-width="1.4" stroke-dasharray="5 5" marker-end="url(#arr)"/>
+          <text x="380" y="24" text-anchor="middle" fill="#6d7c64" font-size="12">孢子随风、水与昆虫扩散，开始新一轮循环</text>
+          <!-- 阶段 1 -->
+          <g>
+            <rect x="20" y="46" width="180" height="96" rx="14" fill="#111a11" stroke="#26331f"/>
+            <circle cx="60" cy="80" r="4" fill="#b8e94a" opacity=".9"/>
+            <circle cx="74" cy="92" r="2.6" fill="#b8e94a" opacity=".55"/>
+            <circle cx="52" cy="98" r="2" fill="#b8e94a" opacity=".4"/>
+            <text x="110" y="86" text-anchor="middle" fill="#e9efe1" font-size="16" font-weight="700">① 孢子</text>
+            <text x="110" y="110" text-anchor="middle" fill="#9cad91" font-size="12">休眠 · 扩散</text>
+            <text x="110" y="128" text-anchor="middle" fill="#6d7c64" font-size="11">耐饥渴的"种子"</text>
+          </g>
+          <line x1="204" y1="94" x2="228" y2="94" stroke="#b8e94a" stroke-width="1.6" marker-end="url(#arr)"/>
+          <!-- 阶段 2 -->
+          <g>
+            <rect x="232" y="46" width="180" height="96" rx="14" fill="#111a11" stroke="#26331f"/>
+            <circle cx="286" cy="88" r="13" fill="none" stroke="#b8e94a" stroke-width="1.6"/>
+            <circle cx="308" cy="94" r="10" fill="none" stroke="#b8e94a" stroke-width="1.6" opacity=".7"/>
+            <text x="322" y="86" text-anchor="middle" fill="#e9efe1" font-size="16" font-weight="700">② 萌发·融合</text>
+            <text x="322" y="110" text-anchor="middle" fill="#9cad91" font-size="12">变形细胞相遇融合</text>
+            <text x="322" y="128" text-anchor="middle" fill="#6d7c64" font-size="11">多核体由此形成</text>
+          </g>
+          <line x1="416" y1="94" x2="440" y2="94" stroke="#b8e94a" stroke-width="1.6" marker-end="url(#arr)"/>
+          <!-- 阶段 3 -->
+          <g>
+            <rect x="444" y="46" width="192" height="96" rx="14" fill="#152014" stroke="#b8e94a" stroke-opacity=".5"/>
+            <path d="M470 108 q 12 -22 24 -6 q 12 16 26 -4 q 12 -18 26 2" fill="none" stroke="#b8e94a" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="522" cy="102" r="2.6" fill="#ffd166"/>
+            <text x="540" y="86" text-anchor="middle" fill="#e9efe1" font-size="16" font-weight="700">③ 原生质团</text>
+            <text x="540" y="110" text-anchor="middle" fill="#9cad91" font-size="12">摄食 · 生长 · "思考"</text>
+            <text x="540" y="128" text-anchor="middle" fill="#6d7c64" font-size="11">主角登场，可存活数月以上</text>
+          </g>
+          <line x1="640" y1="94" x2="664" y2="94" stroke="#b8e94a" stroke-width="1.6" marker-end="url(#arr)"/>
+          <!-- 阶段 4 -->
+          <g>
+            <rect x="668" y="46" width="0" height="0" fill="none"/>
+            <path d="M 700 130 q 0 -26 18 -26 q 18 0 18 26 z" fill="#111a11" stroke="#26331f"/>
+            <text x="718" y="86" text-anchor="middle" fill="#e9efe1" font-size="15" font-weight="700">④ 子实体</text>
+            <text x="718" y="110" text-anchor="middle" fill="#9cad91" font-size="11.5">成熟产孢</text>
+            <text x="718" y="128" text-anchor="middle" fill="#6d7c64" font-size="10.5">环境恶化时出现</text>
+          </g>
+        </svg>
+      </div>
+      <figcaption>黏菌的生活史（示意）。我们所说的"一只黏菌"，通常指第 ③ 阶段那团不断蔓延的原生质团——它同时是一个细胞、上万份细胞核、以及一台湿的计算机。</figcaption>
+    </figure>
+
+    <div class="facts reveal">
+      <span class="fact">一个细胞，上万个细胞核（多核体 / 合胞体）</span>
+      <span class="fact">原生质团可以蔓延得比一张 A4 纸还大</span>
+      <span class="fact">觅食时每小时可推进数厘米</span>
+      <span class="fact">饥饿时缩成"菌核"休眠，遇水可复活，数月乃至数年</span>
+      <span class="fact">避开蓝光与紫外线，趋向燕麦等养分</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 迷宫 ================= -->
+<section id="maze">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="kicker">实验一 · 迷宫</span>
+      <h2>迷宫里的<span class="hl">数学家</span></h2>
+      <p class="lede">
+        2000 年，日本科学家中神敏之（Toshiyuki Nakagaki）团队在《自然》（Nature）
+        上发表了一篇标题极其克制的论文：《变形虫样生物解迷宫》
+        （Maze-solving by an amoeboid organism）。实验本身并不复杂——
+        把黏菌放进迷宫，在另一端放上它爱吃的燕麦片。
+        几小时后回头看：<strong>所有死胡同都被撤掉了，只剩一条干净、高效的主通道，直抵食物。</strong>
+      </p>
+    </div>
+
+    <figure class="reveal">
+      <div class="frame">
+        <svg viewBox="0 0 560 250" role="img" aria-label="黏菌解迷宫示意：探索分支被修剪，只留一条主通道通向食物">
+          <defs>
+            <filter id="glowA" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="3.2" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <!-- 探索痕迹（已消退） -->
+          <g stroke="#9cad91" stroke-opacity=".16" fill="none" stroke-width="1.6" stroke-dasharray="3 5">
+            <path d="M 110 128 C 150 128, 160 200, 220 208"/>
+            <path d="M 250 74 C 268 44, 300 36, 330 40"/>
+            <path d="M 330 158 C 356 196, 396 200, 420 190"/>
+          </g>
+          <!-- 死胡同（被撤掉） -->
+          <g stroke="#5a6650" fill="none" stroke-width="2.4" stroke-linecap="round" opacity=".75">
+            <path d="M 110 128 C 128 126, 132 66, 168 56"/>
+            <path d="M 110 128 C 126 132, 128 186, 158 196"/>
+            <path d="M 252 70 C 262 96, 292 104, 312 96"/>
+            <path d="M 336 152 C 348 128, 380 122, 398 130"/>
+          </g>
+          <g fill="#5a6650" font-size="15" opacity=".8">
+            <text x="172" y="50">×</text><text x="162" y="210">×</text>
+            <text x="316" y="92">×</text><text x="402" y="126">×</text>
+          </g>
+          <!-- 主干探索路径 -->
+          <path d="M 30 128 C 66 128, 82 128, 110 128 C 168 128, 190 70, 252 70 C 306 70, 300 152, 336 152 C 386 152, 400 128, 452 128"
+                fill="none" stroke="#b8e94a" stroke-width="7" stroke-linecap="round" filter="url(#glowA)"/>
+          <!-- 起点 -->
+          <circle cx="30" cy="128" r="7" fill="#e9efe1"/>
+          <text x="30" y="156" text-anchor="middle" fill="#9cad91" font-size="12.5">起点</text>
+          <!-- 食物 -->
+          <g>
+            <circle cx="470" cy="122" r="6" fill="#ffd166"/>
+            <circle cx="482" cy="132" r="5" fill="#ffd166" opacity=".85"/>
+            <circle cx="466" cy="136" r="4" fill="#ffd166" opacity=".7"/>
+            <text x="474" y="162" text-anchor="middle" fill="#ffd166" font-size="12.5">食物（燕麦片）</text>
+          </g>
+          <!-- 标注 -->
+          <text x="196" y="234" fill="#6d7c64" font-size="12">虚线 = 最初的全面探索（痕迹随时间消退）</text>
+          <text x="356" y="234" fill="#6d7c64" font-size="12">×</text>
+          <text x="368" y="234" fill="#6d7c64" font-size="12">= 被撤回的死胡同</text>
+          <text x="238" y="46" fill="#b8e94a" font-size="12.5">最终保留的高效通道</text>
+        </svg>
+      </div>
+      <figcaption>黏菌解迷宫的原理（示意）：先向所有方向伸出伪足试探，哪条路"走通"、养分信号能顺利回流，哪条就被保留并不断加固；死胡同则被逐渐撤回。</figcaption>
+    </figure>
+
+    <div class="cards">
+      <div class="card reveal">
+        <div class="glyph">①</div>
+        <h3>先探索，后修剪</h3>
+        <p>初期它毫无章法地蔓延到每个角落；随后通过正反馈，把"能通到食物"的路径加宽加固，撤掉全部死胡同。</p>
+      </div>
+      <div class="card reveal d1">
+        <div class="glyph">②</div>
+        <h3>找到的是"最短"</h3>
+        <p>重复实验中，它总汇成接近最短路径的通道。没有大脑，也没有任何"计算"的指令——优化是物理过程本身的副产品。</p>
+      </div>
+      <div class="card reveal d2">
+        <div class="glyph">③</div>
+        <h3>管道就是它的 CPU</h3>
+        <p>原生质在细管中往复流动（shuttle streaming，环流）。整张网络同时进行着运输、传感与"运算"——身体即机器。</p>
+      </div>
+    </div>
+    <p class="note reveal" style="margin-top:22px">这类"非常规计算"后来发展成一个专门的方向：用黏菌解 Steiner 树、最短路径、 even 模拟交通与管网——统称"黏菌计算机"（physarum computing）。</p>
+  </div>
+</section>
+
+<!-- ================= 东京 ================= -->
+<section id="tokyo">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="kicker">实验二 · 城市</span>
+      <h2>它"画"出了<span class="hl">东京的铁路网</span></h2>
+      <p class="lede">
+        2010 年前后，英国西英格兰大学的 Andrew Adamatzky 团队做了此后被广泛报道的实验：
+        在培养皿里，按东京主要铁路节点的位置摆上 30 多片燕麦——相当于 31 座"车站"——
+        然后接入黏菌。据当时的报道，约 <strong>26 小时</strong>后，它长出的运输网络
+        与人类花了近一个世纪铺建出来的东京铁路网惊人地相似；
+        而且更"经济"：总长度更短，对节点失效的韧性也不逊色。
+      </p>
+    </div>
+
+    <figure class="reveal">
+      <div class="duo">
+        <div class="frame">
+          <svg viewBox="0 0 420 340" role="img" aria-label="东京铁路网示意：人类修建的复杂路网">
+            <g stroke="#5a6650" stroke-width="2" fill="none" opacity=".9">
+              <line x1="232" y1="38" x2="120" y2="52"/>
+              <line x1="232" y1="38" x2="286" y2="110"/>
+              <line x1="286" y1="110" x2="352" y2="150"/>
+              <line x1="352" y1="150" x2="368" y2="238"/>
+              <line x1="286" y1="110" x2="268" y2="196"/>
+              <line x1="268" y1="196" x2="368" y2="238"/>
+              <line x1="268" y1="196" x2="168" y2="262"/>
+              <line x1="168" y1="262" x2="150" y2="308"/>
+              <line x1="140" y1="196" x2="168" y2="262"/>
+              <line x1="140" y1="196" x2="176" y2="128"/>
+              <line x1="176" y1="128" x2="232" y2="38"/>
+            </g>
+            <g font-size="12" fill="#9cad91">
+              <circle cx="232" cy="38" r="5" fill="#c9d4bd"/><text x="244" y="42">大宫</text>
+              <circle cx="120" cy="52" r="4" fill="#c9d4bd"/><text x="88" y="44">川越</text>
+              <circle cx="286" cy="110" r="5" fill="#c9d4bd"/><text x="298" y="106">上野</text>
+              <circle cx="352" cy="150" r="4" fill="#c9d4bd"/><text x="330" y="140">松户</text>
+              <circle cx="176" cy="128" r="4" fill="#c9d4bd"/><text x="140" y="122">池袋</text>
+              <circle cx="268" cy="196" r="6.5" fill="#e9efe1"/><text x="280" y="200" fill="#e9efe1" font-weight="700">东京</text>
+              <circle cx="140" cy="196" r="5" fill="#c9d4bd"/><text x="104" y="192">新宿</text>
+              <circle cx="168" cy="262" r="5" fill="#c9d4bd"/><text x="180" y="272">涩谷</text>
+              <circle cx="150" cy="308" r="5" fill="#c9d4bd"/><text x="162" y="318">横滨</text>
+              <circle cx="368" cy="238" r="5" fill="#c9d4bd"/><text x="380" y="244">千叶</text>
+            </g>
+            <text x="210" y="332" text-anchor="middle" fill="#6d7c64" font-size="12">人类：约一个世纪，层层叠叠</text>
+          </svg>
+        </div>
+        <div class="frame">
+          <svg viewBox="0 0 420 340" role="img" aria-label="黏菌网络示意：26 小时长出的近似路网">
+            <defs>
+              <filter id="glowB" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="2.6" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <g stroke="#b8e94a" stroke-width="2.6" fill="none" stroke-linecap="round" filter="url(#glowB)">
+              <path d="M 232 38 Q 172 34 120 52"/>
+              <path d="M 232 38 Q 268 68 286 110"/>
+              <path d="M 286 110 Q 326 124 352 150"/>
+              <path d="M 352 150 Q 372 192 368 238"/>
+              <path d="M 286 110 Q 270 152 268 196"/>
+              <path d="M 268 196 Q 326 226 368 238"/>
+              <path d="M 268 196 Q 212 236 168 262"/>
+              <path d="M 168 262 Q 152 288 150 308"/>
+              <path d="M 140 196 Q 148 232 168 262"/>
+              <path d="M 140 196 Q 150 158 176 128"/>
+              <path d="M 176 128 Q 212 76 232 38"/>
+            </g>
+            <g font-size="12" fill="#cfe39a">
+              <circle cx="232" cy="38" r="5" fill="#b8e94a"/><text x="244" y="42">大宫</text>
+              <circle cx="120" cy="52" r="4" fill="#b8e94a"/><text x="88" y="44">川越</text>
+              <circle cx="286" cy="110" r="5" fill="#b8e94a"/><text x="298" y="106">上野</text>
+              <circle cx="352" cy="150" r="4" fill="#b8e94a"/><text x="330" y="140">松户</text>
+              <circle cx="176" cy="128" r="4" fill="#b8e94a"/><text x="140" y="122">池袋</text>
+              <circle cx="268" cy="196" r="6.5" fill="#e9ffe0"/><text x="280" y="200" fill="#e9ffe0" font-weight="700">东京</text>
+              <circle cx="140" cy="196" r="5" fill="#b8e94a"/><text x="104" y="192">新宿</text>
+              <circle cx="168" cy="262" r="5" fill="#b8e94a"/><text x="180" y="272">涩谷</text>
+              <circle cx="150" cy="308" r="5" fill="#b8e94a"/><text x="162" y="318">横滨</text>
+              <circle cx="368" cy="238" r="5" fill="#b8e94a"/><text x="380" y="244">千叶</text>
+            </g>
+            <text x="210" y="332" text-anchor="middle" fill="#6d7c64" font-size="12">黏菌：约 26 小时，一张网</text>
+          </svg>
+        </div>
+      </div>
+      <figcaption>示意图：依据公开报道重绘的简化版本，站点与连线均为示意，非精确数据。左：东京铁路网（示意）；右：黏菌形成的运输网络（示意）。</figcaption>
+    </figure>
+
+    <div class="cards">
+      <div class="card reveal">
+        <div class="glyph">≒</div>
+        <h3>同一类数学问题</h3>
+        <p>在"用最短的总连线把若干节点连起来"这个问题上（Steiner 树的近似解），人类工程师与黏菌面对的是同一张考卷。</p>
+      </div>
+      <div class="card reveal d1">
+        <div class="glyph">↯</div>
+        <h3>更快的解，不同的代价</h3>
+        <p>黏菌用约一天完成人类近百年的工程；代价是：这张网不会签字、不会投标，也无法"扩容"——它只在培养皿里有效。</p>
+      </div>
+      <div class="card reveal d2">
+        <div class="glyph">⌾</div>
+        <h3>意外的韧性</h3>
+        <p>据报道，模拟"车站"失效时，黏菌网络的表现相当稳健——去中心化结构天然抗单点故障。这一点，交通工程师至今仍在借鉴。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 动手实验 ================= -->
+<section id="lab">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="kicker">现场 · 培养皿</span>
+      <h2>轮到你了：<span class="hl">亲手喂一只黏菌</span></h2>
+      <p class="lede">
+        下面是一个简化版的黏菌智能体模拟（agent-based），算法原理与真实实验一致：
+        黏菌沿路留下化学痕迹，又顺着痕迹加固路径，同时被食物吸引——
+        于是网络在两者之间自发涌现。<strong>点击培养皿投放燕麦片</strong>，
+        或者打开"自动撒食物"，看它自己经营一座城市。
+      </p>
+    </div>
+
+    <div class="reveal">
+      <div class="dish">
+        <canvas id="petri" width="720" height="480" aria-label="黏菌网络模拟器：点击投放食物，观察黏菌网络生长"></canvas>
+        <div class="hint" id="petri-hint">点击培养皿，投放燕麦片 🌾</div>
+      </div>
+      <div class="controls">
+        <button class="btn primary" id="btn-food" type="button">自动撒食物：关</button>
+        <button class="btn" id="btn-pause" type="button">暂停</button>
+        <button class="btn" id="btn-clear" type="button">清空培养皿</button>
+        <span id="lab-status">食物 3 片 · 已运行 0 秒</span>
+      </div>
+      <p class="note">
+        说明：这是对黏菌行为的<strong>简化模拟</strong>。真实的它靠离子振荡与肌动球蛋白收缩驱动原生质环流，
+        依靠精确的化学梯度导航；模型只能取其神韵。想看更"硬核"的版本，可以搜索
+        "Physarum simulation" 或阅读 Jeff Jones 的 Physarum 算法笔记。
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 智能 ================= -->
+<section id="mind">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="kicker">为什么着迷</span>
+      <h2>没有大脑的<span class="hl">智能</span></h2>
+      <p class="lede">
+        把上面所有实验放在一起，会发现一件违反直觉的事：
+        决策、记忆、学习、优化、容错——这些我们习惯称之为"智能"的东西，
+        竟然可以在<strong>零神经元</strong>的系统里完整出现。
+        黏菌不是"像"有智能，它是用另一套物理化学基质，把智能做了一遍。
+      </p>
+    </div>
+
+    <div class="cards">
+      <div class="card reveal">
+        <div class="glyph">◈</div>
+        <h3>决策</h3>
+        <p>面对养分、光、毒物、湿度的多重梯度，它实时权衡前进方向。整套"决策系统"就是细胞膜上的受体与细胞内的离子波。</p>
+      </div>
+      <div class="card reveal d1">
+        <div class="glyph">◈</div>
+        <h3>记忆</h3>
+        <p>反复接触浸过奎宁（苦味）的纸片后，它会逐渐"学会"不再躲避——这种习惯化记忆可以保留数天。没有大脑，记忆写在细胞的"耐心"里。</p>
+      </div>
+      <div class="card reveal d2">
+        <div class="glyph">◈</div>
+        <h3>生物钟</h3>
+        <p>在恒温恒暗的培养箱里，它的原生质团仍以约 24 小时为周期收缩振荡，由基因振荡器驱动——它知道自己"该什么时候起床"。</p>
+      </div>
+      <div class="card reveal">
+        <div class="glyph">◈</div>
+        <h3>运动</h3>
+        <p>靠细胞骨架（肌动蛋白）的聚合与收缩推动整个身体流动，速度可达每小时数厘米。它不用肌肉，它整个身体就是肌肉。</p>
+      </div>
+      <div class="card reveal d1">
+        <div class="glyph">◈</div>
+        <h3>通信</h3>
+        <p>管道中传播的化学波让网络"知道"哪里堵塞、哪里通畅——一张自带路由表的活地图，信息以波的形式实时调度。</p>
+      </div>
+      <div class="card reveal d2">
+        <div class="glyph">◈</div>
+        <h3>自愈</h3>
+        <p>管道被切断、身体被分割后，它能快速重连、重新分配流量。容错不是设计出来的，是写进身体结构里的默认值。</p>
+      </div>
+    </div>
+
+    <blockquote class="reveal">
+      <span class="mark">“</span>
+      它从未"想过"任何问题，<br>却解决了一个又一个优化问题。
+      <span class="sub">——智能也许不住在头脑里，它住在"与环境反复博弈"的过程里</span>
+    </blockquote>
+
+    <div class="personal reveal">
+      <h3>为什么偏偏是它</h3>
+      <p>
+        我着迷于黏菌，因为它把"智能"从头脑里拽了出来：一团没有中枢、没有蓝图、甚至没有固定形状的细胞质，
+        只靠<strong>痕迹、反馈与时间</strong>，也能走出迷宫、铺出路网、学会分辨苦与不苦。
+      </p>
+      <p>
+        每次觉得"思考必须很复杂""智能必须有主人"的时候，我就想想培养皿里那团黄色的网——
+        它没有任何"自己"，却把每一件事都办成了。这大概是我见过最谦逊、也最硬核的聪明。
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 词典 ================= -->
+<section id="dict">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="kicker">名词小词典</span>
+      <h2>看懂黏菌的<span class="hl">七个词</span></h2>
+    </div>
+    <dl class="dict" style="margin-top:26px">
+      <div class="entry reveal"><dt>原生质团 <span>plasmodium</span></dt><dd>黏菌的营养体：一团多核、会流动、没有边界的细胞质。说"一只黏菌"，指的就是它。</dd></div>
+      <div class="entry reveal d1"><dt>多核体 <span>syncytium</span></dt><dd>许多细胞核共享同一团细胞质的状态。多头绒泡菌的一个原生质团可含上万个核，却只有同一层细胞膜。</dd></div>
+      <div class="entry reveal d2"><dt>菌核 <span>sclerotium</span></dt><dd>环境恶劣时脱水缩成的休眠体，外表皱缩、代谢近乎停摆，遇水可"复活"，可存活数月乃至数年。</dd></div>
+      <div class="entry reveal"><dt>子实体 <span>sporocarp</span></dt><dd>成熟后竖起的微小"蘑菇"，负责释放孢子进行繁殖。从原生质团到子实体的转变，受光与湿度调控。</dd></div>
+      <div class="entry reveal d1"><dt>环流 <span>shuttle streaming</span></dt><dd>原生质在管道中有节奏地往返振荡，每秒可达毫米级——它是黏菌运输养分与"计算"的引擎。</dd></div>
+      <div class="entry reveal d2"><dt>趋化性 / 趋光性 <span>chemotaxis / phototaxis</span></dt><dd>对化学物质与光的定向响应：趋向养分，避开蓝光与紫外线。这就是它的全部"感官"。</dd></div>
+      <div class="entry reveal"><dt>习惯化 <span>habituation</span></dt><dd>对重复出现且无害的刺激逐渐减少反应——最原始的学习形式之一，黏菌做到 perfection。</dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- ================= 资料 ================= -->
+<section id="refs">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="kicker">延伸阅读</span>
+      <h2>想继续<span class="hl">挖下去</span>？</h2>
+    </div>
+    <ol class="refs" style="margin-top:26px">
+      <li class="reveal"><b>Nakagaki, T., Yamada, H. &amp; Tóth, Á. (2000). Maze-solving by an amoeboid organism. <em>Nature</em> 407, 470.</b><br>黏菌解迷宫的奠基论文，标题冷静，内容疯狂。本页"迷宫"一节的主要出处。</li>
+      <li class="reveal d1"><b>Andrew Adamatzky（英国西英格兰大学）团队的"黏菌计算机"系列研究（2000 年代起）。</b><br>包括用黏菌模拟东京铁路网的著名工作，以及 Steiner 树、交通网络等大量"非常规计算"实验。</li>
+      <li class="reveal d2"><b>中神敏之（Toshiyuki Nakagaki）团队的后续研究。</b><br>检索关键词：Physarum decision-making、Physarum memory、Physarum oscillation——关于黏菌的决策、记忆与生物钟。</li>
+      <li class="reveal"><b>维基百科：<a href="https://zh.wikipedia.org/wiki/%E5%A4%9A%E5%A4%B4%E7%BB%92%E6%B3%A1%E8%8F%8C" target="_blank" rel="noopener">多头绒泡菌（中文）</a> · <a href="https://en.wikipedia.org/wiki/Physarum_polycephalum" target="_blank" rel="noopener">Physarum polycephalum（英文）</a></b><br>分类、生活史与文献线索的起点。</li>
+      <li class="reveal d1"><b>想亲手养一只？</b><br>材料：琼脂培养皿、燕麦片、一小块潮湿的腐木或表层土样品；避光静养数日即可。爱好者教程搜索关键词："grow slime mold at home" / "培养黏菌"。</li>
+    </ol>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <span class="spore" aria-hidden="true"></span>
+  <p><strong style="color:var(--muted)">黏菌 · 没有大脑的智能</strong></p>
+  <p>网页工厂 · 工位 AL · 2026 年 12 月</p>
+  <p>单文件 · 无外部依赖 · 可离线打开 · HTML/CSS/JS 手工打造</p>
+  <p style="margin-top:10px">献给所有不用大脑、却把事情办成的家伙。</p>
+</footer>
+
+<noscript><p style="text-align:center;padding:20px;color:var(--muted)">本页的交互模拟需要 JavaScript；其余内容均可正常阅读。</p></noscript>
+
+<script>
+(function () {
+'use strict';
+
+/* ================= 工具 ================= */
+var $ = function (s) { return document.querySelector(s); };
+var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= 顶部进度条 ================= */
+(function () {
+  var bar = $('#progress');
+  var ticking = false;
+  function update() {
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    var p = max > 0 ? (h.scrollTop / max) * 100 : 0;
+    bar.style.width = p + '%';
+    ticking = false;
+  }
+  window.addEventListener('scroll', function () {
+    if (!ticking) { ticking = true; requestAnimationFrame(update); }
+  }, { passive: true });
+  update();
+})();
+
+/* ================= 导航高亮（scrollspy） ================= */
+(function () {
+  var links = $$('nav .links a');
+  var map = {};
+  links.forEach(function (a) { map[a.getAttribute('href').slice(1)] = a; });
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) {
+        links.forEach(function (a) { a.classList.remove('active'); });
+        var a = map[e.target.id];
+        if (a) a.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-40% 0px -55% 0px' });
+  ['what', 'maze', 'tokyo', 'lab', 'mind', 'refs'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) io.observe(el);
+  });
+})();
+
+/* ================= 入场动画 & 数字滚动 ================= */
+(function () {
+  var reveals = $$('.reveal');
+  if (reduceMotion || !('IntersectionObserver' in window)) {
+    reveals.forEach(function (el) { el.classList.add('in'); });
+  } else {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.12 });
+    reveals.forEach(function (el) { io.observe(el); });
+  }
+
+  function animateCount(el) {
+    var target = parseInt(el.getAttribute('data-count'), 10);
+    if (reduceMotion) { el.textContent = String(target); return; }
+    var t0 = null, dur = 1400;
+    function tick(ts) {
+      if (!t0) t0 = ts;
+      var k = Math.min(1, (ts - t0) / dur);
+      k = 1 - Math.pow(1 - k, 3);
+      el.textContent = String(Math.round(target * k));
+      if (k < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  var nums = $$('[data-count]');
+  if ('IntersectionObserver' in window && !reduceMotion) {
+    var io2 = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { animateCount(e.target); io2.unobserve(e.target); }
+      });
+    }, { threshold: 0.6 });
+    nums.forEach(function (el) { io2.observe(el); });
+  } else {
+    nums.forEach(function (el) { el.textContent = el.getAttribute('data-count'); });
+  }
+})();
+
+/* ================= 首屏背景：漂浮的黏菌网络 ================= */
+(function () {
+  var canvas = $('#hero-canvas');
+  var ctx = canvas.getContext('2d');
+  var W = 0, H = 0, dpr = 1;
+  var agents = [];
+  var pointer = { x: -9999, y: -9999 };
+  var running = true;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#0a0e0a';
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function seed() {
+    agents.length = 0;
+    var n = Math.max(120, Math.min(300, Math.round(W * H / 6500)));
+    for (var i = 0; i < n; i++) {
+      agents.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        a: Math.random() * Math.PI * 2,
+        s: 0.5 + Math.random() * 0.9,
+        hot: Math.random() < 0.08
+      });
+    }
+  }
+
+  function step() {
+    // 半透明覆盖 → 拖尾渐隐
+    ctx.fillStyle = 'rgba(10,14,10,0.05)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < agents.length; i++) {
+      var g = agents[i];
+      g.a += (Math.random() - 0.5) * 0.28;
+      if (pointer.x > -999) {
+        var want = Math.atan2(pointer.y - g.y, pointer.x - g.x);
+        var d = want - g.a;
+        while (d > Math.PI) d -= Math.PI * 2;
+        while (d < -Math.PI) d += Math.PI * 2;
+        g.a += d * 0.012;
+      }
+      g.x += Math.cos(g.a) * g.s;
+      g.y += Math.sin(g.a) * g.s;
+      if (g.x < -8) g.x += W + 16; else if (g.x > W + 8) g.x -= W + 16;
+      if (g.y < -8) g.y += H + 16; else if (g.y > H + 8) g.y -= H + 16;
+      ctx.fillStyle = g.hot ? 'rgba(233,255,190,0.6)' : 'rgba(160,214,60,0.42)';
+      ctx.fillRect(g.x, g.y, 1.7, 1.7);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function loop() {
+    if (running) step();
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', function () { resize(); seed(); });
+  window.addEventListener('pointermove', function (e) { pointer.x = e.clientX; pointer.y = e.clientY; }, { passive: true });
+  document.addEventListener('pointerleave', function () { pointer.x = -9999; pointer.y = -9999; });
+
+  resize(); seed();
+
+  if (reduceMotion) {
+    // 静态呈现：快速跑若干步，画出一张定格的网络
+    for (var i = 0; i < 500; i++) step();
+  } else {
+    // 首屏滚出视口后暂停，省电
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        running = entries[0].isIntersecting;
+      }, { threshold: 0 }).observe($('#hero'));
+    }
+    requestAnimationFrame(loop);
+  }
+})();
+
+/* ================= 培养皿：Physarum 智能体模拟 ================= */
+(function () {
+  var canvas = $('#petri');
+  if (!canvas || !canvas.getContext) return;
+  var ctx = canvas.getContext('2d');
+
+  // --- 网格与参数 ---
+  var W = 360, H = 240;          // 内部模拟分辨率
+  var N = 4500;                  // 智能体数量
+  var SPEED = 1.0;               // 每帧步长（格）
+  var SENSOR = 10;               // 传感器距离
+  var SA = 0.5;                  // 传感器夹角（弧度）
+  var TURN = 0.25;               // 最大转向角/帧
+  var DEP = 0.5;                 // 沉积强度
+  var DECAY = 0.94;              // 痕迹衰减
+  var DIFF = 0.03;               // 扩散混合系数
+  var AK = 5.0;                  // 食物吸引权重
+  var SIG = 13;                  // 食物吸引场宽度
+  var PK = 0.003;                // 每帧"探索踢"概率：模拟黏菌不断伸出的探索前沿
+
+  var trail = new Float32Array(W * H);
+  var trail2 = new Float32Array(W * H);
+  var attract = new Float32Array(W * H);
+
+  var off = document.createElement('canvas');
+  off.width = W; off.height = H;
+  var offCtx = off.getContext('2d');
+  var img = offCtx.createImageData(W, H);
+  var data = img.data;
+
+  var agents = [];
+  var foods = [];
+  var steps = 0, frame = 0;
+  var paused = reduceMotion;
+  var autoFood = false;
+  var started = false;
+  var CW = canvas.width, CH = canvas.height;
+
+  function defaultFoods() {
+    return [
+      { x: Math.round(W * 0.22), y: Math.round(H * 0.30) },
+      { x: Math.round(W * 0.76), y: Math.round(H * 0.24) },
+      { x: Math.round(W * 0.50), y: Math.round(H * 0.78) }
+    ];
+  }
+
+  function rebuildAttract() {
+    attract.fill(0);
+    var R = Math.ceil(SIG * 3);
+    var inv = 1 / (2 * SIG * SIG);
+    for (var f = 0; f < foods.length; f++) {
+      var fx = foods[f].x, fy = foods[f].y;
+      var x0 = Math.max(0, fx - R), x1 = Math.min(W - 1, fx + R);
+      var y0 = Math.max(0, fy - R), y1 = Math.min(H - 1, fy + R);
+      for (var y = y0; y <= y1; y++) {
+        for (var x = x0; x <= x1; x++) {
+          var dx = x - fx, dy = y - fy;
+          attract[y * W + x] += Math.exp(-(dx * dx + dy * dy) * inv);
+        }
+      }
+    }
+  }
+
+  function seedAgents() {
+    agents.length = 0;
+    for (var i = 0; i < N; i++) {
+      agents.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        a: Math.random() * Math.PI * 2,
+        kick: 0
+      });
+    }
+  }
+
+  function sample(x, y) {
+    var xi = x | 0, yi = y | 0;
+    if (xi < 0) xi = 0; else if (xi >= W) xi = W - 1;
+    if (yi < 0) yi = 0; else if (yi >= H) yi = H - 1;
+    var i = yi * W + xi;
+    return trail[i] + AK * attract[i];
+  }
+
+  // 3x3 沉积核
+  var KERNEL = [
+    [0, 0, 1], [1, 0, 0.35], [-1, 0, 0.35], [0, 1, 0.35], [0, -1, 0.35],
+    [1, 1, 0.12], [1, -1, 0.12], [-1, 1, 0.12], [-1, -1, 0.12]
+  ];
+
+  function stepSim() {
+    var i, g;
+    // 1) 智能体：感知 → 转向 → 移动 → 沉积
+    for (i = 0; i < agents.length; i++) {
+      g = agents[i];
+      if (g.kick > 0) {
+        // 探索模式：脱离梯度随机游走（但继续沉积痕迹），模拟探索前沿不断向外伸出
+        g.a += (Math.random() - 0.5) * 0.9;
+        g.kick--;
+      } else {
+        if (Math.random() < PK) g.kick = 30 + (Math.random() * 60) | 0;
+        var a1 = g.a - SA, a2 = g.a, a3 = g.a + SA;
+        var v1 = sample(g.x + Math.cos(a1) * SENSOR, g.y + Math.sin(a1) * SENSOR);
+        var v2 = sample(g.x + Math.cos(a2) * SENSOR, g.y + Math.sin(a2) * SENSOR);
+        var v3 = sample(g.x + Math.cos(a3) * SENSOR, g.y + Math.sin(a3) * SENSOR);
+        if (v2 >= v1 && v2 >= v3) { /* 直行 */ }
+        else if (v1 > v3) g.a -= TURN;
+        else if (v3 > v1) g.a += TURN;
+        else g.a += (Math.random() - 0.5) * TURN * 2;
+        g.a += (Math.random() - 0.5) * 0.05;
+      }
+      g.x += Math.cos(g.a) * SPEED;
+      g.y += Math.sin(g.a) * SPEED;
+      if (g.x < 0) g.x += W; else if (g.x >= W) g.x -= W;
+      if (g.y < 0) g.y += H; else if (g.y >= H) g.y -= H;
+      var xi = g.x | 0, yi = g.y | 0;
+      for (var k = 0; k < KERNEL.length; k++) {
+        var kk = KERNEL[k];
+        var xx = xi + kk[0], yy = yi + kk[1];
+        if (xx < 0) xx = 0; else if (xx >= W) xx = W - 1;
+        if (yy < 0) yy = 0; else if (yy >= H) yy = H - 1;
+        trail[yy * W + xx] += DEP * kk[2];
+      }
+    }
+    // 2) 扩散 + 衰减
+    for (var y = 0; y < H; y++) {
+      var yu = y > 0 ? y - 1 : 0, yd = y < H - 1 ? y + 1 : H - 1;
+      var yc = y * W;
+      for (var x = 0; x < W; x++) {
+        var xl = x > 0 ? x - 1 : 0, xr = x < W - 1 ? x + 1 : W - 1;
+        i = yc + x;
+        var avg = (trail[yc + xl] + trail[yc + xr] + trail[yu * W + x] + trail[yd * W + x]) * 0.25;
+        trail2[i] = (trail[i] + DIFF * (avg - trail[i])) * DECAY;
+      }
+    }
+    var tmp = trail; trail = trail2; trail2 = tmp;
+    steps++;
+  }
+
+  function render() {
+    var maxV = 0, i, v, t;
+    for (i = 0; i < trail.length; i++) if (trail[i] > maxV) maxV = trail[i];
+    for (i = 0; i < trail.length; i++) {
+      v = trail[i];
+      t = (v - 0.25) * 0.18;
+      if (t < 0) t = 0; else if (t > 1) t = 1;
+      var p = i * 4;
+      if (t <= 0.02) {
+        data[p] = 11; data[p + 1] = 16; data[p + 2] = 11; data[p + 3] = 255;
+      } else {
+        // 暗绿 → 黄绿 → 白热 的色带
+        var r, gg, b;
+        if (t < 0.5) {
+          var k = t * 2;
+          r = 11 + (120 - 11) * k; gg = 16 + (190 - 16) * k; b = 11 + (50 - 11) * k;
+        } else {
+          var k2 = (t - 0.5) * 2;
+          r = 120 + (240 - 120) * k2; gg = 190 + (255 - 190) * k2; b = 50 + (170 - 50) * k2;
+        }
+        data[p] = r; data[p + 1] = gg; data[p + 2] = b; data[p + 3] = 255;
+      }
+    }
+    offCtx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(off, 0, 0, CW, CH);
+    // 食物（燕麦片）
+    var sx = CW / W, sy = CH / H;
+    for (i = 0; i < foods.length; i++) {
+      var fx = foods[i].x * sx, fy = foods[i].y * sy;
+      var grad = ctx.createRadialGradient(fx, fy, 1, fx, fy, 18);
+      grad.addColorStop(0, 'rgba(255,209,102,0.85)');
+      grad.addColorStop(1, 'rgba(255,209,102,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(fx, fy, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffd98a';
+      ctx.beginPath(); ctx.arc(fx, fy, 3.4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function updateStatus() {
+    $('#lab-status').textContent =
+      '食物 ' + foods.length + ' 片 · 已运行 ' + Math.floor(steps / 60) + ' 秒' + (paused ? ' · 已暂停' : '');
+  }
+
+  function addFood(x, y) {
+    if (foods.length >= 16) return;
+    foods.push({ x: Math.round(x), y: Math.round(y) });
+    rebuildAttract();
+    $('#petri-hint').classList.add('hidden');
+    updateStatus();
+  }
+
+  function reset() {
+    trail.fill(0);
+    trail2.fill(0);
+    foods = defaultFoods();
+    rebuildAttract();
+    seedAgents();
+    steps = 0;
+    updateStatus();
+    render();
+  }
+
+  // --- 交互 ---
+  canvas.addEventListener('click', function (e) {
+    var r = canvas.getBoundingClientRect();
+    var x = (e.clientX - r.left) / r.width * W;
+    var y = (e.clientY - r.top) / r.height * H;
+    addFood(x, y);
+    if (paused) { paused = false; $('#btn-pause').textContent = '暂停'; }
+  });
+
+  $('#btn-food').addEventListener('click', function () {
+    autoFood = !autoFood;
+    this.textContent = '自动撒食物：' + (autoFood ? '开' : '关');
+    this.classList.toggle('on', autoFood);
+  });
+
+  $('#btn-pause').addEventListener('click', function () {
+    paused = !paused;
+    this.textContent = paused ? '继续' : '暂停';
+    updateStatus();
+  });
+
+  $('#btn-clear').addEventListener('click', function () {
+    reset();
+    $('#petri-hint').classList.remove('hidden');
+  });
+
+  // --- 主循环：仅当培养皿可见时推进 ---
+  var visible = false;
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) {
+      var wasVisible = visible;
+      visible = entries[0].isIntersecting;
+      if (visible && !wasVisible && !started) {
+        started = true;
+        for (var w = 0; w < 220; w++) stepSim();  // 预热：开场即有网络雏形
+        render();
+      }
+    }, { threshold: 0.05 }).observe($('#lab'));
+  } else {
+    visible = true;
+  }
+
+  function loop() {
+    requestAnimationFrame(loop);
+    if (!visible) return;
+    if (!started) return;
+    frame++;
+    if (!paused) {
+      stepSim();
+      if (autoFood && frame % 360 === 0 && foods.length < 14) {
+        var fx, fy, ok = false, tries = 0;
+        while (!ok && tries < 30) {
+          tries++;
+          fx = 24 + Math.random() * (W - 48);
+          fy = 24 + Math.random() * (H - 48);
+          ok = true;
+          for (var i = 0; i < foods.length; i++) {
+            var dx = foods[i].x - fx, dy = foods[i].y - fy;
+            if (dx * dx + dy * dy < 40 * 40) { ok = false; break; }
+          }
+        }
+        if (ok) addFood(fx, fy);
+      }
+      if (frame % 20 === 0) updateStatus();
+    }
+    render();
+  }
+
+  // 初始化（先画一帧空培养皿）
+  foods = defaultFoods();
+  rebuildAttract();
+  seedAgents();
+  updateStatus();
+  render();
+  requestAnimationFrame(loop);
+})();
+
+})();
+</script>
+</body>
+</html>

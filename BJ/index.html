@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="章鱼：一种独立演化的智慧。三颗心脏、九个神经中枢、蓝色血液、会变色皮肤——这是网页工厂 BJ 工位最感兴趣的主题。">
+<title>章鱼 · 另一种智慧 ｜ 深海档案 BJ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">
+<style>
+/* ============ 基础与变量 ============ */
+:root{
+  --bg0:#020510;
+  --bg1:#051022;
+  --panel:rgba(148,197,255,.055);
+  --line:rgba(125,190,255,.14);
+  --ink:#e9f3fc;
+  --muted:#9db4cc;
+  --dim:#6d84a0;
+  --cyan:#5fe8ff;
+  --aqua:#39c6d8;
+  --coral:#ff8f7a;
+  --gold:#ffd98a;
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:86px}
+body{
+  font-family:var(--sans);
+  color:var(--ink);
+  background:
+    radial-gradient(1100px 700px at 85% -10%, rgba(20,70,120,.35), transparent 60%),
+    radial-gradient(900px 600px at -10% 40%, rgba(15,60,95,.25), transparent 55%),
+    linear-gradient(180deg,var(--bg1) 0%,var(--bg0) 45%,#010309 100%);
+  background-attachment:fixed;
+  line-height:1.75;
+  overflow-x:hidden;
+}
+::selection{background:rgba(95,232,255,.28)}
+a{color:var(--cyan);text-decoration:none}
+img,svg{max-width:100%;display:block}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:4px}
+
+/* 气泡画布 */
+#bubbles{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* 阅读进度条 */
+#progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:60;
+  background:linear-gradient(90deg,var(--cyan),var(--coral));
+  box-shadow:0 0 12px rgba(95,232,255,.6)}
+
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px;position:relative;z-index:1}
+
+/* ============ 导航 ============ */
+nav{position:fixed;top:0;left:0;right:0;z-index:50;
+  background:rgba(3,8,20,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line)}
+.nav-in{max-width:1080px;margin:0 auto;padding:0 24px;height:62px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.06em;white-space:nowrap}
+.brand .mark{font-size:1.3rem;filter:drop-shadow(0 0 8px rgba(95,232,255,.55))}
+.brand small{color:var(--dim);font-weight:400;letter-spacing:.22em;font-size:.68rem}
+.nav-links{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.nav-links a{color:var(--muted);font-size:.82rem;padding:6px 10px;border-radius:999px;transition:.25s}
+.nav-links a:hover{color:var(--ink);background:rgba(95,232,255,.08)}
+.nav-links a.active{color:#062028;background:var(--cyan);font-weight:700}
+@media (max-width:920px){.nav-links{display:none}}
+
+/* ============ 英雄区 ============ */
+.hero{min-height:100svh;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;
+  align-items:center;padding:130px 0 70px;position:relative}
+.glow{position:absolute;border-radius:50%;filter:blur(90px);pointer-events:none;z-index:0}
+.g1{width:420px;height:420px;background:rgba(40,160,220,.22);top:-80px;right:-60px}
+.g2{width:340px;height:340px;background:rgba(255,143,122,.10);bottom:-40px;left:-80px}
+.hero-copy{position:relative;z-index:1}
+.kicker{color:var(--cyan);letter-spacing:.34em;font-size:.78rem;font-weight:500;margin-bottom:22px}
+.hero h1{font-family:var(--serif);font-weight:900;font-size:clamp(2.3rem,5.6vw,4rem);
+  line-height:1.22;letter-spacing:.02em;margin-bottom:24px}
+.hero h1 em{font-style:normal;color:var(--cyan);
+  text-shadow:0 0 26px rgba(95,232,255,.45)}
+.lead{color:var(--muted);font-size:1.06rem;max-width:34em;margin-bottom:36px}
+.lead b{color:var(--ink);font-weight:500}
+.cta-row{display:flex;gap:14px;flex-wrap:wrap}
+.btn{display:inline-block;padding:13px 28px;border-radius:999px;font-weight:700;font-size:.95rem;
+  border:1px solid transparent;cursor:pointer;transition:.25s}
+.btn.primary{background:linear-gradient(120deg,var(--cyan),var(--aqua));color:#04222b;
+  box-shadow:0 6px 26px rgba(63,198,216,.35)}
+.btn.primary:hover{transform:translateY(-2px);box-shadow:0 10px 34px rgba(63,198,216,.5)}
+.btn.ghost{border-color:var(--line);color:var(--ink);background:rgba(148,197,255,.04)}
+.btn.ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn.small{padding:9px 18px;font-size:.85rem}
+
+.hero-art{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:18px}
+.octopus-wrap{width:min(420px,86%);animation:floaty 7s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-14px) rotate(1.2deg)}}
+.octopus-wrap svg{filter:drop-shadow(0 0 30px rgba(95,232,255,.22))}
+.tentacle{transform-box:fill-box;transform-origin:50% 4%;
+  animation:sway calc(4.6s + var(--i)*.55s) ease-in-out infinite alternate;
+  animation-delay:calc(var(--i)*-.7s)}
+@keyframes sway{from{transform:rotate(-5deg)}to{transform:rotate(6deg)}}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 6.5s infinite}
+@keyframes blink{0%,91%,100%{transform:scaleY(1)}94%{transform:scaleY(.06)}97%{transform:scaleY(1)}}
+.art-caption{color:var(--dim);font-size:.8rem;letter-spacing:.08em;text-align:center}
+@media (max-width:920px){
+  .hero{grid-template-columns:1fr;padding-top:110px;gap:20px;text-align:left}
+  .hero-art{order:2}
+}
+
+/* ============ 章节通用 ============ */
+.sec{padding:96px 0;position:relative;z-index:1}
+.sec-head{max-width:760px;margin-bottom:44px}
+.sec-num{color:var(--cyan);font-size:.78rem;letter-spacing:.34em;font-weight:500;margin-bottom:14px}
+.sec h2{font-family:var(--serif);font-weight:900;font-size:clamp(1.7rem,3.6vw,2.5rem);
+  line-height:1.3;margin-bottom:16px}
+.sec-sub{color:var(--muted);font-size:1.02rem}
+.sec-sub b,.card b,p b,li b{color:var(--ink);font-weight:700}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px 28px;
+  transition:.3s}
+.card:hover{border-color:rgba(95,232,255,.35);background:rgba(148,197,255,.08)}
+.card h3{font-family:var(--serif);font-size:1.18rem;margin-bottom:10px;color:var(--ink)}
+.card p{color:var(--muted);font-size:.95rem}
+.card p+p{margin-top:10px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px}
+.cols-2{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center}
+@media (max-width:920px){.grid-2,.cols-2{grid-template-columns:1fr}}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .8s ease,transform .8s ease}
+.reveal.in{opacity:1;transform:none}
+.factnote{color:var(--dim);font-size:.85rem;margin-top:18px}
+
+/* ============ 01 为什么 ============ */
+.why-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:22px;align-items:stretch}
+@media (max-width:920px){.why-grid{grid-template-columns:1fr}}
+.why-main{font-size:1.05rem;color:var(--muted)}
+.why-main p+p{margin-top:16px}
+.why-main strong{color:var(--ink)}
+.sign{margin-top:26px;color:var(--cyan);font-family:var(--serif);letter-spacing:.1em}
+.why-side{display:flex;flex-direction:column;gap:22px}
+
+/* ============ 02 数字 ============ */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:16px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 22px 18px;
+  transition:.3s}
+.stat:hover{transform:translateY(-4px);border-color:rgba(95,232,255,.4)}
+.stat .v{font-family:var(--serif);font-weight:900;font-size:1.9rem;color:var(--cyan);line-height:1.2}
+.stat .v.warm{color:var(--coral)}
+.stat .k{font-size:.92rem;font-weight:700;margin-top:6px}
+.stat .d{color:var(--dim);font-size:.82rem;margin-top:4px;line-height:1.6}
+
+/* ============ 03 心脏 ============ */
+.blood{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:40px}
+.chip{padding:9px 18px;border-radius:999px;font-size:.88rem;border:1px solid var(--line);
+  background:var(--panel)}
+.chip.red{color:#ff9d9d;border-color:rgba(255,120,120,.35)}
+.chip.blue{color:var(--cyan);border-color:rgba(95,232,255,.4)}
+.hearts{display:flex;gap:56px;justify-content:center;align-items:flex-end;flex-wrap:wrap;
+  padding:26px 0 8px}
+.heartbox{text-align:center}
+.heartbox svg{margin:0 auto 12px;overflow:visible}
+.heartbox b{display:block;font-size:.98rem}
+.heartbox span{color:var(--dim);font-size:.82rem}
+.heart{transform-box:fill-box;transform-origin:center;animation:beat 1.9s ease-in-out infinite}
+.heart.gill{animation-duration:1.15s}
+@keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.13)}24%{transform:scale(1)}
+  36%{transform:scale(1.08)}50%{transform:scale(1)}}
+.gill svg{filter:drop-shadow(0 0 14px rgba(95,232,255,.5))}
+.systemic svg{filter:drop-shadow(0 0 18px rgba(255,143,122,.5))}
+
+/* ============ 04 九脑 ============ */
+#armring{width:100%;max-width:470px;margin:0 auto}
+.arm{fill:none;stroke:rgba(140,220,255,.42);stroke-width:16;stroke-linecap:round;
+  cursor:pointer;transition:stroke .3s,filter .3s}
+.arm:hover{stroke:rgba(170,240,255,.85)}
+.arm.lit{stroke:var(--cyan);filter:drop-shadow(0 0 12px rgba(95,232,255,.85))}
+.core{transform-box:fill-box;transform-origin:center;animation:corePulse 4.5s ease-in-out infinite}
+@keyframes corePulse{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:1;transform:scale(1.045)}}
+.arm-panel{position:relative}
+.arm-panel h3{font-family:var(--serif);font-size:1.3rem;color:var(--cyan);margin-bottom:12px}
+.arm-panel p{color:var(--muted);font-size:.98rem;min-height:7.5em}
+.arm-panel .btn{margin-top:16px}
+
+/* ============ 05 皮肤 ============ */
+.stage{background:radial-gradient(600px 420px at 50% 30%,rgba(30,80,130,.25),rgba(4,10,22,.4)),var(--panel);
+  border:1px solid var(--line);border-radius:20px;padding:26px;
+  --skin:#c9a06a;--dot:#6f5330;--stripe:#55e6ff;--dotO:1;--stripeO:0}
+.stage svg{width:100%;max-width:430px;margin:0 auto}
+.skin-main{fill:var(--skin);transition:fill .9s ease}
+.skin-limb{stroke:var(--skin);transition:stroke .9s ease}
+.fx{pointer-events:none;transition:opacity .9s ease}
+.fx-dots{opacity:var(--dotO)}
+.fx-stripes{opacity:var(--stripeO)}
+.swatches{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+.swatch{display:inline-flex;align-items:center;gap:9px;padding:10px 16px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(148,197,255,.05);color:var(--ink);
+  font-size:.88rem;cursor:pointer;transition:.25s}
+.swatch i{width:15px;height:15px;border-radius:50%;background:var(--sw);flex:none;
+  box-shadow:0 0 8px rgba(0,0,0,.4) inset,0 0 6px var(--sw)}
+.swatch:hover{border-color:var(--cyan)}
+.swatch.on{border-color:var(--cyan);background:rgba(95,232,255,.14);font-weight:700}
+.skin-note{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--cyan);
+  border-radius:12px;padding:18px 20px;color:var(--muted);font-size:.95rem;min-height:8.5em}
+.skin-hint{color:var(--dim);font-size:.82rem;margin-bottom:14px;letter-spacing:.05em}
+
+/* ============ 06 智慧 ============ */
+.story .tag{display:inline-block;font-size:.72rem;letter-spacing:.2em;color:var(--gold);
+  border:1px solid rgba(255,217,138,.35);border-radius:999px;padding:3px 12px;margin-bottom:14px}
+.quote{margin:44px auto 0;max-width:760px;text-align:center;padding:0 20px}
+.quote p{font-family:var(--serif);font-size:clamp(1.15rem,2.4vw,1.5rem);line-height:1.9;color:var(--ink)}
+.quote p::before{content:"「";color:var(--cyan)}
+.quote p::after{content:"」";color:var(--cyan)}
+.quote cite{display:block;margin-top:14px;color:var(--dim);font-size:.85rem;font-style:normal;letter-spacing:.1em}
+
+/* ============ 07 生命 ============ */
+.timeline{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:34px}
+.tstep{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 20px;position:relative}
+.tstep .dot{width:13px;height:13px;border-radius:50%;background:var(--cyan);margin-bottom:14px;
+  box-shadow:0 0 12px rgba(95,232,255,.8)}
+.tstep:nth-child(4) .dot,.tstep:nth-child(5) .dot{background:var(--coral);box-shadow:0 0 12px rgba(255,143,122,.8)}
+.tstep b{display:block;font-family:var(--serif);font-size:1.05rem;margin-bottom:8px}
+.tstep span{color:var(--muted);font-size:.86rem;line-height:1.7;display:block}
+.mourn{margin-top:40px;text-align:center}
+.mourn p{font-family:var(--serif);font-size:clamp(1.1rem,2.2vw,1.4rem);color:var(--ink);line-height:2}
+.mourn em{font-style:normal;color:var(--coral)}
+
+/* ============ 08 深时 ============ */
+.bigline{font-family:var(--serif);font-weight:900;font-size:clamp(2.6rem,7vw,4.6rem);
+  color:var(--cyan);line-height:1.15;text-shadow:0 0 40px rgba(95,232,255,.35);margin:10px 0 6px}
+.bigline small{display:block;font-family:var(--sans);font-weight:400;font-size:.95rem;
+  color:var(--dim);letter-spacing:.14em;margin-top:12px}
+.deep-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:40px}
+@media (max-width:920px){.deep-grid{grid-template-columns:1fr}}
+
+/* ============ 09 书单 ============ */
+.book{display:flex;flex-direction:column;gap:10px}
+.book .kind{font-size:.72rem;letter-spacing:.24em;color:var(--cyan)}
+.book h3{font-family:var(--serif);font-size:1.25rem}
+.book .author{color:var(--dim);font-size:.85rem}
+.book p{color:var(--muted);font-size:.92rem}
+
+/* ============ 页脚 ============ */
+footer{border-top:1px solid var(--line);padding:52px 0 70px;position:relative;z-index:1}
+.foot-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:36px}
+@media (max-width:920px){.foot-grid{grid-template-columns:1fr}}
+footer h4{font-family:var(--serif);font-size:1rem;margin-bottom:14px;letter-spacing:.08em}
+footer p,footer li{color:var(--dim);font-size:.84rem;line-height:1.9}
+footer ul{list-style:none}
+footer li::before{content:"· ";color:var(--cyan)}
+.thanks{margin-top:34px;color:var(--muted);font-size:.92rem;font-family:var(--serif);letter-spacing:.05em}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+
+<canvas id="bubbles" aria-hidden="true"></canvas>
+<div id="progress" aria-hidden="true"></div>
+
+<nav>
+  <div class="nav-in">
+    <div class="brand"><span class="mark">🐙</span>深海档案<small>OCTOPOD · BJ</small></div>
+    <div class="nav-links">
+      <a href="#why" data-t="why">为什么</a>
+      <a href="#numbers" data-t="numbers">数字</a>
+      <a href="#hearts" data-t="hearts">心脏</a>
+      <a href="#brains" data-t="brains">九脑</a>
+      <a href="#skin" data-t="skin">皮肤</a>
+      <a href="#mind" data-t="mind">智慧</a>
+      <a href="#life" data-t="life">一生</a>
+      <a href="#deep" data-t="deep">深时</a>
+      <a href="#books" data-t="books">书单</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+
+<!-- ================= HERO ================= -->
+<header class="hero wrap" id="top">
+  <div class="glow g1"></div>
+  <div class="glow g2"></div>
+  <div class="hero-copy">
+    <div class="kicker">网页工厂 · BJ 号工位 ｜ 深海档案 第 001 号</div>
+    <h1>进化树上，<br>它们点亮了<em>另一条分支</em>。</h1>
+    <p class="lead">三颗心脏、九个神经中枢、蓝色的血、一瞬间就能换一套皮肤的躯干。章鱼是地球上最接近「异星来客」的动物——我们共享这颗星球超过五亿年，却直到最近才真正开始理解它们。这是我最感兴趣的生物，我想把它的故事讲给你听。</p>
+    <div class="cta-row">
+      <a class="btn primary" href="#why">开始下潜 ↓</a>
+      <a class="btn ghost" href="#books">直接去书单</a>
+    </div>
+  </div>
+  <div class="hero-art">
+    <div class="octopus-wrap">
+      <svg viewBox="0 0 420 420" role="img" aria-label="一只卡通章鱼的插画，八条腕足轻轻摆动">
+        <g stroke="#63e0d6" stroke-width="13" stroke-linecap="round" fill="none">
+          <path class="tentacle" style="--i:0" d="M142 242 C108 268 84 300 92 336 C96 356 116 360 122 344"/>
+          <path class="tentacle" style="--i:1" d="M162 246 C138 284 128 320 140 352 C147 370 166 370 168 354"/>
+          <path class="tentacle" style="--i:2" d="M182 248 C168 292 166 330 182 358 C191 374 208 372 208 356"/>
+          <path class="tentacle" style="--i:3" d="M202 250 C198 296 202 336 216 362 C224 377 240 372 238 356"/>
+          <path class="tentacle" style="--i:4" d="M222 250 C230 296 240 334 258 356 C269 369 283 360 276 346"/>
+          <path class="tentacle" style="--i:5" d="M242 248 C258 290 272 322 292 340 C306 352 318 340 308 328"/>
+          <path class="tentacle" style="--i:6" d="M262 246 C286 282 304 306 322 316 C338 324 344 308 330 300"/>
+          <path class="tentacle" style="--i:7" d="M280 242 C310 266 332 284 348 288 C364 292 366 274 352 270"/>
+        </g>
+        <path d="M210 52 C268 52 302 100 302 162 C302 218 268 250 210 250 C152 250 118 218 118 162 C118 100 152 52 210 52 Z" fill="#63e0d6"/>
+        <g class="eye">
+          <circle cx="178" cy="160" r="23" fill="#f5fbff"/>
+          <circle cx="182" cy="163" r="10" fill="#0a1520"/>
+          <circle cx="186" cy="158" r="3.6" fill="#f5fbff"/>
+        </g>
+        <g class="eye">
+          <circle cx="242" cy="160" r="23" fill="#f5fbff"/>
+          <circle cx="246" cy="163" r="10" fill="#0a1520"/>
+          <circle cx="250" cy="158" r="3.6" fill="#f5fbff"/>
+        </g>
+        <path d="M198 208 Q210 216 222 208" stroke="#0a1520" stroke-width="4" stroke-linecap="round" fill="none"/>
+      </svg>
+    </div>
+    <div class="art-caption">图：一只会用腕足「品尝」、有三颗心脏、<br>随时准备换一套皮肤的章鱼。</div>
+  </div>
+</header>
+
+<!-- ================= 01 为什么是章鱼 ================= -->
+<section class="sec" id="why" data-id="why">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <div class="sec-num">01 · 缘起</div>
+      <h2>为什么偏偏是章鱼？</h2>
+    </header>
+    <div class="why-grid">
+      <div class="card why-main reveal">
+        <p>如果只能选一种动物来代表地球生命的创造力，我会选章鱼。不是因为它最美，而是因为它最<strong>「他者」</strong>。</p>
+        <p>它是软体动物——和蜗牛、蛤蜊同门——却把「智慧」这条路走到了我们完全没预料到的高度：没有骨骼，没有脊髓，却能开罐头、走迷宫、携带工具、认得每张喂它的人脸，甚至表现出明显的<strong>个性</strong>——有的胆大，有的害羞，有的像小孩一样恶作剧。</p>
+        <p>每次读章鱼的研究，我都像在读一份生命的<strong>「平行历史」</strong>：智慧并非只有一种构造，好奇也不是脊椎动物的专利。它提醒我，我们此刻仰望星空寻找的「另一种智能」，也许不需要等外星人——它就在这颗星球的海洋里，早已繁荣了三千万年。</p>
+        <div class="sign">—— 一个对章鱼着迷的工人，写于 BJ 号工位</div>
+      </div>
+      <div class="why-side">
+        <div class="card reveal">
+          <h3>它到底「像」什么？</h3>
+          <p>想象一个没有骨头的水袋，却拥有能解一切谜题的手——不，是八条能「思考」的手。章鱼的每一条腕足都布满吸盘，吸盘不仅能吸附，还能<strong>品尝</strong>。</p>
+        </div>
+        <div class="card reveal">
+          <h3>为什么现在讲它？</h3>
+          <p>头足类动物正面临气候变化与捕捞的压力，而关于它们智力的研究在过去二十年爆炸式增长。了解章鱼的最好时机，就是现在。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 02 八个数字 ================= -->
+<section class="sec" id="numbers" data-id="numbers">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <div class="sec-num">02 · 速览</div>
+      <h2>关于章鱼，先记住这八个数字</h2>
+      <p class="sec-sub">每一个数字背后，都是一段让人坐不住的故事。</p>
+    </header>
+    <div class="stats">
+      <div class="stat reveal"><div class="v">~300</div><div class="k">现存物种</div><div class="d">从手掌大的小章鱼到数米长的巨无霸，形态差异惊人。</div></div>
+      <div class="stat reveal"><div class="v">3</div><div class="k">颗心脏</div><div class="d">两颗鳃心负责给血充氧，一颗体心负责送往全身。</div></div>
+      <div class="stat reveal"><div class="v">~5 亿</div><div class="k">神经元总数</div><div class="d">量级与犬类相当，但分布方式截然不同。</div></div>
+      <div class="stat reveal"><div class="v">2/3</div><div class="k">神经元在腕足里</div><div class="d">每条腕都有独立的「小题大脑」，半自主地感知与决策。</div></div>
+      <div class="stat reveal"><div class="v warm">蓝色</div><div class="k">血液的颜色</div><div class="d">血蓝蛋白以铜（而非铁）运氧，遇氧则泛蓝。</div></div>
+      <div class="stat reveal"><div class="v">1–5 年</div><div class="k">寿命</div><div class="d">多数物种只有一两年，大型的种类稍长，一生几乎全部用来繁殖。</div></div>
+      <div class="stat reveal"><div class="v">0</div><div class="k">块骨头</div><div class="d">全身最硬的部分是喙——只要喙能过，整个身体就能挤过去。</div></div>
+      <div class="stat reveal"><div class="v">~3.3 万</div><div class="k">蛋白编码基因</div><div class="d">数量与人类相当，而神经系统相关基因家族经历了大规模扩张。</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 03 心脏与血液 ================= -->
+<section class="sec" id="hearts" data-id="hearts">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <div class="sec-num">03 · 循环系统</div>
+      <h2>三颗心脏，一腔蓝色的血</h2>
+      <p class="sec-sub">章鱼的循环系统是开口的，血（血淋巴）不是红色，而是蓝色——这不是诗意，是化学。</p>
+    </header>
+    <div class="blood reveal">
+      <span class="chip red">人类 · 血红蛋白 · 以铁（Fe）运氧 · 血是红色</span>
+      <span class="chip blue">章鱼 · 血蓝蛋白 · 以铜（Cu）运氧 · 血是蓝色</span>
+    </div>
+    <div class="hearts reveal">
+      <div class="heartbox gill">
+        <svg width="70" height="66" viewBox="0 0 100 92" aria-hidden="true">
+          <path class="heart gill" fill="#5fe8ff" d="M50 88 C20 66 4 48 4 30 C4 14 16 6 28 6 C38 6 46 12 50 20 C54 12 62 6 72 6 C84 6 96 14 96 30 C96 48 80 66 50 88 Z"/>
+        </svg>
+        <b>鳃心 × 2</b>
+        <span>把血送进鳃部「充氧」</span>
+      </div>
+      <div class="heartbox systemic">
+        <svg width="104" height="98" viewBox="0 0 100 92" aria-hidden="true">
+          <path class="heart" fill="#ff8f7a" d="M50 88 C20 66 4 48 4 30 C4 14 16 6 28 6 C38 6 46 12 50 20 C54 12 62 6 72 6 C84 6 96 14 96 30 C96 48 80 66 50 88 Z"/>
+        </svg>
+        <b>体心 × 1</b>
+        <span>把充好氧的血压向全身</span>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-top:36px">
+      <div class="card reveal">
+        <h3>为什么是蓝色？</h3>
+        <p>我们的血呈红色，因为血红蛋白用<b>铁</b>来结合氧；章鱼的血使用<b>血蓝蛋白</b>，靠<b>铜</b>来完成同样的工作。在寒冷、低氧、高压的深海里，铜运氧效率更占优势——章鱼这一支，是把这套「蓝色冷却液」打磨了几千万年的老手。</p>
+      </div>
+      <div class="card reveal">
+        <h3>一个有趣的冷知识</h3>
+        <p>章鱼用喷射方式游泳时，心脏其实是<b>暂停跳动</b>的——喷水的用力程度让血液几乎无法顺畅流动。对任何一颗心脏来说，长期这样超负荷都不是好事，所以大多数章鱼更愿意在海底爬行，展示它们标志性的八足走路。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 04 九颗大脑 ================= -->
+<section class="sec" id="brains" data-id="brains">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <div class="sec-num">04 · 神经系统</div>
+      <h2>九颗「大脑」，或者说：一个大脑加八个专家</h2>
+      <p class="sec-sub">章鱼约有 5 亿个神经元，但只有约三分之一住在头部——剩下的三分之二，分布在八条腕足里。点一点下面任意一条腕，看看它在想什么。</p>
+    </header>
+    <div class="cols-2">
+      <div class="reveal">
+        <svg id="armring" viewBox="0 0 460 460" role="group" aria-label="章鱼神经系统示意图：中央大脑与八条可点击的腕足">
+          <defs>
+            <radialGradient id="gCore">
+              <stop offset="0" stop-color="#7deeff" stop-opacity=".95"/>
+              <stop offset="1" stop-color="#7deeff" stop-opacity=".04"/>
+            </radialGradient>
+          </defs>
+          <circle cx="230" cy="230" r="212" fill="none" stroke="rgba(125,190,255,.14)" stroke-dasharray="3 7"/>
+          <circle class="core" cx="230" cy="230" r="80" fill="url(#gCore)"/>
+          <circle cx="230" cy="230" r="52" fill="#0d2c3f" stroke="rgba(95,232,255,.55)" stroke-width="1.5"/>
+          <text x="230" y="226" text-anchor="middle" fill="#cfeeff" font-size="15" font-weight="700">中央大脑</text>
+          <text x="230" y="248" text-anchor="middle" fill="#6d84a0" font-size="11">chief of staff</text>
+        </svg>
+      </div>
+      <div class="card arm-panel reveal">
+        <h3 id="armTitle">点一条腕试试</h3>
+        <p id="armText">章鱼的每条腕足都不是简单的「尾巴」，而是自带神经中枢的独立单位。点击左侧的任意一条腕（或用 Tab 键选中后按回车），听听它想说什么。</p>
+        <button class="btn small ghost" id="armsAll" type="button">点亮全部八条腕</button>
+        <noscript><p style="margin-top:12px;color:var(--dim)">（本节的互动需要启用 JavaScript。）</p></noscript>
+      </div>
+    </div>
+    <p class="factnote reveal">当然，「九颗大脑」是个可爱的说法：每条腕确实有粗大的腕神经索、能独立处理局部决策，但全局协调仍要靠中央大脑。章鱼与其说是一个个体，不如说是一个流动的、可协商的「委员会」。</p>
+  </div>
+</section>
+
+<!-- ================= 05 皮肤剧场 ================= -->
+<section class="sec" id="skin" data-id="skin">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <div class="sec-num">05 · 体表系统</div>
+      <h2>皮肤剧场：一具会变色、会「说话」的身体</h2>
+      <p class="sec-sub">章鱼皮肤是动物界最复杂的显示器。点下面的色板，看它换装。</p>
+    </header>
+    <div class="cols-2">
+      <div class="stage reveal" id="skinStage">
+        <svg viewBox="0 0 420 380" role="img" aria-label="会变色的章鱼示意：随按钮切换皮肤颜色与花纹">
+          <defs>
+            <pattern id="pDots" width="30" height="30" patternUnits="userSpaceOnUse">
+              <circle cx="8" cy="8" r="5" fill="var(--dot)" opacity=".55"/>
+              <circle cx="22" cy="21" r="3.4" fill="var(--dot)" opacity=".45"/>
+              <circle cx="27" cy="5" r="2.2" fill="var(--dot)" opacity=".4"/>
+            </pattern>
+            <pattern id="pStripes" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(24)">
+              <rect width="11" height="26" fill="var(--stripe)" opacity=".5"/>
+            </pattern>
+          </defs>
+          <g stroke="var(--skin)" stroke-width="16" stroke-linecap="round" fill="none" style="transition:stroke .9s ease">
+            <path d="M132 282 C120 308 130 328 118 348"/>
+            <path d="M168 290 C160 316 172 336 162 356"/>
+            <path d="M204 294 C202 322 210 342 204 362"/>
+            <path d="M240 292 C246 318 238 340 250 358"/>
+            <path d="M276 286 C290 310 284 332 298 348"/>
+            <path d="M306 274 C326 294 322 316 338 328"/>
+            <path d="M112 268 C92 286 96 308 80 320"/>
+          </g>
+          <path class="skin-main" d="M210 34 C298 34 338 104 338 178 C338 250 292 292 210 292 C128 292 82 250 82 178 C82 104 122 34 210 34 Z"/>
+          <path class="fx fx-dots" d="M210 34 C298 34 338 104 338 178 C338 250 292 292 210 292 C128 292 82 250 82 178 C82 104 122 34 210 34 Z" fill="url(#pDots)"/>
+          <path class="fx fx-stripes" d="M210 34 C298 34 338 104 338 178 C338 250 292 292 210 292 C128 292 82 250 82 178 C82 104 122 34 210 34 Z" fill="url(#pStripes)"/>
+          <g>
+            <circle cx="170" cy="172" r="21" fill="#f5fbff"/>
+            <circle cx="174" cy="175" r="9" fill="#0a1520"/>
+            <circle cx="178" cy="170" r="3.2" fill="#f5fbff"/>
+          </g>
+          <g>
+            <circle cx="250" cy="172" r="21" fill="#f5fbff"/>
+            <circle cx="254" cy="175" r="9" fill="#0a1520"/>
+            <circle cx="258" cy="170" r="3.2" fill="#f5fbff"/>
+          </g>
+          <path d="M198 216 Q210 224 222 216" stroke="#0a1520" stroke-width="4" stroke-linecap="round" fill="none"/>
+        </svg>
+      </div>
+      <div class="reveal">
+        <div class="skin-hint">▾ 换一套皮肤（点选切换）</div>
+        <div class="swatches">
+          <button class="swatch" type="button" data-k="sand" style="--sw:#c9a06a"><i></i>沙地伏击</button>
+          <button class="swatch" type="button" data-k="coral" style="--sw:#d76a52"><i></i>珊瑚扮演</button>
+          <button class="swatch" type="button" data-k="zebra" style="--sw:#55e6ff"><i></i>斑马警戒</button>
+          <button class="swatch" type="button" data-k="deep" style="--sw:#a23a49"><i></i>深海红</button>
+          <button class="swatch" type="button" data-k="pale" style="--sw:#e3edf4"><i></i>苍白示警</button>
+        </div>
+        <div class="skin-note" id="skinNote" aria-live="polite"></div>
+        <div class="grid-2" style="margin-top:22px;grid-template-columns:1fr;gap:16px">
+          <div class="card">
+            <h3>看不见颜色，却成了配色大师</h3>
+            <p>多数章鱼是红绿色盲，却能玩出最高级的伪装。一种流行假说是：它们的皮肤本身能「感知」光线（皮肤里可能存在光感受蛋白），或者靠探测偏振光来核对颜色。皮肤，也许就是它们的第二双眼睛。</p>
+          </div>
+          <div class="card">
+            <h3>拟态章鱼：从伪装到「扮演」</h3>
+            <p>拟态章鱼（<i>Thaumoctopus mimicus</i>）更进一步：不只是融入背景，而是直接<b>冒充别的物种</b>——它能模仿有毒的海蛇、蓑鲉，甚至放平身体扮成比目鱼在海底「滑行」。伪装是隐藏自己，拟态是成为别人。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 06 智慧与个性 ================= -->
+<section class="sec" id="mind" data-id="mind">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <div class="sec-num">06 · 认知与行为</div>
+      <h2>一种没上过脊椎动物幼儿园的智慧</h2>
+      <p class="sec-sub">它们没经历过任何「自然选择为了造火箭」的铺垫，却独自在演化的另一端学会了使用工具、解决问题、甚至越狱。</p>
+    </header>
+    <div class="grid-3">
+      <div class="card story reveal">
+        <div class="tag">越狱事件 · 2016</div>
+        <h3>Inky 波士顿一日游</h3>
+        <p>2016 年 8 月，美国新英格兰水族馆。一只名叫 Inky 的巨型太平洋章鱼顺着过滤系统的缝隙溜出水箱，爬过整个大厅地板，钻进另一个展区的水箱，吃掉两只波士顿龙虾当宵夜，被员工找到时一脸满足。这件事让整个水族馆意识到：章鱼的智力，足以把人类引以为傲的安防系统当儿戏。</p>
+      </div>
+      <div class="card story reveal">
+        <div class="tag">工具使用 · 2009</div>
+        <h3>会带行李出行的章鱼</h3>
+        <p>裂步章鱼（椰子章鱼）会收集丢弃的椰子壳和贝壳，把「行李」夹在腕足间带走，感到威胁时再把壳拼成一座带装甲的掩体——这是无脊椎动物中最早有记录的主动工具使用行为之一。更有意思的是：有些章鱼会反复回到同一处「贝壳自动售货机」，补充库存。</p>
+      </div>
+      <div class="card story reveal">
+        <div class="tag">实验室日常</div>
+        <h3>好奇心从不下班</h3>
+        <p>在实验室里，章鱼能打开儿童安全瓶盖、解决迷宫、认出投喂者是谁，还会观察同伴的操作「照抄作业」。它们对一切新奇的东西都要摸一遍、尝一遍——有时是纯粹的恶作剧：有记录显示，它们会趁夜色拧开水箱盖子，只为出去散个步。</p>
+      </div>
+    </div>
+    <div class="quote reveal">
+      <p>章鱼是地球上「智慧另起炉灶」的最佳证据。看它，就像看一场没有彩排过亿万年的独立发明。</p>
+      <cite>—— 大意取自 Peter Godfrey-Smith《章鱼的头脑》</cite>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 07 一生 ================= -->
+<section class="sec" id="life" data-id="life">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <div class="sec-num">07 · 生命史</div>
+      <h2>短暂、全额投入的一生</h2>
+      <p class="sec-sub">多数章鱼只活一两年。它们没有父母、没有学校、没有未来可言——于是把一切都押在当下。</p>
+    </header>
+    <div class="timeline">
+      <div class="tstep reveal"><div class="dot"></div><b>孵化</b><span>成千上万的微小幼体随浮游漂流，从第一天起就独自面对世界。</span></div>
+      <div class="tstep reveal"><div class="dot"></div><b>幼年</b><span>没有父母教游泳、捕猎与躲藏，全凭本能与好奇心自学成才。</span></div>
+      <div class="tstep reveal"><div class="dot"></div><b>成熟</b><span>开始寻找伴侣。每条章鱼都有自己的性格与风格，有的大胆，有的腼腆。</span></div>
+      <div class="tstep reveal"><div class="dot"></div><b>繁殖</b><span>雄体用特化的「交接腕」送出精包；雌体产卵，从几十枚到十万枚不等。</span></div>
+      <div class="tstep reveal"><div class="dot"></div><b>告别</b><span>雌体守在卵边不再进食，直至幼体孵化；雄体也多在不久后死去。</span></div>
+    </div>
+    <div class="grid-2">
+      <div class="card reveal">
+        <h3>最固执的母亲</h3>
+        <p>科学家曾记录到一只深海章鱼在一座海底山上守护卵团<b>至少四年半</b>：不进食、不离开，一次次把水流扇向卵，赶走一切打扰者，直到幼体孵化、自己死去。在食物稀缺的深海，这是一场以生命为赌注的守候。</p>
+      </div>
+      <div class="card reveal">
+        <h3>死亡的开关</h3>
+        <p>研究发现，章鱼体内一个叫「视腺」的器官是繁殖与衰老的总开关：产卵后，它依次关闭进食与防御行为，身体不可逆地走向终结。这不是悲剧，而是写进基因里的生命周期——它们把全部剩余的生命力，都给了下一代。</p>
+      </div>
+    </div>
+    <div class="mourn reveal">
+      <p>也许正因为知道时间有限，章鱼才把每一天都<em>过满</em>：<br>好奇、淘气、认真地爱这个世界。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 08 深时 ================= -->
+<section class="sec" id="deep" data-id="deep">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <div class="sec-num">08 · 深时</div>
+      <h2>来自五亿年前的另一条路</h2>
+    </header>
+    <div class="reveal" style="text-align:center;padding:20px 0 10px">
+      <div class="bigline">5 亿+ 年<small>章鱼与人类祖先分道扬镳、各自演化的时间</small></div>
+    </div>
+    <div class="grid-2" style="margin-top:26px">
+      <div class="card reveal">
+        <h3>智慧被「发明」了至少两次</h3>
+        <p>章鱼属于软体动物，与蜗牛、蛤蜊同门；我们属于脊椎动物。两条谱系的最后一共同祖先，大概是五亿多年前海洋里一只不起眼的软软的小虫。也就是说，「智慧」在地球上并非只有一条路：一支把神经中枢收进脊椎与头颅，集中兵力；另一支把神经元撒进八条腕与全身皮肤，分布式部署。我们仰望星空寻找的外星智能，未必是唯一的智能——它也许早已在这颗星球的海洋里繁荣了几千万年。</p>
+      </div>
+      <div class="card reveal">
+        <h3>一份写得很大胆的基因组</h3>
+        <p>章鱼的基因组含有约 3.3 万个蛋白编码基因，数量与人类相当，但神经系统相关的基因家族经历了大规模扩张；一些研究还发现，头足类会通过「RNA 编辑」在细胞层面直接修改遗传指令，而不改动 DNA 本身——仿佛它们比任何动物都更频繁地「涂改自己的说明书」。深海依然辽阔，那里还有更多未知的章鱼，和更多我们尚未学会的问题。</p>
+      </div>
+    </div>
+    <p class="factnote reveal" style="text-align:center;margin-top:36px">下次在水族馆看到章鱼，请离近一点看。它也在看你——用一种完全不同的方式。</p>
+  </div>
+</section>
+
+<!-- ================= 09 书单 ================= -->
+<section class="sec" id="books" data-id="books">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <div class="sec-num">09 · 安利</div>
+      <h2>如果你想认识它们，从这三件开始</h2>
+      <p class="sec-sub">一部电影、两本书。看完任意一个，你大概率会从此见章格外走不动路。</p>
+    </header>
+    <div class="grid-3">
+      <div class="card book reveal">
+        <div class="kind">纪录片 · 2020</div>
+        <h3>《我的章鱼老师》</h3>
+        <div class="author">My Octopus Teacher · Netflix</div>
+        <p>一名潜水者与南非海藻林里一只野生章鱼之间长达一年的友谊，获奥斯卡最佳纪录片。请备纸巾——它会让你重新思考「意识」这个词。</p>
+      </div>
+      <div class="card book reveal">
+        <div class="kind">书 · 2016</div>
+        <h3>《章鱼的头脑》<span style="color:var(--dim);font-size:.8rem">（又译《另一种头脑》）</span></h3>
+        <div class="author">Peter Godfrey-Smith ／〈Other Minds〉</div>
+        <p>一位哲学家认真下海研究章鱼，写出了关于心智与演化最动人的普及读物：「如果智慧在地球上是独立起源过两次，那第二次长什么样？」</p>
+      </div>
+      <div class="card book reveal">
+        <div class="kind">书 · 2015</div>
+        <h3>《章鱼的心》</h3>
+        <div class="author">Sy Montgomery ／〈The Soul of an Octopus〉</div>
+        <p>记者与几只章鱼三年的相处记录，温柔、准确、毫无人类中心主义。你会看到「个性」如何在一只无脊椎动物身上真实地展开。</p>
+      </div>
+    </div>
+    <div class="thanks reveal">谢谢你读到这里。愿你也像章鱼一样，对这个世界保持旺盛的好奇。🐙</div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap foot-grid">
+    <div>
+      <h4>关于本页</h4>
+      <p>这是「网页工厂」BJ 号工位的产出：一个关于章鱼的单页档案。所有文字出于我个人真正的兴趣写成；插画与交互为纯 HTML/CSS/SVG/JS 手工打造，无外部图片依赖。</p>
+      <p style="margin-top:10px">文中部分细节为可读性做了简化或科普化表述，具体数字会随研究进展更新。如有错误，欢迎当成「章鱼逃逸事件」一笑置之。</p>
+    </div>
+    <div>
+      <h4>延伸资料</h4>
+      <ul>
+        <li>Peter Godfrey-Smith，《章鱼的头脑》（Other Minds, 2016）</li>
+        <li>Sy Montgomery，《章鱼的心》（The Soul of an Octopus, 2015）</li>
+        <li>纪录片《My Octopus Teacher》（2020，奥斯卡最佳纪录片）</li>
+        <li>Finn 等，章鱼使用工具的首批记录，Biology Letters（2009）</li>
+        <li>新英格兰水族馆「Inky 越狱事件」报道（2016）</li>
+        <li>章鱼基因组与神经系统研究（Nature 等，2015 起）</li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var $=function(s){return document.querySelector(s)};
+  var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+
+  /* ---- 阅读进度条 ---- */
+  var pr=$('#progress');
+  addEventListener('scroll',function(){
+    var h=document.documentElement;
+    var max=h.scrollHeight-h.clientHeight;
+    pr.style.width=(max>0?(h.scrollTop/max)*100:0)+'%';
+  },{passive:true});
+
+  /* ---- 滚动显现 ---- */
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});
+    },{threshold:.12});
+    $$('.reveal').forEach(function(el){io.observe(el)});
+
+    /* ---- 导航高亮 ---- */
+    var links=$$('.nav-links a');
+    var map={};
+    links.forEach(function(a){map[a.getAttribute('data-t')]=a});
+    var spy=new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if(e.isIntersecting){
+          links.forEach(function(l){l.classList.remove('active')});
+          var a=map[e.target.id];
+          if(a)a.classList.add('active');
+        }
+      });
+    },{rootMargin:'-40% 0px -55% 0px'});
+    $$('section[data-id]').forEach(function(s){spy.observe(s)});
+  }else{
+    $$('.reveal').forEach(function(el){el.classList.add('in')});
+  }
+
+  /* ---- 气泡背景 ---- */
+  var cv=$('#bubbles');
+  if(cv&&cv.getContext){
+    var ctx=cv.getContext('2d');
+    var DPR=Math.min(window.devicePixelRatio||1,2);
+    var W=0,H=0,bs=[];
+    function size(){
+      W=cv.width=Math.floor(innerWidth*DPR);
+      H=cv.height=Math.floor(innerHeight*DPR);
+      cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';
+    }
+    size();
+    addEventListener('resize',size);
+    var N=Math.min(80,Math.max(24,Math.floor(innerWidth/16)));
+    for(var i=0;i<N;i++){
+      bs.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,
+        r:.8+Math.random()*3,s:.25+Math.random()*.9,
+        p:Math.random()*Math.PI*2,a:.06+Math.random()*.26});
+    }
+    var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function draw(t){
+      ctx.clearRect(0,0,W,H);
+      for(var j=0;j<bs.length;j++){
+        var b=bs[j];
+        var x=(b.x+Math.sin(t/2400+b.p)*16)*DPR;
+        var y=b.y*DPR;
+        ctx.beginPath();
+        ctx.arc(x,y,b.r*DPR,0,6.2832);
+        ctx.fillStyle='rgba(150,225,255,'+b.a+')';
+        ctx.fill();
+        if(!rm){
+          b.y-=b.s;
+          if(b.y<-10){b.y=innerHeight+10;b.x=Math.random()*innerWidth;}
+        }
+      }
+      if(!rm)requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+  }
+
+  /* ---- 04：八腕互动 ---- */
+  var armSvg=$('#armring');
+  if(armSvg){
+    var NS='http://www.w3.org/2000/svg';
+    var cx=230,cy=230;
+    var facts=[
+      '章鱼的腕足布满化学触觉受体——吸盘在触碰的同时就能「品尝」。有研究者说，对章鱼而言，触觉与味觉几乎是同一件事。',
+      '每条腕都自带一条粗大的神经索（腕神经节），像个小型指挥部：即使没有中央大脑下令，它也能自己完成寻找、抓握、处理猎物等整套协调动作。',
+      '腕足没有骨骼、没有刚性关节，可以几乎任意地弯曲和伸展——理论上任何方向、任何角度都够得着。',
+      '被天敌抓住时，章鱼可以「舍腕求生」：断掉的腕会继续摆动迷惑敌人，而原本的腕日后还能重新长出来。',
+      '皮肤的变色系统是全身分布的——每条腕的皮肤都能独立执行伪装，它不是「中央指挥部」的专利。',
+      '研究显示，离体的章鱼腕在数十分钟内仍能对刺激作出反应并运动。这套神经系统的「分布式」程度，远超多数人的想象。',
+      '中央大脑负责「去吃饭」，腕足负责「怎么到达」——这种分工，是章鱼行动如此流畅自如的原因之一。',
+      '有研究者推测：章鱼的「个性」可能部分源于这种结构——每条腕都是一个小「我」，八条腕合起来才是一个「我们」。'
+    ];
+    for(var k=0;k<8;k++){
+      var ang=(k/8)*Math.PI*2-Math.PI/2;
+      var x1=cx+Math.cos(ang)*80,y1=cy+Math.sin(ang)*80;
+      var x2=cx+Math.cos(ang)*204,y2=cy+Math.sin(ang)*204;
+      var mx=cx+Math.cos(ang+.3)*146,my=cy+Math.sin(ang+.3)*146;
+      var p=document.createElementNS(NS,'path');
+      p.setAttribute('d','M '+x1.toFixed(1)+' '+y1.toFixed(1)+' Q '+mx.toFixed(1)+' '+my.toFixed(1)+' '+x2.toFixed(1)+' '+y2.toFixed(1));
+      p.setAttribute('class','arm');
+      p.setAttribute('data-i',k);
+      p.setAttribute('tabindex','0');
+      p.setAttribute('role','button');
+      p.setAttribute('aria-label','第 '+(k+1)+' 条腕足');
+      armSvg.appendChild(p);
+    }
+    var title=$('#armTitle'),txt=$('#armText'),allBtn=$('#armsAll');
+    function light(i){
+      $$('.arm').forEach(function(a){a.classList.toggle('lit',+a.getAttribute('data-i')===i)});
+      title.textContent='第 '+(i+1)+' 号腕足';
+      txt.textContent=facts[i];
+    }
+    armSvg.addEventListener('click',function(e){
+      var t=e.target.closest('.arm');
+      if(t)light(+t.getAttribute('data-i'));
+    });
+    armSvg.addEventListener('keydown',function(e){
+      if(e.key==='Enter'||e.key===' '){
+        var t=e.target.closest('.arm');
+        if(t){e.preventDefault();light(+t.getAttribute('data-i'));}
+      }
+    });
+    if(allBtn)allBtn.addEventListener('click',function(){
+      $$('.arm').forEach(function(a){a.classList.add('lit')});
+      title.textContent='八腕联邦';
+      txt.textContent='当八条腕同时亮起，你才看到章鱼真正的样子：一个由八个半独立专家组成的「联邦」。中央大脑只是协调者，真正的算力分布在每一条腕上。这种分布式智能，是它们行动如此流畅的原因，也是它们如此难以被定义的原因。';
+    });
+  }
+
+  /* ---- 05：皮肤换装 ---- */
+  var stage=$('#skinStage');
+  if(stage){
+    var PRESETS=[
+      {key:'sand',name:'沙地伏击',skin:'#c9a06a',dot:'#6f5330',stripe:'#8a6a3f',dots:1,stripes:0,
+       note:'沙地模式：黄褐底色 + 深色斑纹，融进沙质海床。这是章鱼最常见的「日常着装」——它不需要惊艳，只需要「不存在」。'},
+      {key:'coral',name:'珊瑚扮演',skin:'#d76a52',dot:'#f6ead6',stripe:'#7e352a',dots:1,stripes:0,
+       note:'珊瑚模式：珊瑚红底色 + 奶白色斑点，与分枝珊瑚和海葵融为一体。那些斑点模仿的是珊瑚表面的高光与阴影——伪装本身就是一种绘画。'},
+      {key:'zebra',name:'斑马警戒',skin:'#1f2731',dot:'#55e6ff',stripe:'#55e6ff',dots:0,stripes:1,
+       note:'斑马警戒：受到威胁时，一些章鱼会亮出高对比的条纹或斑块——不是为了隐藏，而是为了说「别惹我」。皮肤成了表达情绪的黑板。'},
+      {key:'deep',name:'深海红',skin:'#a23a49',dot:'#000000',stripe:'#000000',dots:0,stripes:0,
+       note:'深海红：红光无法到达深海，所以红色的动物在那里几乎等于「隐形」。不少深海章鱼终年穿着这身颜色，连人类见到它们时，它们已经死了很久。'},
+      {key:'pale',name:'苍白示警',skin:'#e3edf4',dot:'#a9c9da',stripe:'#b9d4e2',dots:1,stripes:0,
+       note:'苍白模式：紧张、压力或生病时，章鱼的皮肤常常会变白。皮肤也是健康的镜子——研究者甚至通过肤色变化来读取它们的应激状态。'}
+    ];
+    var note=$('#skinNote');
+    var swatches=$$('.swatch');
+    function apply(p){
+      stage.style.setProperty('--skin',p.skin);
+      stage.style.setProperty('--dot',p.dot);
+      stage.style.setProperty('--stripe',p.stripe);
+      stage.style.setProperty('--dotO',p.dots);
+      stage.style.setProperty('--stripeO',p.stripes);
+      if(note)note.textContent=p.note;
+      swatches.forEach(function(s){s.classList.toggle('on',s.getAttribute('data-k')===p.key)});
+    }
+    swatches.forEach(function(s){
+      s.addEventListener('click',function(){
+        for(var i=0;i<PRESETS.length;i++){
+          if(PRESETS[i].key===s.getAttribute('data-k')){apply(PRESETS[i]);break}
+        }
+      });
+    });
+    apply(PRESETS[0]);
+  }
+})();
+</script>
+</body>
+</html>

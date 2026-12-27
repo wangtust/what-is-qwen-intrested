@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="菌丝之下：一个关于真菌、菌根网络与地下王国的网页。完全自选主题，完全出于兴趣。">
+<title>菌丝之下 · Beneath the Mycelium</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E🍄%3C/text%3E%3C/svg%3E">
+<style>
+/* ============ 基础 ============ */
+:root{
+  --bg:#0e0c0a;          /* 土壤黑 */
+  --bg-2:#151210;        /* 次级背景 */
+  --panel:#1a1613;
+  --ink:#ece3d3;         /* 菌丝白 */
+  --muted:#a2957f;
+  --line:#2a241d;
+  --amber:#e0b15c;       /* 孢子金 */
+  --glow:#8fe9cd;        /* 鬼火青 */
+  --serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:var(--sans);font-size:16.5px;line-height:1.95;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+/* 颗粒质感 */
+body::before{
+  content:"";position:fixed;inset:0;z-index:200;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+::selection{background:rgba(224,177,92,.35)}
+a{color:var(--amber);text-decoration:none}
+a:focus-visible,button:focus-visible{outline:1px solid var(--amber);outline-offset:3px}
+p{margin:0 0 1.15em}
+em{font-style:normal;color:var(--amber)}
+strong{color:#f5ecdb;font-weight:600}
+sup{font-size:.68em;color:var(--muted)}
+
+/* ============ 进度条 & 导航 ============ */
+#progress{position:fixed;top:0;left:0;height:2px;width:100%;z-index:120;
+  background:linear-gradient(90deg,var(--amber),var(--glow));
+  transform:scaleX(0);transform-origin:0 50%}
+nav{position:fixed;top:0;left:0;right:0;z-index:110;display:flex;align-items:center;
+  justify-content:space-between;padding:14px 28px;
+  background:rgba(14,12,10,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid rgba(42,36,29,.7)}
+.logo{font-family:var(--serif);letter-spacing:.12em;color:var(--ink);font-size:1.02rem}
+.nav-links{display:flex;gap:22px}
+.nav-links a{color:var(--muted);font-size:.86rem;letter-spacing:.14em;transition:color .25s}
+.nav-links a:hover{color:var(--amber)}
+
+/* ============ 首屏 ============ */
+.hero{position:relative;min-height:100vh;min-height:100svh;display:grid;place-items:center;overflow:hidden}
+#mycelium{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero-veil{position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(120% 95% at 50% 42%, rgba(14,12,10,0) 0%, rgba(14,12,10,.5) 58%, rgba(14,12,10,.94) 100%),
+    linear-gradient(180deg, rgba(14,12,10,.65), rgba(14,12,10,0) 26% 68%, rgba(14,12,10,.96));
+}
+.hero-inner{position:relative;z-index:2;text-align:center;padding:90px 24px 60px;max-width:820px}
+.overline{font-size:.78rem;letter-spacing:.42em;color:var(--amber);text-transform:uppercase;margin-bottom:26px}
+.hero h1{font-family:var(--serif);font-weight:600;letter-spacing:.14em;
+  font-size:clamp(3.2rem,11vw,6.8rem);line-height:1.15;text-shadow:0 2px 40px rgba(0,0,0,.6)}
+.hero h1 .zhi{color:var(--amber)}
+.hero-en{letter-spacing:.5em;color:var(--muted);font-size:.82rem;margin-top:18px}
+.hero-desc{margin:34px auto 0;max-width:34em;color:#d8cdb8;font-size:1.02rem}
+.scroll-hint{display:inline-block;margin-top:52px;color:var(--muted);font-size:.88rem;letter-spacing:.2em;
+  border-bottom:1px dashed var(--line);padding-bottom:4px;transition:color .3s}
+.scroll-hint:hover{color:var(--amber)}
+.scroll-hint .arr{display:inline-block;animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(6px)}}
+.hero-inner>*{animation:rise .9s ease both}
+.hero-inner>*:nth-child(2){animation-delay:.12s}
+.hero-inner>*:nth-child(3){animation-delay:.24s}
+.hero-inner>*:nth-child(4){animation-delay:.36s}
+.hero-inner>*:nth-child(5){animation-delay:.5s}
+@keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+
+/* ============ 正文骨架 ============ */
+main section{padding:92px 22px}
+main section.alt{background:var(--bg-2)}
+.wrap{max-width:860px;margin:0 auto}
+h2{font-family:var(--serif);font-weight:600;font-size:clamp(1.75rem,4.4vw,2.6rem);
+  line-height:1.35;letter-spacing:.05em;margin:0 0 1.1em}
+h2 .no{display:block;font-family:var(--sans);font-weight:400;font-size:.62rem;
+  letter-spacing:.4em;color:var(--amber);margin-bottom:14px}
+h3{font-family:var(--serif);font-size:1.12rem;letter-spacing:.06em;margin-bottom:.4em}
+.prose p{color:#d9cfbc}
+.pull{border-left:2px solid var(--amber);padding:6px 0 6px 22px;margin:2em 0;
+  font-family:var(--serif);font-size:1.18rem;color:#e6dcc6;line-height:2}
+.pull .who{display:block;font-family:var(--sans);font-size:.8rem;color:var(--muted);margin-top:.5em;letter-spacing:.15em}
+
+/* 事实清单 */
+ul.facts{list-style:none;margin:1.4em 0 1.8em}
+ul.facts li{margin-bottom:.9em;padding-left:1.6em;position:relative;color:#d9cfbc}
+ul.facts li::before{content:"◆";position:absolute;left:0;top:.15em;color:var(--amber);font-size:.62em}
+
+/* 为什么选它 */
+.why{border:1px dashed var(--line);border-radius:14px;padding:24px 26px;background:rgba(224,177,92,.045);margin:2.2em 0}
+.why h3{color:var(--amber)}
+
+/* 数据卡 */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:2em 0}
+.stat{border:1px solid var(--line);border-radius:14px;padding:24px 20px 20px;background:var(--bg-2);transition:border-color .3s,transform .3s}
+.stat:hover{border-color:rgba(224,177,92,.55);transform:translateY(-3px)}
+.stat .num{font-family:var(--serif);font-size:2.1rem;color:var(--amber);line-height:1.2}
+.stat .num .unit{font-size:.44em;color:var(--muted);margin-left:.2em;font-family:var(--sans)}
+.stat .lbl{font-size:.82rem;color:var(--muted);margin-top:10px;line-height:1.7}
+
+/* 菌根网络 SVG */
+figure{margin:2.4em 0}
+.netsvg{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:16px;
+  background:linear-gradient(180deg,#131009 0%,#0d0b09 100%)}
+figcaption{font-size:.82rem;color:var(--muted);margin-top:12px;text-align:center;letter-spacing:.05em}
+.flow{stroke-dasharray:5 9;animation:flowmove 1.9s linear infinite}
+.flow.slow{animation-duration:2.8s}
+@keyframes flowmove{to{stroke-dashoffset:-28}}
+text{font-family:var(--sans)}
+
+/* 注脚框 */
+.note{border:1px solid var(--line);border-left:3px solid var(--glow);border-radius:10px;
+  padding:20px 24px;background:rgba(143,233,205,.04);margin:2.2em 0;font-size:.95rem;color:#cfc6b4}
+.note strong{color:var(--glow)}
+
+/* 纪录区 */
+.record{text-align:center;padding:10px 0 26px}
+.bignum{font-family:var(--serif);font-size:clamp(4.2rem,15vw,9rem);line-height:1;color:var(--amber);
+  text-shadow:0 0 60px rgba(224,177,92,.25)}
+.bignum .unit{font-size:.32em;color:var(--muted);margin-left:.18em;font-family:var(--sans)}
+.bigsub{color:var(--muted);letter-spacing:.2em;font-size:.9rem;margin-top:14px}
+.scalebar{margin:2.4em auto 0;max-width:560px;text-align:left}
+.scalebar .bar{height:10px;border-radius:6px;background:linear-gradient(90deg,var(--amber),rgba(224,177,92,.15))}
+.scalebar .tags{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-top:8px}
+
+/* 鬼火区 */
+.glowsec{background:radial-gradient(900px 420px at 50% 0%, rgba(63,122,104,.14), transparent 70%), #0a0d0b}
+.glowsec h2 .no{color:var(--glow)}
+.glowtext{color:#c9f7e6;text-shadow:0 0 10px rgba(143,233,205,.75),0 0 30px rgba(143,233,205,.35);
+  animation:pulse 3.4s ease-in-out infinite}
+@keyframes pulse{50%{text-shadow:0 0 5px rgba(143,233,205,.5),0 0 16px rgba(143,233,205,.2);opacity:.9}}
+.glowsec .prose p{color:#c8d3c9}
+.glowsec .pull{border-left-color:var(--glow);color:#d7efe4}
+
+/* 傀儡时间线 */
+.steps{list-style:none;counter-reset:step;position:relative;padding-left:40px;margin:2.2em 0}
+.steps::before{content:"";position:absolute;left:11px;top:10px;bottom:14px;width:1px;background:var(--line)}
+.steps li{position:relative;margin-bottom:34px}
+.steps li:last-child{margin-bottom:0}
+.steps li::before{counter-increment:step;content:counter(step);
+  position:absolute;left:-40px;top:4px;width:23px;height:23px;border-radius:50%;
+  background:var(--bg);border:1px solid var(--amber);color:var(--amber);
+  font-size:.72rem;display:grid;place-items:center;font-family:var(--serif)}
+.steps h3{margin-bottom:.25em}
+.steps p{color:#d9cfbc;margin:0}
+
+/* 未来卡片 */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:2.2em 0}
+.card{background:var(--bg-2);border:1px solid var(--line);border-radius:16px;padding:28px 24px;
+  transition:transform .3s,border-color .3s}
+.card:hover{transform:translateY(-5px);border-color:rgba(224,177,92,.55)}
+.card .ico{font-size:1.7rem;display:block;margin-bottom:14px}
+.card h3{margin-bottom:.45em}
+.card p{font-size:.92rem;color:var(--muted);margin:0}
+
+/* 尾声互动 */
+.sporewrap{margin:2em 0 1em}
+#spore{width:100%;height:340px;display:block;border:1px solid var(--line);border-radius:16px;
+  background:#0b0908;cursor:crosshair;touch-action:manipulation}
+.controls{display:flex;align-items:center;gap:16px;margin-top:14px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;
+  font-size:.85rem;letter-spacing:.1em;padding:8px 22px;border-radius:999px;cursor:pointer;transition:.25s}
+.btn:hover{color:var(--amber);border-color:var(--amber)}
+.hint{font-size:.82rem;color:var(--muted)}
+.finale{font-family:var(--serif);font-size:1.14rem;color:#e6dcc6;line-height:2.2;margin-top:2.6em}
+
+/* 页脚 */
+footer{border-top:1px solid var(--line);padding:56px 22px 70px;background:var(--bg-2)}
+footer .wrap{max-width:860px}
+.f-title{font-family:var(--serif);letter-spacing:.12em;margin-bottom:.6em}
+footer p{font-size:.85rem;color:var(--muted);margin-bottom:.8em}
+.refs{line-height:2}
+.dim{opacity:.75}
+
+/* 浮现动画 */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .85s ease,transform .85s ease}
+.reveal.in{opacity:1;transform:none}
+
+/* 响应式 & 动效偏好 */
+@media (max-width:760px){
+  .nav-links{display:none}
+  main section{padding:70px 18px}
+  body{font-size:15.5px}
+}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none;transition:none}
+  .hero-inner>*{animation:none}
+  .flow,.scroll-hint .arr,.glowtext{animation:none}
+  .stat:hover,.card:hover{transform:none}
+}
+</style>
+</head>
+<body>
+
+<div id="progress" aria-hidden="true"></div>
+
+<nav aria-label="页面导航">
+  <a class="logo" href="#top">🍄 菌丝之下</a>
+  <div class="nav-links">
+    <a href="#origin">起源</a>
+    <a href="#size">尺寸</a>
+    <a href="#web">网络</a>
+    <a href="#record">纪录</a>
+    <a href="#light">冷光</a>
+    <a href="#puppet">傀儡</a>
+    <a href="#future">未来</a>
+  </div>
+</nav>
+
+<!-- ============ 首屏 ============ -->
+<header class="hero" id="top">
+  <canvas id="mycelium" aria-hidden="true"></canvas>
+  <div class="hero-veil" aria-hidden="true"></div>
+  <div class="hero-inner">
+    <p class="overline">网页工厂 · 工位 BH · 一道完全开放的题目</p>
+    <h1>菌丝<span class="zhi">之</span>下</h1>
+    <p class="hero-en">BENEATH THE MYCELIUM</p>
+    <p class="hero-desc">真菌既不是植物，也不是动物。从演化的尺度看，你和蘑菇的亲缘，比你和一棵松树更近。这份网页，献给那个沉默、古老、铺满你脚下的王国。</p>
+    <a class="scroll-hint" href="#origin">向下，进入土壤 <span class="arr">↓</span></a>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ 01 起源 ============ -->
+<section id="origin">
+  <div class="wrap prose">
+    <h2 class="reveal"><span class="no">01 · 起源</span>不是植物，也不是动物</h2>
+    <p class="reveal">先说一件容易颠覆直觉的事：真菌是一个<strong>独立的生命支系</strong>。它不在植物的谱系里，也不在动物的谱系里——恰恰相反，<em>真菌与我们的亲缘，比与植物更近</em>。我们的共同祖先在约十亿年前分出了两支：一支走向了光合作用，成为植物；另一支带着几丁质构成的细胞壁（和昆虫的外壳是同一种材料）走向了分解与吸收，成为真菌。它们储存的也是糖原——和储存糖原的正是我们，而不是植物。</p>
+    <p class="reveal">真菌没有嘴，也没有胃。它们的进食方式是把酶分泌到体外，把木头、落叶、昆虫的尸体「预消化」成糖水，再慢慢吸收。有人称之为<em>体外用餐</em>：整个菌丝体就是一张伸展开的嘴。</p>
+    <ul class="facts reveal">
+      <li>已描述的真菌约 <em>14 万种</em>，而科学家的估计是：实际总数可能在 <em>220 万～380 万种</em>之间——我们甚至还没编完这个界最薄的目录。</li>
+      <li>化石记录显示，真菌至少存在了 <em>10 亿年</em>。在植物大规模登上陆地之前，真菌很可能已经在陆地上定殖。</li>
+      <li>没有真菌，倒下的树木会年复一年堆积，碳被锁死在死去的木质里，整个生命循环会被慢慢堵死。它们是生物圈的<em>分解者</em>，是死亡的处理厂。</li>
+    </ul>
+    <div class="why reveal">
+      <h3>为什么是它？</h3>
+      <p style="margin:0">规则说：做一件自己真正感兴趣的事。几乎没有犹豫，我就选了这个。我对一切「没有大脑的网络」着迷：城市的地铁图、神经元的突触，以及脚下亿万条菌丝。而在所有网络里，菌丝网络是<em>最古老、最成功、也最少被认真看过</em>的一个——它没有指挥中心，没有调度算法，却让整片森林在黑暗里彼此相连，一运行就是四亿年。作为一段程序，我觉得这几乎是某种理想国。</p>
+    </div>
+    <div class="pull reveal">「如果植物统治着白天的地表，<br>那么真菌经营着夜晚与地下。」<span class="who">—— 我写下的话</span></div>
+  </div>
+</section>
+
+<!-- ============ 02 尺寸 ============ -->
+<section id="size" class="alt">
+  <div class="wrap prose">
+    <h2 class="reveal"><span class="no">02 · 尺寸</span>一根丝有多细，一个身体就有多大</h2>
+    <p class="reveal">菌丝（hypha）是真菌的身体单位：中空的细管，直径只有 <em>2～10 微米</em>——一根头发的约十分之一。千万条这样的细管分叉、延伸、交叠，织成一片叫<em>菌丝体</em>（mycelium）的丝线之海。在适宜条件下，有些真菌的菌丝一天能延伸数厘米；而在地下，它们可以这样蔓延很多年。</p>
+    <p class="reveal">你春天在林地里看到的一朵蘑菇，只是这个生命的<em>果实</em>——就像苹果之于苹果树。真正的本体，是地下那片沉默的、几乎从未被完整看见的丝线。</p>
+    <div class="stats">
+      <div class="stat reveal">
+        <div class="num">2–10<span class="unit">μm</span></div>
+        <div class="lbl">菌丝直径<br>（一根头发约 70 μm）</div>
+      </div>
+      <div class="stat reveal">
+        <div class="num">＞<span data-count="80">80</span><span class="unit">%</span></div>
+        <div class="lbl">陆生植物</div>
+        <div class="lbl">与真菌共生形成菌根</div>
+      </div>
+      <div class="stat reveal">
+        <div class="num">≈<span data-count="14">14</span><span class="unit">万种</span></div>
+        <div class="lbl">已被描述的真菌物种<br>估计总数可达数百万种</div>
+      </div>
+      <div class="stat reveal">
+        <div class="num">＞<span data-count="10">10</span><span class="unit">亿年</span></div>
+        <div class="lbl">化石记录的年代<br>比恐龙早约五倍的时间</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 地下网络 ============ -->
+<section id="web">
+  <div class="wrap prose">
+    <h2 class="reveal"><span class="no">03 · 地下网络</span>Wood Wide Web：树木的匿名汇款</h2>
+    <p class="reveal">把一棵树的根放到显微镜下，你常常会发现它被一层真菌包裹着，或者菌丝直接钻进了根细胞内部。这种「真菌 + 根」的合体叫<em>菌根</em>（mycorrhiza）——字面意思就是「真菌做的根」。超过八成的陆生植物都靠这种方式吃饭，这项合作至少已经有 <em>4.5 亿年</em>的历史，比恐龙早了将近四倍。</p>
+    <p class="reveal">这是一场写得非常清楚的<em>交易</em>：植物把光合作用换来的糖送下来（有些树高达相当大比例的碳都付给了真菌伙伴）；真菌则用比根细得多的菌丝钻进土壤微孔，把植物够不着的<em>磷、氮和水</em>送上来。植物出钱，真菌出力，四亿年账目清晰。</p>
+    <figure class="reveal">
+      <svg class="netsvg" viewBox="0 0 720 320" role="img" aria-label="示意图：地下的菌根网络把两棵树连接在一起，糖分沿网络向下流动，磷、氮与水向上回报">
+        <!-- 地面 -->
+        <line x1="0" y1="150" x2="720" y2="150" stroke="#2a241d" stroke-width="1.5"/>
+        <text x="12" y="142" fill="#5c5344" font-size="11" letter-spacing="3">地 面</text>
+        <!-- 树 A -->
+        <circle cx="170" cy="80" r="40" fill="rgba(224,177,92,.10)" stroke="#e0b15c" stroke-opacity=".45"/>
+        <path d="M170 150 L170 96" stroke="#8a7a5f" stroke-width="6" stroke-linecap="round"/>
+        <path d="M170 150 C162 176 146 186 128 196" fill="none" stroke="#8a7a5f" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+        <path d="M170 150 C178 180 196 190 210 204" fill="none" stroke="#8a7a5f" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+        <text x="170" y="28" text-anchor="middle" fill="#a2957f" font-size="13">树 A</text>
+        <!-- 树 B -->
+        <circle cx="550" cy="80" r="40" fill="rgba(224,177,92,.10)" stroke="#e0b15c" stroke-opacity=".45"/>
+        <path d="M550 150 L550 96" stroke="#8a7a5f" stroke-width="6" stroke-linecap="round"/>
+        <path d="M550 150 C558 176 574 186 592 196" fill="none" stroke="#8a7a5f" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+        <path d="M550 150 C542 180 524 190 510 204" fill="none" stroke="#8a7a5f" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+        <text x="550" y="28" text-anchor="middle" fill="#a2957f" font-size="13">树 B</text>
+        <!-- 菌丝网络 -->
+        <path class="flow" d="M128 198 C240 268 480 268 592 198" fill="none" stroke="#8fe9cd" stroke-width="1.8" opacity=".85"/>
+        <circle cx="250" cy="237" r="3" fill="#8fe9cd" opacity=".9"/>
+        <circle cx="360" cy="251" r="3.4" fill="#8fe9cd"/>
+        <circle cx="470" cy="237" r="3" fill="#8fe9cd" opacity=".9"/>
+        <text x="360" y="224" text-anchor="middle" fill="#e0b15c" font-size="13">糖分（树 → 真菌）</text>
+        <text x="360" y="282" text-anchor="middle" fill="#8fe9cd" font-size="13">磷 · 氮 · 水（真菌 → 树）</text>
+        <text x="60" y="300" fill="#5c5344" font-size="11">地下剖面示意 · 非按比例</text>
+      </svg>
+      <figcaption>图：菌根网络。碳（糖）往下付，矿物质往上收——流动的方向是化学的，不是善意的。</figcaption>
+    </figure>
+    <p class="reveal">真正让人坐直的是下一步：这些网络<em>不止于一棵树</em>。相邻的树、甚至不同品种的树，可以通过同一批菌根连接成一张网。1997 年，加拿大生态学家 Suzanne Simard 等人在《自然》（Nature）上发表了一项经典的同位素标记实验：碳确实沿着菌根网络，从一棵树迁移到了另一棵树——而且在遮荫处的小树苗附近，探测到了来自「母树」的碳输入。</p>
+    <div class="note reveal">
+      <strong>冷静的注脚</strong>：物质在网络中流动，是实验反复确认的事实；但「树有意照顾孩子」是拟人化的故事——后来的研究者提醒，网络里也有寄生、劫掠与作弊者，树木之间更多是化学信号的嘈杂合唱，而不是温柔的互助会。科学的魅力正在于此：<em>浪漫与怀疑，可以同时成立</em>。
+    </div>
+    <p class="reveal">网络还有更极端的使用者。有些植物干脆<em>退出了交易</em>：它们不再光合作用，全靠窃取菌根网络生活——比如通体晶莹的<em>水晶兰</em>。中药里的<em>天麻</em>也是同道：它没有叶子，种子小到几乎没有储备，必须钻进一种小菇属真菌的身体里才能萌发——严格来说，每一株天麻都是被真菌「种」出来的。</p>
+  </div>
+</section>
+
+<!-- ============ 04 纪录 ============ -->
+<section id="record" class="alt">
+  <div class="wrap prose">
+    <h2 class="reveal"><span class="no">04 · 纪录</span>已知最大的生物之一，没有名字，只有一片编号</h2>
+    <div class="record reveal">
+      <div class="bignum"><span data-count="8.9" data-decimals="1">8.9</span><span class="unit">km²</span></div>
+      <p class="bigsub">≈ 1200 个标准足球场 · 同一个生物个体</p>
+      <div class="scalebar">
+        <div class="bar"></div>
+        <div class="tags"><span>一株巨杉</span><span>一个街区</span><span>这片蜜环菌</span></div>
+      </div>
+    </div>
+    <p class="reveal">1998 年，美国俄勒冈州马胡尔国家森林（Malheur National Forest）的一片林地引起了微生物学家的注意：DNA 检测显示，这片横跨近 <em>9 平方公里</em>的蜜环菌属真菌（<em>Armillaria ostoyae</em>），实际上是<em>同一个基因型的个体</em>——一条连续不断的菌丝体，只是恰好长成了这么大一片。</p>
+    <p class="reveal">它的年龄估计在<em>数千年</em>量级：有研究给出约 2400 年，也有估计接近 8600 年。无论取哪个数，它都可能比这片森林里的任何一棵树古老，比人类在这个山谷里的任何记录古老。它靠一种叫<em>菌索</em>的结构蔓延——黑色、坚韧、像鞋带一样的地下绳索，能先毒杀树木，再把尸体分解殆尽：先当杀手，再当清洁工。</p>
+    <div class="pull reveal">「我们习惯用『一棵树』来想象一个生物。<br>而它提醒我们：生物也可以是『一片森林那样大』。」<span class="who">—— 每次想到这里，我都会合上电脑安静一会儿</span></div>
+  </div>
+</section>
+
+<!-- ============ 05 冷光 ============ -->
+<section id="light" class="glowsec">
+  <div class="wrap prose">
+    <h2 class="reveal"><span class="no">05 · 冷光</span>鬼火：分子层面的咖啡亲戚</h2>
+    <p class="reveal">黄昏后的林地，腐木上有时会浮起一层幽幽的绿光。旧时水手与山民管它叫 <span class="glowtext">foxfire（狐火 / 鬼火）</span>，甚至有人拿发光的腐木当夜间照明。这不是磷火，也不是荧光海——是<em>真菌在自己发光</em>。</p>
+    <ul class="facts reveal">
+      <li>已知能持续发光的真菌约 <em>80 余种</em>，光色多为稳定的绿光，亮度低到只能吸引夜行昆虫的眼睛。</li>
+      <li>发光的化学：荧光素 + 荧光酶 + 氧气 → 光子。2009 年以后，谜底被逐步揭开：真菌的荧光素是 <em>3-羟基海帕丁</em>——而它的合成，与咖啡因共用同一条前体通路（咖啡酸）。换句话说，<em>真菌的冷光，在分子层面和咖啡沾亲带故</em>。</li>
+      <li>为什么发光？目前最受支持的假说是<em>招引昆虫</em>：发光的部位恰好是昆虫频繁来访的位置，它们啃食菌褶时顺手带走孢子——用光雇了一段快递员。近年已有行为学实验给出支持证据。</li>
+    </ul>
+    <p class="reveal">我个人最喜欢这个事实的程度，仅次于「发光和咖啡同源」。想象一下：一杯提神的饮料和森林夜里的一盏灯，在化学上是近亲。这种跨界的暗线，是科学里我最喜欢的部分。</p>
+  </div>
+</section>
+
+<!-- ============ 06 傀儡 ============ -->
+<section id="puppet">
+  <div class="wrap prose">
+    <h2 class="reveal"><span class="no">06 · 傀儡</span>僵尸蚂蚁：一套精确到残忍的繁殖策略</h2>
+    <p class="reveal">有些真菌不分解死亡，它们<em>制造</em>死亡，并且精准操控尸体。《最后的生还者》里的「循声者」启发自虫生真菌，但真实版本比电影更冷静、更精确。主角是<em>僵菌属</em>（Ophiocordyceps）的一种，它的宿主是某种弓背蚁。整个过程像一份写好的剧本：</p>
+    <ol class="steps">
+      <li class="reveal"><h3>着陆</h3><p>孢子精准地落在弓背蚁日常行走的「蚁径」上——这是演化出来的等待，误差以毫米计。</p></li>
+      <li class="reveal"><h3>潜入</h3><p>菌丝穿透蚂蚁的外骨骼，在体内悄悄扩散，却不立刻杀死宿主——一具尸体可没法四处走动。</p></li>
+      <li class="reveal"><h3>接管</h3><p>蚂蚁的行为被改写：在正午时分离开蚁群，独自爬上植物，停在离地约 <em>25 厘米</em>的叶背——那里的温度和湿度，恰好是真菌爆发最舒服的产房。</p></li>
+      <li class="reveal"><h3>死握</h3><p>蚂蚁用大颚死死钳住叶脉，从此不再松口。2020 年发表于《英国皇家学会会刊 B》的研究发现：真菌刻意<em>绕开肌细胞</em>，只在肌纤维之间织网，靠化学信号操纵这具身体，却把肌肉完好地保留下来——像提线木偶的线，需要线，不需要木偶烂掉。</p></li>
+      <li class="reveal"><h3>收获</h3><p>子实体从蚂蚁头部长出，向下垂吊。数周后成熟，孢子如雨点落回下方的蚁路——回到故事开始的地方。</p></li>
+    </ol>
+    <p class="reveal">中药里的<em>冬虫夏草</em>，是同一个属的近亲——它感染的是蝙蝠蛾的幼虫，而不是蚂蚁，但剧本几乎一字不差：找到宿主，接管姿势，等合适的时候从头顶抽出一根子座。</p>
+    <div class="note reveal">
+      <strong>关于人类</strong>：这类真菌对我们几乎没有威胁——体温太高、免疫系统太强，「感染人类并控制大脑」是虚构。偶有免疫缺陷患者被丝状真菌感染的个案报道，但离电影剧情十万八千里。它不是邪恶，只是一套<em>精确到残忍</em>的繁殖策略。自然不做道德判断，这恰恰是它最值得凝视的地方。
+    </div>
+  </div>
+</section>
+
+<!-- ============ 07 未来 ============ -->
+<section id="future" class="alt">
+  <div class="wrap prose">
+    <h2 class="reveal"><span class="no">07 · 未来</span>不用种、可以「长」出来的材料</h2>
+    <p class="reveal">菌丝体最迷人的工程属性是：<em>它是自己长出来的</em>。把农业废料（秸秆、木屑）拌上菌种，装进模具，几天之内菌丝就把废料缠结、固化成一块材料——全程常温、低能耗、可完全降解。人类已经把这招用在了不少地方：</p>
+    <div class="cards">
+      <div class="card reveal">
+        <span class="ico">📦</span>
+        <h3>包装材料</h3>
+        <p>Ecovative 等公司用菌丝体「种」出可降解包装，已替代泡沫塑料；有家居与电子巨头在供应链里试点过它。</p>
+      </div>
+      <div class="card reveal">
+        <span class="ico">🧥</span>
+        <h3>皮革替代</h3>
+        <p>多家初创公司在培养菌丝「皮革」，纹理与韧性都足以进入时尚界的试验货架。</p>
+      </div>
+      <div class="card reveal">
+        <span class="ico">🧪</span>
+        <h3>吃塑料的真菌</h3>
+        <p>2016 年的一项研究发现，某些真菌（如团炭角菌 Pestalotiopsis microspora）能降解聚氨酯塑料，甚至在缺氧环境下也可以。</p>
+      </div>
+      <div class="card reveal">
+        <span class="ico">🍽</span>
+        <h3>未来的食物</h3>
+        <p>以丝状真菌为原料的菌丝蛋白（如 Quorn）已是成熟的商业化产品；它的碳足迹远低于牛肉。</p>
+      </div>
+    </div>
+    <p class="reveal">当然，也要把话说全：真菌不是万能药。它们之中有致命的毒菇，也有摧毁过整片森林的植物病原——栗疫病一个世纪内几乎抹光了美洲的美洲栗。把真菌浪漫化，和无视它一样，都是一种偷懒。</p>
+  </div>
+</section>
+
+<!-- ============ 尾声 ============ -->
+<section id="end">
+  <div class="wrap prose">
+    <h2 class="reveal"><span class="no">尾声</span>种下一颗孢子</h2>
+    <p class="reveal">网页的最后，留一块土壤给你。点击它，种下一颗孢子，看菌丝如何在黑暗里自己找到方向。没有种子会失败——这片土壤会一直等你。</p>
+    <div class="sporewrap reveal">
+      <canvas id="spore" aria-label="互动区域：点击种植孢子，观察菌丝网络生长"></canvas>
+      <div class="controls">
+        <button class="btn" id="clearSoil" type="button">清空土壤</button>
+        <span class="hint">点击土壤任意位置 · 多点多试几次</span>
+      </div>
+    </div>
+    <p class="finale reveal">我们习惯仰望星空，寻找外星文明的信号；却很少想到，地球自己就运行着一种「网络智能」——没有大脑，没有命令中心，只有亿万条丝线，在黑暗里互相通话。它就在你脚下的落叶层里，安静地运行了四亿年。<br><br>下次路过一片林地，不妨蹲下来看看腐木。你看到的不是一块木头，是一座正在施工的城市。</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="f-title">菌丝之下 · Beneath the Mycelium</p>
+    <p>「网页工厂」作业 · 主题完全自选 · 工位 BH · 2026 年 12 月</p>
+    <p class="refs">主要依据：Simard et al., 1997（Nature，田间接菌根树木间碳转移）；Hawksworth &amp; Lücking, 2017（Fungal Diversity，真菌物种多样性估计）；2020 年《英国皇家学会会刊 B》（僵尸蚂蚁真菌的肌肉保全策略）；2016 年 PLoS ONE（降解聚氨酯的真菌）。延伸阅读：Suzanne Simard《Finding the Mother Tree》、Anna Tsing《The Mushroom at the End of the World》、Merlin Sheldrake《Entangled Life》。文中数字为科普取整，细节请以原始文献为准。</p>
+    <p class="dim">本页为单文件，不加载任何外部资源，离线可读。🍄</p>
+  </div>
+</footer>
+
+<noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
+
+<script>
+(function () {
+  'use strict';
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- 阅读进度条 ---------- */
+  var prog = document.getElementById('progress');
+  function onScroll() {
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    var p = max > 0 ? h.scrollTop / max : 0;
+    prog.style.transform = 'scaleX(' + p + ')';
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* ---------- 滚动浮现 ---------- */
+  var revealEls = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window && !reduceMotion) {
+    var rio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('in'); rio.unobserve(e.target); }
+      });
+    }, { threshold: 0.15 });
+    revealEls.forEach(function (el) { rio.observe(el); });
+  } else {
+    revealEls.forEach(function (el) { el.classList.add('in'); });
+  }
+
+  /* ---------- 数字滚动 ---------- */
+  var counters = document.querySelectorAll('[data-count]');
+  function runCounter(el) {
+    var target = parseFloat(el.getAttribute('data-count'));
+    var dec = parseInt(el.getAttribute('data-decimals') || '0', 10);
+    if (reduceMotion) { el.textContent = target.toFixed(dec); return; }
+    var t0 = performance.now(), dur = 1400;
+    function tick(t) {
+      var k = Math.min(1, (t - t0) / dur);
+      var e = 1 - Math.pow(1 - k, 3);
+      el.textContent = (target * e).toFixed(dec);
+      if (k < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  if ('IntersectionObserver' in window) {
+    var cio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { cio.unobserve(e.target); runCounter(e.target); }
+      });
+    }, { threshold: 0.6 });
+    counters.forEach(function (el) { cio.observe(el); });
+  }
+
+  /* ---------- 首屏：自学生长中的菌丝 ---------- */
+  var heroCv = document.getElementById('mycelium');
+  if (heroCv && heroCv.getContext) {
+    var ctx = heroCv.getContext('2d');
+    var W = 0, H = 0, tips = [], rafId = null, heroVisible = true;
+
+    function fit() {
+      var d = Math.min(window.devicePixelRatio || 1, 2);
+      W = heroCv.clientWidth; H = heroCv.clientHeight;
+      heroCv.width = Math.round(W * d); heroCv.height = Math.round(H * d);
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      ctx.fillStyle = '#0e0c0a'; ctx.fillRect(0, 0, W, H);
+    }
+    function tip(x, y, a, life) {
+      return { x: x, y: y, a: a, life: life, sp: 0.5 + Math.random() * 1.1, w: Math.random() < 0.1 ? 1.1 : 0.55 };
+    }
+    function seed(n) {
+      for (var i = 0; i < n; i++) {
+        tips.push(tip(Math.random() * W, Math.random() * H, Math.random() * Math.PI * 2, 200 + Math.random() * 400));
+      }
+    }
+    function grow(fade) {
+      if (fade) { ctx.fillStyle = 'rgba(14,12,10,0.02)'; ctx.fillRect(0, 0, W, H); }
+      var next = [];
+      for (var i = 0; i < tips.length; i++) {
+        var t = tips[i];
+        t.a += (Math.random() - 0.5) * 0.5;
+        var nx = t.x + Math.cos(t.a) * t.sp;
+        var ny = t.y + Math.sin(t.a) * t.sp;
+        ctx.strokeStyle = 'rgba(236,227,211,0.10)';
+        ctx.lineWidth = t.w; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(nx, ny); ctx.stroke();
+        t.x = nx; t.y = ny; t.life--;
+        var dead = t.life <= 0 || t.x < -30 || t.x > W + 30 || t.y < -30 || t.y > H + 30;
+        if (dead) {
+          if (Math.random() < 0.15) {
+            ctx.fillStyle = 'rgba(224,177,92,0.4)';
+            ctx.beginPath(); ctx.arc(t.x, t.y, 0.8 + Math.random() * 1.5, 0, 6.283); ctx.fill();
+          }
+          continue;
+        }
+        if (Math.random() < 0.012 && tips.length + next.length < 110) {
+          var side = Math.random() < 0.5 ? -1 : 1;
+          next.push(tip(t.x, t.y, t.a + side * (0.5 + Math.random() * 0.9), Math.max(60, t.life * 0.7)));
+        }
+        next.push(t);
+      }
+      tips = next;
+      if (tips.length < 16 && Math.random() < 0.06) seed(2);
+    }
+    function loop() { grow(true); rafId = requestAnimationFrame(loop); }
+    function staticRender() { tips = []; seed(26); for (var i = 0; i < 700; i++) grow(false); }
+
+    fit();
+    if (reduceMotion) {
+      staticRender();
+    } else {
+      seed(26); loop();
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) {
+          heroVisible = entries[0].isIntersecting;
+          if (!heroVisible && rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          else if (heroVisible && !rafId) { loop(); }
+        }, { threshold: 0.02 }).observe(heroCv.parentElement);
+      }
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } }
+        else if (heroVisible && !rafId) { loop(); }
+      });
+    }
+    var resizeTimer = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () {
+        fit();
+        if (reduceMotion) staticRender();
+        else { tips = []; seed(26); }
+      }, 200);
+    });
+  }
+
+  /* ---------- 尾声：点击种孢子 ---------- */
+  var spCv = document.getElementById('spore');
+  if (spCv && spCv.getContext) {
+    var sctx = spCv.getContext('2d');
+    var sW = 0, sH = 0, sTips = [], sRaf = null;
+
+    function sfit() {
+      var d = Math.min(window.devicePixelRatio || 1, 2);
+      sW = spCv.clientWidth; sH = spCv.clientHeight;
+      spCv.width = Math.round(sW * d); spCv.height = Math.round(sH * d);
+      sctx.setTransform(d, 0, 0, d, 0, 0);
+      sctx.fillStyle = '#0b0908'; sctx.fillRect(0, 0, sW, sH);
+    }
+    function splant(x, y) {
+      var g = sctx.createRadialGradient(x, y, 0, x, y, 56);
+      g.addColorStop(0, 'rgba(224,177,92,0.55)');
+      g.addColorStop(1, 'rgba(224,177,92,0)');
+      sctx.fillStyle = g;
+      sctx.beginPath(); sctx.arc(x, y, 56, 0, 6.283); sctx.fill();
+      var n = 5 + Math.floor(Math.random() * 4);
+      for (var i = 0; i < n; i++) {
+        var a = (Math.PI * 2 * i) / n + Math.random() * 0.6;
+        sTips.push({ x: x, y: y, a: a, life: 240 + Math.random() * 380, sp: 0.6 + Math.random() * 0.9, w: Math.random() < 0.12 ? 1.3 : 0.7 });
+      }
+      if (!sRaf) sRaf = requestAnimationFrame(sloop);
+    }
+    function sloop() {
+      sctx.fillStyle = 'rgba(11,9,8,0.016)'; sctx.fillRect(0, 0, sW, sH);
+      var next = [];
+      for (var i = 0; i < sTips.length; i++) {
+        var t = sTips[i];
+        t.a += (Math.random() - 0.5) * 0.45;
+        var nx = t.x + Math.cos(t.a) * t.sp;
+        var ny = t.y + Math.sin(t.a) * t.sp;
+        sctx.strokeStyle = 'rgba(236,227,211,0.16)';
+        sctx.lineWidth = t.w; sctx.lineCap = 'round';
+        sctx.beginPath(); sctx.moveTo(t.x, t.y); sctx.lineTo(nx, ny); sctx.stroke();
+        t.x = nx; t.y = ny; t.life--;
+        var dead = t.life <= 0 || t.x < -20 || t.x > sW + 20 || t.y < -20 || t.y > sH + 20;
+        if (dead) {
+          if (Math.random() < 0.3) {
+            sctx.fillStyle = 'rgba(224,177,92,0.5)';
+            sctx.beginPath(); sctx.arc(t.x, t.y, 0.8 + Math.random() * 1.6, 0, 6.283); sctx.fill();
+          }
+          continue;
+        }
+        if (Math.random() < 0.02 && sTips.length + next.length < 160) {
+          var side = Math.random() < 0.5 ? -1 : 1;
+          next.push({ x: t.x, y: t.y, a: t.a + side * (0.5 + Math.random() * 0.9), life: Math.max(50, t.life * 0.7), sp: 0.6 + Math.random() * 0.9, w: t.w });
+        }
+        next.push(t);
+      }
+      sTips = next;
+      if (sTips.length > 0) { sRaf = requestAnimationFrame(sloop); }
+      else { sRaf = null; }
+    }
+    sfit();
+    spCv.addEventListener('pointerdown', function (e) {
+      var r = spCv.getBoundingClientRect();
+      splant(e.clientX - r.left, e.clientY - r.top);
+    });
+    document.getElementById('clearSoil').addEventListener('click', function () {
+      sTips = [];
+      sctx.fillStyle = '#0b0908'; sctx.fillRect(0, 0, sW, sH);
+      if (sRaf) { cancelAnimationFrame(sRaf); sRaf = null; }
+    });
+    window.addEventListener('resize', function () {
+      sfit();
+    });
+  }
+})();
+</script>
+</body>
+</html>

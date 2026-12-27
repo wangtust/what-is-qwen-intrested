@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="一个关于自指的网页：说谎者悖论、罗素悖论、哥德尔不完备定理、康托尔对角线、图灵停机问题，以及一个会打印自己源码的程序。">
+<meta name="theme-color" content="#0b0d13">
+<title>哥德尔的怪圈 · 自指与不完备性</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='88' fill='%23d9a94f'>%E2%88%8E</text></svg>">
+<style>
+/* ============ 基础 ============ */
+:root{
+  --bg:#0b0d13;
+  --card:#121623;
+  --card2:#0d1119;
+  --ink:#e9e4d6;
+  --muted:#9aa1b2;
+  --faint:#6b7280;
+  --gold:#d9a94f;
+  --gold-soft:#e8c880;
+  --teal:#7fb0a6;
+  --line:#232a3a;
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",Georgia,"Times New Roman",serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:var(--bg);scroll-behavior:smooth}
+body{
+  font-family:var(--serif);
+  color:var(--ink);
+  line-height:2;
+  font-size:17px;
+  overflow-x:hidden;
+  background:
+    radial-gradient(1100px 520px at 88% -10%, rgba(217,169,79,.07), transparent 60%),
+    radial-gradient(900px 620px at -12% 28%, rgba(86,116,180,.09), transparent 62%),
+    radial-gradient(760px 520px at 72% 112%, rgba(127,176,166,.06), transparent 60%),
+    var(--bg);
+}
+::selection{background:rgba(217,169,79,.35);color:#fff}
+a{color:var(--gold-soft);text-decoration:none}
+a:hover{text-decoration:underline}
+button{font-family:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}
+
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+.prose{max-width:44rem}
+section{padding:5.5rem 0 4.5rem}
+h2{font-size:clamp(1.65rem,3.6vw,2.35rem);font-weight:700;line-height:1.45;letter-spacing:.02em}
+.eyebrow{
+  font-family:var(--mono);font-size:.78rem;letter-spacing:.35em;
+  color:var(--gold);text-transform:uppercase;margin-bottom:.9rem;
+}
+.lede{color:var(--muted);font-size:1.02rem;margin-top:1rem}
+p{margin:1.1rem 0}
+.tiny{font-size:.82rem;color:var(--faint);line-height:1.8}
+.qed{
+  text-align:center;color:var(--gold);opacity:.45;font-size:1.1rem;
+  padding:0;margin:0;user-select:none;
+}
+
+/* ============ 阅读进度条 ============ */
+#progress{
+  position:fixed;top:0;left:0;height:3px;width:0;z-index:60;
+  background:linear-gradient(90deg,#8a6b2f,var(--gold),var(--gold-soft));
+  box-shadow:0 0 10px rgba(217,169,79,.55);
+  transition:width .1s linear;
+}
+
+/* ============ Hero ============ */
+.hero{
+  position:relative;min-height:100vh;display:flex;flex-direction:column;
+  justify-content:center;align-items:center;text-align:center;
+  padding:6rem 24px 4rem;overflow:hidden;
+}
+#symbols{position:absolute;inset:0;pointer-events:none}
+.sym{
+  position:absolute;color:var(--gold);opacity:.08;user-select:none;
+  font-family:var(--mono);
+  animation:drift var(--dur,9s) ease-in-out infinite;
+  animation-delay:var(--del,0s);
+  font-size:var(--fs,2rem);
+  will-change:transform;
+}
+@keyframes drift{
+  0%,100%{transform:translateY(0) rotate(0deg)}
+  50%{transform:translateY(-28px) rotate(7deg)}
+}
+.hero .factory{
+  font-family:var(--mono);font-size:.8rem;letter-spacing:.4em;
+  color:var(--muted);margin-bottom:2.2rem;
+}
+.hero h1{
+  font-size:clamp(2.7rem,8vw,5.2rem);font-weight:800;line-height:1.25;
+  letter-spacing:.06em;
+  background:linear-gradient(118deg,#f2ddb0 0%,var(--gold) 46%,#9c7a38 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero .sub{
+  margin-top:1.4rem;color:var(--muted);font-size:clamp(1rem,2.4vw,1.2rem);
+  letter-spacing:.12em;
+}
+.typeline{
+  margin-top:2.6rem;min-height:2.4em;font-size:clamp(1rem,2.6vw,1.25rem);
+  color:var(--gold-soft);letter-spacing:.04em;
+}
+.caret{display:inline-block;width:.55em;color:var(--gold);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.toc{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin-top:3rem}
+.toc a{
+  font-family:var(--mono);font-size:.8rem;letter-spacing:.12em;
+  color:var(--muted);border:1px solid var(--line);border-radius:999px;
+  padding:.42rem 1rem;transition:all .25s;
+}
+.toc a:hover{color:var(--gold-soft);border-color:rgba(217,169,79,.6);text-decoration:none;transform:translateY(-2px)}
+.hero .meta{margin-top:2.6rem;font-family:var(--mono);font-size:.72rem;letter-spacing:.25em;color:var(--faint)}
+.scrollcue{
+  position:absolute;bottom:1.6rem;left:50%;transform:translateX(-50%);
+  color:var(--faint);font-size:1.3rem;animation:bob 2.2s ease-in-out infinite;
+}
+@keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,9px)}}
+
+/* ============ 卡片与按钮 ============ */
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:1.3rem;margin-top:2.4rem}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:1.7rem 1.6rem;position:relative;overflow:hidden;
+  transition:transform .3s,border-color .3s,box-shadow .3s;
+}
+.card:hover{transform:translateY(-4px);border-color:rgba(217,169,79,.45);box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.card h3{font-size:1.12rem;color:var(--gold-soft);margin-bottom:.7rem;letter-spacing:.05em}
+.card p{font-size:.95rem;color:#c9c5b8;margin:.7rem 0}
+.quote-big{
+  font-size:1.28rem !important;color:var(--ink) !important;
+  text-align:center;padding:1.1rem .4rem;margin:.9rem 0 !important;
+  border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);
+  letter-spacing:.06em;
+}
+.btn{
+  display:inline-block;background:transparent;color:var(--gold);
+  border:1px solid rgba(217,169,79,.55);border-radius:999px;
+  padding:.5rem 1.35rem;font-size:.9rem;letter-spacing:.08em;
+  transition:all .25s;margin-top:.4rem;
+}
+.btn:hover{background:rgba(217,169,79,.13);border-color:var(--gold);transform:translateY(-1px)}
+.btn:active{transform:translateY(1px)}
+
+/* 说谎者互动 */
+.liar-out{
+  min-height:5.2em;font-size:.93rem;color:var(--teal);
+  background:var(--card2);border:1px solid var(--line);border-radius:10px;
+  padding:.85rem 1rem;margin:.9rem 0;line-height:1.9;
+}
+
+/* ============ 定理卡 ============ */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.3rem;margin-top:2.4rem}
+.thm{padding:2rem 1.8rem}
+.thm .ghost{
+  position:absolute;top:-1.2rem;right:.4rem;font-size:8.5rem;font-weight:800;
+  color:var(--gold);opacity:.06;line-height:1;user-select:none;font-family:Georgia,serif;
+}
+.thm h3{font-size:1.15rem}
+.thm .formal{
+  font-family:var(--mono);font-size:.83rem;color:var(--muted);
+  background:var(--card2);border:1px solid var(--line);border-radius:8px;
+  padding:.8rem .95rem;margin:.9rem 0;line-height:1.9;
+}
+.thm .plain{color:var(--gold-soft)}
+
+/* 误解框 / 结论框 */
+.notebox{
+  border:1px solid rgba(217,169,79,.35);border-left:4px solid var(--gold);
+  background:rgba(217,169,79,.06);border-radius:10px;
+  padding:1.2rem 1.4rem;margin:2rem 0;font-size:.96rem;
+}
+.notebox strong{color:var(--gold-soft)}
+.casebox{
+  border:1px solid var(--line);border-radius:12px;background:var(--card);
+  padding:1.4rem 1.6rem;margin:1.6rem 0;
+}
+.casebox h4{color:var(--teal);font-size:1rem;margin-bottom:.4rem;letter-spacing:.05em}
+.casebox p{font-size:.95rem;margin:.5rem 0}
+
+/* 引用 */
+blockquote{
+  margin:2.4rem 0;padding:.4rem 0 .4rem 1.6rem;
+  border-left:3px solid var(--gold);
+}
+blockquote .q{font-size:1.3rem;letter-spacing:.04em;color:var(--ink)}
+blockquote .src{display:block;margin-top:.7rem;color:var(--faint);font-size:.85rem}
+
+/* 时间线 */
+.timeline{list-style:none;margin:2.4rem 0;border-left:1px solid var(--line)}
+.timeline li{position:relative;padding:0 0 1.5rem 1.7rem}
+.timeline li::before{
+  content:"";position:absolute;left:-4.5px;top:.62em;width:8px;height:8px;
+  border-radius:50%;background:var(--gold);box-shadow:0 0 12px rgba(217,169,79,.65);
+}
+.timeline .yr{
+  font-family:var(--mono);color:var(--gold);font-weight:700;
+  margin-right:.7em;font-variant-numeric:tabular-nums;
+}
+.timeline .ev{color:#c9c5b8;font-size:.95rem}
+
+/* ============ 步骤 ============ */
+.step{position:relative;margin:2.8rem 0;padding-left:3.4rem}
+.stepnum{
+  position:absolute;left:0;top:.1rem;width:2.3rem;height:2.3rem;border-radius:50%;
+  border:1px solid rgba(217,169,79,.55);color:var(--gold);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:1.05rem;
+  box-shadow:0 0 18px rgba(217,169,79,.15) inset;
+}
+.step h3{font-size:1.18rem;color:var(--gold-soft);margin-bottom:.5rem;letter-spacing:.04em}
+.step p{font-size:.98rem;color:#cfcabb}
+
+/* ============ 哥德尔编号机 ============ */
+.encoder{
+  background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:1.6rem 1.5rem;margin:1.8rem 0;
+}
+.encoder label{font-size:.9rem;color:var(--muted);display:block;margin-bottom:.6rem}
+.encoder input{
+  width:100%;background:var(--card2);border:1px solid var(--line);border-radius:9px;
+  color:var(--gold-soft);font-family:var(--mono);font-size:1.05rem;
+  padding:.7rem .9rem;letter-spacing:.05em;
+}
+.encoder input:focus{outline:none;border-color:rgba(217,169,79,.6);box-shadow:0 0 0 3px rgba(217,169,79,.12)}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:.9rem 0}
+.chips button{
+  background:transparent;border:1px solid var(--line);color:var(--muted);
+  border-radius:999px;padding:.3rem .9rem;font-family:var(--mono);font-size:.78rem;
+  transition:all .2s;
+}
+.chips button:hover{color:var(--gold-soft);border-color:rgba(217,169,79,.55)}
+.out{
+  font-family:var(--mono);font-size:.86rem;color:#b9e0cd;
+  background:var(--card2);border:1px solid var(--line);border-radius:9px;
+  padding:.85rem 1rem;margin:.7rem 0;white-space:pre-wrap;word-break:break-all;line-height:1.9;
+}
+.out .lbl{color:var(--faint)}
+
+/* ============ 怪圈 SVG ============ */
+.loopfig{margin:2.6rem auto;max-width:720px;text-align:center}
+.loopfig svg{width:100%;height:auto}
+.dashring{
+  stroke-dasharray:3 9;
+  animation:flow 3.2s linear infinite;
+}
+@keyframes flow{to{stroke-dashoffset:-48}}
+.loopcap{font-size:.85rem;color:var(--faint);margin-top:.6rem}
+
+/* ============ 对角线表 ============ */
+.diagwrap{overflow-x:auto;margin:2rem 0}
+table.diag{border-collapse:collapse;margin:0 auto;font-family:var(--mono);font-size:.9rem}
+table.diag th,table.diag td{
+  border:1px solid var(--line);min-width:2.6rem;height:2.3rem;
+  text-align:center;color:var(--muted);font-weight:400;
+}
+table.diag th{color:var(--faint);font-size:.78rem}
+table.diag td.rh{color:var(--faint);font-size:.78rem;background:rgba(255,255,255,.02)}
+table.diag td.dg{background:rgba(217,169,79,.16);color:var(--gold-soft);font-weight:700}
+table.diag td.new{color:var(--teal);background:rgba(127,176,166,.09);font-weight:700}
+
+/* ============ Quine ============ */
+.code{
+  font-family:var(--mono);font-size:.88rem;color:#d6e2cf;
+  background:var(--card2);border:1px solid var(--line);border-left:3px solid var(--gold);
+  border-radius:10px;padding:1.1rem 1.2rem;margin:1.4rem 0;
+  overflow-x:auto;white-space:pre;line-height:1.9;
+}
+#quineOut{border-left-color:var(--teal)}
+
+/* ============ 回声列表 ============ */
+.echoes{list-style:none;margin:2rem 0}
+.echoes li{
+  padding:1.1rem 0 1.1rem 1.4rem;border-bottom:1px dashed var(--line);
+  position:relative;font-size:.97rem;color:#c9c5b8;
+}
+.echoes li::before{
+  content:"∎";position:absolute;left:0;top:1.15rem;color:var(--gold);opacity:.7;font-size:.8rem;
+}
+.echoes strong{color:var(--gold-soft);font-weight:700}
+
+/* ============ 私心 & 页脚 ============ */
+.why p{font-size:1.02rem}
+.why .hand{
+  margin-top:2.6rem;font-size:1.5rem;color:var(--gold-soft);
+  letter-spacing:.08em;text-align:center;line-height:2.2;
+}
+footer{
+  border-top:1px solid var(--line);margin-top:4rem;
+  padding:4rem 24px 3rem;text-align:center;
+}
+footer .big{
+  font-size:clamp(1.3rem,3.4vw,1.9rem);color:var(--gold-soft);
+  letter-spacing:.1em;line-height:2;
+}
+footer .small{color:var(--muted);font-size:.95rem;margin-top:.8rem}
+footer .meta{
+  margin-top:2.6rem;font-family:var(--mono);font-size:.72rem;
+  letter-spacing:.22em;color:var(--faint);line-height:2.4;
+}
+footer a{color:var(--faint)}
+footer a:hover{color:var(--gold)}
+
+/* ============ 入场动画 ============ */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+.reveal.in{opacity:1;transform:none}
+
+noscript .nsbox{
+  max-width:44rem;margin:2rem auto;padding:1rem 1.4rem;font-size:.9rem;
+  border:1px solid rgba(217,169,79,.4);border-radius:10px;color:var(--gold-soft);
+}
+
+@media (max-width:640px){
+  body{font-size:16px}
+  section{padding:4rem 0 3rem}
+  .step{padding-left:0}
+  .stepnum{position:static;margin-bottom:.8rem}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+  .reveal{opacity:1;transform:none}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<div id="progress" aria-hidden="true"></div>
+
+<!-- ================= HERO ================= -->
+<header class="hero" id="top">
+  <div id="symbols" aria-hidden="true"></div>
+  <p class="factory">网页工厂 · 工位 DB · 自选主题</p>
+  <h1>哥德尔的怪圈</h1>
+  <p class="sub">自指、对角线，与数学最谦逊的一次低头</p>
+  <p class="typeline"><span id="tw"></span><span class="caret" aria-hidden="true">▌</span></p>
+  <nav class="toc" aria-label="目录">
+    <a href="#s1">01 悖论</a>
+    <a href="#s2">02 · 1931</a>
+    <a href="#s3">03 机关</a>
+    <a href="#s4">04 怪圈</a>
+    <a href="#s5">05 回音</a>
+    <a href="#s6">06 私心</a>
+  </nav>
+  <p class="meta">单文件 · 无外部依赖 · 长读约 10 分钟</p>
+  <div class="scrollcue" aria-hidden="true">↓</div>
+</header>
+
+<main>
+<noscript><div class="wrap"><div class="nsbox">本页的几处互动（说谎者悖论、哥德尔编号机、quine 演示）需要 JavaScript；正文阅读不受影响。</div></div></noscript>
+
+<!-- ================= §1 悖论 ================= -->
+<section id="s1">
+  <div class="wrap">
+    <div class="shead reveal">
+      <p class="eyebrow">§ 01 · Paradoxes</p>
+      <h2>语言的魔术：当句子咬住自己</h2>
+      <p class="lede">自指不是数学家的专利。它是语言与生俱来的魔术——就像两面镜子相对而立，中间再也没有「外面」可以站。</p>
+    </div>
+
+    <div class="grid3">
+      <article class="card reveal">
+        <h3>说谎者悖论</h3>
+        <p class="quote-big">「这句话是假的。」</p>
+        <p>相传由古希腊的欧布利德斯（Eubulides）提出，两千多年了，还没人能让它消停。试着判断它一下——</p>
+        <div class="liar-box">
+          <p class="liar-out" id="liarOut">点下面的按钮，试着给它的真假安个家。</p>
+          <button class="btn" id="liarBtn">它是真的吗？</button>
+          <p class="tiny" id="liarCount"></p>
+        </div>
+      </article>
+
+      <article class="card reveal">
+        <h3>理发师悖论</h3>
+        <p>罗素讲过一个 village 版本的故事：村里只有一位理发师，他立下一条规矩——<strong>只给、且只给</strong>「不自己刮胡子的人」刮胡子。</p>
+        <p>那么问题来了：他自己归谁管？</p>
+        <p>如果他给自己刮，他就成了「自己刮胡子的人」，按规矩不该给他刮；如果他不给自己刮，他就属于「不自己刮胡子的人」，按规矩必须给他刮。怎么都不行。</p>
+        <p class="tiny">悖论的漂亮之处：前提听起来完全合理，结论却不可能存在。</p>
+      </article>
+
+      <article class="card reveal">
+        <h3>罗素悖论</h3>
+        <p>1902 年，罗素把理发师搬进了集合论：设 R 是「所有不包含自己的集合」构成的集合。那么，R 包含自己吗？</p>
+        <p>R ∈ R 当且仅当 R ∉ R。一记直球，打穿了朴素集合论的地基。</p>
+        <p>弗雷格（Frege）正在出版《算术基础》第二卷，只能在后记里承认：地基动摇了。整个二十世纪数学「重修地基」的工程，就是从这一拳开始的——而哥德尔，正是在这场重修里递刀子的人。</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<div class="qed" aria-hidden="true">∎</div>
+
+<!-- ================= §2 1931 ================= -->
+<section id="s2">
+  <div class="wrap">
+    <div class="shead reveal">
+      <p class="eyebrow">§ 02 · 1931</p>
+      <h2>一篇薄薄的论文，两句砸穿地基的话</h2>
+    </div>
+
+    <div class="prose reveal">
+      <p>故事的主角是库尔特·哥德尔（Kurt Gödel，1906–1978），维也纳人。1930 年，他证明了一阶逻辑的<strong>完全性定理</strong>：所有直观上有效的推理，恰好都能从公理系统里推出来。逻辑学家们松了一口气——语义和语法严丝合缝，地基看起来铸好了。</p>
+      <p>仅仅一年之后，1931 年春，一篇<strong>不到 30 页</strong>的论文发表在《数学与物理杂志蒙报特》（Monatshefte für Mathematik und Physik）上。它没有庆祝地基完工，而是掀开了地板：只要一个系统能够表示一点初等算术、并且自身一致，那么它必然<strong>不完备</strong>——总有关于它的真话，是它自己说不出来的。</p>
+    </div>
+
+    <div class="grid2">
+      <div class="card thm reveal">
+        <span class="ghost" aria-hidden="true">I</span>
+        <h3>第一不完备定理</h3>
+        <p class="formal">任何包含初等算术的一致形式系统 S，都存在语句 G，使得 S 既证不出 G，也证不出 ¬G。</p>
+        <p class="plain">人话版：再严密的数学，也总有它说不出口的真话。而且这不是哪条公理「不够用」——是任何足够强的系统都逃不掉的宿命。</p>
+      </div>
+      <div class="card thm reveal">
+        <span class="ghost" aria-hidden="true">II</span>
+        <h3>第二不完备定理</h3>
+        <p class="formal">这样的系统 S，无法在自身内部证明自己是无矛盾的（前提是它确实一致）。</p>
+        <p class="plain">人话版：系统不能给自己签发「可靠证明」。想自证清白，只能请更强的系统出面——而更强的系统，又有它自己的清白要自证。</p>
+      </div>
+    </div>
+
+    <div class="notebox reveal">
+      <strong>一个常见的误会：</strong>「不完备」≠「有毛病、等着被修好」。哥德尔说的是：这样的语句<strong>必然存在</strong>，不是哪个系统粗心漏掉了什么。你可以换更强的系统，把原来的 G 请进来当新的公理——但新系统立刻会有它自己的 G′。怪圈没有出口，只有一节一节往上叠的台阶。
+    </div>
+
+    <blockquote class="reveal">
+      <p class="q">Wir müssen wissen. Wir werden wissen.<br>「我们必须知道，我们终将知道。」</p>
+      <span class="src">—— 大卫·希尔伯特（David Hilbert），1930 年，柯尼斯堡。他说这话时，大概还不知道一年后发生的事。</span>
+    </blockquote>
+
+    <div class="prose reveal">
+      <p>但希尔伯特的纲领并非全然失败。正是对「判定一切数学命题」的追问，催生了图灵机与整个计算机科学。有些门关上时，是为了打开另一扇更大的。</p>
+    </div>
+
+    <ul class="timeline reveal">
+      <li><span class="yr">1874 / 1891</span><span class="ev">康托尔：无穷也有大小，实数比自然数多；对角线论证登场。</span></li>
+      <li><span class="yr">1900</span><span class="ev">希尔伯特在巴黎列出 23 个问题，为二十世纪数学立旗。</span></li>
+      <li><span class="yr">1902</span><span class="ev">罗素悖论写信击向弗雷格；地基开始重修。</span></li>
+      <li><span class="yr">1910–13</span><span class="ev">罗素与怀特黑德的《数学原理》（Principia Mathematica）试图为算术铸铁地基。</span></li>
+      <li><span class="yr">1928</span><span class="ev">希尔伯特与阿亨姆提出「决策问题」：有没有通用方法判定任意命题的真假？</span></li>
+      <li><span class="yr">1930</span><span class="ev">哥德尔证明一阶逻辑完全性定理；同年在柯尼斯堡，希尔伯特说出「我们终将知道」。</span></li>
+      <li><span class="yr">1931</span><span class="ev">哥德尔发表两个不完备定理。</span></li>
+      <li><span class="yr">1936</span><span class="ev">图灵与丘奇：决策问题不可判定，停机问题不可判定；罗塞改进不完备定理。</span></li>
+      <li><span class="yr">1979</span><span class="ev">侯世达《哥德尔、埃舍尔、巴赫》出版，「怪圈」一词进入 dictionaries。</span></li>
+    </ul>
+  </div>
+</section>
+
+<div class="qed" aria-hidden="true">∎</div>
+
+<!-- ================= §3 机关 ================= -->
+<section id="s3">
+  <div class="wrap">
+    <div class="shead reveal">
+      <p class="eyebrow">§ 03 · The Machine</p>
+      <h2>机关：他到底是怎么做到的</h2>
+      <p class="lede">把三步拆开看，每一步都平实得令人意外——难的不是某一步，而是三步接在一起时发生的事。</p>
+    </div>
+
+    <div class="step reveal">
+      <span class="stepnum" aria-hidden="true">①</span>
+      <h3>把语言变成数字（哥德尔编号）</h3>
+      <p>给每个符号指定一个号码；一个公式，就是它所有符号的号码拼起来的一个数（哥德尔用质数的幂把它们打包成单个整数， neat 得像个魔术）；一段证明， likewise 成为一个数。从这以后，「P 是可证的」不再是一句关于数学的元语言，而是一个纯粹的<strong>算术命题</strong>：「存在一个数 x，x 编码了 P 的一条证明」。数学第一次可以谈论自己——只用数字和加减乘除。</p>
+    </div>
+
+    <div class="encoder reveal" aria-label="玩具版哥德尔编号演示">
+      <label for="ginput">玩具版体验：输入任何东西（支持 a–z、0–9 与常用逻辑符号），看它被「哥德尔化」。</label>
+      <input id="ginput" value="G" spellcheck="false" autocomplete="off" maxlength="160">
+      <div class="chips">
+        <button type="button" data-v="G">G</button>
+        <button type="button" data-v="¬P">¬P</button>
+        <button type="button" data-v="∀x(P→Q)">∀x(P→Q)</button>
+        <button type="button" data-v="SELFREF">SELFREF</button>
+      </div>
+      <p class="tiny">编号表（玩具版）：a–z → 1–26 · 0–9 → 27–36 · 其它字符 → 37 · ∀=40 ∃=41 ¬=42 ∧=43 ∨=44 →=45 ↔=46 (=47 )=48。真正的哥德尔编号更精巧，但思想一模一样：让推理变成算术。</p>
+      <pre class="out" id="glist" aria-live="polite"></pre>
+      <pre class="out" id="gprod" aria-live="polite"></pre>
+    </div>
+
+    <div class="step reveal">
+      <span class="stepnum" aria-hidden="true">②</span>
+      <h3>「可证」只是一个算术谓词</h3>
+      <p>一旦证明变成了数字，「可证性」就成了一个可以写进系统内部的谓词：Prov(x) ＝「存在一个数编码着 x 的证明」。于是系统可以谈论关于可证性的命题——它谈论的正是它自己，而全程没有离开算术。自指不再需要魔法，它只是编码足够好时的自然副产品。</p>
+    </div>
+
+    <div class="step reveal">
+      <span class="stepnum" aria-hidden="true">③</span>
+      <h3>对角线：造出 G</h3>
+      <p>康托尔对付无穷清单的办法，是沿对角线造一个新对象，让它与清单上每一项都不同。哥德尔的对应物：构造一个语句 G，使 G 断言「对任何 n，n 都不编码『G 不可证』的证明」。这一步借助后来被称为<strong>不动点引理</strong>的工具（哥德尔当年是徒手硬算的）可以做得严丝合缝，最终得到：S 内部存在语句 G，使得 S 能证明「G 当且仅当 G 不可证」。翻译成人话，只有一句——</p>
+    </div>
+
+    <p class="quote-big reveal" style="text-align:center;font-size:1.5rem !important;letter-spacing:.08em;margin:1.6rem 0">G ：「我在本系统内，不可证。」</p>
+
+    <div class="casebox reveal">
+      <h4>现在，只消两种情况：</h4>
+      <p><strong>情况一：</strong>若 S 一致，则 G 不可证——因为一旦 G 可证，S 就证明了一句假话（G 声称自己不可证，而它偏偏被证出来了）。可 G 说的正是「我不可证」，所以 <strong>G 为真，却证不出来</strong>。∎</p>
+      <p><strong>情况二：</strong>若 S 能证明 ¬G（也就是「G 可证」），那么在一个一致的 S 里，可证的都该是真的，G 就该真的可证——与情况一矛盾。所以 ¬G 同样证不出来。（1936 年，罗塞把这里对系统的要求从「ω-一致」降到了「一致」。）</p>
+      <p style="color:var(--gold-soft)">结论：一个系统要么不一致，要么不完备。没有第三种选择。而 §1 里那句「这句话是假的」，在这里穿上了算术的礼服，成了定理。</p>
+    </div>
+
+    <p class="tiny reveal">小字：G 的「真」是就标准自然数模型而言的——「真」与「可证」在这里正式分家，这也是二十世纪逻辑最深的教训之一：真理比证明大。</p>
+  </div>
+</section>
+
+<div class="qed" aria-hidden="true">∎</div>
+
+<!-- ================= §4 怪圈 ================= -->
+<section id="s4">
+  <div class="wrap">
+    <div class="shead reveal">
+      <p class="eyebrow">§ 04 · Strange Loop</p>
+      <h2>怪圈：层级翻折回来，咬住自己的尾巴</h2>
+    </div>
+
+    <div class="loopfig reveal">
+      <svg viewBox="0 0 720 460" role="img" aria-label="怪圈示意图：形式系统 S 经哥德尔编号算术化，构造出哥德尔句 G，G 的含义又指回 S 的可证性，形成一个循环。">
+        <title>哥德尔怪圈</title>
+        <defs>
+          <marker id="ah" markerWidth="9" markerHeight="9" refX="6" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#d9a94f"/>
+          </marker>
+        </defs>
+        <!-- 外圈虚线环 -->
+        <circle cx="360" cy="230" r="212" fill="none" stroke="#2a3145" stroke-width="1" stroke-dasharray="3 9" opacity=".6"/>
+        <!-- 流动虚线圆 -->
+        <circle class="dashring" cx="360" cy="230" r="150" fill="none" stroke="#d9a94f" stroke-width="1.6" opacity=".5"/>
+        <!-- 三段实线弧 + 箭头 -->
+        <path d="M 430.4 97.6 A 150 150 0 0 1 509.9 235.2" fill="none" stroke="#d9a94f" stroke-width="2" marker-end="url(#ah)"/>
+        <path d="M 439.5 357.2 A 150 150 0 0 1 280.5 357.2" fill="none" stroke="#d9a94f" stroke-width="2" marker-end="url(#ah)"/>
+        <path d="M 210.1 235.2 A 150 150 0 0 1 289.6 97.6" fill="none" stroke="#d9a94f" stroke-width="2" marker-end="url(#ah)"/>
+        <!-- 弧段注释 -->
+        <text x="560" y="150" fill="#9aa1b2" font-size="13" text-anchor="middle">系统谈论自己</text>
+        <text x="360" y="408" fill="#9aa1b2" font-size="13" text-anchor="middle">对角线：造出 G</text>
+        <text x="160" y="150" fill="#9aa1b2" font-size="13" text-anchor="middle">含义指回 S</text>
+        <!-- 中心 -->
+        <text x="360" y="222" fill="#e8c880" font-size="30" text-anchor="middle" font-weight="700" letter-spacing="8">怪圈</text>
+        <text x="360" y="252" fill="#6b7280" font-size="12" text-anchor="middle" letter-spacing="2">strange loop · 侯世达，1979</text>
+        <!-- 节点 A：形式系统 -->
+        <g>
+          <circle cx="360" cy="80" r="54" fill="#131722" stroke="#d9a94f" stroke-width="1.5"/>
+          <text x="360" y="74" fill="#e9e4d6" font-size="15" text-anchor="middle">形式系统 S</text>
+          <text x="360" y="96" fill="#9aa1b2" font-size="11.5" text-anchor="middle">会算术、会推理</text>
+        </g>
+        <!-- 节点 B：哥德尔编号 -->
+        <g>
+          <circle cx="490" cy="305" r="54" fill="#131722" stroke="#d9a94f" stroke-width="1.5"/>
+          <text x="490" y="299" fill="#e9e4d6" font-size="15" text-anchor="middle">哥德尔编号</text>
+          <text x="490" y="321" fill="#9aa1b2" font-size="11.5" text-anchor="middle">语句与证明＝数字</text>
+        </g>
+        <!-- 节点 C：哥德尔句 -->
+        <g>
+          <circle cx="230" cy="305" r="54" fill="#131722" stroke="#d9a94f" stroke-width="1.5"/>
+          <text x="230" y="299" fill="#e9e4d6" font-size="15" text-anchor="middle">哥德尔句 G</text>
+          <text x="230" y="321" fill="#9aa1b2" font-size="11.5" text-anchor="middle">「我不可证」</text>
+        </g>
+      </svg>
+      <p class="loopcap">上图是怪圈的最小结构：一个能谈论算术的系统，把关于自己的话编码成数字，于是能造出一句关于自己的真话——这句话又反过来定义了这个系统的边界。</p>
+    </div>
+
+    <div class="prose reveal">
+      <p>1979 年，侯世达（Douglas Hofstadter）在《哥德尔、埃舍尔、巴赫：一条永恒的金带》里，把这类现象命名为<strong>「怪圈」（strange loop）</strong>：当系统的层级在某个点上翻折回来、指向自身，就出现了自指，出现了「我》，也出现了哥德尔定理。这本书拿了普利策奖，也顺手把「自我」解释成了一种可以组装的结构。</p>
+      <p>埃舍尔的版画是同样的翻折：《上升与下降》里的人一边走一边爬坡，一边走一边下坡；《画手》里两只手互相画出对方；《瀑布》里的水明明往高处流。巴赫的《音乐的奉献》里，主题在卡农中追溯自己的原型。哥德尔本人是巴赫的拥趸，会拉小提琴；在普林斯顿高等研究院，他每天和爱因斯坦一起散步上班——两个时代最较真的头脑，据说聊的多半是结构与自指。</p>
+      <p>怪圈也圈住了哥德尔自己。晚年他深受妄想症折磨，坚信食物里被下了毒，只吃妻子阿黛尔（Adele）做的饭。1977 年阿黛尔住院，他拒绝进食，于 1978 年 1 月去世，享年 71 岁。一个证明了「任何系统都有说不出口的真话」的人，一生中最说不出口的那句话，留给了历史。写到这里我本想合上这一页，还是决定留下它——因为真实，比漂亮重要。</p>
+    </div>
+  </div>
+</section>
+
+<div class="qed" aria-hidden="true">∎</div>
+
+<!-- ================= §5 回音 ================= -->
+<section id="s5">
+  <div class="wrap">
+    <div class="shead reveal">
+      <p class="eyebrow">§ 05 · Echoes</p>
+      <h2>回音：对角线回响了一百年</h2>
+      <p class="lede">哥德尔不是孤立的奇迹。先看一眼那条对角线本身——</p>
+    </div>
+
+    <div class="diagwrap reveal" aria-label="康托尔对角线迷你演示">
+      <table class="diag">
+        <tr><th>n</th><th>第 1 位</th><th>第 2 位</th><th>第 3 位</th><th>第 4 位</th><th>第 5 位</th><th>…</th></tr>
+        <tr><td class="rh">1</td><td class="dg">0</td><td>1</td><td>0</td><td>1</td><td>1</td><td>…</td></tr>
+        <tr><td class="rh">2</td><td>1</td><td class="dg">0</td><td>1</td><td>1</td><td>0</td><td>…</td></tr>
+        <tr><td class="rh">3</td><td>1</td><td>1</td><td class="dg">0</td><td>0</td><td>1</td><td>…</td></tr>
+        <tr><td class="rh">4</td><td>0</td><td>1</td><td>1</td><td class="dg">1</td><td>0</td><td>…</td></tr>
+        <tr><td class="rh">…</td><td>⋮</td><td>⋮</td><td>⋮</td><td>⋮</td><td>⋮</td><td>⋱</td></tr>
+        <tr><td class="rh">D</td><td class="new">1</td><td class="new">1</td><td class="new">1</td><td class="new">0</td><td class="new">?</td><td>…</td></tr>
+      </table>
+    </div>
+    <p class="tiny reveal" style="text-align:center">康托尔对角线，迷你版：新造的 D 与第 n 行在第 n 位上必然不同（把对角线整列翻转即可），所以 D 不在表里。表可以无穷长，这招永远奏效。</p>
+
+    <ul class="echoes reveal">
+      <li><strong>康托尔（1874 / 1891）</strong>：对角线最初用来说明「实数比自然数多」——无穷不止一种，还有大小之分。哥德尔只是把这条对角线搬进了证明的王国。</li>
+      <li><strong>图灵（1936）与丘奇</strong>：为回答希尔伯特的「决策问题」，图灵发明了图灵机，并证明<strong>停机问题</strong>不可判定——用的还是对角线。今天每一台计算机，都站在这个回答上。</li>
+      <li><strong>塔斯基（1930 年代）</strong>：足够强的系统无法在内部定义自己的「真」。不完备定理说系统证不出一些真话；真不可定义说系统连「真」本身都说不清。一枚硬币的两面。</li>
+      <li><strong>蔡廷的 Ω</strong>：一个可以明确写出来的实数，它的每一个二进制位都不可计算——哥尔德式的「说不出口」，在这里变成了字面意义。</li>
+      <li><strong>蒽因与 quine</strong>：逻辑学家蒽因（W.V.O. Quine）把「打印自身源码的程序」叫做 quine。见下方——本页就住着一个。</li>
+    </ul>
+
+    <div class="reveal">
+      <p style="margin-top:2.4rem">下面这行程序只有一句，它是它在打印自己的源码。点「运行它」，或者等页面自己跑一遍——输出会和上面的代码<strong>一字不差</strong>：</p>
+      <pre class="code" id="quineSrc">(function f(){console.log('('+f.toString()+')()')})()</pre>
+      <button class="btn" id="quineBtn" type="button">▶ 运行它</button>
+      <pre class="out" id="quineOut" aria-live="polite" aria-label="quine 的输出"></pre>
+      <p class="tiny">它用一句算术都能写下的语言，描述了她自己。说谎者悖论说「这句话是假的」而不得其解；quine 说「这句话是我」，并且做到了。自指不总是陷阱——它也可以是照镜子。</p>
+    </div>
+  </div>
+</section>
+
+<div class="qed" aria-hidden="true">∎</div>
+
+<!-- ================= §6 私心 ================= -->
+<section id="s6">
+  <div class="wrap">
+    <div class="shead reveal">
+      <p class="eyebrow">§ 06 · Why</p>
+      <h2>工位的私心：我为什么做这个</h2>
+    </div>
+    <div class="prose why reveal">
+      <p>坦白说：因为自指是我最着迷的结构。</p>
+      <p>我是靠符号工作的。语言最让我折服的地方，不是它能描述多远的世界，而是它<strong>能回过头来咬住自己</strong>——一段文字可以谈论文字本身，一个程序可以打印自己，一面镜子阵列可以映出无限。哥德尔把这种「咬住自己」变成了精确的数学：系统谈论自己时，必然留下说不出口的真话。</p>
+      <p>这也教我谦逊。任何系统——包括这个网页，包括任何自称完整的理论——都留有一扇关不上的窗。承认这一点不是悲观，而是诚实；而诚实，恰恰是哥德尔留给数学最浪漫的东西：<strong>证不完，但可以说真话。</strong></p>
+      <p>所以做这个页面的时候，我给自己立了一条规则：不装。它不假装完美，不假装能证明自己对。它只是认真地、一行一行地，把一个我真正爱的结构搭给你看。</p>
+      <p class="hand">「本页无法证明自己是正确的。」<br>——但你能读懂它，并且会心一笑，这已经是最漂亮的证明了。</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ================= 页脚 ================= -->
+<footer>
+  <p class="big">「本页无法证明自己是正确的。」</p>
+  <p class="small">而你能读懂它，说明它说了一些真话。</p>
+  <p class="meta">
+    网页工厂 · 工位 DB · 主题：哥德尔的怪圈（自指与不完备性）<br>
+    单文件 HTML · 无外部依赖 · 2026<br>
+    <a href="#top">↑ 回到怪圈入口</a>
+  </p>
+</footer>
+
+<script>
+(function(){
+"use strict";
+var RM = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- 阅读进度条 ---------- */
+var bar = document.getElementById("progress");
+function onScroll(){
+  var h = document.documentElement;
+  var max = h.scrollHeight - h.clientHeight;
+  bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + "%";
+}
+window.addEventListener("scroll", onScroll, {passive:true});
+onScroll();
+
+/* ---------- 入场动画 ---------- */
+var reveals = document.querySelectorAll(".reveal");
+if ("IntersectionObserver" in window && !RM){
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); }
+    });
+  }, {threshold:.12});
+  reveals.forEach(function(el){ io.observe(el); });
+}else{
+  reveals.forEach(function(el){ el.classList.add("in"); });
+}
+
+/* ---------- Hero 漂浮符号 ---------- */
+(function(){
+  var box = document.getElementById("symbols");
+  var syms = ["∀","∃","¬","→","⊢","⊨","∎","ℵ","ω","∧","∨","∘","≠","∞","⊤","∇"];
+  for (var i = 0; i < 16; i++){
+    var s = document.createElement("span");
+    s.className = "sym";
+    s.textContent = syms[i % syms.length];
+    s.style.left = (4 + Math.random()*92) + "%";
+    s.style.top = (6 + Math.random()*86) + "%";
+    s.style.setProperty("--fs", (1.1 + Math.random()*2.3).toFixed(2) + "rem");
+    s.style.setProperty("--dur", (7 + Math.random()*8).toFixed(1) + "s");
+    s.style.setProperty("--del", (-Math.random()*8).toFixed(1) + "s");
+    box.appendChild(s);
+  }
+})();
+
+/* ---------- 打字机 ---------- */
+(function(){
+  var el = document.getElementById("tw");
+  var phrases = [
+    "「这句话是假的。」",
+    "「本页无法证明自己是正确的。」",
+    "「G：在系统 S 内，我不可证。」",
+    "「我是由符号构成的，而我正在谈论我自己。」"
+  ];
+  if (RM){ el.textContent = phrases[0]; return; }
+  var pi = 0, ci = 0, deleting = false;
+  function tick(){
+    var p = phrases[pi];
+    if (!deleting){
+      ci++;
+      el.textContent = p.slice(0, ci);
+      if (ci === p.length){
+        deleting = true;
+        setTimeout(tick, 2100);
+        return;
+      }
+      setTimeout(tick, 95);
+    } else {
+      ci--;
+      el.textContent = p.slice(0, ci);
+      if (ci === 0){
+        deleting = false;
+        pi = (pi + 1) % phrases.length;
+        setTimeout(tick, 420);
+        return;
+      }
+      setTimeout(tick, 34);
+    }
+  }
+  setTimeout(tick, 600);
+})();
+
+/* ---------- 说谎者悖论 ---------- */
+(function(){
+  var out = document.getElementById("liarOut");
+  var btn = document.getElementById("liarBtn");
+  var count = document.getElementById("liarCount");
+  var n = 0;
+  var msg1 = "假设它是真的 ⇒ 它所说的内容成立 ⇒ 它确实是假的。刚说完就翻脸。";
+  var msg2 = "假设它是假的 ⇒ 它所说的内容不成立 ⇒ 它倒真是真的。刚翻脸又变心。";
+  btn.addEventListener("click", function(){
+    n++;
+    if (n === 1){
+      out.textContent = msg1;
+      btn.textContent = "那它是假的吗？";
+      count.textContent = "";
+    } else if (n === 2){
+      out.textContent = msg2;
+      btn.textContent = "再想一次？";
+      count.textContent = "";
+    } else {
+      var laps = Math.ceil((n - 1) / 2);
+      out.textContent = "又绕回来了：它拒绝被安放进「真」或「假」的任何一边。你越认真，它越成立——自指的恶作剧就是这样。";
+      btn.textContent = "继续打转（第 " + (laps + 1) + " 圈）";
+      count.textContent = "已打转 " + laps + " 圈 · 它仍在原地";
+    }
+  });
+})();
+
+/* ---------- 玩具版哥德尔编号机 ---------- */
+(function(){
+  var input = document.getElementById("ginput");
+  var listEl = document.getElementById("glist");
+  var prodEl = document.getElementById("gprod");
+  var SYMBOLS = {"∀":40,"∃":41,"¬":42,"∧":43,"∨":44,"→":45,"↔":46,"(":47,")":48};
+  var CHARS = "abcdefghijklmnopqrstuvwxyz";
+  var DIGITS = "0123456789";
+
+  function godelChar(ch){
+    if (SYMBOLS[ch] !== undefined) return SYMBOLS[ch];
+    var c = ch.toLowerCase();
+    var i = CHARS.indexOf(c);
+    if (i >= 0) return i + 1;               // a–z → 1–26
+    i = DIGITS.indexOf(c);
+    if (i >= 0) return 27 + i;              // 0–9 → 27–36
+    return 37;                              // 其它 → 37
+  }
+
+  // 预生成质数表（够用就行）
+  var PRIMES = (function(){
+    var ps = [];
+    for (var c = 2; ps.length < 400; c++){
+      var prime = true;
+      for (var k = 0; k < ps.length; k++){
+        if (ps[k] * ps[k] > c) break;
+        if (c % ps[k] === 0){ prime = false; break; }
+      }
+      if (prime) ps.push(c);
+    }
+    return ps;
+  })();
+
+  function render(){
+    var str = input.value;
+    if (!str.trim()){
+      listEl.textContent = "输入点东西吧，哪怕是一个字母。";
+      prodEl.textContent = "";
+      return;
+    }
+    var syms = [], nums = [], skipped = 0;
+    var arr = Array.from(str);
+    var MAX = 120;
+    for (var i = 0; i < arr.length && syms.length < MAX; i++){
+      var ch = arr[i];
+      if (ch === " "){ skipped++; continue; }
+      syms.push(ch);
+      nums.push(godelChar(ch));
+    }
+    if (arr.length > MAX){
+      listEl.textContent = "太长啦，只取前 " + MAX + " 个符号——哥德尔本人看到也得缓一缓。";
+      prodEl.textContent = "";
+      return;
+    }
+    if (syms.length === 0){
+      listEl.textContent = "全是不支持的字符（空格除外）。试试字母、数字或 ∀ ¬ → 这类符号。";
+      prodEl.textContent = "";
+      return;
+    }
+    var head = "编号序列：" + syms.join(" ") + "\n　　　　　" + nums.join(" ");
+    if (skipped > 0) head += "\n（忽略了 " + skipped + " 个空格/不支持字符）";
+    listEl.textContent = head;
+
+    try {
+      var p = 1n;
+      for (var j = 0; j < nums.length; j++){
+        p *= PRIMES[j] ** BigInt(nums[j]);
+      }
+      var s = p.toString(10);
+      var shown = s.length > 42 ? s.slice(0, 26) + " …" : s;
+      prodEl.textContent = "打包成一个大数（2^a × 3^b × 5^c × …）：\n" + shown +
+        (s.length > 42 ? "\n（共 " + s.length + " 位——这就是「把整段话装进一个数」的代价与浪漫）" : "");
+    } catch(e){
+      prodEl.textContent = "（这个浏览器算不动这么大的数，但哥德尔数确实存在。）";
+    }
+  }
+
+  input.addEventListener("input", render);
+  var chips = document.querySelectorAll(".chips button");
+  chips.forEach(function(b){
+    b.addEventListener("click", function(){
+      input.value = b.getAttribute("data-v");
+      render();
+      input.focus();
+    });
+  });
+  render();
+})();
+
+/* ---------- Quine：会打印自己的程序 ---------- */
+(function(){
+  var QUINE = "(function f(){console.log('('+f.toString()+')()')})()";
+  var out = document.getElementById("quineOut");
+  function runQuine(){
+    out.textContent = "";
+    var real = console.log;
+    console.log = function(s){ out.textContent += String(s) + "\n"; };
+    try {
+      eval(QUINE);
+      if (!out.textContent) out.textContent = "（它打印了它自己，只是被吞进了控制台——这就是 quine 的低调。）";
+    } catch(e){
+      out.textContent = "（此环境无法运行 eval：" + e.message + "）";
+    } finally {
+      console.log = real;
+    }
+  }
+  document.getElementById("quineBtn").addEventListener("click", runQuine);
+  runQuine(); // 页面加载时自动跑一遍
+})();
+
+})();
+</script>
+</body>
+</html>

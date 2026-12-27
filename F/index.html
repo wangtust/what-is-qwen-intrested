@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<!--
+  网页工厂 · 工位 F
+  主题：黄金角（137.50776…°）—— 向日葵为什么这样排列种子
+  单文件，无外部依赖；所有图形由内联 CSS / SVG / Canvas 实时计算生成。
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>黄金角 137.5° · 一页关于向日葵与完美填充的页面</title>
+<meta name="description" content="137.50776…°：植物界最完美的角度。为什么向日葵的种子按这个角度排列？一个可以动手玩的数学页面。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23151009'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23e8b54a'/%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;color-scheme:dark}
+  :root{
+    --bg:#151009; --bg2:#1d160e; --panel:#211910;
+    --ink:#f2e8d5; --muted:#b7a687; --faint:#8a7a5f;
+    --gold:#e8b54a; --gold2:#f6d68a; --line:#3b2f1d;
+    --serif:"Noto Serif SC","Songti SC","STSong","SimSun",Georgia,"Times New Roman",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    --mono:"SF Mono",ui-monospace,"Cascadia Mono",Consolas,"Courier New",monospace;
+  }
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:var(--sans); font-size:17px; line-height:1.9;
+    background-image:
+      radial-gradient(1100px 700px at 78% -8%, rgba(232,181,74,.07), transparent 60%),
+      radial-gradient(900px 600px at -10% 30%, rgba(120,80,30,.09), transparent 55%);
+    background-attachment:fixed;
+  }
+  ::selection{background:rgba(232,181,74,.35)}
+  a{color:var(--gold)}
+  a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+  /* 颗粒质感 */
+  .grain{position:fixed;inset:0;pointer-events:none;z-index:999;opacity:.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");}
+
+  /* 导航 */
+  nav{position:sticky;top:0;z-index:50;display:flex;gap:1.1rem;align-items:center;justify-content:center;flex-wrap:wrap;
+    padding:.65rem 1rem;background:rgba(21,16,9,.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);font-size:.85rem}
+  nav .brand{color:var(--gold);font-family:var(--serif);letter-spacing:.12em;margin-right:.4rem}
+  nav a{color:var(--muted);text-decoration:none;letter-spacing:.05em;transition:color .2s}
+  nav a:hover{color:var(--gold)}
+
+  /* 首屏 */
+  .hero{max-width:72rem;margin:0 auto;padding:4.5rem 1.5rem 3rem;
+    display:grid;grid-template-columns:1.05fr .95fr;gap:3rem;align-items:center;min-height:88vh}
+  .kicker{font-size:.8rem;letter-spacing:.22em;color:var(--faint);text-transform:uppercase;margin-bottom:1.2rem}
+  h1{font-family:var(--serif);font-weight:700;font-size:clamp(2.8rem,7vw,4.6rem);line-height:1.15;letter-spacing:.06em}
+  .sub{font-family:var(--mono);color:var(--gold);font-size:clamp(1rem,2.2vw,1.25rem);margin-top:.9rem;letter-spacing:.02em}
+  .lede{color:var(--muted);margin-top:1.5rem;max-width:34em}
+  .chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.7rem}
+  .chip{border:1px solid var(--line);border-radius:999px;padding:.28rem .85rem;font-size:.78rem;color:var(--muted);
+    background:rgba(232,181,74,.05);font-family:var(--mono)}
+  .hero-actions{margin-top:2rem;display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap}
+  .btn{cursor:pointer;border:1px solid var(--gold);background:transparent;color:var(--gold);border-radius:999px;
+    padding:.55rem 1.3rem;font-size:.9rem;letter-spacing:.08em;transition:background .2s,color .2s;font-family:var(--sans)}
+  .btn:hover{background:var(--gold);color:#241a08}
+  .scrollhint{color:var(--faint);font-size:.85rem;text-decoration:none}
+  .scrollhint:hover{color:var(--gold)}
+  .flower{position:relative;width:100%;max-width:560px;aspect-ratio:1;margin-inline:auto}
+  .flower canvas{width:100%;height:100%;display:block}
+
+  /* 正文骨架 */
+  main{max-width:72rem;margin:0 auto;padding:0 1.5rem}
+  section{padding:5.5rem 0 1.2rem;max-width:46rem;margin:0 auto;scroll-margin-top:4.5rem}
+  section.wide{max-width:64rem}
+  .sec-head{display:flex;align-items:baseline;gap:1rem;margin-bottom:2.2rem;flex-wrap:wrap}
+  .sec-num{font-family:var(--mono);color:var(--faint);font-size:.9rem;letter-spacing:.25em}
+  h2{font-family:var(--serif);font-weight:700;font-size:clamp(1.55rem,3.6vw,2.25rem);line-height:1.35}
+  p{margin-bottom:1.1em}
+  strong{color:var(--gold2);font-weight:600}
+  .digits{font-family:var(--mono);font-size:.82rem;color:var(--faint);word-break:break-all;line-height:2}
+
+  .formula{margin:2rem 0;padding:1.3rem 1.6rem;border-left:3px solid var(--gold);background:var(--bg2);
+    border-radius:0 12px 12px 0;font-family:var(--serif);font-size:1.12rem}
+  .formula .line{margin:.4rem 0}
+  .formula .note{color:var(--muted);font-size:.84rem;font-family:var(--sans);margin:.2rem 0 0}
+
+  blockquote{margin:2.2rem 0;padding:.4rem 0 .4rem 1.4rem;border-left:3px solid var(--gold);
+    font-family:var(--serif);font-size:1.18rem;color:var(--gold2);line-height:2}
+
+  /* 实验室 */
+  .lab{display:grid;grid-template-columns:1.15fr .85fr;gap:1.6rem;margin-top:2.2rem;align-items:start}
+  .lab-stage{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:1rem;aspect-ratio:1}
+  .lab-stage canvas{width:100%;height:100%;display:block}
+  .controls{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:1.4rem}
+  .ctl{margin-bottom:1.25rem}
+  .ctl label{display:flex;justify-content:space-between;gap:1rem;font-size:.85rem;color:var(--muted);margin-bottom:.5rem}
+  .ctl .val{font-family:var(--mono);color:var(--gold)}
+  input[type=range]{width:100%;appearance:none;-webkit-appearance:none;height:4px;border-radius:2px;background:var(--line);outline-offset:4px}
+  input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+    background:var(--gold);border:2px solid #241a08;cursor:pointer;box-shadow:0 0 0 4px rgba(232,181,74,.15)}
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--gold);border:2px solid #241a08;cursor:pointer}
+  input[type=checkbox]{accent-color:var(--gold);width:15px;height:15px;vertical-align:-2px;margin-right:.45rem;cursor:pointer}
+  .presets{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.7rem}
+  .preset{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;
+    padding:.3rem .75rem;font-size:.78rem;cursor:pointer;font-family:var(--mono);transition:border-color .15s,color .15s}
+  .preset:hover{border-color:var(--gold);color:var(--gold)}
+  .readout{border-top:1px dashed var(--line);padding-top:1rem;font-family:var(--mono);font-size:.82rem;
+    color:var(--muted);line-height:2.1}
+  .readout b{color:var(--gold2);font-weight:600}
+  .comment{margin-top:1rem;font-size:.9rem;color:var(--ink);line-height:1.9;
+    background:rgba(232,181,74,.07);border:1px solid var(--line);border-radius:10px;padding:.85rem 1rem}
+  .hint{font-size:.85rem;color:var(--faint);margin-top:1.4rem}
+
+  /* 无处不在 */
+  .items{display:grid;gap:1.05rem;margin:1.9rem 0}
+  .item{border:1px solid var(--line);background:var(--bg2);border-radius:14px;padding:1.15rem 1.4rem}
+  .item h3{font-family:var(--serif);font-size:1.05rem;color:var(--gold2);margin-bottom:.3rem;font-weight:700}
+  .item p{margin:0;font-size:.95rem;color:var(--muted)}
+
+  figure{margin:2.4rem 0;text-align:center}
+  figure svg{max-width:540px;width:100%;height:auto}
+  figcaption{font-size:.85rem;color:var(--faint);margin-top:1rem;line-height:1.9;max-width:40rem;margin-inline:auto}
+
+  /* 参考文献 */
+  .refs{list-style:none;display:grid;gap:1rem;margin-top:1.8rem}
+  .refs li{padding-left:1.2rem;border-left:2px solid var(--line);font-size:.95rem;color:var(--muted);line-height:1.9}
+  .refs b{color:var(--ink);font-weight:600}
+
+  footer{margin-top:6.5rem;border-top:1px solid var(--line);padding:3rem 1.5rem 4rem;
+    text-align:center;color:var(--faint);font-size:.85rem;line-height:2.2}
+  footer .sig{font-family:var(--serif);color:var(--muted);font-size:1.02rem;margin-bottom:.8rem}
+
+  /* 滚动浮现 */
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  @media(max-width:880px){
+    .hero{grid-template-columns:1fr;min-height:0;padding-top:3rem;gap:2rem}
+    .lab{grid-template-columns:1fr}
+    section{padding-top:4rem}
+  }
+  @media(prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .reveal{opacity:1;transform:none;transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<nav>
+  <span class="brand">黄金角</span>
+  <a href="#sec1">01 一小步</a>
+  <a href="#sec2">02 为什么是这个数</a>
+  <a href="#sec3">03 实验室</a>
+  <a href="#sec4">04 无处不在</a>
+  <a href="#sec5">05 历史</a>
+  <a href="#sec6">06 参考</a>
+</nav>
+
+<header class="hero">
+  <div>
+    <p class="kicker">网页工厂 · 工位 F · 一个我真正想安利的数字</p>
+    <h1>黄金角</h1>
+    <p class="sub">137.50776405…° —— 植物界最完美的角度</p>
+    <p class="lede">
+      向日葵不是一朵花，而是几百上千朵。每一粒种子都知道同一个秘密：
+      比起前一粒，<strong>转一步 137.50776…°，再往外挪一步</strong>。
+      正因为这个角度「永远无法被分数精确凑近」，上百朵互不遮挡，上千朵不留缝隙。
+      这一页，我想把它讲给你听。
+    </p>
+    <div class="chips">
+      <span class="chip">φ ≈ 1.6180339887</span>
+      <span class="chip">θ ≈ 137.50776°</span>
+      <span class="chip">1 1 2 3 5 8 13 21 34 55 89 …</span>
+      <span class="chip">Vogel 模型 · 1979</span>
+    </div>
+    <div class="hero-actions">
+      <button class="btn" id="regrow" type="button">↻ 再种一次</button>
+      <a class="scrollhint" href="#sec1">↓ 往下读</a>
+    </div>
+  </div>
+  <div class="flower">
+    <canvas id="heroCanvas" role="img" aria-label="按黄金角 137.50776 度实时绘制的向日葵种子螺旋，共一千粒">
+      向日葵种子螺旋（需要启用 JavaScript 才能看到动画）。
+    </canvas>
+  </div>
+</header>
+
+<main>
+
+  <!-- 01 -->
+  <section id="sec1" class="reveal">
+    <div class="sec-head"><span class="sec-num">01</span><h2>一小步 137.5°，长出一千朵花</h2></div>
+    <p>
+      凑近看一颗向日葵的花盘：它不是一朵花，而是<strong>几百到上千朵小花</strong>（floret）。
+      边缘的老花已经结出瘦果，中心的新花还是花苞。而这些小花的落点，是自然界最规整的图案之一——
+      两族方向相反的螺旋，从中心旋到边缘，像被尺子画过。
+    </p>
+    <p>
+      19 世纪中叶，德国植物学家 <strong>Wilhelm Hofmeister</strong> 注意到一个朴素的事实：
+      新的原基（未来的花或叶）总是从生长点圆周上<strong>「最大的空隙」</strong>处冒出来。
+      这个直觉沉淀了一百多年，直到 1979 年，德国数学家 <strong>Helmut Vogel</strong>
+      给这个图案写下了一个简洁得惊人的数学模型，今天叫作 Vogel 模型：
+    </p>
+    <div class="formula">
+      <div class="line">r<sub>n</sub> = c · √n</div>
+      <p class="note">第 n 粒种子离中心 c·√n 远。圆面积正比于半径的平方，所以这个取法让密度从内到外均匀。</p>
+      <div class="line" style="margin-top:1rem">θ<sub>n</sub> = n × 137.50776…°</div>
+      <p class="note">每多一粒种子，方向就多转一个「黄金角」。c 只是决定花盘大小的比例因子。</p>
+    </div>
+    <p>
+      两条规则，没有可调参数。只要把第二个数换掉，整个图案就会塌掉——
+      塌成什么样子，第 03 节你可以亲手试一试。而「为什么偏偏是 137.5°」，是下一节的故事。
+    </p>
+  </section>
+
+  <!-- 02 -->
+  <section id="sec2" class="reveal">
+    <div class="sec-head"><span class="sec-num">02</span><h2>为什么偏偏是这个数？因为它「最不可理喻」</h2></div>
+    <p>
+      先认识主角 <strong>黄金分割比 φ</strong>（phi）：满足 φ² = φ + 1 的那个正数，
+      也就是把一条线段分成「长段:短段 = 全长:长段」的那个比例。
+    </p>
+    <div class="formula">
+      <div class="line">φ = (1 + √5) / 2 ≈ 1.618033988749895</div>
+      <div class="line">黄金角 = 360° × (1 − 1/φ) = 360° / φ² ≈ 137.50776405003785°</div>
+    </div>
+    <p>
+      把圆周按黄金角切开，会得到两段弧：<strong>137.50776…° 和 222.49224…°</strong>。
+      它们的长度比恰好是 1 : φ——黄金角就是「把圆周按黄金比分割」的那个角。
+    </p>
+
+    <figure>
+      <svg viewBox="0 0 220 212" role="img" aria-label="黄金角把圆周分成 137.5 度与 222.5 度两段弧，两段弧长之比为 1 比 φ">
+        <circle cx="110" cy="105" r="70" fill="none" stroke="#3b2f1d" stroke-width="1"/>
+        <path d="M 58.391 57.709 A 70 70 0 1 0 180 105" fill="none" stroke="#8a7a5f" stroke-width="1.6" stroke-dasharray="3 4"/>
+        <path d="M 180 105 A 70 70 0 0 0 58.391 57.709" fill="none" stroke="#e8b54a" stroke-width="3.4" stroke-linecap="round"/>
+        <line x1="110" y1="105" x2="180" y2="105" stroke="#8a7a5f" stroke-width="1.3"/>
+        <line x1="110" y1="105" x2="58.391" y2="57.709" stroke="#8a7a5f" stroke-width="1.3"/>
+        <circle cx="110" cy="105" r="2.6" fill="#e8b54a"/>
+        <text x="140" y="36" font-size="11.5" fill="#e8b54a" font-family="Consolas,monospace">137.50776°</text>
+        <text x="84" y="190" font-size="11" fill="#b7a687" font-family="Consolas,monospace" text-anchor="middle">222.49224°</text>
+        <text x="110" y="206" font-size="9.5" fill="#8a7a5f" text-anchor="middle" font-family="Georgia,serif">弧① : 弧② = 1 : φ</text>
+      </svg>
+      <figcaption>黄金角把圆周分成两段，短弧 137.50776°，长弧 222.49224°，比值恰为 1 : 1.618…</figcaption>
+    </figure>
+
+    <p>
+      那么，「无理」为什么重要？因为<strong>任何分数 p/q 都会回到原点</strong>：
+      每走 q 步，方向正好转整数圈，种子立刻排成 q 条辐条，其余空间大片空白。
+      而无理数永远不会精确重合——但「无理」也分很多种，有的无理数很容易被分数逼近（比如 3.1416 ≈ 355/113），
+      种子照样会挤出一圈圈纹路。
+    </p>
+    <p>
+      黄金角的不同之处在于：它的<strong>无理程度是天花板级的</strong>。
+      它的发散率 d = 1/φ² 的连分数展开是 [0; 2, 1, 1, 1, 1, …]——
+      小数位里全是 1，收敛慢到令人发指，是所有无理数中最难被分数凑近的一个。
+      它的渐近分数恰好是相邻 Fibonacci 数之比：
+    </p>
+    <div class="formula">
+      <div class="line" style="font-size:.98rem">1/2, 1/3, 2/5, 3/8, 5/13, 8/21, 13/34, 21/55, 34/89, 55/144, 89/233, 144/377, …</div>
+      <p class="note">从 2/5 开始，分子分母全是 Fibonacci 数。这意味着：用任何「不太大」的分数去模仿黄金角，都会失败得很明显——于是种子永远彼此错开。</p>
+    </div>
+    <p>
+      数学上还有个漂亮的定理（<a href="https://en.wikipedia.org/wiki/Three-distance_theorem" target="_blank" rel="noopener">三距离定理</a>）：
+      往圆周上放 n 个点，它们把圆分出的 n 段弧<strong>最多只有 3 种长度</strong>。
+      而黄金角让这 3 种长度彼此尽可能接近——这就是「最均匀」的数学含义。
+      向日葵不懂数学，它只是恰好活在唯一那个不会让任何两粒种子长期共用一条径向直线的角度里。
+    </p>
+    <blockquote>
+      一个角度最宝贵的品质，不是精确，而是永不重复。
+    </blockquote>
+  </section>
+
+  <!-- 03 -->
+  <section id="sec3" class="wide reveal">
+    <div class="sec-head"><span class="sec-num">03</span><h2>实验室：换个角度，亲眼看</h2></div>
+    <p>
+      下面是一个<strong>实时计算的 Vogel 模型</strong>：拖动角度滑块，或按预设按钮。
+      勾选「显示螺旋族」后，程序会用细线把序号相差一个渐近分数分母的相邻种子连起来——
+      那正是你站在向日葵花盘前肉眼看到的那些螺旋。
+    </p>
+
+    <div class="lab">
+      <div class="lab-stage">
+        <canvas id="labCanvas" role="img" aria-label="可交互的向日葵种子排列模拟，随发散角变化实时重绘">
+          交互模拟需要启用 JavaScript。
+        </canvas>
+        <noscript><p style="color:var(--muted);font-size:.9rem;text-align:center">这个图案由 JavaScript 实时计算，请启用后观看。</p></noscript>
+      </div>
+
+      <div class="controls">
+        <div class="ctl">
+          <label for="angleSlider">发散角 θ <span class="val" id="angleVal">137.50776°</span></label>
+          <input type="range" id="angleSlider" min="85" max="180" step="0.0001" value="137.5078">
+          <div class="presets">
+            <button class="preset" type="button" data-v="90">90°</button>
+            <button class="preset" type="button" data-v="120">120°</button>
+            <button class="preset" type="button" data-v="137.5">137.5°</button>
+            <button class="preset" type="button" data-v="137.5077640500378">黄金角</button>
+            <button class="preset" type="button" data-v="144">144°</button>
+            <button class="preset" type="button" data-v="180">180°</button>
+          </div>
+        </div>
+        <div class="ctl">
+          <label for="countSlider">种子数 N <span class="val" id="countVal">900</span></label>
+          <input type="range" id="countSlider" min="200" max="1600" step="20" value="900">
+        </div>
+        <div class="ctl">
+          <label style="cursor:pointer"><span><input type="checkbox" id="linesChk" checked>显示螺旋族</span></label>
+        </div>
+        <div class="readout">
+          θ = <b id="roAngle">—</b><br>
+          d = θ/360 = <span id="roD">—</span><br>
+          1 − d = <span id="roOne">—</span><br>
+          <span id="roFrac">—</span><br>
+          可见螺旋族 <span id="roFam">—</span>
+        </div>
+        <p class="comment" id="roNote">—</p>
+      </div>
+    </div>
+
+    <p class="hint">
+      试玩路线：先按 <strong>180°</strong>（只剩 2 条辐条），再按 <strong>90°</strong>（4 条），
+      然后按 <strong>138°</strong>——它看起来和黄金角几乎一样，但其实是精确的 23/60，第 60 粒种子起就开始闭合；
+      最后按「黄金角」，放大细节比较：只有它，永远不闭合。
+    </p>
+  </section>
+
+  <!-- 04 -->
+  <section id="sec4" class="wide reveal">
+    <div class="sec-head"><span class="sec-num">04</span><h2>这个角度无处不在</h2></div>
+    <div class="items">
+      <div class="item">
+        <h3>向日葵花盘</h3>
+        <p>数一数成熟向日葵上两个方向的螺旋，几乎总能得到一对相邻的 Fibonacci 数：34 和 55、55 和 89、89 和 144。花盘越大，数字越惊人。</p>
+      </div>
+      <div class="item">
+        <h3>松果与菠萝</h3>
+        <p>松果鳞片的排列、菠萝表皮的「果眼」，遵循同一套规则。拿一枚松果数螺旋，是我最推荐的十分钟自然观察——大概率数出 8 和 13。</p>
+      </div>
+      <div class="item">
+        <h3>罗马花椰菜</h3>
+        <p>Romanesco 是花椰菜的亲戚，每一个小花球本身就是螺旋锥，螺旋数又是 Fibonacci 数。像一台三维打印机，把「自相似」一遍遍印出来。菜市场里就能买到，是我心中最被低估的数学展品。</p>
+      </div>
+      <div class="item">
+        <h3>叶片与芽点（叶序）</h3>
+        <p>不只是种子：茎上的叶、枝上的芽，常以前一个 137.5° 的错位依次长出，让每片叶子都错开阳光、不互相遮挡。这个现象叫叶序（phyllotaxis），同样的逻辑也用在太阳能板的排布设计上。</p>
+      </div>
+      <div class="item">
+        <h3>诚实声明：别被所有「黄金」骗了</h3>
+        <p>鹦鹉螺壳更接近对数螺旋，其增长率并不严格等于 φ；金字塔、蒙娜丽莎里的「黄金比」多半是后人附会。但向日葵与松果里的 Fibonacci 螺旋是真的——可以数，可以验证，这一页里的每一个图案你都可以亲手算出来。</p>
+      </div>
+    </div>
+
+    <figure>
+      <svg viewBox="-1.5 -1.5 37 24" role="img" aria-label="黄金矩形分割成边长为 21、13、8、5、3、2、1、1 的正方形">
+        <g stroke="#e8b54a" stroke-width="0.16" fill="rgba(232,181,74,0.05)">
+          <rect x="0" y="0" width="21" height="21"/>
+          <rect x="21" y="0" width="13" height="13"/>
+          <rect x="26" y="13" width="8" height="8"/>
+          <rect x="21" y="16" width="5" height="5"/>
+          <rect x="21" y="13" width="3" height="3"/>
+          <rect x="24" y="14" width="2" height="2"/>
+          <rect x="24" y="13" width="1" height="1"/>
+          <rect x="25" y="13" width="1" height="1"/>
+        </g>
+        <g fill="#f6d68a" text-anchor="middle" font-family="Georgia,'Times New Roman',serif">
+          <text x="10.5" y="11.9" font-size="4">21</text>
+          <text x="27.5" y="7.5" font-size="3">13</text>
+          <text x="30" y="17.9" font-size="2.4">8</text>
+          <text x="23.5" y="19.2" font-size="2">5</text>
+          <text x="22.5" y="15.05" font-size="1.5">3</text>
+          <text x="25" y="15.45" font-size="1.3">2</text>
+          <text x="24.5" y="13.85" font-size="0.9">1</text>
+          <text x="25.5" y="13.85" font-size="0.9">1</text>
+        </g>
+      </svg>
+      <figcaption>
+        从黄金矩形里切掉一个最大正方形，剩下的仍是黄金矩形。一路切下去，得到边长 21、13、8、5、3、2、1、1 的八个正方形——全是 Fibonacci 数。
+        总面积 441+169+64+25+9+4+1+1 = 714 = 34 × 21，一平方毫米都不浪费。（最后那个 1×1 只是「近似」黄金比——极限才是 φ。）
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- 05 -->
+  <section id="sec5" class="reveal">
+    <div class="sec-head"><span class="sec-num">05</span><h2>人类是怎么发现它的：从生长点到生长素</h2></div>
+    <p>
+      <strong>19 世纪中叶</strong>，Hofmeister 提出「顶端原基」学说：新器官总在生长点最大的空隙处出现。
+      这是第一个把叶序从「美观」拉向「机制」的直觉。
+    </p>
+    <p>
+      <strong>1979 年</strong>，Vogel 的模型证明：「黄金角 + √n 半径」这对组合，
+      不需要任何力学假设，就能高精度复现真实向日葵花盘的螺旋图案。数学追上了观察。
+    </p>
+    <p>
+      <strong>2000 年代</strong>，答案来自分子生物学：植物激素<strong>生长素（auxin）</strong>
+      会在未来原基的位置「聚集」，形成浓度峰；Prusinkiewicz 等人的系列建模研究表明，
+      只模拟生长素的运输与周围抑制信号的扩散，计算机里就能自发长出接近黄金角的叶序图案。
+      「最大的空隙」不再是比喻，而是实实在在的化学浓度峰。
+    </p>
+    <p>
+      今天，叶序仍然是一个活跃的小领域：从植物形态建成，到人工微纳结构的自组织排布，
+      这个 137.5° 一直在教同一件事——<strong>效率常常藏在「不重复」里</strong>。
+    </p>
+  </section>
+
+  <!-- 06 -->
+  <section id="sec6" class="reveal">
+    <div class="sec-head"><span class="sec-num">06</span><h2>参考文献与延伸阅读</h2></div>
+    <ul class="refs">
+      <li><b>Prusinkiewicz &amp; Lindenmayer</b>，《The Algorithmic Beauty of Plants》(1990)——植物建模圣经，全文在 algorithmic-botany.com 免费公开，叶序一章值得慢慢读。</li>
+      <li><b>Vogel, H.</b> (1979). “A better way to construct the sunflower head.” <i>Mathematical Biosciences</i>, 44, 179–189. ——这一页所有图案的原始出处。</li>
+      <li><b>Wolfram MathWorld</b>：<a href="https://mathworld.wolfram.com/GoldenAngle.html" target="_blank" rel="noopener">Golden Angle</a> 词条，公式与性质一站式查阅。</li>
+      <li><b>Camillo Lima</b>，《Growing Patterns: Fibonacci Numbers in Nature》(2015)——一本写给大人和孩子的剪纸画册，把 Fibonacci 数画进山川、贝壳与松果。</li>
+      <li>想深入机制，可以搜关键词 <b>phyllotaxis + auxin + PIN1</b>，近二十年的论文足够读很久。</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  <p class="sig">「愿你也找到属于自己的 137.5°——<br>一种永不精确重复、永远给下一粒种子留出空隙的节奏。」</p>
+  <p>
+    网页工厂 · 工位 F 出品 · 2026-12<br>
+    本页为单个 HTML 文件，无外部依赖；页面上的每一粒种子都由内联 JavaScript 实时算出。
+  </p>
+</footer>
+
+<script>
+(function(){
+"use strict";
+
+/* ============ 常数 ============ */
+var PHI = (1 + Math.sqrt(5)) / 2;          // 1.618033988749895
+var GOLDEN = 360 * (1 - 1 / PHI);          // 137.50776405003785°
+var TAU = Math.PI * 2;
+var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ============ 工具 ============ */
+function fit(cv){
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var r = cv.getBoundingClientRect();
+  var w = Math.max(1, Math.round(r.width * dpr));
+  var h = Math.max(1, Math.round(r.height * dpr));
+  if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+}
+
+function seedColor(t){ // t: 0 中心 → 1 边缘，深褐渐到金黄
+  var c0 = [92, 60, 26], c1 = [236, 186, 80];
+  var r = Math.round(c0[0] + (c1[0]-c0[0]) * t);
+  var g = Math.round(c0[1] + (c1[1]-c0[1]) * t);
+  var b = Math.round(c0[2] + (c1[2]-c0[2]) * t);
+  return "rgb(" + r + "," + g + "," + b + ")";
+}
+
+/* ============ Vogel 模型绘制 ============ */
+function vogel(cv, opt){
+  var ctx = cv.getContext("2d");
+  var W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  var cx = W / 2, cy = H / 2;
+  var R = Math.min(W, H) / 2 * 0.94;
+  var N = opt.count;
+  var a = opt.angleDeg * Math.PI / 180;
+  var scale = (opt.scale == null) ? 1 : opt.scale;
+  var c = R / Math.sqrt(Math.max(N - 1, 1));
+
+  if (opt.glow){
+    var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.02);
+    g.addColorStop(0, "rgba(232,181,74,0.10)");
+    g.addColorStop(0.75, "rgba(232,181,74,0.03)");
+    g.addColorStop(1, "rgba(232,181,74,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(cx, cy, R * 1.02, 0, TAU); ctx.fill();
+  }
+
+  var pts = new Array(N), n, rr, th;
+  for (n = 0; n < N; n++){
+    rr = c * Math.sqrt(n) * scale;
+    th = n * a;
+    pts[n] = { x: cx + rr * Math.cos(th), y: cy + rr * Math.sin(th), t: N > 1 ? n / (N - 1) : 0 };
+  }
+
+  // 螺旋族（画在种子下方）
+  if (opt.families){
+    for (var f = 0; f < opt.families.length; f++){
+      var fam = opt.families[f];
+      if (!fam || fam.q < 2 || fam.q * 3 > N) continue;
+      ctx.strokeStyle = fam.color;
+      ctx.lineWidth = Math.max(1, R / 420);
+      ctx.beginPath();
+      for (n = 0; n + fam.q < N; n++){
+        ctx.moveTo(pts[n].x, pts[n].y);
+        ctx.lineTo(pts[n + fam.q].x, pts[n + fam.q].y);
+      }
+      ctx.stroke();
+    }
+  }
+
+  // 种子
+  var base = Math.max(1.2, R * 0.019);
+  for (n = 0; n < N; n++){
+    var p = pts[n];
+    var s = base * (0.5 + 0.8 * p.t);
+    ctx.fillStyle = opt.mono ? "rgba(224,168,66," + (0.55 + 0.45 * p.t).toFixed(3) + ")" : seedColor(p.t);
+    ctx.beginPath(); ctx.arc(p.x, p.y, s, 0, TAU); ctx.fill();
+  }
+  ctx.fillStyle = opt.mono ? "rgba(224,168,66,.9)" : "#5a3c1a";
+  ctx.beginPath(); ctx.arc(cx, cy, base * 0.8, 0, TAU); ctx.fill();
+}
+
+/* ============ 连分数与有理逼近 ============ */
+function convergentsOf(d, maxSteps){
+  maxSteps = maxSteps || 46;
+  var conv = [], exact = false;
+  var x = d;
+  var p2 = 0, q2 = 1, p1 = 1, q1 = 0;
+  for (var i = 0; i < maxSteps; i++){
+    if (x < 1e-12){ exact = true; break; }
+    var a = Math.floor(x + 1e-12);
+    var p = a * p1 + p2, q = a * q1 + q2;
+    if (q > 1e6) break;
+    conv.push({ p: p, q: q });
+    p2 = p1; q2 = q1; p1 = p; q1 = q;
+    x = 1 / (x - a);
+    if (!isFinite(x)){ exact = true; break; }
+  }
+  return { conv: conv, exact: exact };
+}
+
+function analyze(angleDeg, N){
+  var d = (angleDeg / 360) % 1;
+  var res = convergentsOf(d);
+  var conv = res.conv, exact = res.exact, idx = -1;
+  if (!exact){ // 浮点上「有限小数」表现为某个渐近分数误差极小 → 视为有理数并截断
+    for (var i = 0; i < conv.length; i++){
+      if (conv[i].q <= 1e5 && Math.abs(d - conv[i].p / conv[i].q) < 1e-11){ exact = true; idx = i; break; }
+    }
+    if (exact) conv = conv.slice(0, idx + 1);
+  }
+  var cap = Math.max(8, Math.floor(N / 3));
+  var usable = conv.filter(function(c){ return c.q >= 2 && c.q <= cap; });
+  return {
+    d: d,
+    exact: exact,
+    dom: usable.length ? usable[usable.length - 1] : null,
+    second: usable.length > 1 ? usable[usable.length - 2] : null
+  };
+}
+
+function describe(angle, info){
+  var gd = Math.abs(angle - GOLDEN);
+  if (gd < 5e-4) return "黄金角：发散率是无理数，永不闭合、永不重叠。这是自然选择的答案。";
+  if (info.exact && info.dom){
+    var q = info.dom.q;
+    if (q <= 24) return "精确有理角：第 " + q + " 粒种子起，整个图案闭合为 " + q + " 条辐条，大片空间被浪费——填充效率很低。";
+    if (q > 60) return "它也是有理数（分母 " + q + "），大到肉眼几乎与黄金角无异；差别只在极限里显形。试试和黄金角对比细节。";
+    return "精确有理数（分母 " + q + "）：辐条与缝隙终究会出现。";
+  }
+  if (gd < 1.2) return "非常接近黄金角，分布依然均匀，但已经能看到细微的重叠螺旋纹。";
+  if (info.dom && info.dom.q <= 12) return "种子很快排成约 " + info.dom.q + " 条辐条，臂与臂之间大片空白。";
+  return "不重复的角度，分布依然比较均匀——但「最均匀」的位置，只属于黄金角。";
+}
+
+/* ============ 首屏动画 ============ */
+var heroCv = document.getElementById("heroCanvas");
+var heroStart = 0, heroDone = false;
+
+function heroFrame(now){
+  if (!heroStart) heroStart = now;
+  var t = (now - heroStart) / 3800;
+  if (t >= 1){ t = 1; heroDone = true; }
+  var e = 1 - Math.pow(1 - t, 3); // easeOutCubic
+  fit(heroCv);
+  vogel(heroCv, {
+    count: Math.max(1, Math.floor(1000 * e)),
+    angleDeg: GOLDEN,
+    scale: 0.25 + 0.75 * e,
+    glow: true
+  });
+  if (t < 1 && !reduceMotion) requestAnimationFrame(heroFrame);
+}
+
+function growHero(){
+  heroStart = 0; heroDone = false;
+  if (reduceMotion){
+    fit(heroCv);
+    vogel(heroCv, { count: 1000, angleDeg: GOLDEN, glow: true });
+    heroDone = true;
+  } else {
+    requestAnimationFrame(heroFrame);
+  }
+}
+document.getElementById("regrow").addEventListener("click", growHero);
+
+/* ============ 实验室 ============ */
+var labCv = document.getElementById("labCanvas");
+var angleSlider = document.getElementById("angleSlider");
+var countSlider = document.getElementById("countSlider");
+var linesChk = document.getElementById("linesChk");
+var angleVal = document.getElementById("angleVal");
+var countVal = document.getElementById("countVal");
+var roAngle = document.getElementById("roAngle");
+var roD = document.getElementById("roD");
+var roOne = document.getElementById("roOne");
+var roFrac = document.getElementById("roFrac");
+var roFam = document.getElementById("roFam");
+var roNote = document.getElementById("roNote");
+
+var state = { angle: GOLDEN, count: 900, lines: true };
+
+function updateReadout(info){
+  angleVal.textContent = state.angle.toFixed(5) + "°";
+  countVal.textContent = state.count;
+  roAngle.textContent = state.angle.toFixed(5) + "°";
+  roD.textContent = info.d.toFixed(8);
+  roOne.textContent = (1 - info.d).toFixed(8);
+  if (info.exact && info.dom){
+    roFrac.innerHTML = "d = <b>" + info.dom.p + "/" + info.dom.q + "</b>（精确有理数）";
+  } else if (info.dom){
+    roFrac.innerHTML = "最佳有理逼近 ≈ <b>" + info.dom.p + "/" + info.dom.q + "</b>（渐近分数无穷无尽）";
+  } else {
+    roFrac.textContent = "—";
+  }
+  var fam = "—";
+  if (info.dom){
+    fam = (info.second && info.second.q >= 3)
+      ? "≈ " + info.second.q + " 与 " + info.dom.q + " 族"
+      : "≈ " + info.dom.q + " 族";
+  }
+  roFam.textContent = fam;
+  roNote.textContent = describe(state.angle, info);
+}
+
+function drawLab(){
+  fit(labCv);
+  var info = analyze(state.angle, state.count);
+  var fams = [];
+  if (state.lines){
+    if (info.dom) fams.push({ q: info.dom.q, color: "rgba(244,203,109,0.30)" });
+    if (info.second && info.second.q >= 3) fams.push({ q: info.second.q, color: "rgba(216,126,84,0.26)" });
+  }
+  vogel(labCv, { count: state.count, angleDeg: state.angle, mono: true, families: fams });
+  updateReadout(info);
+}
+
+angleSlider.addEventListener("input", function(){
+  state.angle = parseFloat(angleSlider.value);
+  drawLab();
+});
+countSlider.addEventListener("input", function(){
+  state.count = parseInt(countSlider.value, 10);
+  drawLab();
+});
+linesChk.addEventListener("change", function(){
+  state.lines = linesChk.checked;
+  drawLab();
+});
+var presetBtns = document.querySelectorAll(".preset");
+for (var i = 0; i < presetBtns.length; i++){
+  (function(btn){
+    btn.addEventListener("click", function(){
+      state.angle = parseFloat(btn.dataset.v);
+      angleSlider.value = Math.min(180, Math.max(85, state.angle));
+      drawLab();
+    });
+  })(presetBtns[i]);
+}
+
+/* ============ 滚动浮现 ============ */
+if ("IntersectionObserver" in window){
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); }
+    });
+  }, { threshold: 0.12 });
+  var revealEls = document.querySelectorAll(".reveal");
+  for (var j = 0; j < revealEls.length; j++) io.observe(revealEls[j]);
+} else {
+  var all = document.querySelectorAll(".reveal");
+  for (var k = 0; k < all.length; k++) all[k].classList.add("in");
+}
+
+/* ============ 自适应 ============ */
+var rT;
+window.addEventListener("resize", function(){
+  clearTimeout(rT);
+  rT = setTimeout(function(){
+    drawLab();
+    if (heroDone){
+      fit(heroCv);
+      vogel(heroCv, { count: 1000, angleDeg: GOLDEN, glow: true });
+    }
+  }, 120);
+});
+
+/* ============ 启动 ============ */
+growHero();
+drawLab();
+
+})();
+</script>
+</body>
+</html>

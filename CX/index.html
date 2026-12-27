@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="旅行者金唱片（The Voyager Golden Record）：1977 年人类刻进唱片里的全部自己——声音、影像、音乐，与一张画着脉冲星的封面地图。">
+<meta name="theme-color" content="#05070f">
+<title>旅行者金唱片 · 一封写给宇宙的信</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305070f'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23d9b45b' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23d9b45b'/%3E%3C/svg%3E">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+/* ============ 基础 ============ */
+:root{
+  --bg:#05070f;
+  --gold:#d9b45b;
+  --gold-b:#f0d48a;
+  --ink:#e9e6dd;
+  --body:#c7c4ba;
+  --dim:#8b91a0;
+  --line:rgba(217,180,91,.22);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(1100px 700px at 75% -8%, #111c38 0%, rgba(17,28,56,0) 60%),
+    radial-gradient(900px 600px at 10% 110%, #0c1226 0%, rgba(12,18,38,0) 55%),
+    var(--bg);
+  color:var(--body);
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",sans-serif;
+  font-size:16px;
+  line-height:2;
+  overflow-x:hidden;
+}
+h1,h2,h3,.serif{
+  font-family:Georgia,"Times New Roman","Songti SC","Noto Serif CJK SC","Source Han Serif SC",SimSun,serif;
+  color:var(--ink);
+  font-weight:600;
+}
+a{color:var(--gold)}
+::selection{background:rgba(217,180,91,.35);color:#fff}
+canvas#stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+main,nav,footer{position:relative;z-index:1}
+
+/* ============ 导航 ============ */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  display:flex;justify-content:center;gap:clamp(10px,3vw,30px);
+  padding:13px 14px;
+  background:rgba(5,7,15,.6);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid rgba(217,180,91,.12);
+  font-size:13px;letter-spacing:.2em;
+  overflow-x:auto;white-space:nowrap;
+}
+nav a{color:#a9a69c;text-decoration:none;transition:color .3s}
+nav a:hover{color:var(--gold-b)}
+
+/* ============ 首屏 ============ */
+.hero{
+  min-height:100svh;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  text-align:center;padding:110px 20px 56px;
+}
+.eyebrow{color:var(--gold);letter-spacing:.5em;font-size:12px;text-transform:uppercase}
+.hero h1{
+  font-size:clamp(30px,6vw,58px);line-height:1.4;margin:24px 0 28px;
+  background:linear-gradient(180deg,#f7efdc 20%,#d9b45b 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.lede{max-width:660px;line-height:2.15;font-size:clamp(15px,2vw,17.5px)}
+
+/* 旋转的唱片 */
+.vinyl-stage{margin:52px 0 18px;perspective:900px}
+.vinyl{
+  position:relative;
+  width:min(230px,56vw);aspect-ratio:1;border-radius:50%;
+  background:
+    radial-gradient(circle at 34% 30%, rgba(255,255,255,.07), rgba(255,255,255,0) 42%),
+    repeating-radial-gradient(circle at center, #10131b 0 1.6px, #1c202c 1.6px 3.2px);
+  box-shadow:0 0 70px rgba(217,180,91,.16), inset 0 0 34px rgba(0,0,0,.85);
+  animation:spin 3.6s linear infinite;
+}
+.vinyl::before{ /* 高光 */
+  content:"";position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 210deg, rgba(255,255,255,0) 0 38%, rgba(255,255,255,.09) 46%, rgba(255,255,255,0) 55% 100%);
+}
+.vinyl .label{
+  position:absolute;inset:33%;border-radius:50%;z-index:2;
+  background:radial-gradient(circle at 38% 32%, #f2d78d, #c9992e 62%, #8a6508);
+  display:grid;place-items:center;text-align:center;
+  box-shadow:0 0 0 2px rgba(0,0,0,.4);
+}
+.vinyl .label span{
+  font:700 clamp(7px,1.7vw,10px)/1.55 Georgia,serif;
+  letter-spacing:.14em;color:#3a2c07;
+}
+.vinyl .hole{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:8px;height:8px;border-radius:50%;background:#0a0c12;
+  box-shadow:0 0 0 2px rgba(0,0,0,.35);
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.caption{font-size:12.5px;color:var(--dim);letter-spacing:.08em}
+.scroll-cue{margin-top:56px;color:var(--dim);font-size:13px;letter-spacing:.32em;animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(8px)}}
+
+/* ============ 章节 ============ */
+section{max-width:880px;margin:0 auto;padding:92px 24px;scroll-margin-top:70px}
+section.wide{max-width:1060px}
+.section-label{color:var(--gold);font-size:12.5px;letter-spacing:.4em;text-transform:uppercase}
+h2{font-size:clamp(26px,4.5vw,38px);margin:.45em 0 .9em;line-height:1.5}
+h2::after{content:"";display:block;width:58px;height:2px;margin-top:16px;
+  background:linear-gradient(90deg,var(--gold),rgba(217,180,91,0))}
+p{margin:0 0 1.15em}
+strong.g{color:var(--gold-b);font-weight:600}
+.lede2{font-size:clamp(16px,2.2vw,18.5px);color:#d5d2c8}
+
+/* 规格卡片 */
+.specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:14px;margin-top:34px}
+.spec{
+  border:1px solid var(--line);border-radius:10px;padding:18px 20px 16px;
+  background:rgba(255,255,255,.02);
+}
+.spec h3{color:var(--gold-b);font-size:14.5px;letter-spacing:.12em;margin-bottom:8px}
+.spec p{font-size:13.8px;line-height:1.95;color:#b6b3a9;margin:0}
+.spec .big{font-family:Georgia,serif;font-size:20px;color:var(--ink)}
+
+/* 内容四宫格 */
+.cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:26px 34px;margin-top:36px}
+.cell h3{color:var(--gold-b);font-size:17px;letter-spacing:.1em;margin-bottom:10px}
+.cell h3 em{font-style:normal;color:var(--gold);margin-right:.5em}
+.cell p{font-size:15px;line-height:2.05;margin-bottom:.6em}
+.cell ul{list-style:none;font-size:15px;line-height:2.1}
+.cell li::before{content:"◦";color:var(--gold);margin-right:.7em}
+
+/* 备注卡 */
+.note{
+  margin-top:30px;padding:20px 24px;border-radius:0 10px 10px 0;
+  border-left:2px solid var(--gold);
+  background:linear-gradient(90deg, rgba(217,180,91,.07), rgba(217,180,91,0));
+}
+.note h4{color:var(--gold-b);font-size:15px;letter-spacing:.1em;margin-bottom:6px;font-family:Georgia,"Songti SC",serif}
+.note p{font-size:14.5px;margin:0;color:#bdbab0}
+
+/* ============ 星图 ============ */
+.map-wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:44px;align-items:start;margin-top:30px}
+@media(max-width:840px){.map-wrap{grid-template-columns:1fr}}
+.map-frame{
+  border:1px solid rgba(217,180,91,.18);border-radius:14px;
+  background:radial-gradient(circle at 50% 45%, rgba(28,36,64,.5), rgba(5,7,15,.2) 70%);
+  padding:14px;
+}
+#pulsarMap{display:block;width:100%;aspect-ratio:1}
+.map-cap{font-size:12.5px;color:var(--dim);letter-spacing:.05em;margin-top:10px;line-height:1.9}
+.hydrogen{width:100%;max-width:330px;margin:18px 0 6px;display:block}
+.hydro-cap{font-size:12.5px;color:var(--dim)}
+.btn{
+  margin-top:20px;display:inline-block;cursor:pointer;
+  font:inherit;font-size:14px;letter-spacing:.15em;color:var(--gold-b);
+  background:rgba(217,180,91,.08);border:1px solid rgba(217,180,91,.45);
+  border-radius:999px;padding:10px 26px;transition:all .3s;
+}
+.btn:hover{background:rgba(217,180,91,.18);box-shadow:0 0 24px rgba(217,180,91,.25)}
+.btn:disabled{opacity:.55;cursor:default}
+.hint{display:block;font-size:12.5px;color:var(--dim);margin-top:10px;line-height:1.9}
+
+/* ============ 年表 ============ */
+.timeline{list-style:none;margin:36px 0 0 8px;padding-left:30px;border-left:1px solid rgba(217,180,91,.32)}
+.timeline li{position:relative;padding:0 0 34px}
+.timeline li:last-child{padding-bottom:6px}
+.timeline li::before{
+  content:"";position:absolute;left:-35px;top:9px;width:9px;height:9px;border-radius:50%;
+  background:var(--gold);box-shadow:0 0 12px rgba(217,180,91,.85);
+}
+.timeline .t{display:block;color:var(--gold-b);font-family:Georgia,serif;font-size:15px;letter-spacing:.06em;margin-bottom:2px}
+.timeline p{font-size:15px;margin:0}
+
+/* ============ 引言 ============ */
+blockquote{
+  margin:54px auto 10px;padding:0 10px;max-width:640px;text-align:center;
+  font-family:Georgia,"Songti SC",serif;
+  font-size:clamp(19px,3.2vw,27px);line-height:2;color:var(--ink);
+}
+blockquote .q{color:var(--gold);font-size:1.5em;line-height:0;vertical-align:-.28em;margin:0 .18em}
+blockquote cite{display:block;margin-top:20px;font-size:13.5px;color:var(--dim);font-style:normal;letter-spacing:.25em}
+.closing{margin-top:60px;text-align:center;font-size:clamp(16px,2.4vw,19px);color:var(--gold-b);letter-spacing:.12em}
+
+/* ============ 页脚 ============ */
+footer{
+  max-width:880px;margin:0 auto;padding:60px 24px 90px;
+  border-top:1px solid rgba(217,180,91,.14);
+  font-size:13.5px;color:var(--dim);line-height:2.1;
+}
+footer .f-title{color:var(--gold-b);letter-spacing:.2em;margin-bottom:14px;font-size:13px}
+footer p{margin-bottom:1em}
+
+/* ============ 滚动显现 ============ */
+.js .reveal{opacity:0;transform:translateY(26px);transition:opacity .9s ease,transform .9s ease}
+.js .reveal.in{opacity:1;transform:none}
+
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .vinyl{animation:none}
+  .scroll-cue{animation:none}
+  .js .reveal{opacity:1;transform:none;transition:none}
+}
+</style>
+</head>
+<body>
+
+<canvas id="stars" aria-hidden="true"></canvas>
+
+<nav aria-label="页面导航">
+  <a href="#prologue">序章</a>
+  <a href="#vinyl">唱片</a>
+  <a href="#contents">内容</a>
+  <a href="#map">星图</a>
+  <a href="#journey">旅程</a>
+  <a href="#now">此刻</a>
+  <a href="#why">尾声</a>
+</nav>
+
+<!-- ============ 首屏 ============ -->
+<header class="hero" id="top">
+  <p class="eyebrow">Voyager Golden Record · 1977</p>
+  <h1>我们把地球，<br>刻进了一张唱片</h1>
+  <p class="lede">1977 年，人类朝深空发射了两艘探测器。在它们背后，各固定着一张镀金的铜唱片：里面装着 55 种语言的问候、115 幅图像、雷声与鲸歌、九十分钟的音乐。也许永远不会有谁打开它——但我们还是把全部的自己，刻了进去。</p>
+  <div class="vinyl-stage">
+    <div class="vinyl" role="img" aria-label="一张正在旋转的金色唱片示意图">
+      <div class="label"><span>THE<br>SOUND<br>OF EARTH</span><i class="hole"></i></div>
+    </div>
+  </div>
+  <p class="caption">示意 · 它正以唱片真实的转速旋转：16⅔ 转/分，每 3.6 秒一圈</p>
+  <p class="scroll-cue">向 下 ↓ 听这封信慢慢展开</p>
+</header>
+
+<main>
+
+<!-- ============ 01 序章 ============ -->
+<section id="prologue" class="reveal">
+  <p class="section-label">01 · 序章</p>
+  <h2>一只漂流瓶</h2>
+  <p class="lede2">上世纪七十年代，旅行者号即将启程。卡尔·萨根——康奈尔的天文学家、科普作家，那个年代最固执的浪漫主义者——牵头组成了一个委员会，坚持要在飞船上放一样东西：<strong class="g">一张录着地球的唱片</strong>。</p>
+  <p>委员会面对的问题朴素得惊人：如果只能给未知留下一封信，写什么？不是宣言，不是请求，而是<strong class="g">样本</strong>——55 种语言的问候、115 幅图像、雷声与鲸歌、九十分钟的音乐。以及一张封面：一张画着地图、写着说明书的镀金封面。</p>
+  <p>没有人保证会有接收者。唱片被谁拾到的概率，比在整片海洋里捞起这只瓶子还低。萨根们清楚这一点。但这只漂流瓶的意义不在被捞起，而在<strong class="g">抛出</strong>本身：我们曾在此，我们爱过，我们造过美，我们希望有什么东西替我们记得。</p>
+</section>
+
+<!-- ============ 02 唱片 ============ -->
+<section id="vinyl" class="reveal">
+  <p class="section-label">02 · 唱片</p>
+  <h2>十亿年的镀金</h2>
+  <p>它不是一般的唱片。它被设计成要在真空里、在宇宙射线下、在可能几十亿年的漂流中，保持可读。</p>
+  <div class="specs">
+    <div class="spec"><h3>材 质</h3><p>铜质唱片，表面镀金。金几乎不与任何东西反应，足以在星际空间撑过十亿年。</p></div>
+    <div class="spec"><h3>尺 寸</h3><p>12 英寸（约 30 厘米），与家用黑胶同一家族。1 号、2 号各带一张，<span class="big">内容完全相同</span>——像双胞胎，走向不同的方向。</p></div>
+    <div class="spec"><h3>转 速</h3><p><span class="big">16⅔ 转/分</span>。本页顶部的小唱片正以同样的速度旋转：每 3.6 秒一圈。</p></div>
+    <div class="spec"><h3>播 放</h3><p>封面内侧固定着唱头与唱针，并刻有一步步的播放说明。找到它的人照图施工即可——说明书本身就是文明水平的证明。</p></div>
+    <div class="spec"><h3>封面镀层</h3><p>特意加了一层铀-238：半衰期 44.7 亿年。靠它，捡到唱片的人能推算这张唱片在宇宙射线里漂了多久。</p></div>
+    <div class="spec"><h3>时 长</h3><p>图像与音乐合计约两小时，其中音乐约 90 分钟——从巴洛克到摇滚乐。</p></div>
+  </div>
+</section>
+
+<!-- ============ 03 内容 ============ -->
+<section id="contents" class="reveal">
+  <p class="section-label">03 · 内容</p>
+  <h2>地球的全部样本</h2>
+  <p class="lede2">委员会挑东西的标准后来被概括成一句话：要能让陌生人理解<strong class="g">地球上有一个文明</strong>，而这个文明既会写赋格曲，也会发动战争；既会接生，也会上战场。</p>
+  <div class="cells">
+    <div class="cell">
+      <h3><em>壹</em>问候</h3>
+      <p>55 种语言的问候被放在最前面。不管捡起它的文明长什么样，第一句话总是同一类话：你好。</p>
+    </div>
+    <div class="cell">
+      <h3><em>贰</em>图像</h3>
+      <p>115 幅图像以模拟信号直接刻进唱槽：山河、城市、田野、机器、人体、DNA 双螺旋、母亲与怀中的婴儿。不需要解码器——照封面上的说明，就能在显示设备上重新显影。</p>
+    </div>
+    <div class="cell">
+      <h3><em>叁</em>声音</h3>
+      <ul>
+        <li>雷声、风、海浪</li>
+        <li>鸟鸣、鲸的歌声</li>
+        <li>人的心跳</li>
+        <li>孩子学会的第一个词</li>
+        <li>一个吻</li>
+      </ul>
+    </div>
+    <div class="cell">
+      <h3><em>肆</em>音乐</h3>
+      <p>约 90 分钟，跨越几个世纪与十几块大陆：</p>
+      <ul>
+        <li>巴赫《勃兰登堡协奏曲第二号》</li>
+        <li>查克·贝里《Johnny B. Goode》</li>
+        <li>盲威利·约翰逊《Dark Was the Night》</li>
+        <li>莫扎特《魔笛》夜后咏叹调</li>
+        <li>保加利亚女声合唱、秘鲁排箫、阿塞拜疆风笛、路易斯·阿姆斯特朗的爵士……</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note">
+    <h4>一段脑电波</h4>
+    <p>萨根的妻子安·德鲁扬，把录制当天自己的脑电波也刻了上去。那几天她正想着爱情，也想着世界上正在发生的事。把自己思考时的样子寄向未来——这大概是人类最害羞的一次留言。</p>
+  </div>
+  <div class="note">
+    <h4>一段官方口信</h4>
+    <p>起飞前夕，卡特总统在白宫录下一段口信，一并刻进唱片。算是给这只漂流瓶贴了一枚邮票。</p>
+  </div>
+</section>
+
+<!-- ============ 04 封面星图 ============ -->
+<section id="map" class="wide reveal">
+  <p class="section-label">04 · 封面</p>
+  <h2>一张画给陌生人的地图</h2>
+  <div class="map-wrap">
+    <div>
+      <div class="map-frame">
+        <canvas id="pulsarMap" role="img" aria-label="脉冲星地图示意：14 条线指向脉冲星，刻度以二进制记录脉冲周期，最长线指向银心"></canvas>
+      </div>
+      <p class="map-cap">重绘示意：圆心为太阳；14 条线指向脉冲星，线上的刻度以二进制记录其脉冲周期；最亮的长线指向银心，末端的「1」是尺度标记。编码规则与实物封面一致。</p>
+    </div>
+    <div>
+      <p>封面最迷人的部分，是 <strong class="g">15 条从圆心发散的线</strong>。圆心处的小点是太阳。这是画给「找到了唱片、却找不到家」的文明的地图。</p>
+      <p>其中 14 条线各指向一颗脉冲星——宇宙里最守时的钟，自转周期精准得不讲道理。每条线上的刻度，用<strong class="g">二进制</strong>记下这颗星的脉冲周期；而计量单位，是氢原子的超精细跃迁：21 厘米谱线，频率约 1420 兆赫，周期约 0.704 纳秒。萨根的赌注是：无论谁找到唱片，只要懂点物理，就一定会测出这个「宇宙的秒」。</p>
+      <svg class="hydrogen" viewBox="0 0 300 132" role="img" aria-label="氢原子超精细跃迁示意图">
+        <line x1="36" y1="34" x2="170" y2="34" stroke="#d9b45b" stroke-width="2"/>
+        <text x="180" y="38" fill="#8b91a0" font-size="11.5">↑↑ 自旋平行（高能级）</text>
+        <line x1="36" y1="98" x2="170" y2="98" stroke="#d9b45b" stroke-width="2"/>
+        <text x="180" y="102" fill="#8b91a0" font-size="11.5">↑↓ 自旋反平行（低能级）</text>
+        <line x1="66" y1="40" x2="66" y2="88" stroke="#f0d48a" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <path d="M62 84 L66 94 L70 84 Z" fill="#f0d48a"/>
+        <text x="78" y="70" fill="#f0d48a" font-size="11.5">21 厘米 · 1420 兆赫</text>
+      </svg>
+      <p class="hydro-cap">封面上的氢原子跃迁图——全宇宙共用的「尺子」与「时钟」。</p>
+      <p>借由 14 个方向与周期，再结合脉冲星逐渐变慢的自转，收到唱片的人可以反推出太阳在银河系中的位置——甚至算出<strong class="g">这张唱片是哪一年发射的</strong>。</p>
+      <button class="btn" id="pulseBtn" type="button">▶ 听一段信号</button>
+      <span class="hint">以氢跃迁周期为节拍、放慢十亿倍的哔声。真实的脉冲星信号在射电波段，人耳听不见——这是把它移进耳朵的艺术加工。</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 05 旅程 ============ -->
+<section id="journey" class="reveal">
+  <p class="section-label">05 · 旅程</p>
+  <h2>从发射，到星际</h2>
+  <ul class="timeline">
+    <li><span class="t">1977.08.20</span><p>旅行者 2 号率先发射。先出发的是它。</p></li>
+    <li><span class="t">1977.09.05</span><p>旅行者 1 号发射。它走了一条更绕的轨道，却后来居上，很快反超。</p></li>
+    <li><span class="t">1979.03</span><p>1 号飞掠木星，发现了木星环。</p></li>
+    <li><span class="t">1980.11</span><p>1 号掠过土星；引力把它的轨道掰向太阳系之外。从此，它再没有回头。</p></li>
+    <li><span class="t">1986.01 / 1989.08</span><p>2 号先后飞掠天王星与海王星，至今仍是唯一造访过这两颗冰巨星的探测器。</p></li>
+    <li><span class="t">1990.02.14</span><p>在约 60 亿公里外，1 号回眸拍下著名的「暗淡蓝点」：整颗地球，只占 0.12 个像素。</p></li>
+    <li><span class="t">2012.08</span><p>1 号穿越日球层顶。人类造物第一次踏入星际空间。</p></li>
+    <li><span class="t">2018.11</span><p>2 号随后进入星际空间。</p></li>
+    <li><span class="t">未 来</span><p>电力耗尽后，它们将无声地漂流；数万年后与邻近恒星擦肩而过；数十亿年后，也许依然完整。</p></li>
+  </ul>
+</section>
+
+<!-- ============ 06 此刻 ============ -->
+<section id="now" class="reveal">
+  <p class="section-label">06 · 此刻</p>
+  <h2>它们在哪里</h2>
+  <p class="lede2">今天，1 号在约 <strong class="g">170 个天文单位</strong>之外——信号单程要走 23 个多小时，且一年比一年微弱。核电池的出力逐年衰减，工程师正一台一台地关掉仪器。本十年代末前后，这两艘探测器将彻底沉默。</p>
+  <p>但<strong class="g">唱片不需要电</strong>。镀金的唱槽躺在接近绝对零度的黑暗里，以一种比原子钟更钝的耐心，等着。</p>
+  <p>推算说：约 4 万年后，1 号将从仙后座方向的格利泽 445（Gliese 445）约 1.6 光年处掠过；2 号也会与仙女座方向的 Ross 248 擦肩而过。它们不会减速，不会停靠，甚至大概率永远不与任何智慧照面。</p>
+  <p>太阳还会燃烧约 50 亿年。等它变成红巨星、海洋蒸发、岩石风化，这两张唱片很可能还在飞。有科学家说过：这将成为<strong class="g">人类制造过的、最持久的物品</strong>。</p>
+</section>
+
+<!-- ============ 07 尾声 ============ -->
+<section id="why" class="reveal">
+  <p class="section-label">07 · 尾声</p>
+  <h2>为什么</h2>
+  <p>经常被问到的问题是：真的会有人听到吗？诚实的答案：几乎不可能。宇宙太大，唱片太小，等待太长。</p>
+  <p>但这从来不是在赌概率。这张唱片更像一句宣言：<strong class="g">我们在这里。我们爱过。我们造过美。我们希望有什么东西，替我们记得。</strong></p>
+  <blockquote>
+    <span class="q">「</span>我们，是宇宙认识它自己的方式。<span class="q">」</span>
+    <cite>—— 卡尔·萨根 《宇宙》</cite>
+  </blockquote>
+  <blockquote>
+    <span class="q">「</span>对于渺小如我们的存在而言，唯有通过爱，这浩瀚才可承受。<span class="q">」</span>
+    <cite>—— 卡尔·萨根 《宇宙》</cite>
+  </blockquote>
+  <p class="closing">晚安，旅行者。替我们，继续在群星之间说话。</p>
+</section>
+
+</main>
+
+<footer>
+  <p class="f-title">资料来源与说明</p>
+  <p>内容整理自公开资料：NASA Voyager 任务页面、《Murmurs of Earth》（Carl Sagan 等，1978）、《Pale Blue Dot》（1994）。星图与唱片图形为依实物规则的手工重绘示意，非官方复制品。</p>
+  <p>写这一页的时候，我又一次被 1977 年说服：人类留下痕迹的方式，从来不是宣言，而是把最好的自己递出去。</p>
+  <p>纯手工 HTML · 无框架 · 无模板 · 2026</p>
+</footer>
+
+<script>
+/* ================= 星空背景 ================= */
+(function(){
+  var cv=document.getElementById('stars'),ctx=cv.getContext('2d');
+  if(!ctx)return;
+  var reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var w=0,h=0,dpr=1,stars=[],meteors=[],nextMeteor=4000,rt=null;
+
+  function resize(){
+    dpr=Math.min(window.devicePixelRatio||1,2);
+    w=cv.width=Math.floor(innerWidth*dpr);
+    h=cv.height=Math.floor(innerHeight*dpr);
+    cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';
+    var n=Math.min(420,Math.round(innerWidth*innerHeight/4200));
+    stars=[];
+    for(var i=0;i<n;i++){
+      stars.push({
+        x:Math.random()*w,y:Math.random()*h,
+        r:(Math.random()*1.05+0.3)*dpr,
+        ph:Math.random()*Math.PI*2,
+        sp:0.3+Math.random()*1.3,
+        a:0.3+Math.random()*0.65,
+        warm:Math.random()<0.12
+      });
+    }
+  }
+
+  function drawStars(t){
+    ctx.clearRect(0,0,w,h);
+    for(var i=0;i<stars.length;i++){
+      var s=stars[i];
+      var tw=reduced?1:(0.55+0.45*Math.sin(t*0.001*s.sp+s.ph));
+      ctx.globalAlpha=s.a*tw;
+      ctx.fillStyle=s.warm?'#f0d48a':'#dfe6ff';
+      ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.2832);ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
+
+  function stepMeteors(t,dt){
+    if(reduced)return;
+    if(t>nextMeteor){
+      nextMeteor=t+6000+Math.random()*9000;
+      meteors.push({
+        x:Math.random()*w*0.75,y:Math.random()*h*0.3,
+        vx:(0.42+Math.random()*0.3)*dpr,vy:(0.2+Math.random()*0.15)*dpr,
+        born:t
+      });
+    }
+    for(var i=meteors.length-1;i>=0;i--){
+      var m=meteors[i],age=t-m.born;
+      if(age>900||m.x>w+80||m.y>h+80){meteors.splice(i,1);continue;}
+      m.x+=m.vx*dt;m.y+=m.vy*dt;
+      var fade=1-age/900;
+      var g=ctx.createLinearGradient(m.x,m.y,m.x-m.vx*90,m.y-m.vy*90);
+      g.addColorStop(0,'rgba(240,212,138,'+(0.85*fade)+')');
+      g.addColorStop(1,'rgba(240,212,138,0)');
+      ctx.strokeStyle=g;ctx.lineWidth=1.4*dpr;
+      ctx.beginPath();ctx.moveTo(m.x,m.y);ctx.lineTo(m.x-m.vx*90,m.y-m.vy*90);ctx.stroke();
+    }
+  }
+
+  var last=0;
+  function loop(t){
+    var dt=Math.min(50,t-last||16);last=t;
+    drawStars(t);stepMeteors(t,dt);
+    requestAnimationFrame(loop);
+  }
+
+  resize();
+  addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(resize,150);});
+  if(reduced){drawStars(0);}else{requestAnimationFrame(loop);}
+})();
+
+/* ================= 脉冲星地图 ================= */
+(function(){
+  var cv=document.getElementById('pulsarMap');
+  if(!cv||!cv.getContext)return;
+  var ctx=cv.getContext('2d');
+  var reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 氢超精细跃迁周期（秒）：1 / 1420405751.768 Hz */
+  var U=1/1420405751.768;
+
+  /* [角度(度,0=正右,逆时针), 脉冲周期(秒)] —— 依公开星表整理的示意数据 */
+  var rays=[
+    [24,0.7145],[49,0.1563],[75,3.5406],[101,0.0331],[127,0.3180],
+    [150,1.2410],[175,1.1130],[202,0.5306],[228,0.2531],[252,1.1337],
+    [280,0.4220],[304,0.3876],[330,0.0686],[347,0.5292]
+  ];
+  var GC_ANGLE=0;
+
+  var size=0,S=0,R=0,cx=0,cy=0,running=true,rafId=null;
+
+  function resize(){
+    var css=cv.clientWidth;
+    if(!css)return;
+    var dpr=Math.min(window.devicePixelRatio||1,2);
+    size=css;
+    cv.width=Math.floor(css*dpr);cv.height=Math.floor(css*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    cx=css/2;cy=css/2;R=css/2-26;
+    S=R*0.86/3.5406; /* 像素/秒：让最长射线（3.54 s）占满 86% 半径 */
+  }
+
+  function px(a,r){var rad=a*Math.PI/180;return[cx+Math.cos(rad)*r,cy-Math.sin(rad)*r];}
+
+  /* 把周期写成二进制，返回置位的指数 */
+  function setBits(p){
+    var q=p/U,bs=[],k;
+    for(k=44;k>=0;k--){
+      var v=Math.pow(2,k);
+      if(q>=v){q-=v;bs.push(k);}
+      if(q<=0)break;
+    }
+    return bs;
+  }
+
+  /* 可见刻度位置（像素距离）：太远/太密/超出射线长度的丢掉 */
+  function tickDistances(p,L){
+    var ds=setBits(p),out=[],prev=Infinity,i,d;
+    for(i=0;i<ds.length;i++){
+      d=Math.pow(2,ds[i])*U*S;
+      if(d<5)continue;
+      if(d>L-1)continue;
+      if(prev-d>=4.5){out.push(d);prev=d;}
+    }
+    return out;
+  }
+
+  function drawRay(a,p,alpha){
+    var L=Math.max(p*S,16);
+    var end=px(a,L);
+    ctx.globalAlpha=alpha;
+    ctx.strokeStyle='#d9b45b';
+    ctx.shadowColor='rgba(217,180,91,.9)';
+    ctx.shadowBlur=7*alpha;
+    ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(end[0],end[1]);ctx.stroke();
+
+    var rad=a*Math.PI/180;
+    var ux=Math.cos(rad),uy=-Math.sin(rad);   /* 射线方向 */
+    var vx=Math.sin(rad),vy=Math.cos(rad);    /* 垂直方向 */
+
+    /* 起始的长刻线（二进制的「1」标记） */
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(cx+ux*7-vx*4.5,cy+uy*7-vy*4.5);
+    ctx.lineTo(cx+ux*7+vx*4.5,cy+uy*7+vy*4.5);
+    ctx.stroke();
+
+    /* 二进制刻度 */
+    var ds=tickDistances(p,L);
+    ctx.lineWidth=1.2;
+    for(var i=0;i<ds.length;i++){
+      var d=ds[i];
+      ctx.beginPath();
+      ctx.moveTo(cx+ux*d-vx*2.6,cy+uy*d-vy*2.6);
+      ctx.lineTo(cx+ux*d+vx*2.6,cy+uy*d+vy*2.6);
+      ctx.stroke();
+    }
+    ctx.globalAlpha=1;ctx.shadowBlur=0;
+  }
+
+  function drawGC(){
+    var L=R*0.98;
+    var end=px(GC_ANGLE,L);
+    ctx.globalAlpha=0.9;
+    ctx.strokeStyle='#e8e2d2';
+    ctx.shadowColor='rgba(232,226,210,.8)';
+    ctx.shadowBlur=8;
+    ctx.lineWidth=2.2;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(end[0],end[1]);ctx.stroke();
+    ctx.shadowBlur=0;
+
+    /* 尺度标记：一道长刻线 + 二进制的「1」 */
+    var d=R*0.30;
+    var b=px(GC_ANGLE,d);
+    ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.moveTo(b[0],b[1]-6.5);ctx.lineTo(b[0],b[1]+6.5);ctx.stroke();
+    ctx.fillStyle='#f0d48a';
+    ctx.font='11px Georgia,serif';
+    ctx.fillText('1',b[0]+6,b[1]-8);
+
+    ctx.fillStyle='rgba(139,145,160,.9)';
+    ctx.font='10.5px sans-serif';
+    ctx.fillText('银心',end[0]-40,end[1]-9);
+    ctx.fillText('太阳',cx+9,cy+16);
+    ctx.globalAlpha=1;
+  }
+
+  function drawSun(){
+    var g=ctx.createRadialGradient(cx,cy,0,cx,cy,14);
+    g.addColorStop(0,'rgba(240,212,138,.95)');
+    g.addColorStop(0.35,'rgba(240,212,138,.35)');
+    g.addColorStop(1,'rgba(240,212,138,0)');
+    ctx.fillStyle=g;
+    ctx.beginPath();ctx.arc(cx,cy,14,0,6.2832);ctx.fill();
+    ctx.fillStyle='#f0d48a';
+    ctx.beginPath();ctx.arc(cx,cy,3.2,0,6.2832);ctx.fill();
+  }
+
+  function frame(t){
+    if(!running)return;
+    ctx.clearRect(0,0,size,size);
+    drawGC();
+    for(var i=0;i<rays.length;i++){
+      var p=rays[i][1];
+      var Tvis=Math.min(3.0,Math.max(0.45,p*0.85));
+      var al=reduced?0.85:(0.42+0.5*(0.5+0.5*Math.sin((t/1000)*(2*Math.PI/Tvis)+i*1.7)));
+      drawRay(rays[i][0],p,al);
+    }
+    drawSun();
+    rafId=requestAnimationFrame(frame);
+  }
+
+  function start(){
+    if(rafId)cancelAnimationFrame(rafId);
+    if(reduced){resize();frame(0);rafId=null;return;}
+    rafId=requestAnimationFrame(frame);
+  }
+
+  resize();start();
+  var rt=null;
+  addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){resize();if(reduced)start();},150);});
+
+  /* 离开视口时暂停动画 */
+  if('IntersectionObserver' in window){
+    new IntersectionObserver(function(es){
+      running=es[0].isIntersecting;
+      if(running&&!reduced){rafId=requestAnimationFrame(frame);}
+    },{threshold:0}).observe(cv);
+  }
+})();
+
+/* ================= 信号试听（WebAudio） ================= */
+(function(){
+  var btn=document.getElementById('pulseBtn');
+  if(!btn)return;
+  var actx=null;
+  btn.addEventListener('click',function(){
+    if(!actx){
+      var AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return;
+      actx=new AC();
+    }
+    if(actx.state==='suspended')actx.resume();
+    var t0=actx.currentTime+0.06;
+    var N=8,GAP=0.704; /* 氢跃迁周期 0.704 ns，放慢十亿倍 */
+    for(var i=0;i<N;i++){
+      var o=actx.createOscillator(),g=actx.createGain();
+      o.type='sine';o.frequency.value=880;
+      var st=t0+i*GAP;
+      g.gain.setValueAtTime(0.0001,st);
+      g.gain.exponentialRampToValueAtTime(0.22,st+0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001,st+0.22);
+      o.connect(g);g.connect(actx.destination);
+      o.start(st);o.stop(st+0.3);
+    }
+    var total=(N-1)*GAP+0.6;
+    btn.disabled=true;
+    var old=btn.textContent;
+    btn.textContent='… 接收中 …';
+    setTimeout(function(){btn.disabled=false;btn.textContent=old;},total*1000);
+  });
+})();
+
+/* ================= 滚动显现 ================= */
+(function(){
+  var els=document.querySelectorAll('.reveal');
+  if(!('IntersectionObserver' in window)){
+    els.forEach(function(el){el.classList.add('in');});
+    return;
+  }
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}
+    });
+  },{threshold:0.12,rootMargin:'0px 0px -40px 0px'});
+  els.forEach(function(el){io.observe(el);});
+})();
+</script>
+</body>
+</html>

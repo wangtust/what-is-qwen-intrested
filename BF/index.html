@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>视界之外 · 黑洞小志</title>
+<style>
+  :root{
+    --bg:#05060e;
+    --bg2:#0a0d1c;
+    --ink:#e8e6f0;
+    --dim:#9a96b0;
+    --accent:#ffb85c;
+    --accent2:#7c6cff;
+    --card:#10132599;
+    --line:#2a2e4a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+    line-height:1.75;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--accent);color:#000}
+
+  /* ---------- 背景星空 ---------- */
+  #stars{position:fixed;inset:0;z-index:-1;display:block}
+
+  .wrap{max-width:960px;margin:0 auto;padding:0 24px}
+
+  /* ---------- Hero ---------- */
+  header{
+    min-height:100vh;
+    display:flex;flex-direction:column;
+    justify-content:center;align-items:center;
+    text-align:center;position:relative;
+    padding:60px 20px;
+  }
+  .eyebrow{
+    letter-spacing:.5em;font-size:13px;color:var(--dim);
+    text-transform:uppercase;margin-bottom:22px;
+    animation:fadeUp 1s ease both;
+  }
+  h1{
+    font-size:clamp(52px,10vw,110px);
+    font-weight:900;letter-spacing:.08em;line-height:1.1;
+    background:linear-gradient(180deg,#fff 20%,var(--accent) 75%,#c2410c 110%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:fadeUp 1s .15s ease both;
+  }
+  .hero-sub{
+    margin-top:26px;max-width:560px;color:var(--dim);font-size:17px;
+    animation:fadeUp 1s .3s ease both;
+  }
+  .hero-sub em{color:var(--accent);font-style:normal}
+  .scroll-hint{
+    position:absolute;bottom:34px;color:var(--dim);font-size:13px;
+    letter-spacing:.3em;animation:bob 2.2s ease-in-out infinite;
+  }
+  @keyframes bob{0%,100%{transform:translateY(0);opacity:.55}50%{transform:translateY(8px);opacity:1}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+
+  /* ---------- 通用节 ---------- */
+  section{padding:88px 0}
+  .kicker{color:var(--accent);letter-spacing:.35em;font-size:13px;margin-bottom:10px}
+  h2{font-size:clamp(28px,4.5vw,40px);font-weight:800;margin-bottom:18px}
+  .lead{color:var(--dim);max-width:640px;margin-bottom:34px}
+  .divider{
+    width:56px;height:3px;border-radius:2px;margin:0 0 30px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+  }
+  .divider.center{margin:0 auto 30px}
+
+  /* ---------- 交互实验区 ---------- */
+  .sim-frame{
+    position:relative;border:1px solid var(--line);border-radius:16px;
+    overflow:hidden;background:#000;
+    box-shadow:0 30px 80px -30px #000,inset 0 0 120px #0a0618aa;
+  }
+  #lens{display:block;width:100%;height:auto;cursor:grab;touch-action:none}
+  #lens:active{cursor:grabbing}
+  .sim-hud{
+    position:absolute;left:16px;top:14px;pointer-events:none;
+    font-size:12px;color:#cbd;opacity:.85;letter-spacing:.08em;
+    text-shadow:0 1px 4px #000;
+  }
+  .sim-caption{
+    margin-top:14px;font-size:13.5px;color:var(--dim);
+    display:flex;gap:18px;flex-wrap:wrap;align-items:center;
+  }
+  .sim-caption b{color:var(--ink);font-weight:600}
+  .tag{
+    border:1px solid var(--line);border-radius:99px;
+    padding:2px 12px;font-size:12px;color:var(--accent);
+  }
+
+  /* ---------- 解剖图 ---------- */
+  .anatomy{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+    gap:18px;
+  }
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:22px 22px 20px;backdrop-filter:blur(6px);
+    transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease;
+  }
+  .card:hover{
+    transform:translateY(-5px);border-color:var(--accent);
+    box-shadow:0 18px 40px -18px #ffb85c33;
+  }
+  .card .no{
+    font-size:12px;color:var(--accent2);letter-spacing:.25em;margin-bottom:8px;
+    font-family:ui-monospace,Consolas,monospace;
+  }
+  .card h3{font-size:18px;margin-bottom:8px}
+  .card p{font-size:14px;color:var(--dim)}
+  .card p b{color:var(--ink)}
+
+  /* ---------- 年表 ---------- */
+  .timeline{position:relative;padding-left:26px}
+  .timeline::before{
+    content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;
+    background:linear-gradient(180deg,var(--accent),var(--accent2),transparent);
+  }
+  .t-item{position:relative;padding:0 0 30px 18px}
+  .t-item::before{
+    content:"";position:absolute;left:-26px;top:8px;width:14px;height:14px;
+    border-radius:50%;background:var(--bg);border:3px solid var(--accent);
+  }
+  .t-item h4{font-size:16.5px}
+  .t-item h4 span{color:var(--accent);font-family:ui-monospace,monospace;margin-right:10px}
+  .t-item p{font-size:14px;color:var(--dim);margin-top:4px}
+
+  /* ---------- 时间膨胀演示 ---------- */
+  .clock-demo{
+    display:grid;grid-template-columns:1fr 1fr;gap:18px;
+  }
+  @media(max-width:640px){.clock-demo{grid-template-columns:1fr}}
+  .clock-box{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:26px;text-align:center;
+  }
+  .clock-box h3{font-size:15px;color:var(--dim);font-weight:500;margin-bottom:14px}
+  .clock-face{
+    width:150px;height:150px;margin:0 auto;border-radius:50%;
+    border:2px solid var(--line);position:relative;background:#070a16;
+  }
+  .hand{
+    position:absolute;left:50%;transform-origin:50% 100%;
+    width:2px;background:var(--accent);border-radius:2px;
+  }
+  .hand.m{height:44px;margin-left:-1px;top:calc(50% - 44px)}
+  .hand.s{height:60px;margin-left:-.5px;top:calc(50% - 60px);background:var(--accent2);width:1px}
+  .pin{
+    position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;
+    border-radius:50%;background:#fff;
+  }
+  .clock-note{margin-top:16px;font-size:13px;color:var(--dim)}
+  .clock-note b{color:var(--accent)}
+
+  /* ---------- 悖论卡片 ---------- */
+  .paradox-list{display:grid;gap:16px}
+  .paradox{
+    border:1px solid var(--line);border-left:4px solid var(--accent2);
+    border-radius:12px;background:var(--card);padding:20px 24px;
+  }
+  .paradox h3{font-size:17px;margin-bottom:6px}
+  .paradox p{font-size:14px;color:var(--dim)}
+
+  /* ---------- 金句 ---------- */
+  blockquote{
+    margin:0 auto;max-width:720px;text-align:center;
+    padding:60px 20px;font-size:clamp(20px,3.2vw,28px);font-weight:700;
+    line-height:1.6;
+  }
+  blockquote .q{color:var(--accent)}
+  blockquote footer{
+    margin-top:18px;font-size:14px;color:var(--dim);font-weight:400;letter-spacing:.15em;
+  }
+
+  /* ---------- 页脚 ---------- */
+  footer.page{
+    border-top:1px solid var(--line);padding:46px 0 60px;
+    text-align:center;color:var(--dim);font-size:13px;
+  }
+  footer.page .heart{color:var(--accent)}
+</style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<!-- ================= HERO ================= -->
+<header>
+  <div class="eyebrow">A love letter to gravity</div>
+  <h1>视界之外</h1>
+  <p class="hero-sub">
+    黑洞是宇宙里最任性的天体：它把光都留下，却把时间还给了我们。<br>
+    这一页写给和我一样、<em>一想到事件视界就睡不着的人</em>。
+  </p>
+  <div class="scroll-hint">▼ 往下，靠近一点 ▼</div>
+</header>
+
+<!-- ================= 交互模拟 ================= -->
+<section id="sim">
+  <div class="wrap">
+    <div class="kicker">01 · 亲手玩一下</div>
+    <h2>拖动黑洞，看光线弯曲</h2>
+    <p class="lead">
+      引力透镜不是特效，是广义相对论的招牌动作：时空弯曲了，光走的路就弯了。
+      下面是一个简化的实时模拟——<b>拖动那个黑色的圆</b>，星星的光线会在它身边折出怪异的弧线，
+      而它背后的星空会被扭曲成一个光环。这就是 1919 年爱丁顿日食时人们看到的景象。
+    </p>
+    <div class="sim-frame">
+      <canvas id="lens" width="960" height="560"></canvas>
+      <div class="sim-hud">GRAVITATIONAL LENS · LIVE</div>
+    </div>
+    <div class="sim-caption">
+      <span class="tag">提示</span>
+      <span>用鼠标或手指拖动黑洞；快速甩动会留下光晕拖尾。星星越靠近，弯曲越夸张。</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 解剖 ================= -->
+<section id="anatomy">
+  <div class="wrap">
+    <div class="kicker">02 · 拆解一个黑洞</div>
+    <h2>它只有三个数：质量、角动量、电荷</h2>
+    <p class="lead">
+      「无毛定理」（no-hair theorem）说：黑洞不记得自己是由什么坍缩而成的——
+      不管扔进去的是百科全书还是一整个图书馆，出来时它只剩三个可观测属性。
+      我最初被黑洞吸住，就是被这种极致的简洁震撼到的。
+    </p>
+    <div class="anatomy">
+      <div class="card">
+        <div class="no">LAYER · 01</div>
+        <h3>事件视界 Event Horizon</h3>
+        <p>不是实体表面，而是一条<b>有去无回的界线</b>。跨过它，所有未来方向都指向奇点——
+        连光的外逃路径都不复存在。对恒星质量黑洞，它只有几十公里宽。</p>
+      </div>
+      <div class="card">
+        <div class="no">LAYER · 02</div>
+        <h3>光子球 Photon Sphere</h3>
+        <p>在 1.5 倍视界半径处，光可以<b>绕着黑洞转圈</b>。上方模拟里那圈锐利的光环，
+        正是光子在引力边缘挣扎的痕迹——电影《星际穿越》里的卡冈图雅就是照着它画的。</p>
+      </div>
+      <div class="card">
+        <div class="no">LAYER · 03</div>
+        <h3>吸积盘 Accretion Disk</h3>
+        <p>被捕获的气体在坠落前疯狂旋转、摩擦到<b>数百万度</b>，发出 X 射线。
+        黑洞不是宇宙吸尘器，而是最华丽的舞台：它吃相越凶，反而越明亮。</p>
+      </div>
+      <div class="card">
+        <div class="no">LAYER · 04</div>
+        <h3>奇点 Singularity</h3>
+        <p>广义相对论在这里<b>承认自己破产</b>：密度趋于无穷，公式失效。
+        这也许是最诚实的地方——它在告诉我们，还需要一套量子引力理论。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 时间膨胀 ================= -->
+<section id="time">
+  <div class="wrap">
+    <div class="kicker">03 · 黑洞最浪漫的地方</div>
+    <h2>它是时间的减速器</h2>
+    <p class="lead">
+      引力越强，时间越慢——这不是比喻，是每秒都能被 GPS 卫星验证的事实。
+      在视界边缘，这种效应趋于无穷。下面的两只钟正在实时走：
+      <b>左边是远处的你，右边是坠向视界的朋友</b>。看，TA 的秒针越来越慢——
+      在远处的你看来，TA 将永远停在视界的最后一帧，却永远不会真正坠落。
+    </p>
+    <div class="clock-demo">
+      <div class="clock-box">
+        <h3>远处的观察者（安全）</h3>
+        <div class="clock-face" id="clockA">
+          <div class="hand m" data-hand="m"></div>
+          <div class="hand s" data-hand="s"></div>
+          <div class="pin"></div>
+        </div>
+        <div class="clock-note">时间流速：<b>正常</b></div>
+      </div>
+      <div class="clock-box">
+        <h3>靠近视界的朋友</h3>
+        <div class="clock-face" id="clockB">
+          <div class="hand m" data-hand="m"></div>
+          <div class="hand s" data-hand="s"></div>
+          <div class="pin"></div>
+        </div>
+        <div class="clock-note">时间流速：<b id="rate">≈ 正常</b>（持续减慢中…）</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 年表 ================= -->
+<section id="history">
+  <div class="wrap">
+    <div class="kicker">04 · 从纸上猜想到照片</div>
+    <h2>黑洞的一百年的逆袭</h2>
+    <p class="lead">一个曾被连爱因斯坦都不相信的名字，如何变成头条新闻。每一格我都真心喜欢。</p>
+    <div class="timeline">
+      <div class="t-item">
+        <h4><span>1783</span>约翰·米歇尔提出「暗星</h4>
+        <p>牛顿力学框架下就猜到：质量足够大的星体，连光都逃不出去。比任何观测早了一个多世纪。</p>
+      </div>
+      <div class="t-item">
+        <h4><span>1915</span>爱因斯坦发表广义相对论</h4>
+        <p>引力 = 时空弯曲。方程本身预言了比恒星更极端的天体的存在。</p>
+      </div>
+      <div class="t-item">
+        <h4><span>1916</span>史瓦西解出第一个精确解</h4>
+        <p>在战火中完成的解，预言了视界半径的存在——后来直接用于计算黑洞有多大。</p>
+      </div>
+      <div class="t-item">
+        <h4><span>1939</span>奥本海默质疑：恒星坍缩会怎样？</h4>
+        <p>他算出大质量恒星确实会无限坍缩，但学界冷清了三十多年。</p>
+      </div>
+      <div class="t-item">
+        <h4><span>1964</span>彭罗斯拿到奇点定理的证明</h4>
+        <p>证明坍缩奇点不是广义相对论的巧合，而是<b>必然</b>。他因此拿了 2020 年诺贝尔奖。彭罗斯还有一句我常想起的话：「黑洞是时间的坟墓，也是新物理的产房。」</p>
+      </div>
+      <div class="t-item">
+        <h4><span>1971</span>天鹅座 X-1 被认定为黑洞候选</h4>
+        <p>第一个让「黑洞真实存在」进入主流认知的观测证据。</p>
+      </div>
+      <div class="t-item">
+        <h4><span>2015</span>LIGO 首次探测到引力波</h4>
+        <p>GW150914：两个恒星级黑洞合并的涟漪，被 13 亿光年外的我们听到。时空本身在颤动——那种震撼无法言喻。</p>
+      </div>
+      <div class="t-item">
+        <h4><span>2019</span>第一张黑洞照片</h4>
+        <p>M87 星系中心的 65 亿倍太阳质量黑洞，橙色光环。人类第一次<b>看见</b>了视界之影。</p>
+      </div>
+      <div class="t-item">
+        <h4><span>2022</span>银河系中心 Sagittarius A* 现身</h4>
+        <p>我们住的这个星系的心脏，400 万倍太阳质量，也被拍下来了。它一直都在那里。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 悖论 ================= -->
+<section id="paradox">
+  <div class="wrap">
+    <div class="kicker">05 · 让我睡不着的三个问题</div>
+    <h2>黑洞还没被解决的事</h2>
+    <p class="lead">真正让我对这个主题保持热情的，是它们至今没有答案。物理学最迷人的状态，就是「知道有座金矿却还没挖到」。</p>
+    <div class="paradox-list">
+      <div class="paradox">
+        <h3>① 信息悖论</h3>
+        <p>掉进黑洞的信息去哪儿了？霍金 1974 年说黑洞会蒸发，如果蒸发完信息也没了，量子力学的幺正性就被破坏。
+        四十年吵下来，主流观点倾向于「信息最终会以某种方式泄露出来」，但怎么出来，还没有共识。</p>
+      </div>
+      <div class="paradox">
+        <h3>② 火墙悖论（Firewall）</h3>
+        <p>2012 年 AMPS 四人组指出：为了同时保住量子力学和相对论的某些假设，视界处可能存在一堵
+        「看不见的火墙」——跨越者会被烧成灰烬。这直接挑战了「视界是平滑的」这一基本直觉。</p>
+      </div>
+      <div class="paradox">
+        <h3>③ 霍金辐射本身</h3>
+        <p>黑洞居然有温度、会蒸发？一个恒星级黑洞要蒸发完，需要 10<sup>67</sup> 年。
+        但它的物理图景至今仍是量子引力理论的试金石：弦论、圈量子引力、全息原理……都在抢着解释它。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 金句 ================= -->
+<blockquote>
+  <span class="q">“</span>如果有一天黑洞理论被证明是错的，
+  我会非常非常失望——因为那样我们就不能再拥有它了。<span class="q">”</span>
+  <footer>—— 史蒂芬·霍金，《时间简史》</footer>
+</blockquote>
+
+<!-- ================= 结尾 ================= -->
+<section style="padding-top:20px">
+  <div class="wrap" style="text-align:center">
+    <p class="lead" style="margin:0 auto 12px">
+      抬头看：银河系中心的人马座 A* 此刻就在那里，安静地挂着 400 万个太阳的质量。
+      它不发光，不咆哮，只是用引力守着约。
+      <br>而我们能做的，就是算它、听它、最后拍到它。
+    </p>
+    <p style="color:var(--dim);font-size:14px">愿你对未知永远保持好奇。 🌌</p>
+  </div>
+</section>
+
+<footer class="page">
+  <div class="wrap">
+    视界之外 · 一页写给黑洞的情书 &nbsp;·&nbsp; 用 <span class="heart">♥</span> 和广义相对论手工打造
+    <br>数字：本页所有模拟均为艺术化简化演示，非严格数值相对论计算。
+  </div>
+</footer>
+
+<script>
+/* ============================================================
+   背景星空：静态闪烁星场
+============================================================ */
+(function(){
+  const c = document.getElementById('stars');
+  const ctx = c.getContext('2d');
+  let stars = [];
+  function resize(){
+    c.width = innerWidth; c.height = innerHeight;
+    stars = [];
+    const n = Math.floor(innerWidth * innerHeight / 3800);
+    for(let i=0;i<n;i++){
+      stars.push({
+        x:Math.random()*c.width, y:Math.random()*c.height,
+        r:Math.random()*1.3+0.2,
+        p:Math.random()*Math.PI*2,
+        s:0.5+Math.random()*1.5
+      });
+    }
+  }
+  addEventListener('resize', resize); resize();
+  let t=0;
+  (function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    for(const st of stars){
+      const a = 0.25 + 0.65*Math.abs(Math.sin(st.p + t*0.01*st.s));
+      ctx.globalAlpha = a;
+      ctx.fillStyle = '#cfd4ff';
+      ctx.beginPath(); ctx.arc(st.x,st.y,st.r,0,7); ctx.fill();
+    }
+    ctx.globalAlpha = 1; t++;
+    requestAnimationFrame(draw);
+  })();
+})();
+
+/* ============================================================
+   引力透镜模拟
+   对每颗背景星，按偏折角 α ≈ k / r 把它的像点向外推，
+   并计算二像（主像 + 次像），靠近光子球的会形成光环。
+============================================================ */
+(function(){
+  const cv = document.getElementById('lens');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+
+  // 黑洞
+  const bh = { x: W*0.5, y: H*0.5, vx:0, vy:0 };
+  const RS = 34;               // 事件视界半径(px)
+  const PHOTON = RS*1.5;       // 光子球
+
+  // 背景星
+  const stars = [];
+  for(let i=0;i<520;i++){
+    stars.push({
+      x: Math.random()*W, y: Math.random()*H,
+      r: Math.random()*1.6+0.4,
+      hue: [ '#ffffff','#ffe9c4','#c9d8ff','#ffd0a8','#aab4ff' ][Math.floor(Math.random()*5)]
+    });
+  }
+
+  // 吸积盘粒子
+  const disk = [];
+  for(let i=0;i<340;i++){
+    const rad = RS*1.8 + Math.random()*RS*3.4;
+    disk.push({
+      ang: Math.random()*Math.PI*2,
+      rad,
+      spd: 0.9/Math.sqrt(rad/RS),
+      size: Math.random()*2.2+0.6,
+      heat: 1 - (rad - RS*1.8)/(RS*3.4)   // 内热外冷
+    });
+  }
+
+  let dragging=false, moved=false, lastX=0,lastY=0;
+  function pos(e){
+    const r = cv.getBoundingClientRect();
+    const p = e.touches ? e.touches[0] : e;
+    return { x:(p.clientX-r.left)*W/r.width, y:(p.clientY-r.top)*H/r.height };
+  }
+  function down(e){ const p=pos(e); dragging=true; moved=true; lastX=p.x; lastY=p.y; e.preventDefault(); }
+  function move(e){
+    if(!dragging) return;
+    const p=pos(e);
+    bh.vx = (p.x-lastX)*0.9; bh.vy=(p.y-lastY)*0.9;
+    bh.x=p.x; bh.y=p.y; lastX=p.x; lastY=p.y;
+    e.preventDefault();
+  }
+  function up(){ dragging=false; }
+  cv.addEventListener('mousedown',down); addEventListener('mousemove',move); addEventListener('mouseup',up);
+  cv.addEventListener('touchstart',down,{passive:false});
+  cv.addEventListener('touchmove',move,{passive:false});
+  addEventListener('touchend',up);
+
+  // 透镜：把星空坐标 (sx,sy) 映射为像坐标；返回 {x,y,mag}
+  function lens(sx,sy){
+    const dx = sx-bh.x, dy = sy-bh.y;
+    const r = Math.max(Math.hypot(dx,dy), 0.001);
+    // 薄透镜近似：像半径 θ 满足 θ - θE²/θ = β  → 解二次
+    const bE = RS*2.2;                      // 爱因斯坦半径
+    const d = r;
+    // 主像
+    const theta1 = (d + Math.sqrt(d*d + 4*bE*bE))/2;
+    // 次像（在另一侧）
+    const theta2 = (d - Math.sqrt(d*d + 4*bE*bE))/2; // 负值 → 对侧
+    const ux = dx/d, uy = dy/d;
+    // 放大率（粗略）
+    const u = d/bE;
+    const A1 = (u*u+2)/(2*u*Math.sqrt(u*u+4));
+    const mag1 = 0.55 + Math.min(2.6, A1*2.2);
+    return {
+      x1: bh.x + ux*theta1, y1: bh.y + uy*theta1, mag: mag1,
+      x2: bh.x + ux*theta2, y2: bh.y + uy*theta2,
+      r
+    };
+  }
+
+  let t = 0;
+  function frame(){
+    t++;
+    // 惯性
+    if(!dragging){
+      bh.x += bh.vx; bh.y += bh.vy;
+      bh.vx*=0.95; bh.vy*=0.95;
+      if(bh.x<RS) bh.x=RS; if(bh.x>W-RS) bh.x=W-RS;
+      if(bh.y<RS) bh.y=RS; if(bh.y>H-RS) bh.y=H-RS;
+    }
+
+    ctx.fillStyle = '#01020a';
+    ctx.fillRect(0,0,W,H);
+
+    /* --- 背景星：画主像 + 次像，加引力增亮 --- */
+    for(const s of stars){
+      const L = lens(s.x,s.y);
+      // 主像
+      const rr = Math.max(0.4, s.r*Math.min(L.mag,2.4));
+      const glow = Math.min(1, L.mag-0.4);
+      ctx.globalAlpha = 0.5+0.5*glow;
+      ctx.fillStyle = s.hue;
+      ctx.beginPath(); ctx.arc(L.x1,L.y1,rr,0,7); ctx.fill();
+      if(L.mag>1.15){
+        ctx.globalAlpha = glow*0.25;
+        ctx.beginPath(); ctx.arc(L.x1,L.y1,rr*2.6,0,7); ctx.fill();
+      }
+      // 次像：只有较暗较小的一枚，靠近时才明显
+      if(L.r < RS*9){
+        const vis = Math.max(0, 1 - L.r/(RS*9)) * 0.8;
+        if(vis>0.02){
+          ctx.globalAlpha = vis;
+          ctx.beginPath(); ctx.arc(L.x2,L.y2,Math.max(0.3,s.r*0.7),0,7); ctx.fill();
+        }
+      }
+    }
+    ctx.globalAlpha=1;
+
+    /* --- 吸积盘（多普勒增亮：一侧更亮） --- */
+    for(const p of disk){
+      p.ang += p.spd*0.055;
+      const wob = Math.sin(p.ang*3 + t*0.02)*2;
+      const px = bh.x + Math.cos(p.ang)*(p.rad+wob);
+      const py = bh.y + Math.sin(p.ang)*(p.rad+wob)*0.42; // 倾角
+      // 多普勒：朝向我们运动的一侧更亮（简化为左右不对称）
+      const beaming = 1 + 0.9*Math.sin(p.ang);
+      const a = Math.min(1, (0.25+p.heat*0.75)*beaming);
+      const hot = p.heat;
+      const R = 255, G = Math.floor(120+135*hot), B = Math.floor(40+60*hot);
+      ctx.globalAlpha = Math.max(0,a)*0.85;
+      ctx.fillStyle = `rgb(${R},${G},${B})`;
+      ctx.beginPath(); ctx.arc(px,py,p.size*(0.7+hot),0,7); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+
+    /* --- 光子环 --- */
+    const grad = ctx.createRadialGradient(bh.x,bh.y,PHOTON*0.92,bh.x,bh.y,PHOTON*1.5);
+    grad.addColorStop(0,'rgba(255,190,90,0)');
+    grad.addColorStop(0.5,'rgba(255,220,160,0.9)');
+    grad.addColorStop(1,'rgba(255,150,60,0)');
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.arc(bh.x,bh.y,PHOTON*1.12,0,7); ctx.stroke();
+
+    /* --- 事件视界（纯黑 + 微光边） --- */
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.arc(bh.x,bh.y,RS,0,7); ctx.fill();
+    ctx.strokeStyle = 'rgba(124,108,255,0.35)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(bh.x,bh.y,RS+1.5,0,7); ctx.stroke();
+
+    requestAnimationFrame(frame);
+  }
+  frame();
+})();
+
+/* ============================================================
+   时间膨胀双钟：右边的钟逐渐变慢
+============================================================ */
+(function(){
+  const mA = document.querySelector('#clockA [data-hand="m"]');
+  const sA = document.querySelector('#clockA [data-hand="s"]');
+  const mB = document.querySelector('#clockB [data-hand="m"]');
+  const sB = document.querySelector('#clockB [data-hand="s"]');
+  const rateEl = document.getElementById('rate');
+
+  let t0 = performance.now();
+  let factorB = 1;         // 朋友的时间倍率
+  let angA = 0, angB = 0;  // 秒针角度（度）
+  let last = t0;
+
+  function tick(now){
+    const dt = Math.min(50, now-last)/1000; last=now;
+    // 指数逼近视界：15 秒后大约 1/8，60 秒后约 1/60
+    const elapsed = (now-t0)/1000;
+    factorB = Math.exp(-elapsed/45) * 0.999 + 0.001;
+
+    angA += dt*90;             // 正常秒针：6°/s ×15 加速演示感
+    angB += dt*90*factorB;
+
+    mA.style.transform = `rotate(${angA%360}deg)`;
+    sA.style.transform = `rotate(${angA*12%360}deg)`;
+    mB.style.transform = `rotate(${angB%360}deg)`;
+    sB.style.transform = `rotate(${angB*12%360}deg)`;
+
+    const f = factorB;
+    rateEl.textContent = f>0.9 ? '≈ 正常'
+      : f>0.5 ? '× '+f.toFixed(2)
+      : f>0.05 ? '× '+f.toFixed(3)
+      : '几乎凝固';
+
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>素数的迷宫 · 乌拉姆螺旋</title>
+<meta name="description" content="一个关于乌拉姆螺旋的交互网页：把自然数排成螺旋、点亮素数，看噪声里浮现的斜线。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🌀</text></svg>">
+<style>
+:root{
+  --bg:#070b16;
+  --panel:rgba(255,255,255,.035);
+  --line:rgba(148,163,184,.16);
+  --text:#e2e8f0;
+  --muted:#93a4bd;
+  --teal:#2dd4bf;
+  --teal2:#5eead4;
+  --gold:#fbbf24;
+  --pink:#f472b6;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  color:var(--text);
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",sans-serif;
+  line-height:1.8;
+  background:
+    radial-gradient(1100px 700px at 85% -10%, rgba(45,212,191,.09), transparent 60%),
+    radial-gradient(900px 650px at 8% 108%, rgba(129,140,248,.08), transparent 60%),
+    var(--bg);
+  background-attachment:fixed;
+}
+::selection{background:rgba(45,212,191,.35)}
+a{color:var(--teal2);text-decoration:none}
+.wrap{max-width:1060px;margin:0 auto;padding:0 22px}
+nav{position:sticky;top:0;z-index:50;background:rgba(7,11,22,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:22px;align-items:center;height:52px;font-size:.9rem;overflow-x:auto;white-space:nowrap}
+nav .brand{font-weight:700;color:var(--text);letter-spacing:.05em}
+nav a.link{color:var(--muted)}
+nav a.link:hover{color:var(--teal2)}
+header.hero{padding:88px 0 30px}
+.tag{display:inline-block;font-size:.8rem;letter-spacing:.25em;color:var(--teal);border:1px solid rgba(45,212,191,.35);padding:4px 14px;border-radius:999px;margin-bottom:26px}
+h1{
+  font-family:"Songti SC","Noto Serif CJK SC","SimSun",serif;
+  font-size:clamp(2.6rem,7vw,4.4rem);
+  line-height:1.15;margin:0 0 18px;
+  background:linear-gradient(100deg,#e2e8f0 20%,#5eead4 55%,#818cf8 90%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.sub{max-width:46em;color:var(--muted);font-size:1.05rem;margin:0}
+.sub b{color:var(--teal2);font-weight:600}
+.primeRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.primeChip{font-family:var(--mono);font-size:.85rem;color:var(--teal2);border:1px solid rgba(45,212,191,.3);background:rgba(45,212,191,.06);padding:3px 11px;border-radius:999px;animation:pulse 3.4s ease-in-out infinite}
+.primeChip:nth-child(3n){animation-delay:.7s}
+.primeChip:nth-child(3n+1){animation-delay:1.4s}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 rgba(45,212,191,0)}50%{box-shadow:0 0 16px rgba(45,212,191,.35)}}
+section{padding:54px 0}
+.secHead{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
+.secIdx{font-family:var(--mono);color:var(--teal);font-size:.9rem}
+h2{font-family:"Songti SC","Noto Serif CJK SC","SimSun",serif;font-size:clamp(1.6rem,3.5vw,2.2rem);margin:0}
+.secSub{color:var(--muted);margin:6px 0 26px;max-width:52em}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px}
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin-bottom:18px;font-size:.92rem}
+.controls label{display:flex;align-items:center;gap:8px;color:var(--muted);cursor:pointer}
+input[type=range]{accent-color:var(--teal);width:220px}
+input[type=checkbox]{accent-color:var(--teal);width:16px;height:16px}
+.btn{font:inherit;font-size:.9rem;color:#04211d;background:linear-gradient(135deg,#2dd4bf,#22d3ee);border:none;border-radius:10px;padding:8px 16px;cursor:pointer;font-weight:600}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.btn.ghost:hover{color:var(--teal2);border-color:rgba(45,212,191,.5)}
+#NVal{font-family:var(--mono);color:var(--teal2);min-width:6ch;display:inline-block}
+.canvasWrap{max-width:760px;margin:0 auto}
+canvas{display:block;width:100%;aspect-ratio:1/1;background:rgba(2,6,17,.55);border:1px solid var(--line);border-radius:14px;cursor:crosshair}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:center;margin-top:14px;font-size:.85rem;color:var(--muted)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
+.stat{background:rgba(2,6,17,.5);border:1px solid var(--line);border-radius:12px;padding:12px 16px;text-align:center}
+.stat b{display:block;font-family:var(--mono);font-size:1.35rem;color:var(--teal2)}
+.stat span{font-size:.8rem;color:var(--muted)}
+.hint{color:var(--muted);font-size:.9rem;margin:16px 0 0;text-align:center}
+.brightInfo{color:var(--gold);font-size:.9rem;margin:14px 0 0;text-align:center;min-height:1.5em}
+.diagInfo{color:var(--gold);font-size:.92rem;margin:10px 0 0;text-align:center;min-height:1.6em}
+.story{max-width:52em}
+.story p{margin:0 0 18px}
+.pull{border-left:3px solid var(--teal);padding:6px 0 6px 20px;margin:26px 0;color:var(--teal2);font-family:"Songti SC","Noto Serif CJK SC","SimSun",serif;font-size:1.15rem}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.chip{font-family:var(--mono);font-size:.82rem;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.chip.ok{color:var(--teal2);border-color:rgba(45,212,191,.4);background:rgba(45,212,191,.07)}
+.chip.bad{color:#fda4af;border-color:rgba(244,113,178,.4);background:rgba(244,113,178,.07)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.fact{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.fact h3{margin:0 0 8px;font-size:1.02rem}
+.fact p{margin:0;color:var(--muted);font-size:.92rem}
+.checker{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+input[type=number]{font:inherit;font-family:var(--mono);background:rgba(2,6,17,.6);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 14px;width:260px}
+input[type=number]:focus{outline:none;border-color:var(--teal)}
+.result{border:1px solid var(--line);border-left:3px solid var(--teal);border-radius:12px;background:rgba(2,6,17,.5);padding:16px 20px;font-size:.95rem;min-height:3em}
+.result.bad{border-left-color:var(--pink)}
+.result .big{font-family:var(--mono);font-size:1.05rem}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:34px 0 46px;color:var(--muted);font-size:.88rem;text-align:center}
+footer .heart{color:var(--pink)}
+@media (max-width:640px){
+  .stats{grid-template-columns:1fr}
+  header.hero{padding:60px 0 20px}
+  .panel{padding:18px}
+}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <span class="brand">🌀 素数的迷宫</span>
+  <a class="link" href="#lab">螺旋实验室</a>
+  <a class="link" href="#story">1963 年的一天</a>
+  <a class="link" href="#why">为什么有斜线</a>
+  <a class="link" href="#facts">素数冷知识</a>
+  <a class="link" href="#try">亲手试试</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <span class="tag">数学 × 图形 · 一个让我着迷的现象</span>
+  <h1>素数的迷宫</h1>
+  <p class="sub">把自然数 1, 2, 3, … 沿螺旋一格一格摆开，点亮所有素数——看似随机的点阵里，会突然浮现出笔直的<b>斜线</b>。这是 1963 年数学家<b>斯坦尼斯拉夫·乌拉姆</b>（Stanisław Ulam）偶然发现的现象，如今叫作<b>乌拉姆螺旋</b>。它提醒我们：素数不是随机的沙粒，而是有纹理的晶体。</p>
+  <div class="primeRow" id="primeRow"></div>
+</div></header>
+
+<main class="wrap">
+
+<section id="lab">
+  <div class="secHead"><span class="secIdx">01</span><h2>螺旋实验室</h2></div>
+  <p class="secSub">拖动滑块改变规模（金色的最亮斜线也会随之实时重算）；点击螺旋上任意一点，我会帮你找出穿过它的最「素」的那条对角线。所有计算都在你的浏览器里实时完成。</p>
+  <div class="panel">
+    <div class="controls">
+      <label>规模 N <input type="range" id="NRange" min="900" max="30000" step="100" value="10000"><span id="NVal">10,000</span></label>
+      <label><input type="checkbox" id="chkComposites">显示合数底纹</label>
+      <label><input type="checkbox" id="chkBright" checked>高亮最亮斜线（实时计算）</label>
+      <button class="btn" id="btnAnimate">▶ 重播生长动画</button>
+      <button class="btn ghost" id="btnClearDiag">清除对角线高亮</button>
+    </div>
+    <div class="canvasWrap"><canvas id="spiralCanvas"></canvas></div>
+    <div class="legend">
+      <span><span class="dot" style="background:#5eead4"></span>素数</span>
+      <span><span class="dot" style="background:#fbbf24"></span>当前最亮斜线（实时计算）</span>
+      <span><span class="dot" style="background:#f472b6"></span>你选中的对角线</span>
+      <span><span class="dot" style="background:rgba(148,163,184,.25)"></span>合数（需勾选）</span>
+    </div>
+    <p class="brightInfo" id="brightInfo"></p>
+    <div class="stats">
+      <div class="stat"><b id="statPi">–</b><span>π(N)：N 以内的素数个数</span></div>
+      <div class="stat"><b id="statApprox">–</b><span>N / ln N（素数定理的近似）</span></div>
+      <div class="stat"><b id="statMax">–</b><span>N 以内最大的素数</span></div>
+    </div>
+    <p class="hint" id="hoverInfo">把鼠标移到螺旋上，看看每个格子住着的数字；点击任意一点试试。</p>
+    <p class="diagInfo" id="diagInfo"></p>
+  </div>
+</section>
+
+<section id="story">
+  <div class="secHead"><span class="secIdx">02</span><h2>1963 年的一天</h2></div>
+  <p class="secSub">一张草稿纸、一副单人纸牌，和一次改变许多人目光的凝视。</p>
+  <div class="panel story">
+    <p>1963 年，美籍波兰数学家<b>斯坦尼斯拉夫·乌拉姆</b>（Stanisław Ulam，曼哈顿计划与氢弹设计的参与者之一）在日记里记下了一件小事。据他自己回忆，那段时间他迷上了单人纸牌（solitaire），一边玩一边琢磨一个概率问题：随机发下来的牌，究竟有多大可能最终能被解开？为了找直觉，他抓起纸笔，把整数 1, 2, 3, … 绕着螺旋一个一个写下来，顺手把其中的素数标出来。</p>
+    <p>然后他看见了它：本该是一盘散沙的素数，竟然悄悄聚成了几条笔直的<b>斜线</b>。他停在那里，盯着那张纸看了很久。</p>
+    <div class="pull">「斜线就在那里。」——于是问题不再是「素数在哪里」，而是「为什么是那里」。</div>
+    <p>回到洛杉矶的实验室，他把这张涂涂画画的纸拿给同事看。<b>迈伦·斯坦因</b>（Myron Stein）和<b>马克·韦尔斯</b>（Mark Wells）用当时的计算机把螺旋一路画到 65,000，斜线依然清晰。1964 年，成果发表在《Mathematics of Computation》上。数学家们恍然发现：研究了上百年的素数，原来还有「长相」这回事。</p>
+    <p>乌拉姆自己清楚，图形不是证明——斜线是启发，不是定理。但自那以后，这张图成了数论里最有名的图像之一：出现在论文、教科书和纪录片里；今天任何会写循环的人，都能在一分钟内复现它。而每一次复现，人们还是会为那几条斜线愣一下神。我自己也是其中之一——这个网页就是证据。</p>
+  </div>
+</section>
+
+<section id="why">
+  <div class="secHead"><span class="secIdx">03</span><h2>为什么会有斜线？</h2></div>
+  <p class="secSub">斜线不是幻觉，背后有扎实的数学。三步就能讲明白。</p>
+  <div class="panel">
+    <p><b>第一步：螺旋给数字装上了坐标。</b>把自然数按螺旋摆进方格纸后，每个格子都有坐标 (x, y)；而沿着任何一条 45° 斜线往外走，遇到的数恰好落在一个二次函数 ak² + bk + c 上（在本页这种摆法里，二次项系数总是 4）。比如沿 x + y = 5 那条斜线往外走，第 k 个格子上的数是 <b>4k² + 20k + 29</b>：</p>
+    <div class="chips" id="diagChips"></div>
+    <p><b>第二步：哈代–利特尔伍德猜想</b>（1922 年）说：只要一个二次多项式不可约、又没有「固定因子」（不存在能整除它所有取值的整数），它就应当产生无穷多个素数，而且素数的密度可以被精确预测。它的反面同样真实：藏着固定因子的多项式注定贫素——对应到螺旋上，就是一条条永远不亮的死线。本页螺旋的正中间就藏着一条，下面会说到。</p>
+    <p><b>第三步：欧拉的 40 连素，与斜线同根。</b>通常归功于欧拉的多项式 <b>n² + n + 41</b>，在 n = 0 到 39 时连续 40 次给出素数。按奇偶性把它拆开就看得很清楚：偶数项是 4k² + 2k + 41，奇数项是 4k² + 6k + 43——和斜线上的多项式一样，都是首项系数为 4、没有固定因子的二次式。2 这个最大的素数过滤器对它完全无效（n² + n 永远是偶数，加 41 后永远是奇数）；而 n² + n + 2 全是偶数，一个素数都造不出来。哈代–利特尔伍德猜想预言的正是这类多项式应当富含素数——欧拉的 40 连素是它在纯算术里的展品，螺旋斜线是它的几何舞台。点下面的按钮，看看这 40 连素，以及它在哪一步「破功」：</p>
+    <button class="btn" id="btnEuler">生成 n = 0…40 的全部取值</button>
+    <div class="chips" id="eulerChips"></div>
+    <p><b>反面教材：一条不亮的斜线。</b>本页螺旋正中间那条 ↘ 对角线（x = y）上的数是 4t² − 2t = 2t(2t − 1)——永远是偶数，所以除了 t = 1 时的 2 之外，一个素数也没有。它和旁边的亮线只隔一格，命运却天差地别：亮不亮，全看那个二次式有没有固定因子。</p>
+    <p style="color:var(--muted);font-size:.92rem">较个真：欧拉多项式的取值本身并不落在本页螺旋的某条直线上（做这个页面时逐一验证过），所以别指望在图上找到那 40 连素的直线——金色的「最亮斜线」由程序按当前规模实时算出，它才是螺旋真正想给你看的东西。顺便一提：除了 2 和 3，所有素数都落在 6k ± 1 的位置上，这也是螺旋上那些更细纹理的来源之一。</p>
+  </div>
+</section>
+
+<section id="facts">
+  <div class="secHead"><span class="secIdx">04</span><h2>素数冷知识</h2></div>
+  <p class="secSub">想安利给别人素数的时候，可以用上这几张牌。</p>
+  <div class="facts">
+    <div class="fact"><h3>🎯 2 是唯一的偶素数</h3><p>再大的偶数都能被 2 整除。所以素数表的第一行永远是「2, 3, 5, 7, 11, …」，而 2 总显得有点形单影只。</p></div>
+    <div class="fact"><h3>🤔 1 不算素数</h3><p>现代定义要求「恰好两个正因数」，而 1 只有一个。这个约定不是吹毛求疵——它让「每个整数都能唯一分解为素数乘积」这条算术基本定理保持干净。</p></div>
+    <div class="fact"><h3>👑 最大的已知素数</h3><p>2¹³⁶²⁷⁹⁸⁴¹ − 1，一个梅森素数，2024 年由全球分布式计算项目 GIMPS 发现，共有 41,024,320 位数字——比人类写过的任何一页书都长得多。</p></div>
+    <div class="fact"><h3>📉 素数定理</h3><p>不超过 x 的素数个数 π(x) 大致是 x / ln x。素数越来越稀疏，但「稀疏得非常有规律」——这种规律性正是乌拉姆螺旋想让你看见的。</p></div>
+    <div class="fact"><h3>🧩 黎曼猜想</h3><p>1859 年，黎曼提出 ζ 函数的非平凡零点实部都是 1/2。它等价于给素数计数的误差项以最紧的控制，是 Clay 千禧年七个问题之一，悬赏一百万美元，至今无人攻克。</p></div>
+    <div class="fact"><h3>🧭 6k ± 1</h3><p>除了 2 和 3，所有素数都落在 6 的倍数的两侧。埃拉托斯特尼筛法、素性测验、甚至很多程序 bug，都建立在这个朴素得可爱的事实上。</p></div>
+  </div>
+</section>
+
+<section id="try">
+  <div class="secHead"><span class="secIdx">05</span><h2>亲手试试</h2></div>
+  <p class="secSub">输入一个整数，看看它是不是素数。计算用经典的试除法，一步步在你的浏览器里完成。</p>
+  <div class="panel">
+    <div class="checker">
+      <input type="number" id="checkInput" min="2" max="999999999999" placeholder="输入整数，例如 2027">
+      <button class="btn" id="checkBtn">判定素数</button>
+      <button class="btn ghost" id="randBtn">🎲 随机来一个</button>
+    </div>
+    <div class="result" id="checkResult">试试 2027（素数）、1681（= 41²），或者随便你生日那天的数字。</div>
+  </div>
+</section>
+
+</main>
+
+<footer><div class="wrap">
+  <p>本页所有素数都是你的浏览器现场算出来的（埃拉托斯特尼筛法 + Canvas），不联网、无后端。<span class="heart">♥</span></p>
+  <p>把 1, 2, 3, … 排成螺旋，素数会自己走出道路。—— 献给每一个盯着素数看得出神的人</p>
+  <p style="font-size:.8rem;opacity:.75">参考：S. Ulam 的回忆，M. Stein &amp; M. Wells（1964，《Mathematics of Computation》）；欧拉多项式 n²+n+41；哈代–利特尔伍德猜想。</p>
+</div></footer>
+
+<noscript><p style="text-align:center;color:#93a4bd">这个页面的螺旋需要 JavaScript 才能画出来——但斜线的故事不需要：素数总会在你意想不到的地方列队。</p></noscript>
+
+<script>
+(function(){
+'use strict';
+
+// ---------- 小工具 ----------
+var $ = function(id){ return document.getElementById(id); };
+var fmt = function(n){ return n.toLocaleString('zh-CN'); };
+
+// 英雄区素数条
+var HERO_PRIMES = [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59];
+$('primeRow').innerHTML = HERO_PRIMES.map(function(p){
+  return '<span class="primeChip">' + p + '</span>';
+}).join('');
+
+// 「为什么有斜线」里的示例：4k²+20k+29, k=0..8（本页螺旋中 x+y=5 那条线）
+(function(){
+  var fac = {85:'5×17', 125:'5³', 365:'5×73', 445:'5×89'};
+  var html = '';
+  for(var k=0;k<=8;k++){
+    var v = 4*k*k + 20*k + 29;
+    var isPrime = !fac[v];
+    html += '<span class="chip ' + (isPrime?'ok':'bad') + '">k=' + k + ' → ' + v +
+            (isPrime ? ' ✓' : ' ✗ (' + fac[v] + ')') + '</span>';
+  }
+  $('diagChips').innerHTML = html;
+})();
+
+// ---------- 素数筛（埃拉托斯特尼 + 最小素因子） ----------
+function sieve(n){
+  var isP = new Uint8Array(n+1).fill(1);
+  var spf = new Int32Array(n+1);
+  isP[0] = 0;
+  if(n >= 1) isP[1] = 0;
+  for(var i=2; i*i<=n; i++){
+    if(isP[i]){
+      for(var j=i*i; j<=n; j+=i){
+        if(!spf[j]) spf[j] = i;
+        isP[j] = 0;
+      }
+    }
+  }
+  for(var p=2; p<=n; p++) if(isP[p] && !spf[p]) spf[p] = p;
+  return {isP:isP, spf:spf};
+}
+
+// ---------- 螺旋坐标（方螺旋：边长 1,1,2,2,3,3,…） ----------
+function spiralPositions(n){
+  var pos = new Array(n);
+  pos[0] = [0,0];
+  var dirs = [[1,0],[0,1],[-1,0],[0,-1]]; // 右、下、左、上（屏幕坐标）
+  var x = 0, y = 0, d = 0, runLen = 1, runCount = 0;
+  for(var v=1; v<n; v++){
+    x += dirs[d][0]; y += dirs[d][1];
+    pos[v] = [x,y];
+    if(++runCount === runLen){
+      d = (d+1) % 4;
+      runCount = 0;
+      if(d % 2 === 0) runLen++;
+    }
+  }
+  return pos;
+}
+
+// ---------- 最亮斜线：扫描所有 45° 直线，找取值恰好落在二次式上、素数最多的一段 ----------
+function findBrightestRay(isP, toVal, side){
+  var half = (side - 1) / 2;
+  var best = null;
+  var fams = [
+    function(t, o){ return [t, t - o]; },  // 直线 x − y = o
+    function(t, o){ return [t, o - t]; }   // 直线 x + y = o
+  ];
+  function consider(cells, vals){
+    var i = 0;
+    while(i + 9 < vals.length){            // 一段至少要 10 个数
+      var d2 = vals[i+2] - 2*vals[i+1] + vals[i];
+      var j = i;
+      while(j + 2 < vals.length && vals[j+2] - 2*vals[j+1] + vals[j] === d2) j++;
+      var len = j - i + 2;
+      if(len >= 10){
+        var A = d2 / 2;
+        if(A === Math.round(A) && A !== 0){
+          var B = vals[i+1] - vals[i] - A, C = vals[i];
+          var ok = true;
+          for(var m = 0; m < len; m++){
+            if(A*m*m + B*m + C !== vals[i+m]){ ok = false; break; }
+          }
+          if(ok){
+            var pc = 0;
+            for(var q = 0; q < len; q++) if(vals[i+q] >= 2 && isP[vals[i+q]]) pc++;
+            if(!best || pc > best.primes || (pc === best.primes && len > best.total)){
+              best = {A:A, B:B, C:C, cells:cells.slice(i, i+len), vals:vals.slice(i, i+len), primes:pc, total:len};
+            }
+          }
+        }
+      }
+      i = j + 1;
+    }
+  }
+  for(var fi = 0; fi < 2; fi++){
+    for(var o = -side; o <= side; o++){
+      var cells = [], vals = [];
+      for(var t = -half - 2; t <= half + 2; t++){
+        var p = fams[fi](t, o);
+        var w = toVal.get(p[0] + ',' + p[1]);
+        if(w === undefined){
+          consider(cells, vals);
+          cells = []; vals = [];
+        }else{
+          cells.push(p); vals.push(w);
+        }
+      }
+      consider(cells, vals);
+    }
+  }
+  // 规范化展示：同一条线反向走会给出 |B| 大得多的二次式；
+  // 若反向参数化更"简洁"（|B| 更小），就反转它，让亮线以朝外的形式呈现。
+  if(best){
+    var L = best.total;
+    var B2 = -2*best.A*(L-1) - best.B;
+    if(Math.abs(B2) < Math.abs(best.B)){
+      best = {
+        A: best.A, B: B2,
+        C: best.A*(L-1)*(L-1) + best.B*(L-1) + best.C,
+        cells: best.cells.slice().reverse(),
+        vals: best.vals.slice().reverse(),
+        primes: best.primes, total: L
+      };
+    }
+  }
+  return best;
+}
+
+function updateBrightInfo(){
+  var el = $('brightInfo');
+  var b = S.bright;
+  if(!b){ el.textContent = ''; return; }
+  var bs = b.B < 0 ? ' − ' + Math.abs(b.B) : ' + ' + b.B;
+  var cs = b.C < 0 ? ' − ' + Math.abs(b.C) : ' + ' + b.C;
+  el.textContent = '当前最亮的斜线：' + b.A + 'k²' + bs + 'k' + cs +
+    ' —— 线上 ' + b.primes + ' / ' + b.total + ' 个数是素数（' +
+    (100 * b.primes / b.total).toFixed(1) + '%），而整个螺旋的素数密度只有 ' +
+    (100 * S.pi / S.N).toFixed(1) + '%。';
+}
+
+// ---------- 状态 ----------
+var canvas = $('spiralCanvas'), ctx = canvas.getContext('2d');
+var S = null, animId = null;
+
+function buildState(N){
+  cancelAnimationFrame(animId);
+  var s = sieve(N);
+  var isP = s.isP, spf = s.spf;
+  var pos = spiralPositions(N);
+  var toVal = new Map();
+  var maxAbs = 0;
+  for(var v=0; v<N; v++){
+    var x = pos[v][0], y = pos[v][1];
+    toVal.set(x + ',' + y, v);
+    var a = Math.max(Math.abs(x), Math.abs(y));
+    if(a > maxAbs) maxAbs = a;
+  }
+  var side = Math.ceil(Math.sqrt(N)) + 3;
+  if(side % 2 === 0) side++;
+  while(side < 2*maxAbs + 1) side += 2;
+  var bright = findBrightestRay(isP, toVal, side);
+  var pi = 0, maxP = 2;
+  for(var q=2; q<=N; q++) if(isP[q]){ pi++; maxP = q; }
+  S = {
+    N:N, isP:isP, spf:spf, pos:pos, toVal:toVal,
+    side:side, shift:(side-1)/2, bright:bright,
+    pi:pi, maxP:maxP, diag:null, shown:N
+  };
+  layout();
+  updateStats();
+  updateBrightInfo();
+}
+
+function layout(){
+  var rect = canvas.getBoundingClientRect();
+  var size = Math.max(200, Math.floor(rect.width));
+  var dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(size * dpr);
+  canvas.height = Math.round(size * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  S.W = size;
+  S.cs = size / S.side;
+  draw(S.shown);
+}
+
+// ---------- 绘制 ----------
+function draw(nUpTo){
+  if(!S) return;
+  S.shown = nUpTo;
+  var shift = S.shift, cs = S.cs, W = S.W, isP = S.isP, pos = S.pos;
+  var showComp = $('chkComposites').checked;
+  var showBright = $('chkBright').checked;
+  var diag = S.diag;
+  ctx.clearRect(0, 0, W, W);
+
+  // 合数底纹
+  if(showComp){
+    ctx.fillStyle = 'rgba(148,163,184,0.10)';
+    for(var v=1; v<=nUpTo; v++){
+      if(isP[v]) continue;
+      var c = pos[v];
+      ctx.fillRect((c[0]+shift)*cs + cs*0.32, (c[1]+shift)*cs + cs*0.32, cs*0.36, cs*0.36);
+    }
+  }
+
+  // 素数（带光晕，颜色随大小微妙变化）
+  var tMax = Math.log(S.N);
+  for(var v2=2; v2<=nUpTo; v2++){
+    if(!isP[v2]) continue;
+    var p = pos[v2];
+    var px = (p[0]+shift)*cs, py = (p[1]+shift)*cs;
+    ctx.fillStyle = 'rgba(45,212,191,0.16)';
+    ctx.fillRect(px + cs*0.04, py + cs*0.04, cs*0.92, cs*0.92);
+    var t = Math.log(v2) / tMax;
+    ctx.fillStyle = 'hsl(' + (185 - 32*t) + ',80%,' + (56 + 8*t) + '%)';
+    ctx.fillRect(px + cs*0.18, py + cs*0.18, cs*0.64, cs*0.64);
+  }
+
+  // 当前最亮的斜线
+  if(showBright && S.bright){
+    var bcells = S.bright.cells, bvals = S.bright.vals;
+    for(var i=0; i<bcells.length; i++){
+      if(bvals[i] > nUpTo) continue;
+      var ex = (bcells[i][0]+shift)*cs, ey = (bcells[i][1]+shift)*cs;
+      ctx.fillStyle = 'rgba(251,191,36,0.22)';
+      ctx.fillRect(ex + cs*0.02, ey + cs*0.02, cs*0.96, cs*0.96);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(ex + cs*0.16, ey + cs*0.16, cs*0.68, cs*0.68);
+    }
+  }
+
+  // 选中的对角线
+  if(diag){
+    for(var j=0; j<diag.vals.length; j++){
+      var w = diag.vals[j];
+      if(w < 2 || w > nUpTo) continue;
+      var r = pos[w];
+      var rx = (r[0]+shift)*cs, ry = (r[1]+shift)*cs;
+      if(isP[w]){
+        ctx.fillStyle = 'rgba(244,114,182,0.9)';
+        ctx.fillRect(rx + cs*0.14, ry + cs*0.14, cs*0.72, cs*0.72);
+      }else{
+        ctx.fillStyle = 'rgba(244,114,182,0.28)';
+        ctx.fillRect(rx + cs*0.34, ry + cs*0.34, cs*0.32, cs*0.32);
+      }
+    }
+  }
+}
+
+function updateStats(){
+  $('statPi').textContent = fmt(S.pi);
+  $('statApprox').textContent = fmt(Math.round(S.N / Math.log(S.N)));
+  $('statMax').textContent = fmt(S.maxP);
+}
+
+// ---------- 生长动画 ----------
+function animate(){
+  cancelAnimationFrame(animId);
+  var N = S.N, dur = 1800, t0 = performance.now();
+  function frame(t){
+    var pr = Math.min(1, (t - t0) / dur);
+    var ease = 1 - Math.pow(1 - pr, 3);
+    draw(Math.max(2, Math.floor(N * ease)));
+    if(pr < 1) animId = requestAnimationFrame(frame);
+  }
+  animId = requestAnimationFrame(frame);
+}
+
+// ---------- 交互 ----------
+$('NRange').addEventListener('input', function(e){
+  var N = +e.target.value;
+  $('NVal').textContent = fmt(N);
+  buildState(N);
+});
+$('chkComposites').addEventListener('change', function(){ draw(S.shown); });
+$('chkBright').addEventListener('change', function(){ draw(S.shown); });
+$('btnAnimate').addEventListener('click', animate);
+$('btnClearDiag').addEventListener('click', function(){
+  S.diag = null;
+  $('diagInfo').textContent = '';
+  draw(S.shown);
+});
+
+function cellAt(e){
+  var r = canvas.getBoundingClientRect();
+  var gx = Math.floor((e.clientX - r.left) / S.cs) - S.shift;
+  var gy = Math.floor((e.clientY - r.top) / S.cs) - S.shift;
+  return {gx:gx, gy:gy, v:S.toVal.get(gx + ',' + gy)};
+}
+
+var HINT = '把鼠标移到螺旋上，看看每个格子住着的数字；点击任意一点试试。';
+
+canvas.addEventListener('mousemove', function(e){
+  if(!S) return;
+  var c = cellAt(e);
+  var el = $('hoverInfo');
+  if(c.v === undefined){ el.textContent = HINT; return; }
+  var v = c.v;
+  if(v < 2){ el.textContent = '数字 ' + v + '：既不是素数也不是合数（这是个约定）。'; return; }
+  if(S.isP[v]){
+    el.textContent = '数字 ' + fmt(v) + ' —— 素数 ✦';
+  }else{
+    el.textContent = '数字 ' + fmt(v) + ' = ' + S.spf[v] + ' × ' + fmt(v / S.spf[v]) + '（最小素因子 ' + S.spf[v] + '）';
+  }
+});
+canvas.addEventListener('mouseleave', function(){
+  $('hoverInfo').textContent = HINT;
+});
+
+canvas.addEventListener('click', function(e){
+  if(!S) return;
+  var c = cellAt(e);
+  if(c.v === undefined) return;
+  var gx = c.gx, gy = c.gy, v = c.v;
+  var dirs = [
+    {dx:1, dy:1, a:'↘'},
+    {dx:1, dy:-1, a:'↗'},
+    {dx:-1, dy:1, a:'↙'},
+    {dx:-1, dy:-1, a:'↖'}
+  ];
+  var best = null;
+  for(var i=0; i<dirs.length; i++){
+    var dx = dirs[i].dx, dy = dirs[i].dy;
+    var vals = [v];
+    for(var s=0; s<2; s++){
+      var sign = s === 0 ? 1 : -1;
+      var x = gx, y = gy;
+      for(var k=0; k<600; k++){
+        x += sign*dx; y += sign*dy;
+        var w = S.toVal.get(x + ',' + y);
+        if(w === undefined) break;
+        vals.push(w);
+      }
+    }
+    var cnt = 0;
+    for(var j=0; j<vals.length; j++) if(vals[j] >= 2 && S.isP[vals[j]]) cnt++;
+    if(!best || cnt > best.cnt) best = {cnt:cnt, a:dirs[i].a, vals:vals, total:vals.length};
+  }
+  S.diag = best;
+  draw(S.shown);
+  var pct = (100 * best.cnt / best.total).toFixed(1);
+  var exp = (100 * S.pi / S.N).toFixed(1);
+  $('diagInfo').textContent =
+    '沿 ' + best.a + ' 方向的对角线：共 ' + best.total + ' 个数，其中 ' + best.cnt +
+    ' 个素数（' + pct + '%）。当前规模的随机期望约 ' + exp + '%——斜线就是这样亮起来的。';
+});
+
+// 欧拉公式 chips
+$('btnEuler').addEventListener('click', function(){
+  var html = '';
+  for(var n=0; n<=40; n++){
+    var v = n*n + n + 41;
+    if(n === 40){
+      html += '<span class="chip bad">n=40 → ' + v + ' = 41² ✗</span>';
+    }else{
+      html += '<span class="chip ok">n=' + n + ' → ' + v + ' ✓</span>';
+    }
+  }
+  $('eulerChips').innerHTML = html;
+});
+
+// ---------- 素数判定小工具（试除法） ----------
+function trialDivide(n){
+  if(n < 2) return {kind:'tiny'};
+  if(n === 2 || n === 3) return {kind:'prime', trials:0};
+  if(n % 2 === 0) return {kind:'comp', d:2, q:n/2, trials:0};
+  var trials = 0;
+  for(var d=3; d*d<=n; d+=2){
+    trials++;
+    if(n % d === 0) return {kind:'comp', d:d, q:n/d, trials:trials};
+  }
+  return {kind:'prime', trials:trials};
+}
+
+function runCheck(){
+  var raw = $('checkInput').value.trim();
+  var n = Number(raw);
+  var box = $('checkResult');
+  if(!raw || !Number.isInteger(n) || n < 2 || n > 999999999999){
+    box.className = 'result';
+    box.innerHTML = '请输入一个 2 到 999,999,999,999 之间的整数。';
+    return;
+  }
+  var r = trialDivide(n);
+  var sqrtTxt = Math.sqrt(n).toFixed(1);
+  if(r.kind === 'tiny'){
+    box.className = 'result bad';
+    box.innerHTML = '<span class="big">' + n + ' 小于 2，不是素数。</span><br>这是数学界的约定——原因见上面的冷知识卡片「1 不算素数」。';
+  }else if(r.kind === 'prime'){
+    box.className = 'result';
+    var detail = r.trials > 0
+      ? '试除法检查了所有不超过 √' + fmt(n) + ' ≈ ' + sqrtTxt + ' 的奇数候选（共 ' + fmt(r.trials) + ' 次），没有任何一个能整除它。'
+      : (n === 2 ? '它也是唯一的偶素数。' : '最小的奇素数。');
+    box.innerHTML = '<span class="big">✅ ' + fmt(n) + ' 是素数！</span><br>' + detail;
+  }else{
+    box.className = 'result bad';
+    box.innerHTML = '<span class="big">❌ ' + fmt(n) + ' 不是素数。</span><br>' +
+      fmt(n) + ' = ' + fmt(r.d) + ' × ' + fmt(r.q) + '，最小素因子是 ' + r.d +
+      (r.trials > 0 ? '（试除了 ' + fmt(r.trials) + ' 个奇数候选后找到）' : '（它是偶数）') + '。';
+  }
+}
+$('checkBtn').addEventListener('click', runCheck);
+$('checkInput').addEventListener('keydown', function(e){ if(e.key === 'Enter') runCheck(); });
+$('randBtn').addEventListener('click', function(){
+  var n = 2 + Math.floor(Math.random() * 999999998);
+  $('checkInput').value = n;
+  runCheck();
+});
+
+// ---------- 自适应与启动 ----------
+new ResizeObserver(function(){ if(S) layout(); }).observe(canvas);
+
+buildState(+$('NRange').value);
+animate();
+
+})();
+</script>
+</body>
+</html>

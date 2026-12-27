@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="一页关于深海生物发光（Bioluminescence）的小站：在没有阳光的世界里，约九成的动物选择自己发光。">
+<title>深海的灯语 · 一页关于生物发光的自白</title>
+<style>
+  :root{
+    --bg:#010409;
+    --ink:#cfe6f2;
+    --ink-dim:#8fb0c1;
+    --cyan:#54e0ff;
+    --green:#6ffcc2;
+    --red:#ff7a6b;
+    --line:rgba(120,200,255,.16);
+    --card:rgba(120,200,255,.045);
+    --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.95;
+    overflow-x:hidden;
+    background:
+      radial-gradient(1100px 700px at 75% -10%, rgba(10,50,80,.55) 0%, transparent 60%),
+      radial-gradient(900px 600px at 10% 30%, rgba(6,34,56,.4) 0%, transparent 55%),
+      linear-gradient(180deg,#02060d 0%,#010409 45%,#000104 100%);
+  }
+  ::selection{background:rgba(84,224,255,.28);color:#eaffff}
+
+  /* ---------- 背景浮游发光粒子画布 ---------- */
+  #sea{position:fixed;inset:0;z-index:0;pointer-events:none}
+  .vignette{position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0,0,5,.55) 100%)}
+
+  header,main,footer,nav{position:relative;z-index:1}
+
+  /* ---------- 导航 ---------- */
+  nav{
+    position:fixed;top:0;left:0;right:0;z-index:10;
+    display:flex;gap:22px;justify-content:center;flex-wrap:wrap;
+    padding:10px 16px;
+    background:rgba(1,5,12,.55);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    border-bottom:1px solid rgba(120,200,255,.08);
+    font-size:.86rem;letter-spacing:.12em;
+  }
+  nav a{color:var(--ink-dim);text-decoration:none;transition:color .25s,text-shadow .25s}
+  nav a:hover{color:var(--cyan);text-shadow:0 0 12px rgba(84,224,255,.7)}
+
+  /* ---------- 首屏 ---------- */
+  .hero{
+    min-height:96vh;display:flex;flex-direction:column;justify-content:center;align-items:center;
+    text-align:center;padding:120px 20px 60px;
+  }
+  .hero .kicker{
+    color:var(--cyan);letter-spacing:.5em;text-indent:.5em;font-size:.9rem;
+    text-transform:uppercase;margin-bottom:26px;
+  }
+  .hero h1{
+    font-family:var(--serif);
+    font-size:clamp(2.6rem,8vw,5rem);
+    font-weight:700;letter-spacing:.22em;text-indent:.22em;
+    margin:0 0 24px;color:#eaf9ff;
+    text-shadow:0 0 18px rgba(84,224,255,.55),0 0 60px rgba(84,224,255,.25);
+    animation:breathe 5.5s ease-in-out infinite;
+  }
+  @keyframes breathe{
+    0%,100%{text-shadow:0 0 14px rgba(84,224,255,.4),0 0 50px rgba(84,224,255,.18)}
+    50%{text-shadow:0 0 26px rgba(84,224,255,.8),0 0 90px rgba(84,224,255,.4)}
+  }
+  .hero .sub{max-width:640px;color:var(--ink-dim);font-size:1.05rem;margin:0 auto 46px}
+  .hero .sub b{color:var(--ink);font-weight:600}
+  .hero .hint{
+    font-size:.85rem;color:var(--ink-dim);letter-spacing:.15em;
+    border:1px solid var(--line);border-radius:999px;padding:8px 22px;
+    animation:hintPulse 3s ease-in-out infinite;
+  }
+  @keyframes hintPulse{0%,100%{opacity:.55}50%{opacity:1}}
+  .stats{display:flex;gap:clamp(24px,6vw,72px);flex-wrap:wrap;justify-content:center;margin-bottom:52px}
+  .stat{text-align:center}
+  .stat .num{
+    font-family:var(--serif);font-size:clamp(1.7rem,4vw,2.6rem);color:var(--cyan);
+    text-shadow:0 0 16px rgba(84,224,255,.6);line-height:1.2;
+  }
+  .stat .lab{font-size:.82rem;color:var(--ink-dim);letter-spacing:.08em;margin-top:4px}
+  .scrollHint{margin-top:8px;color:var(--ink-dim);font-size:1.3rem;animation:bob 2.4s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(9px)}}
+
+  /* ---------- 正文骨架 ---------- */
+  main{max-width:1000px;margin:0 auto;padding:0 24px}
+  section{padding:92px 0 30px}
+  .overline{color:var(--cyan);font-size:.85rem;letter-spacing:.4em;margin-bottom:10px}
+  h2{
+    font-family:var(--serif);font-size:clamp(1.6rem,4vw,2.3rem);
+    margin:0 0 28px;color:#e6f7ff;letter-spacing:.08em;
+    text-shadow:0 0 22px rgba(84,224,255,.3);
+  }
+  h3{font-size:1.12rem;color:#dff3fd;margin:0 0 10px}
+  p{margin:0 0 1.15em}
+  .dim{color:var(--ink-dim)}
+  strong{color:#eaf9ff}
+  a{color:var(--cyan)}
+  .lead{font-size:1.08rem}
+
+  .reveal{opacity:0;transform:translateY(28px);transition:opacity .9s ease,transform .9s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  blockquote{
+    margin:34px 0;padding:6px 0 6px 24px;border-left:2px solid var(--cyan);
+    font-family:var(--serif);font-size:1.12rem;color:#dff3fd;
+    text-shadow:0 0 14px rgba(84,224,255,.25);
+  }
+  blockquote .who{display:block;margin-top:10px;font-size:.85rem;color:var(--ink-dim);font-family:var(--sans)}
+
+  /* ---------- 化学反应 ---------- */
+  .reaction{
+    display:flex;align-items:stretch;gap:12px;flex-wrap:wrap;justify-content:center;
+    margin:30px 0 14px;
+  }
+  .mol{
+    border:1px solid var(--line);border-radius:12px;padding:14px 20px;text-align:center;
+    background:var(--card);min-width:130px;
+  }
+  .mol .t{font-weight:600;color:#dff3fd}
+  .mol .s{font-size:.78rem;color:var(--ink-dim);margin-top:2px}
+  .mol.light{border-color:rgba(111,252,194,.45);box-shadow:0 0 24px rgba(111,252,194,.18)}
+  .mol.light .t{color:var(--green);text-shadow:0 0 12px rgba(111,252,194,.7)}
+  .arrow{align-self:center;color:var(--cyan);font-size:1.4rem;text-shadow:0 0 10px rgba(84,224,255,.6)}
+  .eff{margin-top:34px;display:grid;gap:14px}
+  .effRow{display:grid;grid-template-columns:150px 1fr 70px;gap:14px;align-items:center;font-size:.9rem}
+  .effBar{height:12px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden}
+  .effBar i{display:block;height:100%;border-radius:999px}
+  .effRow .pct{text-align:right;color:var(--ink-dim)}
+  .note{
+    margin-top:30px;padding:16px 20px;border:1px dashed rgba(120,200,255,.3);border-radius:12px;
+    background:rgba(84,224,255,.04);font-size:.95rem;
+  }
+  .note b{color:var(--green)}
+
+  /* ---------- 生物卡片 ---------- */
+  .cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px;margin-top:8px}
+  .card{
+    --glow:var(--cyan);
+    border:1px solid var(--line);border-radius:16px;padding:22px 22px 18px;
+    background:linear-gradient(180deg,rgba(84,224,255,.05),rgba(84,224,255,.008));
+    transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease;
+  }
+  .card:hover{
+    transform:translateY(-5px);
+    border-color:rgba(84,224,255,.45);
+    box-shadow:0 8px 40px rgba(84,224,255,.12),0 0 0 1px rgba(84,224,255,.15);
+  }
+  .card .head{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+  .dot{
+    width:12px;height:12px;border-radius:50%;flex:none;
+    background:var(--glow);
+    box-shadow:0 0 10px var(--glow),0 0 26px var(--glow);
+    animation:blink 2.6s ease-in-out infinite;
+  }
+  @keyframes blink{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+  .card h3{margin:0}
+  .latin{font-style:italic;color:var(--ink-dim);font-size:.82rem;margin-bottom:12px}
+  .card p{font-size:.92rem;color:var(--ink);margin-bottom:12px}
+  .tags{display:flex;gap:8px;flex-wrap:wrap}
+  .tag{
+    font-size:.74rem;letter-spacing:.06em;color:var(--ink-dim);
+    border:1px solid var(--line);border-radius:999px;padding:2px 10px;
+  }
+  .tag.flash{color:var(--glow);border-color:color-mix(in srgb,var(--glow) 45%, transparent)}
+  .myth{
+    margin-top:26px;padding:18px 22px;border-radius:14px;
+    border:1px solid rgba(255,122,107,.3);background:rgba(255,122,107,.05);
+    font-size:.95rem;
+  }
+  .myth b{color:var(--red)}
+
+  /* ---------- 发光的原因 ---------- */
+  .whyList{list-style:none;margin:0;padding:0;counter-reset:why}
+  .whyList li{
+    counter-increment:why;position:relative;
+    padding:20px 22px 20px 74px;margin-bottom:14px;
+    border:1px solid var(--line);border-radius:14px;background:var(--card);
+  }
+  .whyList li::before{content:counter(why,decimal-leading-zero)}
+  .whyList li::before{
+    position:absolute;left:22px;top:20px;
+    font-family:var(--serif);font-size:1.5rem;color:var(--cyan);
+    text-shadow:0 0 14px rgba(84,224,255,.6);
+  }
+  .whyList h3{margin-bottom:6px}
+  .whyList p{margin:0;font-size:.95rem}
+  .whyList .rep{color:var(--ink-dim);font-size:.82rem}
+
+  /* ---------- 深度探索器 ---------- */
+  .depthWrap{display:grid;grid-template-columns:130px 1fr;gap:34px;margin-top:10px;align-items:start}
+  .columnBox{position:relative;height:520px;margin:8px 0 0 6px}
+  .waterColumn{
+    position:absolute;left:0;top:0;bottom:0;width:64px;border-radius:14px;
+    background:linear-gradient(180deg,#155a86 0%,#0a3453 14%,#062038 30%,#03101f 52%,#01060d 75%,#000205 100%);
+    border:1px solid var(--line);
+    box-shadow:inset 0 0 30px rgba(0,0,0,.6);
+  }
+  .zoneLabel{
+    position:absolute;left:74px;font-size:.78rem;color:var(--ink-dim);white-space:nowrap;
+    transform:translateY(-50%);letter-spacing:.05em;
+  }
+  .zoneLabel::before{content:"";display:inline-block;width:10px;height:1px;background:var(--line);margin-right:8px;vertical-align:middle}
+  #marker{
+    position:absolute;left:-8px;width:80px;height:2px;top:0;
+    background:linear-gradient(90deg,var(--cyan),transparent);
+    box-shadow:0 0 12px rgba(84,224,255,.8);
+    transition:top .3s ease;
+  }
+  #marker::after{
+    content:"";position:absolute;right:-5px;top:-4px;width:10px;height:10px;border-radius:50%;
+    background:var(--cyan);box-shadow:0 0 12px var(--cyan),0 0 30px var(--cyan);
+  }
+  #depthLabel{
+    position:absolute;left:0;top:0;transform:translateY(-160%);
+    font-size:.78rem;color:var(--cyan);letter-spacing:.08em;transition:top .3s ease;
+    text-shadow:0 0 10px rgba(84,224,255,.6);white-space:nowrap;
+  }
+  .depthPanel{border:1px solid var(--line);border-radius:16px;padding:26px 28px;background:var(--card)}
+  .depthPanel h3{font-family:var(--serif);font-size:1.35rem;color:#eaf9ff;margin-bottom:2px}
+  .depthPanel .range{color:var(--cyan);font-size:.85rem;letter-spacing:.1em;margin-bottom:16px}
+  .meterRow{display:grid;grid-template-columns:130px 1fr 64px;gap:12px;align-items:center;font-size:.86rem;margin-bottom:10px}
+  .meter{height:10px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden}
+  .meter i{display:block;height:100%;border-radius:999px;transition:width .4s ease}
+  .meter.sun i{background:linear-gradient(90deg,#ffd76b,#ff9d4d)}
+  .meter.life i{background:linear-gradient(90deg,#2fb9e8,#6ffcc2)}
+  .meterRow .pct{color:var(--ink-dim);text-align:right}
+  .depthPanel .desc{font-size:.95rem;margin:14px 0 12px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{font-size:.78rem;border:1px solid var(--line);border-radius:999px;padding:3px 12px;color:var(--ink-dim)}
+  input[type=range]{
+    width:100%;margin:26px 0 4px;-webkit-appearance:none;appearance:none;height:6px;border-radius:999px;
+    background:linear-gradient(90deg,#155a86,#01060d);outline:none;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,#d9fbff,#54e0ff 60%,#1274a0);
+    box-shadow:0 0 14px rgba(84,224,255,.9),0 0 40px rgba(84,224,255,.4);
+    border:none;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:22px;height:22px;border-radius:50%;border:none;
+    background:radial-gradient(circle at 35% 35%,#d9fbff,#54e0ff 60%,#1274a0);
+    box-shadow:0 0 14px rgba(84,224,255,.9),0 0 40px rgba(84,224,255,.4);
+  }
+  .sliderHint{font-size:.8rem;color:var(--ink-dim);letter-spacing:.08em}
+
+  /* ---------- 时间线 ---------- */
+  .timeline{list-style:none;margin:0;padding:0 0 0 26px;border-left:1px solid var(--line)}
+  .timeline li{position:relative;padding:0 0 34px 24px}
+  .timeline li::before{
+    content:"";position:absolute;left:-33px;top:8px;width:12px;height:12px;border-radius:50%;
+    background:#0a2a40;border:2px solid var(--cyan);
+    box-shadow:0 0 10px rgba(84,224,255,.7);
+  }
+  .timeline .when{color:var(--cyan);font-size:.85rem;letter-spacing:.12em;margin-bottom:4px}
+  .timeline h3{margin-bottom:6px}
+  .timeline p{margin:0;font-size:.95rem}
+
+  /* ---------- 更多 ---------- */
+  .moreList{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+  .moreList li{
+    border:1px solid var(--line);border-radius:12px;padding:16px 20px;background:var(--card);
+    font-size:.95rem;transition:border-color .3s;
+  }
+  .moreList li:hover{border-color:rgba(84,224,255,.4)}
+  .moreList b{color:#eaf9ff}
+  .moreList .what{color:var(--ink-dim);font-size:.86rem}
+
+  /* ---------- 结尾 ---------- */
+  .finale{text-align:center;padding:110px 20px 40px}
+  .finale blockquote{
+    border-left:none;max-width:660px;margin:0 auto 40px;font-size:1.18rem;line-height:2.1;
+  }
+  footer{
+    text-align:center;padding:40px 20px 60px;color:var(--ink-dim);font-size:.82rem;
+    border-top:1px solid rgba(120,200,255,.08);letter-spacing:.06em;
+  }
+  footer .glowline{color:var(--cyan);text-shadow:0 0 12px rgba(84,224,255,.5)}
+
+  @media (max-width:760px){
+    nav{gap:14px;font-size:.78rem}
+    .depthWrap{grid-template-columns:1fr}
+    .columnBox{height:460px}
+    .effRow{grid-template-columns:110px 1fr 56px}
+    .meterRow{grid-template-columns:104px 1fr 56px}
+    section{padding:70px 0 20px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none!important;transition:none!important}
+    .reveal{opacity:1;transform:none}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="sea" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+
+<nav>
+  <a href="#chem">冷光</a>
+  <a href="#cast">发光生物图鉴</a>
+  <a href="#why">为什么发光</a>
+  <a href="#depth">下潜</a>
+  <a href="#history">人类学会点灯</a>
+  <a href="#more">延伸阅读</a>
+</nav>
+
+<header class="hero" id="top">
+  <div class="kicker">BIOLUMINESCENCE · 生物发光</div>
+  <h1>深海的灯语</h1>
+  <p class="sub">
+    阳光只能抵达海面之下约两百米，再往下，是地球表面最庞大的黑色空间。<br>
+    但你敢信吗——<b>那里并不安静，也并不黑暗。</b><br>
+    根据 2017 年发表于《英国皇家学会会刊 B》的一项系统普查，开阔远洋中
+    <b>约 90% 的动物都可能自己发光</b>。这一页，写给这些提灯的小家伙。
+  </p>
+  <div class="stats">
+    <div class="stat"><div class="num">≈3,700 m</div><div class="lab">海洋平均深度</div></div>
+    <div class="stat"><div class="num">≈90%</div><div class="lab">远洋动物可能会发光</div></div>
+    <div class="stat"><div class="num">490 nm</div><div class="lab">海水中传得最远的蓝绿光</div></div>
+  </div>
+  <div class="hint">在页面任意处点一下 · 看浮游生物为你亮起来</div>
+  <div class="scrollHint" aria-hidden="true">↓</div>
+</header>
+
+<main>
+
+  <!-- ============ 01 冷光 ============ -->
+  <section id="chem" class="reveal">
+    <div class="overline">01 · THE COLD LIGHT</div>
+    <h2>先说化学：一盏不发热的心灯</h2>
+    <p class="lead">
+      生物发光本质上是一场发生在生命体内的、受控的燃烧——只不过它几乎不产生热。
+      反应的主角是一种叫<strong>荧光素（luciferin）</strong>的小分子，和一种叫
+      <strong>荧光素酶（luciferase）</strong>的催化剂；氧气一掺进来，化学能就直接变成光子：
+    </p>
+    <div class="reaction" role="img" aria-label="荧光素加氧气在荧光素酶催化下生成氧化荧光素并发光">
+      <div class="mol"><div class="t">荧光素</div><div class="s">luciferin</div></div>
+      <div class="arrow">＋</div>
+      <div class="mol"><div class="t">O₂</div><div class="s">氧气</div></div>
+      <div class="arrow">→<br><span style="font-size:.7rem;letter-spacing:.1em">荧光素酶</span></div>
+      <div class="mol"><div class="t">氧化荧光素*</div><div class="s">处于激发态</div></div>
+      <div class="arrow">→</div>
+      <div class="mol light"><div class="t">✦ 光子</div><div class="s">hν · 冷光</div></div>
+    </div>
+    <p class="dim" style="text-align:center;font-size:.88rem">
+      海洋里最常见的一套「灯油」叫做<strong>腔肠素（coelenterazine）</strong>——虾、水母、乌贼都在用它，
+      不同类群各自「改装」了同一套原料，像是生物界的军规制式装备。
+    </p>
+
+    <div class="eff">
+      <div class="effRow">
+        <span>白炽灯（发光效率）</span>
+        <div class="effBar"><i style="width:6%;background:linear-gradient(90deg,#ff9d4d,#ffd76b)"></i></div>
+        <span class="pct">~5%</span>
+      </div>
+      <div class="effRow">
+        <span>生物发光（量子效率）</span>
+        <div class="effBar"><i style="width:96%;background:linear-gradient(90deg,#2fb9e8,#6ffcc2)"></i></div>
+        <span class="pct">近 100%</span>
+      </div>
+    </div>
+    <p class="dim" style="font-size:.88rem">白炽灯把九成的能量浪费成热；而深海生物几乎把化学反应的能量全部交给光——一点热量都不许浪费，在节能这件事上，它们是认真的。</p>
+
+    <div class="note">
+      <b>彩蛋：</b>2008 年诺贝尔化学奖授予了绿色荧光蛋白（GFP）相关研究——而 GFP 正来自一种
+      发光的水母 <i>Aequorea victoria</i>。换句话说，今天全世界实验室里那些绿的、蓝的荧光标记，
+      都是深海与近海点灯人留给生物学的遗产。我们不仅观察它们的光，还借走了它。
+    </div>
+  </section>
+
+  <!-- ============ 02 图鉴 ============ -->
+  <section id="cast" class="reveal">
+    <div class="overline">02 · THE CAST</div>
+    <h2>深海点灯人图鉴</h2>
+    <p class="lead">每一位都是各自深度里最会玩光的专家。把鼠标放上去，它们会离你更近一点。</p>
+
+    <div class="cast">
+      <div class="card" style="--glow:#54e0ff">
+        <div class="head"><span class="dot"></span><h3>约氏黑角鮟鱇</h3></div>
+        <div class="latin">Melanocetus johnsonii · 深海鮟鱇类</div>
+        <p>雌性头顶吊着一盏「钓鱼竿」，灯里住着共生的发光细菌；猎物循光而来，恰好走进嘴里。角鮟鱇类的男士们则小型得多——有的种类会咬住雌性并与之血管相连，一生只剩下一件事：提供精子。</p>
+        <div class="tags"><span class="tag">约 1,000–2,000 m</span><span class="tag flash">闪光语言：静态柔光诱饵</span></div>
+      </div>
+
+      <div class="card" style="--glow:#54e0ff">
+        <div class="head"><span class="dot" style="animation-delay:.4s"></span><h3>威氏冠水母</h3></div>
+        <div class="latin">Atolla wyvillei · 冠水母类</div>
+        <p>深海里的「防盗警报器」。一旦被抓住，它就高速旋转一圈亮蓝色光环，像一束旋转的信号弹：救命，顺便把抓我的家伙也引过来。更大的掠食者赶到，会把它和袭击者一并解决——报警抓贼，一步到位。</p>
+        <div class="tags"><span class="tag">全球各洋深海</span><span class="tag flash">闪光语言：高速旋转蓝光环</span></div>
+      </div>
+
+      <div class="card" style="--glow:#6ffcc2">
+        <div class="head"><span class="dot" style="animation-delay:.8s"></span><h3>萤鱿</h3></div>
+        <div class="latin">Watasenia scintillans · 头足纲</div>
+        <p>体长不过七八厘米，全身却布满光器，像一把撒开的星子。每年春天，成千上万只涌入日本富山湾浅海产卵，把整片海湾点成蓝色的银河——那是当地人世代相传的「萤鱿之旅」。</p>
+        <div class="tags"><span class="tag">表层至 200 m · 春季近岸</span><span class="tag flash">闪光语言：全身光点同步闪烁</span></div>
+      </div>
+
+      <div class="card" style="--glow:#54e0ff">
+        <div class="head"><span class="dot" style="animation-delay:1.2s"></span><h3>夜光藻</h3></div>
+        <div class="latin">Noctiluca scintillans · 甲藻</div>
+        <p>单个细胞就是一座灯塔，被浪打一下、被桨搅一下，就闪一下蓝光。夏夜的海滩上，那条随脚步炸开的蓝色光带，就是「蓝眼泪」最常见的署名。它不是水母，甚至不算典型的动物——是一位单细胞选手。</p>
+        <div class="tags"><span class="tag">表层 · 海岸</span><span class="tag flash">闪光语言：机械扰动触发蓝光</span></div>
+      </div>
+
+      <div class="card" style="--glow:#ff7a6b">
+        <div class="head"><span class="dot" style="animation-delay:.6s"></span><h3>幽灵蛸</h3></div>
+        <div class="latin">Vampyroteuthis infernalis · 幽灵蛸目</div>
+        <p>学名里满是「吸血鬼」的字样，却是最温柔的那一个：不吸血，也不喷墨——它喷的是一团会发光的黏液，自己趁黑撤离。它拥有动物界相对体型最大的眼睛，为的就是在午夜带里多接住几个光子。</p>
+        <div class="tags"><span class="tag">600–1,200 m 低氧区</span><span class="tag flash">闪光语言：发光黏液烟幕</span></div>
+      </div>
+
+      <div class="card" style="--glow:#54e0ff">
+        <div class="head"><span class="dot" style="animation-delay:1s"></span><h3>雪茄达摩鲨</h3></div>
+        <div class="latin">Isist brasiliensis · 板鳃类</div>
+        <p>只有手电筒那么长，却敢在鲸鱼、鲨鱼甚至潜艇的船壳上咬出标志性的圆形伤口——像饼干被咬掉一口。它腹部布满发光器，用来抹掉自己的剪影；唯独牙齿藏不住野心。</p>
+        <div class="tags"><span class="tag">表层至深海 · 全球暖海</span><span class="tag flash">闪光语言：腹部逆光隐身</span></div>
+      </div>
+
+      <div class="card" style="--glow:#6ffcc2">
+        <div class="head"><span class="dot" style="animation-delay:1.4s"></span><h3>银斧鱼</h3></div>
+        <div class="latin">Argyropelecus 属 · 巨银斧鱼科</div>
+        <p>身体侧扁如一把斧头，腹部是镜面般的反光鳞，下方一排发光器精确调出与上方天光同色同亮的光——把自己的轮廓从上方来光里完全抹掉。生物版隐身涂层，中层海真正的潜行者。</p>
+        <div class="tags"><span class="tag">200–1,000 m</span><span class="tag flash">闪光语言：腹部完美逆光</span></div>
+      </div>
+
+      <div class="card" style="--glow:#ff7a6b">
+        <div class="head"><span class="dot" style="animation-delay:.2s"></span><h3>黑颈钻光鱼</h3></div>
+        <div class="latin">Malacosteus niger · 钻光鱼科</div>
+        <p>深海几乎所有人都对红光「失明」，而它两样都有：能从颌下的发光器射出一束红光，自己的眼睛却看得见这束红光。等于在所有人都关灯的房间里，独自开着一台只有自己能看见的探照灯。</p>
+        <div class="tags"><span class="tag">1,000–2,000 m</span><span class="tag flash">闪光语言：红色隐形探照灯</span></div>
+      </div>
+    </div>
+
+    <div class="myth">
+      <b>顺便辟个谣：</b>栉水母（comb jellies）身上流动的彩虹不是生物发光，而是身上上万根纤毛
+      划动时折射出的结构色。它们是「彩虹制造机」，不是「点灯人」——真正的发光大戏，得看上面这几位。
+    </div>
+  </section>
+
+  <!-- ============ 03 为什么 ============ -->
+  <section id="why" class="reveal">
+    <div class="overline">03 · WHY THEY GLOW</div>
+    <h2>一盏灯的五种用法</h2>
+    <p class="lead">在终年无光的黑暗里，光不是装饰，是硬通货。生物发光的本领在生命之树上独立演化了数十次——细菌、甲壳动物、软体动物、鱼类，各自发明了灯。而用途，翻来覆去就这几种，每一种都精彩：</p>
+    <ol class="whyList">
+      <li>
+        <h3>隐身 · 逆光伪装</h3>
+        <p>阳光从上方来，剪影最容易暴露。中层海大量动物用腹部的发光器发出与天光同色同亮的光，把自己的轮廓从上方来光的背景里彻底「擦掉」。这是深海最常见、也最优雅的用法。</p>
+        <p class="rep">代表：银斧鱼、雪茄达摩鲨、许多灯笼鱼</p>
+      </li>
+      <li>
+        <h3>钓鱼 · 借灯打猎</h3>
+        <p>黑暗里守株待兔不如主动布景。鮟鱇的拟饵是一盏由共生细菌点亮的灯，猎物按捺不住凑近的那一步，就是它一天里最省事的一餐。</p>
+        <p class="rep">代表：深海鮟鱇类、某些水母</p>
+      </li>
+      <li>
+        <h3>报警 · 引狼入室</h3>
+        <p>被抓住的时候喊救命有什么用？冠水母的答案是：喊得足够亮，把更大的掠食者引过来，让它们连同袭击者一起解决掉。真正的「贼警报」策略——按下去，响的是别人的饭点。</p>
+        <p class="rep">代表：威氏冠水母</p>
+      </li>
+      <li>
+        <h3>情书 · 闪光方言</h3>
+        <p>萤鱿和海荧（一种介形虫）都有各自的「闪光方言」：频率、间隔、方向都是物种专属的求偶密码。在一片漆黑的海里，一段正确的闪光节奏，就是一封确保送达的情书。</p>
+        <p class="rep">代表：萤鱿、海荧（Vargula hilgendorfii）</p>
+      </li>
+      <li>
+        <h3>金蝉脱壳 · 光之替身</h3>
+        <p>有的深海生物带着发光的「假眼」或可以自行脱落的发光部件：捕食者咬住的是那团光、那块肉，本尊已经调转方向，消失在黑暗里。丢灯保命，舍车保帅。</p>
+        <p class="rep">代表：某些桡足类、部分乌贼</p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ============ 04 下潜 ============ -->
+  <section id="depth" class="reveal">
+    <div class="overline">04 · THE DESCENT</div>
+    <h2>下潜：每一层都有每一层的灯</h2>
+    <p class="lead">拖动滑块，从海面一路潜到万米深渊。注意看两件事：阳光如何熄灭，生物的光如何接管。</p>
+
+    <div class="depthWrap">
+      <div class="columnBox" aria-hidden="true">
+        <div class="waterColumn"></div>
+        <span class="zoneLabel" style="top:8%">阳光带</span>
+        <span class="zoneLabel" style="top:25%">微光带</span>
+        <span class="zoneLabel" style="top:49%">午夜带</span>
+        <span class="zoneLabel" style="top:81%">深渊 / 超深渊带</span>
+        <div id="marker"></div>
+        <div id="depthLabel">0 m</div>
+      </div>
+
+      <div>
+        <input type="range" id="depthSlider" min="0" max="11000" step="10" value="0"
+               aria-label="下潜深度（米）">
+        <div class="sliderHint">0 m（海面） ←→ 11,000 m（挑战者深渊）</div>
+
+        <div class="depthPanel" style="margin-top:22px">
+          <h3 id="zName">表层带 · 阳光带</h3>
+          <div class="range" id="zRange">0 – 200 m</div>
+          <div class="meterRow">
+            <span>☀ 阳光残留</span>
+            <div class="meter sun"><i id="barSun" style="width:100%"></i></div>
+            <span class="pct" id="sunVal">100%</span>
+          </div>
+          <div class="meterRow">
+            <span>✦ 光来自生命</span>
+            <div class="meter life"><i id="barLife" style="width:15%"></i></div>
+            <span class="pct" id="lifeVal">少数</span>
+          </div>
+          <p class="desc" id="zLight"></p>
+          <p class="desc dim" id="zBio"></p>
+          <div class="chips" id="zCre"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 05 历史 ============ -->
+  <section id="history" class="reveal">
+    <div class="overline">05 · LEARNING TO SEE IN THE DARK</div>
+    <h2>人类学会看见深海的光</h2>
+    <ul class="timeline">
+      <li>
+        <div class="when">公元前 4 世纪</div>
+        <h3>亚里士多德的笔记</h3>
+        <p>《动物志》里已经出现了会发光的海洋生物的记录。水手们早就知道有些鱼「出水即燃」，只是那时没人说得清光从哪里来。</p>
+      </li>
+      <li>
+        <div class="when">1872 – 1876</div>
+        <h3>挑战者号远征</h3>
+        <p>历史上第一次系统的深海考察，拖网从深处捞起许多会发光的动物，把它们一一描述、绘图。深海生物学的灯，从这一刻点着。</p>
+      </li>
+      <li>
+        <div class="when">1940 年代</div>
+        <h3>声呐「听」到的假海底</h3>
+        <p>二战前后的海军发现声呐上总有一层「假海底」，白天下沉、夜里上浮，随昼夜精确起落。后来人们明白：那是数以亿吨计的灯笼鱼在进行垂直迁移——地球上最大规模的动物迁徙，居然是被声呐「听」出来的。</p>
+      </li>
+      <li>
+        <div class="when">20 世纪中后期</div>
+        <h3>拆开一盏灯</h3>
+        <p>生物化学家陆续分离出荧光素、荧光素酶与各类发光蛋白。深海水母体内的小分子反哺了现代生物学：GFP 与荧光素酶如今是实验室的标配工具，2008 年的诺贝尔化学奖就写在它们的基因上。</p>
+      </li>
+      <li>
+        <div class="when">2017</div>
+        <h3>「90%」的普查</h3>
+        <p>Martini 与 Haddock 在《英国皇家学会会刊 B》发表了对远洋发光动物迄今最系统的定量观测，给出「开阔远洋约九成动物可能发光」的估计。配合 ROV 与深海观测网，我们越来越确定：深海不是没有光，只是光由居民自己制造。</p>
+      </li>
+    </ul>
+  </section>
+
+  <!-- ============ 06 更多 ============ -->
+  <section id="more" class="reveal">
+    <div class="overline">06 · KEEP DIVING</div>
+    <h2>想继续往下潜？</h2>
+    <ul class="moreList">
+      <li>
+        <b>MBARI（蒙特雷湾水族馆研究所）</b> · <a href="https://www.mbari.org" target="_blank" rel="noopener">mbari.org</a>
+        <div class="what">官网有大量免费的深海 ROV 影像与生物发光实验记录，是看「真·深海点灯现场」最好的地方。</div>
+      </li>
+      <li>
+        <b>维基百科 · Bioluminescence 词条</b> · <a href="https://en.wikipedia.org/wiki/Bioluminescence" target="_blank" rel="noopener">en.wikipedia.org/wiki/Bioluminescence</a>
+        <div class="what">机制、类群、属种列表齐全，适合顺藤摸瓜地系统深挖。</div>
+      </li>
+      <li>
+        <b>纪录片《蓝色星球 2》（BBC, 2017）</b>
+        <div class="what">深海与发光生物段落值得一看再一看；配上音响效果食用风味更佳。</div>
+      </li>
+      <li>
+        <b>游戏《深海迷航》（Subnautica）</b>
+        <div class="what">如果想先在虚拟世界里体验：它的发光生态与幽闭感深受真实深海启发——当然，现实最深的海沟里还没有利维坦，只有更多、更安静的灯。</div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- ============ 尾声 ============ -->
+  <div class="finale reveal">
+    <blockquote>
+      下次你在夜晚的黑暗海滩上，看见浪沫里泛起的一点蓝光，请记得：<br>
+      那不是幻觉，是一个单细胞生物在用尽全力向这个世界打招呼。<br>
+      而在它之外，两百米以下的无尽黑暗里，还有九成的生命在安静地亮着。<br>
+      深海从不缺少光——<br>
+      它只是把光放在下面，等人来看。
+    </blockquote>
+  </div>
+
+</main>
+
+<footer>
+  <div class="glowline">✦ 深海的灯语 ✦</div>
+  <p>
+    由网页工厂 D 号工位用 100% 的热情制作 · 主题：深海生物发光（Bioluminescence）<br>
+    数据来源：Martini &amp; Haddock (2017), <i>Proc. R. Soc. B</i> · MBARI 公开影像资料 · 公开深海考察记录<br>
+    如果这一页让你对海多了一分好奇，就完成它的使命了。去看看吧，真的海。
+  </p>
+</footer>
+
+<script>
+/* ================= 背景：发光浮游粒子 ================= */
+(function(){
+  const canvas = document.getElementById('sea');
+  const ctx = canvas.getContext('2d');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0;
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize(){
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  addEventListener('resize', resize);
+  resize();
+
+  const COUNT = reduced ? 42 : 130;
+  const plankton = [];
+  function newPlankton(anywhere){
+    return {
+      x: Math.random() * W,
+      y: anywhere ? Math.random() * H : H + 12,
+      r: .6 + Math.random() * 1.9,
+      vx: (Math.random() - .5) * .08,
+      vy: -(.05 + Math.random() * .2),
+      ph: Math.random() * Math.PI * 2,
+      sp: .4 + Math.random() * 1.3,
+      hue: 185 + Math.random() * 45
+    };
+  }
+  for (let i = 0; i < COUNT; i++) plankton.push(newPlankton(true));
+
+  const bursts = [], rings = [];
+  const mouse = { x: -9999, y: -9999 };
+  addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+  document.addEventListener('mouseleave', () => { mouse.x = -9999; mouse.y = -9999; });
+
+  addEventListener('pointerdown', e => {
+    if (reduced) return;
+    const n = 26;
+    for (let i = 0; i < n; i++){
+      const a = Math.random() * Math.PI * 2, s = .6 + Math.random() * 2.6;
+      bursts.push({
+        x: e.clientX, y: e.clientY,
+        vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+        life: 1, r: .8 + Math.random() * 1.6,
+        hue: 185 + Math.random() * 50
+      });
+    }
+    rings.push({ x: e.clientX, y: e.clientY, r: 2, life: 1 });
+  });
+
+  function drawPlankton(p, glow){
+    const c = 'hsla(' + p.hue + ',95%,65%,';
+    ctx.fillStyle = c + (glow * .10) + ')';
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 4, 0, 7); ctx.fill();
+    ctx.fillStyle = c + (glow * .85) + ')';
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+  }
+
+  if (reduced){
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    plankton.forEach(p => drawPlankton(p, .8));
+    return;
+  }
+
+  let t = 0;
+  function frame(){
+    t += .016;
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+
+    for (const p of plankton){
+      p.x += p.vx; p.y += p.vy;
+      if (p.y < -14) Object.assign(p, newPlankton(false));
+      if (p.x < -14) p.x = W + 14;
+      if (p.x > W + 14) p.x = -14;
+
+      let glow = .55 + .45 * Math.sin(t * p.sp + p.ph);
+      const dx = p.x - mouse.x, dy = p.y - mouse.y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < 130 * 130){
+        const f = 1 - Math.sqrt(d2) / 130;
+        glow = Math.min(1, glow + f * 1.3);
+        p.x += dx * .005 * f;
+        p.y += dy * .005 * f;
+      }
+      drawPlankton(p, glow);
+    }
+
+    for (let i = bursts.length - 1; i >= 0; i--){
+      const b = bursts[i];
+      b.x += b.vx; b.y += b.vy;
+      b.vx *= .96; b.vy *= .96;
+      b.life -= .012;
+      if (b.life <= 0){ bursts.splice(i, 1); continue; }
+      ctx.fillStyle = 'hsla(' + b.hue + ',95%,68%,' + (b.life * .9) + ')';
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill();
+    }
+    for (let i = rings.length - 1; i >= 0; i--){
+      const r = rings[i];
+      r.r += 3.4; r.life -= .02;
+      if (r.life <= 0){ rings.splice(i, 1); continue; }
+      ctx.strokeStyle = 'hsla(190,95%,70%,' + (r.life * .5) + ')';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 7); ctx.stroke();
+    }
+    requestAnimationFrame(frame);
+  }
+  frame();
+})();
+
+/* ================= 深度探索器 ================= */
+(function(){
+  const zones = [
+    {
+      name: '表层带 · 阳光带', range: '0 – 200 m', max: 200, sun: 100, life: 15, lifeText: '少数',
+      light: '阳光充沛，光合作用在这里发生，海洋绝大多数的生命也聚集在这里。',
+      bio: '但点灯人早已就位：夜光藻、栉水母、磷虾群——夜晚的海面之下，到处是他们的光。',
+      cre: ['夜光藻', '栉水母', '磷虾', '萤鱿']
+    },
+    {
+      name: '中层带 · 微光带', range: '200 – 1,000 m', max: 1000, sun: 8, life: 78, lifeText: '渐多',
+      light: '阳光只剩微丝，够影子轮廓，不够看清脸。这是「巨影」的世界。',
+      bio: '灯笼鱼、银斧鱼、萤鱿在这里巡游。它们每夜上浮到海面进食、白天潜回——这场日复一日的垂直迁移，是地球上最大的动物迁徙，当年就是被声呐误听成「假海底」的。',
+      cre: ['灯笼鱼', '银斧鱼', '斧头鱼', '乌贼']
+    },
+    {
+      name: '深层带 · 午夜带', range: '1,000 – 4,000 m', max: 4000, sun: 0, life: 98, lifeText: '几乎全部',
+      light: '阳光完全无法抵达。永恒的黑暗，压力足以压扁一辆小车。',
+      bio: '但这里绝不安静：从这一层往下，几乎每一粒光都是生命自己点的。鮟鱇提着灯守株待兔，冠水母旋转着拉响警报，幽灵蛸在最低氧区里喷出一团发光的烟。',
+      cre: ['鮟鱇', '冠水母', '幽灵蛸', '钻光鱼']
+    },
+    {
+      name: '深渊带 / 超深渊带', range: '> 4,000 m · 最深至 ~11,000 m', max: Infinity, sun: 0, life: 92, lifeText: '全部',
+      light: '接近冰点、压力超过一千个大气压、终年无光——按说是最不该有生命的地方。',
+      bio: '但生命又一次拒绝了「放弃」两个字：狮子鱼（snailfish）曾在八千多米的深处被影像拍到，是有史以来最深的鱼记录；而在海沟里，连海参也在发着微光。灯，从来没有真正熄灭过。',
+      cre: ['狮子鱼', '海参', '端足类', '未知物种×N']
+    }
+  ];
+
+  const slider = document.getElementById('depthSlider');
+  const marker = document.getElementById('marker');
+  const depthLabel = document.getElementById('depthLabel');
+  const el = id => document.getElementById(id);
+
+  function posFor(depth){ return Math.pow(depth / 11000, .45) * 100; }
+
+  function render(){
+    const d = +slider.value;
+    let z = zones[zones.length - 1];
+    for (const cand of zones){
+      if (d <= cand.max){ z = cand; break; }
+    }
+    el('zName').textContent = z.name;
+    el('zRange').textContent = z.range;
+    el('zLight').textContent = z.light;
+    el('zBio').textContent = z.bio;
+    el('barSun').style.width = z.sun + '%';
+    el('sunVal').textContent = z.sun + '%';
+    el('barLife').style.width = z.life + '%';
+    el('lifeVal').textContent = z.lifeText;
+    el('zCre').innerHTML = z.cre.map(c => '<span class="chip">' + c + '</span>').join('');
+
+    const pos = posFor(d);
+    marker.style.top = pos + '%';
+    depthLabel.style.top = pos + '%';
+    depthLabel.textContent = (d >= 1000 ? (d / 1000).toFixed(1) + ' km' : d + ' m') + ' · ' + z.name;
+  }
+  slider.addEventListener('input', render);
+  render();
+})();
+
+/* ================= 滚动显现 ================= */
+(function(){
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  }, { threshold: .1 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+})();
+</script>
+</body>
+</html>

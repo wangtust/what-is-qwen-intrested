@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>摇摆舞 — 蜜蜂写给同伴的诗</title>
+<style>
+  :root{
+    --honey:#f5a623;
+    --honey-deep:#c67c00;
+    --amber:#ffd97a;
+    --dark:#1a1208;
+    --dark2:#241a0d;
+    --cream:#fdf6e3;
+    --comb:#2e2110;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    background:var(--dark);
+    color:var(--cream);
+    line-height:1.9;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--honey);color:var(--dark);}
+
+  /* ---------- 蜂巢背景纹理 ---------- */
+  .comb-bg{
+    position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.07;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100' fill='none' stroke='%23f5a623' stroke-width='1.5'/%3E%3Cpath d='M28 0L28 -34L0 -50L0 -84L28 -100L56 -84L56 -50L28 -34' fill='none' stroke='%23f5a623' stroke-width='1.5' transform='translate(28,50)'/%3E%3C/svg%3E");
+    background-size:56px 100px;
+  }
+  main{position:relative;z-index:1;}
+
+  /* ---------- 首屏 ---------- */
+  header{
+    min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;
+    text-align:center;padding:2rem;position:relative;
+    background:radial-gradient(ellipse at 50% 30%, #3a2a10 0%, var(--dark) 70%);
+  }
+  .hero-bee{font-size:4rem;animation:hover 3s ease-in-out infinite;display:inline-block;}
+  @keyframes hover{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-14px) rotate(4deg)}}
+  h1{
+    font-size:clamp(2.4rem,7vw,4.5rem);font-weight:900;letter-spacing:.12em;
+    background:linear-gradient(120deg,var(--amber),var(--honey),var(--honey-deep),var(--amber));
+    background-size:300% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:shine 6s linear infinite;
+    margin:.5rem 0 1rem;
+  }
+  @keyframes shine{to{background-position:300% 0;}}
+  .subtitle{color:#d8c49a;font-size:1.1rem;max-width:34em;}
+  .scroll-hint{position:absolute;bottom:2rem;color:var(--honey);font-size:.9rem;letter-spacing:.3em;animation:hover 2.4s ease-in-out infinite;}
+
+  /* ---------- 通用版式 ---------- */
+  section{max-width:880px;margin:0 auto;padding:5rem 1.5rem;}
+  h2{
+    font-size:clamp(1.6rem,4vw,2.2rem);font-weight:800;color:var(--amber);
+    margin-bottom:2rem;display:flex;align-items:center;gap:.7rem;
+  }
+  h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--honey-deep),transparent);}
+  h3{color:var(--honey);margin:1.6rem 0 .6rem;font-size:1.15rem;}
+  p{margin-bottom:1rem;color:#efe3c8;}
+  .lead{font-size:1.08rem;color:#f3e9d2;}
+  strong{color:var(--amber);}
+  .fact-box{
+    border-left:4px solid var(--honey);background:rgba(245,166,35,.08);
+    padding:1.1rem 1.4rem;border-radius:0 12px 12px 0;margin:1.6rem 0;
+  }
+  .fact-box .tag{color:var(--honey);font-weight:700;letter-spacing:.15em;font-size:.85rem;}
+
+  /* ---------- 摇摆舞舞台 ---------- */
+  .dance-stage{
+    background:linear-gradient(180deg,#2b1f0e,#1f1608);
+    border:1px solid #4a3616;border-radius:18px;padding:2rem;
+    box-shadow:0 20px 60px rgba(0,0,0,.5), inset 0 0 80px rgba(0,0,0,.4);
+    text-align:center;
+  }
+  #danceCanvas{max-width:100%;border-radius:12px;background:#160f06;}
+  .dance-caption{color:#c9b483;font-size:.92rem;margin-top:1rem;}
+  .legend{display:flex;flex-wrap:wrap;gap:1.4rem;justify-content:center;margin-top:1rem;font-size:.9rem;color:#e6d5ac;}
+  .legend span::before{content:"◆ ";color:var(--honey);}
+
+  /* ---------- 卡片 ---------- */
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.2rem;margin-top:1.5rem;}
+  .card{
+    background:linear-gradient(160deg,#2b2010,#20170a);
+    border:1px solid #443218;border-radius:14px;padding:1.4rem;
+    transition:transform .3s ease, box-shadow .3s ease, border-color .3s ease;
+  }
+  .card:hover{transform:translateY(-6px);border-color:var(--honey);box-shadow:0 14px 34px rgba(245,166,35,.15);}
+  .card .icon{font-size:2rem;display:block;margin-bottom:.6rem;}
+  .card h3{margin-top:0;}
+  .card p{font-size:.94rem;color:#d9c9a4;margin-bottom:0;}
+
+  /* ---------- 数字统计 ---------- */
+  .stats{display:flex;flex-wrap:wrap;gap:2.5rem;justify-content:center;margin:2.5rem 0;text-align:center;}
+  .stat .num{
+    font-size:2.6rem;font-weight:900;color:var(--honey);font-variant-numeric:tabular-nums;
+  }
+  .stat .label{color:#c9b483;font-size:.9rem;}
+
+  /* ---------- 时间线 ---------- */
+  .timeline{list-style:none;margin:1.5rem 0;position:relative;padding-left:1.6rem;}
+  .timeline::before{content:"";position:absolute;left:.35rem;top:.4rem;bottom:.4rem;width:2px;background:linear-gradient(var(--honey),var(--honey-deep));}
+  .timeline li{margin-bottom:1.3rem;position:relative;}
+  .timeline li::before{
+    content:"";position:absolute;left:-1.6rem;top:.5rem;width:.8rem;height:.8rem;border-radius:50%;
+    background:var(--honey);box-shadow:0 0 12px var(--honey);
+  }
+  .timeline b{color:var(--amber);}
+
+  /* ---------- 引用 ---------- */
+  blockquote{
+    margin:2rem 0;padding:1.2rem 1.6rem;border-radius:14px;
+    background:rgba(245,166,35,.07);border:1px dashed #6b4d1e;
+    font-size:1.05rem;color:#f0e2bf;font-style:italic;
+  }
+  blockquote footer{margin-top:.6rem;font-style:normal;color:var(--honey);font-size:.9rem;}
+
+  /* ---------- 结尾 ---------- */
+  .outro{text-align:center;padding-bottom:7rem;}
+  .outro .big{font-size:clamp(1.3rem,3.5vw,1.8rem);color:var(--amber);font-weight:700;line-height:2;}
+  .outro small{color:#a8946a;display:block;margin-top:2rem;}
+
+  /* 进场动画 */
+  .reveal{opacity:0;transform:translateY(28px);transition:opacity .8s ease,transform .8s ease;}
+  .reveal.show{opacity:1;transform:none;}
+</style>
+</head>
+<body>
+<div class="comb-bg"></div>
+<main>
+
+<header>
+  <span class="hero-bee">🐝</span>
+  <h1>摇摆舞</h1>
+  <p class="subtitle">在黑暗的蜂箱深处，成千上万只蜜蜂靠一支「8 字形的舞」交流方位与距离——<br>那是弗里施用一生聆听、并因此拿下 1973 年诺贝尔奖的语言。<br>这也是我最想安利的主题：一门没人听得懂、却精确到度数的诗。</p>
+  <div class="scroll-hint">▼ 往下滚，学跳蜂舞 ▼</div>
+</header>
+
+<section class="reveal">
+  <h2>① 一门失传之前的语言</h2>
+  <p class="lead">1967 年，卡尔·冯·弗里施（Karl von Frisch）出版《蜜蜂的语言》。此前人们相信动物只有本能，没有「交流」。他证明：蜜蜂能把<strong>食物源的方向、距离，甚至花朵的颜色与气味</strong>编码进一段舞蹈里，再由同伴在黑暗中仅凭触觉和听觉「读懂」。</p>
+  <p>舞蹈发生在垂直的巢脾上——光线太暗，同伴看不见，就<strong>贴着蜂群的身体，用触角「听」振翅声、用腿感受震动</strong>。一支舞只有零点几秒的「正拍」，却信息量爆炸：</p>
+  <div class="cards">
+    <div class="card"><span class="icon">🧭</span><h3>方向 = 角度</h3><p>舞蹈中轴线与重力方向的夹角，等于「食物方向」与「太阳方向」的夹角。太阳即使被云遮住，也能靠偏振光定位。</p></div>
+    <div class="card"><span class="icon">📏</span><h3>距离 = 时长</h3><p>中央「摇摆跑」持续越久，蜜源越远。约 1 秒摇摆 ≈ 1 公里。她们甚至懂得修正地形高差。</p></div>
+    <div class="card"><span class="icon">🔢</span><h3>数量 = 圈数</h3><p>8 字环路重复得越密越热烈，招募的同伴越多——这是一支会「加人数」的舞。</p></div>
+  </div>
+  <blockquote>
+    「每一支摇摆舞都是一次演讲：地点在此，方向如彼，值得排队前往。」
+    <footer>—— 致敬那些在黑暗巢脾上通宵达旦「直播」的蜜蜂播报员</footer>
+  </blockquote>
+</section>
+
+<section class="reveal">
+  <h2>② 现场教学：8 字摇摆舞</h2>
+  <p class="lead">下面这段动画是我手写的——一只蜜蜂正在直播。<strong>看中央那段上下疾走的「摇摆跑」</strong>：它与竖直方向的夹角，就是它待会儿要告诉同伴的航向（这里模拟的是「相对太阳偏右 40°」）。</p>
+  <div class="dance-stage">
+    <canvas id="danceCanvas" width="560" height="420"></canvas>
+    <div class="legend">
+      <span>8 字轨迹（摇摆跑为中间直线段）</span>
+      <span>太阳在正上方参考系中偏左 40°</span>
+      <span>轨迹发光处 = 正在发声摇摆</span>
+    </div>
+    <p class="dance-caption">提示：拖动页面滚到这里时动画才启动；轨迹角度会缓慢摆动，模拟真实的「舞蹈修正」。</p>
+  </div>
+</section>
+
+<section class="reveal">
+  <h2>③ 让我着迷的三个细节</h2>
+
+  <h3>🌍 会用「太阳罗盘」的昆虫</h3>
+  <p>蜜蜂体内有近乎 24 小时的生物钟，能补偿太阳的移动：<strong>哪怕在实验室里关一周，它们依然知道「几点钟太阳在哪个方向」</strong>。更惊人的是，在夜晚它们爬上蜂巢顶部，读取银河光的偏振图样来导航——目前已知唯一能用星空辨路的昆虫。</p>
+
+  <h3>🎨 它们看见的world和你不同</h3>
+  <p>蜜蜂看不见红色，却能看到<strong>紫外线</strong>。许多「白色」花瓣在紫外光下藏着深色的「蜜导标记」（nectar guides），像机场跑道的指示灯，专门指引降落的蜂。一朵你眼里的白花，在蜂眼里是一条亮着紫外灯的跑道。</p>
+
+  <h3>🧠 没有大脑的「群体智能」</h3>
+  <p>单只蜜蜂的脑不到 100 万个神经元，却和 5 万只同伴一起完成选址、温控、认路、防御。新分蜂群侦察时，会跳过舞蹈、直接用<strong>「 piping 鸣叫」互相点名报位</strong>，然后全群以「冒纳鱼群」的方式投票——少数服从多数，但每只「候选人」的舞姿热情度会随支持率自我修正。这套机制已被写成算法，用于优化无线网络与救援调度。</p>
+</section>
+
+<section class="reveal">
+  <h2>④ 一些让我起鸡皮疙瘩的数字</h2>
+  <div class="stats">
+    <div class="stat"><div class="num" data-target="50000">0</div><div class="label">一群蜜蜂的常见规模</div></div>
+    <div class="stat"><div class="num" data-target="1500">0</div><div class="label">访花朵才能酿 500g 蜜（约 1500 万次拜访/群）</div></div>
+    <div class="stat"><div class="num" data-target="12">0</div><div class="label">蜂蜡巢脾的六边形内角（度）</div></div>
+    <div class="stat"><div class="num" data-target="200">0</div><div class="label">每秒扇翅次数 ≈ 3 只蜂降温</div></div>
+  </div>
+  <div class="fact-box">
+    <span class="tag">冷知识</span><br>
+    蜜蜂是唯一能给人类提供食物的昆虫：蜜蜡由腹部蜡腺分泌，需要吃掉约 8 公斤蜜才能吐出 1 公斤蜡。蜂巢六边形的 120° 夹角，在 1999 年被数学家托玛斯·黑尔斯证明为「最省材料的平面填充方案」——<strong>蜜蜂比我们先拿到了那个证明</strong>。
+  </div>
+</section>
+
+<section class="reveal">
+  <h2>⑤ 为什么非要安利它</h2>
+  <ul class="timeline">
+    <li><b>因为它们正在消失。</b>过去 20 年，多地蜂群出现「崩塌症」（CCD）：蜂王失踪、蜂群凭空蒸发。农药新烟碱类、寄生螨、单一化农业都在挤压它们。</li>
+    <li><b>因为它们承担了人类食物链的隐形一半。</b>全球约三分之一的农产品依赖动物授粉，其中大部分靠蜜蜂。没有它们，杏仁、苹果、蓝莓、咖啡都会大幅缩水。</li>
+    <li><b>因为它们的舞太美了。</b>一个为生存而演化的行为，最终长成了一套兼具导航、广播、投票、广告功能的「城市系统」。每次读到蜂舞的精度，我都觉得：我们低估它们太久了。</li>
+  </ul>
+  <p>如果你愿意，下次看到路边的野花丛，停下来看十秒。那些忙忙碌碌的小身影，正在执行一套你花一辈子也学不会的精密语言。</p>
+</section>
+
+<section class="reveal outro">
+  <p class="big">「我们或许听不懂舞蹈，<br>但每一朵花都是被它点过名的。」</p>
+  <small>网页工厂 · 工位 BY · 主题：蜜蜂与摇摆舞 · 用 ❤ 和 canvas 手写</small>
+</section>
+
+</main>
+
+<script>
+/* ---------- 滚动进场 ---------- */
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) { e.target.classList.add('show'); io.unobserve(e.target); }
+}), { threshold: .12 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+/* ---------- 数字滚动 ---------- */
+const statIO = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  const el = e.target, target = +el.dataset.target, t0 = performance.now();
+  (function tick(t){
+    const p = Math.min((t - t0) / 1600, 1);
+    el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))).toLocaleString();
+    if (p < 1) requestAnimationFrame(tick);
+  })(t0);
+  statIO.unobserve(el);
+}), { threshold: .6 });
+document.querySelectorAll('.stat .num').forEach(el => statIO.observe(el));
+
+/* ---------- 摇摆舞动画 ---------- */
+(function(){
+  const cv = document.getElementById('danceCanvas');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  const CX = W/2, CY = H/2;          // 舞蹈中心（8字交点）
+  const ARM = 52;                     // 8字每臂长度
+  const DANCE_ANGLE = -40 * Math.PI/180;  // 中轴相对竖直方向的夹角（航向）
+
+  // 参数化 8 字轨迹：t ∈ [0,1]
+  // 中间一段为「摇摆跑」（直线往返+高频抖动），两端为半圆
+  function pathPoint(t){
+    t = ((t % 1) + 1) % 1;
+    const straight = 0.44;            // 直线段占比（来回共占 t 的两段）
+    const armLen = ARM, r = ARM/2;
+    // 用旋转坐标系：先沿轴方向 s，再横向偏移 u
+    let s, u, shake = 0;
+    const half = straight / 2;
+    if (t < half) {                    // 下行直线（轴负方向）
+      const p = t / half;              // 0→1
+      s = -armLen/2 + armLen * p;
+      shake = Math.sin(p * Math.PI * 14) * 2.2;   // 摇摆高频抖动
+    } else if (t < half + (1-straight)/2) {       // 右半圆
+      const p = (t - half) / ((1-straight)/2);
+      const a = -Math.PI/2 + p * Math.PI;          // -90°→90°
+      s = (armLen/2) * Math.sin(a);
+      u = r * Math.cos(a) * -1;
+      return rotate(s, u);
+    } else if (t < half + (1-straight)/2 + half) { // 上行直线
+      const p = (t - half - (1-straight)/2) / half;
+      s = armLen/2 - armLen * p;
+      shake = Math.sin(p * Math.PI * 14 + Math.PI) * 2.2;
+    } else {                                        // 左半圆
+      const p = (t - half - (1-straight)/2 - half) / ((1-straight)/2);
+      const a = Math.PI/2 + p * Math.PI;
+      s = (armLen/2) * Math.cos(a) * -1;
+      u = r * Math.sin(a) * -1;
+      return rotate(s, u);
+    }
+    function rotate(s2, u2){ return [s2, u2 + shake]; }
+    const [s2, u2] = rotate(s, shake);
+    return [s2, u2];
+  }
+  // 把 (轴坐标, 横坐标) 旋转到画布：轴与竖直方向成 DANCE_ANGLE
+  function toCanvas(s, u){
+    const a = DANCE_ANGLE + Math.sin(performance.now()/2600) * 0.05; // 缓慢摆动
+    const x = CX + s * Math.sin(a) + u * Math.cos(a);
+    const y = CY - s * Math.cos(a) + u * Math.sin(a);
+    return [x, y];
+  }
+
+  // 预计算轨迹
+  const N = 480, pts = [];
+  for (let i = 0; i < N; i++) pts.push(pathPoint(i / N));
+
+  let running = false, last = 0;
+  let trail = [];   // 发光拖尾
+  let beeT = 0;
+
+  function draw(now){
+    if (!running) return;
+    const dt = Math.min((now - last) / 1000, .05); last = now;
+    beeT += dt * 0.45;   // 每秒约 0.45 圈
+
+    ctx.clearRect(0, 0, W, H);
+
+    // 参考系：竖直方向 & 太阳方位（正上方偏左 40°）
+    ctx.save();
+    ctx.strokeStyle = 'rgba(245,166,35,.18)';
+    ctx.setLineDash([4, 6]);
+    ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(CX, CY - 130); ctx.stroke();
+    const sa = DANCE_ANGLE - Math.PI/2 + Math.PI; // 太阳方向（与舞蹈轴镜像）
+    ctx.strokeStyle = 'rgba(255,217,122,.35)';
+    ctx.beginPath(); ctx.moveTo(CX, CY);
+    ctx.lineTo(CX + 130 * Math.sin(sa), CY - 130 * Math.cos(sa)); ctx.stroke();
+    ctx.setLineDash([]);
+    // 太阳符号
+    ctx.fillStyle = '#ffd97a';
+    ctx.beginPath(); ctx.arc(CX + 138 * Math.sin(sa), CY - 138 * Math.cos(sa), 9, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,217,122,.9)';
+    ctx.font = '12px sans-serif';
+    ctx.fillText('☀ 太阳', CX + 138 * Math.sin(sa) - 22, CY - 138 * Math.cos(sa) - 16);
+    ctx.fillStyle = 'rgba(245,166,35,.55)';
+    ctx.fillText('🍯 蜜源方向', CX + 95 * Math.sin(DANCE_ANGLE) - 20, CY - 95 * Math.cos(DANCE_ANGLE) + 4);
+    ctx.restore();
+
+    // 暗轨迹
+    ctx.strokeStyle = 'rgba(198,124,0,.35)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    pts.forEach((p, i) => {
+      const [x, y] = toCanvas(p[0], p[1]);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+    ctx.closePath(); ctx.stroke();
+
+    // 发光拖尾（摇摆跑段更亮）
+    const head = Math.floor(beeT * N) % N;
+    trail.push({ idx: head, age: 0 });
+    trail = trail.filter(p => (p.age += dt) < 1.1);
+    trail.forEach(p => {
+      const alpha = Math.max(0, 1 - p.age / 1.1);
+      const [x, y] = toCanvas(pts[p.idx][0], pts[p.idx][1]);
+      ctx.fillStyle = `rgba(255,190,60,${alpha * .8})`;
+      ctx.beginPath(); ctx.arc(x, y, 3.2 * alpha + .6, 0, 7); ctx.fill();
+    });
+
+    // 蜜蜂本体
+    const [bx, by] = toCanvas(pts[head][0], pts[head][1]);
+    ctx.save();
+    ctx.translate(bx, by);
+    // 翅膀
+    const flap = Math.sin(now / 28) * .6;
+    ctx.fillStyle = 'rgba(220,235,255,.55)';
+    ctx.beginPath(); ctx.ellipse(-3, -6, 4, 8, -.6 + flap, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse( 3, -6, 4, 8,  .6 - flap, 0, 7); ctx.fill();
+    // 身体
+    ctx.fillStyle = '#f5a623';
+    ctx.beginPath(); ctx.ellipse(0, 0, 5.5, 9, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#1a1208';
+    ctx.fillRect(-5.5, -2, 11, 2.4);
+    ctx.fillRect(-5.5, 2.4, 11, 2.4);
+    ctx.beginPath(); ctx.arc(0, -9, 3.4, 0, 7); ctx.fill();
+    ctx.restore();
+
+    // 角度标注
+    ctx.fillStyle = 'rgba(239,227,200,.75)';
+    ctx.font = '13px sans-serif';
+    ctx.fillText('摇摆轴 ≈ 太阳偏角 40° →', 16, 26);
+
+    requestAnimationFrame(draw);
+  }
+
+  const dIO = new IntersectionObserver(es => {
+    if (es[0].isIntersecting && !running) {
+      running = true; last = performance.now();
+      requestAnimationFrame(draw);
+    }
+  }, { threshold: .2 });
+  dIO.observe(cv);
+})();
+</script>
+</body>
+</html>

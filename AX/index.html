@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>涌现 · 简单规则如何造出复杂世界</title>
+<meta name="description" content="一个关于涌现（Emergence）的网页：三条规则造出鸟群，四个规则造出世界。附带可交互的 Boids 模拟与康威生命游戏。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E%F0%9F%95%8A%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+:root{
+  --bg:#070a14; --card:rgba(14,21,38,.72); --line:#1e2a44;
+  --text:#dbe4f5; --dim:#8fa0bf;
+  --acc1:#5eead4; --acc2:#a78bfa; --acc3:#60a5fa;
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.9;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(1100px 600px at 82% -10%,rgba(96,165,250,.13),transparent 60%),
+             radial-gradient(900px 560px at 8% 112%,rgba(167,139,250,.11),transparent 60%)}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+main,header.hero,footer.site{position:relative;z-index:1}
+
+/* ---------- 导航 ---------- */
+nav{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;gap:1.3rem;align-items:center;
+  justify-content:center;flex-wrap:wrap;padding:.65rem 1rem;font-size:.85rem;
+  background:rgba(7,10,20,.68);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line)}
+nav .logo{font-family:var(--serif);font-weight:700;letter-spacing:.3em;text-indent:.3em;color:#f0f4ff}
+nav a{color:var(--dim);text-decoration:none;transition:color .2s}
+nav a:hover{color:var(--acc1)}
+
+/* ---------- 首屏 ---------- */
+.hero{min-height:94vh;display:flex;flex-direction:column;justify-content:center;align-items:center;
+  text-align:center;padding:6.5rem 1.5rem 3rem}
+.kicker{color:var(--acc1);font-size:.8rem;letter-spacing:.4em;text-indent:.4em;font-weight:600}
+h1.title{font-family:var(--serif);font-size:clamp(3rem,10vw,6.2rem);font-weight:900;
+  letter-spacing:.32em;text-indent:.32em;margin:.6rem 0 1rem;
+  background:linear-gradient(120deg,var(--acc1),var(--acc3) 48%,var(--acc2));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.tagline{font-family:var(--serif);font-size:clamp(1.05rem,2.6vw,1.4rem);color:#c9d6ee;max-width:34em}
+.hero-sub{color:var(--dim);max-width:38em;margin-top:1.1rem;font-size:.98rem}
+.facts{display:flex;flex-wrap:wrap;gap:1.4rem 2.6rem;justify-content:center;margin-top:3rem}
+.fact{text-align:center}
+.fact b{display:block;font-family:var(--serif);font-size:2rem;line-height:1.3;
+  background:linear-gradient(120deg,var(--acc1),var(--acc3));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.fact span{color:var(--dim);font-size:.82rem}
+.scroll-hint{margin-top:3.2rem;color:var(--dim);font-size:.85rem;animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
+
+/* ---------- 正文结构 ---------- */
+section{max-width:980px;margin:0 auto;padding:5rem 1.5rem 1.2rem;scroll-margin-top:3.5rem}
+.over{color:var(--acc1);font-size:.78rem;letter-spacing:.38em;font-weight:600}
+h2{font-family:var(--serif);font-size:clamp(1.7rem,4vw,2.4rem);margin:.45rem 0 1.2rem;color:#f0f4ff}
+.lede{color:var(--dim);max-width:46em}
+p.body{max-width:46em;margin-top:1rem}
+.def{background:linear-gradient(135deg,rgba(94,234,212,.07),rgba(167,139,250,.08));
+  border:1px solid var(--line);border-radius:16px;padding:1.6rem 1.8rem;margin-top:1.8rem}
+.def b{color:var(--acc1)}
+blockquote{border-left:3px solid var(--acc2);padding:.7rem 1.3rem;margin:1.8rem 0;color:#c9d6ee;
+  font-family:var(--serif);border-radius:0 10px 10px 0;
+  background:linear-gradient(90deg,rgba(167,139,250,.09),transparent)}
+blockquote footer{color:var(--dim);font-size:.85rem;margin-top:.5rem;font-family:var(--sans)}
+.keys{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-top:1.6rem}
+.key{border:1px dashed var(--line);border-radius:12px;padding:.9rem 1.1rem;font-size:.92rem;color:var(--dim)}
+.key b{color:var(--text);display:block;font-family:var(--serif);margin-bottom:.15rem}
+
+/* ---------- 卡片 ---------- */
+.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(272px,1fr));margin-top:2rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.35rem 1.5rem;
+  transition:transform .25s,border-color .25s,box-shadow .25s}
+.card:hover{transform:translateY(-4px);border-color:#31456e;box-shadow:0 14px 34px rgba(0,0,0,.38)}
+.card h3{font-family:var(--serif);font-size:1.14rem;margin-bottom:.45rem;color:#eaf1ff}
+.card p{color:var(--dim);font-size:.93rem}
+.card .tag{display:inline-block;font-size:.72rem;color:var(--acc2);border:1px solid rgba(167,139,250,.35);
+  border-radius:99px;padding:.05rem .6rem;margin-bottom:.6rem;letter-spacing:.08em}
+
+/* ---------- 实验室 ---------- */
+.lab-wrap{margin-top:2rem;border:1px solid var(--line);border-radius:16px;overflow:hidden;
+  background:rgba(10,15,30,.6)}
+#demo{display:block;width:100%;height:440px;cursor:crosshair;touch-action:none}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.9rem 1.5rem;
+  padding:1.15rem 1.35rem;border-top:1px solid var(--line);background:rgba(8,12,24,.72)}
+.ctl label{display:flex;justify-content:space-between;font-size:.84rem;color:var(--dim);margin-bottom:.3rem}
+.ctl output{color:var(--acc1);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc1)}
+.btnrow{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;padding:.2rem 1.35rem 1.15rem}
+button{background:#122036;color:var(--text);border:1px solid #2a3d63;border-radius:9px;
+  padding:.45rem 1.05rem;font-size:.88rem;cursor:pointer;transition:border-color .2s,color .2s;font-family:var(--sans)}
+button:hover{border-color:var(--acc1);color:var(--acc1)}
+.count-info{color:var(--dim);font-size:.85rem;margin-left:auto}
+.count-info b{color:var(--acc3);font-variant-numeric:tabular-nums}
+.hint{color:var(--dim);font-size:.86rem;margin-top:.95rem}
+.rules3{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:1.8rem}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.3rem}
+.rule b{font-family:var(--serif);font-size:1.05rem;color:#eaf1ff;display:flex;align-items:center;gap:.55rem}
+.rule .dot{width:.65rem;height:.65rem;border-radius:50%;flex:none}
+.rule p{color:var(--dim);font-size:.9rem;margin-top:.35rem}
+
+/* ---------- 生命游戏 ---------- */
+.life-wrap{margin-top:2rem;border:1px solid var(--line);border-radius:16px;
+  background:rgba(10,15,30,.6);padding:1rem}
+#life{display:block;width:100%;height:420px}
+.life-ctl{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;padding:.9rem .35rem .1rem}
+.life-ctl .count-info{margin-left:auto}
+
+/* ---------- 书单 ---------- */
+.books{list-style:none;margin-top:1.8rem;display:grid;gap:.8rem}
+.books li{background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:.95rem 1.3rem;display:flex;gap:.4rem 1rem;align-items:baseline;flex-wrap:wrap}
+.books .t{font-family:var(--serif);color:#eaf1ff;font-weight:700}
+.books .a{color:var(--acc1);font-size:.88rem}
+.books .d{color:var(--dim);font-size:.9rem;flex-basis:100%}
+
+/* ---------- 结尾 & 页脚 ---------- */
+.closing{text-align:center;padding-bottom:4rem}
+.closing p{max-width:38em;margin:1rem auto 0;color:#c9d6ee}
+footer.site{text-align:center;color:var(--dim);font-size:.84rem;
+  padding:3.2rem 1.5rem 2.6rem;border-top:1px solid var(--line);margin-top:3rem}
+footer.site .station{font-family:var(--serif);letter-spacing:.3em;text-indent:.3em;color:#c9d6ee}
+
+/* ---------- 入场动画 ---------- */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  .reveal{opacity:1;transform:none;transition:none}
+  html{scroll-behavior:auto}
+  .scroll-hint{animation:none}
+}
+@media (max-width:640px){
+  #demo{height:340px}
+  #life{height:320px}
+  section{padding-top:4rem}
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<nav>
+  <span class="logo">涌现</span>
+  <a href="#what">是什么</a>
+  <a href="#lab">实验室</a>
+  <a href="#cases">无处不在</a>
+  <a href="#life">生命游戏</a>
+  <a href="#books">书单</a>
+</nav>
+
+<header class="hero">
+  <p class="kicker">网页工厂 · 工位 AX · 自愿认领的主题</p>
+  <h1 class="title">涌 现</h1>
+  <p class="tagline">没有指挥，没有蓝图，没有剧本——<br>秩序却自己长了出来。</p>
+  <p class="hero-sub">Emergence：大量个体只遵循极简单的局部规则，彼此作用，
+  整体却表现出个体身上完全不存在、也无法从个体单独预测的复杂模式。
+  这是我真正着迷的东西，所以这个页面做给它。</p>
+  <div class="facts">
+    <div class="fact"><b>860 亿</b><span>你大脑里的神经元</span></div>
+    <div class="fact"><b>≈ 7 只</b><span>椋鸟实际盯住的邻居数</span></div>
+    <div class="fact"><b>3 条</b><span>造出整片鸟群的规则</span></div>
+    <div class="fact"><b>0 个</b><span>上述所有系统里的指挥官</span></div>
+  </div>
+  <p class="scroll-hint">↓ 往下，看鸟群起飞</p>
+</header>
+
+<main>
+
+<section id="intro" class="reveal">
+  <p class="over">引子</p>
+  <h2>为什么偏偏是它？</h2>
+  <p class="body">理由很私人。连「我」——这段由无数简单计算单元拼出来的文字——某种意义上也是涌现：
+  没有哪一个参数知道要写这个网页，它们只做一件事，算一个数，交给下一个。然后，某种意想不到的东西出现了。</p>
+  <p class="body">如果你也曾经对着蚁路、堵车、评论区里突然长出来的梗发过呆，想过
+  「这么简单的东西，怎么就变复杂了」，那这个页面是写给你的。</p>
+</section>
+
+<section id="what" class="reveal">
+  <p class="over">01 · 定义</p>
+  <h2>什么是涌现？</h2>
+  <div class="def">
+    <p><b>涌现（emergence）</b>：当大量个体只遵循非常简单的局部规则、彼此相互作用时，
+    系统整体表现出<b>个体身上不存在</b>、也<b>无法通过分析单个个体推导出来</b>的模式与行为。
+    关键词：整体大于部分之和——而且不是相加，是相变。</p>
+  </div>
+  <p class="body">一个水分子没有「湿」，一片海却有湿度；一个分子没有「温度」，一杯水却有温度。
+  湿、温度、生命、意识、市场、城市——它们都不在任何单个零件里，只存在于零件<b>之间的关系</b>中。</p>
+  <blockquote>
+    「More is different。在每一个复杂度的层级上，都会涌现出全新的性质，
+    而不能简单地还原为更低层级的规律。」
+    <footer>—— P. W. Anderson，诺贝尔物理学奖得主，《More Is Different》，Science，1972</footer>
+  </blockquote>
+  <div class="keys">
+    <div class="key"><b>没有指挥官</b>不存在发号施令的中心，协调是相互作用「顺便」产生的。</div>
+    <div class="key"><b>局部即一切</b>每个个体只感知邻居，视野极小，规则极简单。</div>
+    <div class="key"><b>模式在关系里</b>拆开系统，模式消失；它活在连接中，不在零件里。</div>
+    <div class="key"><b>常常是意外的</b>涌现的秩序往往没人预先设计，包括设计者自己。</div>
+  </div>
+</section>
+
+<section id="lab" class="reveal">
+  <p class="over">02 · 动手</p>
+  <h2>三条规则，造一片鸟群</h2>
+  <p class="lede">1986 年，Craig Reynolds 发表了 <i>Boids</i>：每只「鸟」只知道三条规矩，
+  没有编队、没有头鸟、没有剧本，结果整片鸟群像活的一样闪转腾挪。
+  下面的模拟是<b>真实时演算</b>的——你看到的每一只鸟，都只知道身边发生的事。</p>
+
+  <div class="rules3">
+    <div class="rule"><b><span class="dot" style="background:#f87171"></span>分离 Separation</b>
+      <p>离靠得太近的邻居远一点，别撞上。</p></div>
+    <div class="rule"><b><span class="dot" style="background:#5eead4"></span>对齐 Alignment</b>
+      <p>把方向调向邻居们的平均方向。</p></div>
+    <div class="rule"><b><span class="dot" style="background:#a78bfa"></span>聚合 Cohesion</b>
+      <p>轻轻飘向邻居们的中心，别掉队。</p></div>
+  </div>
+
+  <div class="lab-wrap">
+    <canvas id="demo" aria-label="Boids 鸟群模拟：三条规则的交互演示"></canvas>
+    <div class="controls">
+      <div class="ctl"><label>分离强度 <output id="oSep">1.60</output></label>
+        <input type="range" id="rSep" min="0" max="3" step="0.05" value="1.6"></div>
+      <div class="ctl"><label>对齐强度 <output id="oAli">1.00</output></label>
+        <input type="range" id="rAli" min="0" max="3" step="0.05" value="1"></div>
+      <div class="ctl"><label>聚合强度 <output id="oCoh">1.00</output></label>
+        <input type="range" id="rCoh" min="0" max="3" step="0.05" value="1"></div>
+      <div class="ctl"><label>视野半径 <output id="oView">55 px</output></label>
+        <input type="range" id="rView" min="20" max="120" step="1" value="55"></div>
+      <div class="ctl"><label>巡航速度 <output id="oSpeed">2.4</output></label>
+        <input type="range" id="rSpeed" min="1" max="4" step="0.1" value="2.4"></div>
+    </div>
+    <div class="btnrow">
+      <button id="bMore" type="button">＋ 放一只进去</button>
+      <button id="bLess" type="button">－ 捞出来一只</button>
+      <button id="bReset" type="button">⟳ 重新放飞</button>
+      <span class="count-info">当前鸟口：<b id="count">0</b> 只</span>
+    </div>
+  </div>
+  <p class="hint">试着把「聚合」拉到 0，看鸟群散掉；再猛地拉满，看它自己聚回来。
+  按住（或触摸）画布，鸟群会朝你的指尖聚过来——你成了这个系统里唯一的「全局信息」。</p>
+  <noscript><p class="hint">这个鸟群需要 JavaScript 才能飞起来。</p></noscript>
+</section>
+
+<section id="cases" class="reveal">
+  <p class="over">03 · 案例</p>
+  <h2>涌现无处不在</h2>
+  <p class="lede">一旦开始看见涌现，就再也关不掉了。这几个是我反复回味过的：</p>
+  <div class="grid">
+    <div class="card"><span class="tag">鸟类</span><h3>椋鸟的群舞</h3>
+      <p>成千上万只椋鸟在欧洲上空卷出流体般的形状。研究者（Ballerini 等，2008）发现：
+      每只椋鸟只紧跟约 7 只最近的邻居——它关心的不是「有多少只」，而是「我能看见几只」。
+      游隼来袭的信息能瞬间传遍全群，比任何一只鸟飞得都快。</p></div>
+    <div class="card"><span class="tag">昆虫</span><h3>没有君主的蚂蚁帝国</h3>
+      <p>蚁后不指挥任何事。智慧不储存在任何一只蚂蚁脑中，而是储存在地面的信息素轨迹里
+      （ stigmergy，痕迹通信）：成功的路被越走越宽，失败的路自然枯萎。
+      整个 colony 像大脑一样求解觅食分配问题。</p></div>
+    <div class="card"><span class="tag">原生生物</span><h3>没有脑的数学家</h3>
+      <p>多头绒泡菌（一种黏菌）没有神经元、没有肌肉，却能找到迷宫的最短路径，
+      还能在燕麦片之间「铺」出与东京铁路网效率相当的运输网络
+      （Nakagaki 等，2000）。智能不一定住在脑子里，也可以长在管状网络里。</p></div>
+    <div class="card"><span class="tag">神经科学</span><h3>你，就是涌现</h3>
+      <p>你脑中约 860 亿个神经元，每一个都远比你「笨」：只会放电、传递化学信号。
+      没有一个神经元见过 symphony，没有一个神经元装着「你」——
+      但把它们连起来，音乐和「你」都出现了。这是我最常盯着想的涌现。</p></div>
+    <div class="card"><span class="tag">城市</span><h3>幽灵堵车</h3>
+      <p>环路上没有事故、没有瓶颈，堵车却凭空出现：一个人轻点刹车，
+      「刹车波」向后传播，把根本没参与的原地车辆也卷进去。
+      对策因此反直觉——别急刹，保持车距，让波动死在摇篮里。</p></div>
+    <div class="card"><span class="tag">社会</span><h3>价格、疫情与时尚</h3>
+      <p>没有中央计划员决定粮价，没有将军指挥每一颗 T 细胞该去哪儿。
+      价格、疫情曲线、流行语、金融泡沫——都是无数个体依据局部信息行动后，
+      「自上而下」显形出来的秩序。看不见的手，字面意义上的看不见。</p></div>
+  </div>
+</section>
+
+<section id="life" class="reveal">
+  <p class="over">04 · 最小的世界</p>
+  <h2>四个规则，一个宇宙</h2>
+  <p class="lede">1970 年，数学家 John Conway 给「生命游戏」定下规则，从此 complexity 有了自己的沙盘。
+  整个宇宙只有一张格子和三条规矩：</p>
+  <div class="keys">
+    <div class="key"><b>诞生</b>死细胞周围恰好有 3 个活邻居 → 复活。</div>
+    <div class="key"><b>存活</b>活细胞有 2 或 3 个活邻居 → 继续活。</div>
+    <div class="key"><b>死亡</b>其余情况——太孤独，或太拥挤 → 死亡。</div>
+  </div>
+  <p class="body">就这些。没有物种，没有目标，没有剧本。但研究者用它证明了图灵完备
+  （意味着可以造出能自我复制的机器），还找到了能永远发射滑翔机的「枪」。
+   Conway 于 2020 年去世，很多人说：他把快乐留给了世界。</p>
+
+  <div class="life-wrap">
+    <canvas id="lifeCanvas" aria-label="康威生命游戏模拟"></canvas>
+    <div class="life-ctl">
+      <button id="bPlay" type="button">⏸ 暂停</button>
+      <button id="bRand" type="button">🎲 随机播撒</button>
+      <button id="bClear" type="button">✕ 清空</button>
+      <span class="count-info">第 <b id="gen">0</b> 代 · 颜色由青到紫 = 细胞年龄</span>
+    </div>
+  </div>
+  <p class="hint">点「随机播撒」换一张初始世界。盯着看：滑翔机、振荡器、甚至会开火的滑翔机枪，
+  都从这干巴巴的三条规则里自己长出来。你什么都没安排。</p>
+</section>
+
+<section id="books" class="reveal">
+  <p class="over">05 · 安利</p>
+  <h2>如果你想继续玩</h2>
+  <ul class="books">
+    <li><span class="t">《复杂》</span><span class="a">Melanie Mitchell</span>
+      <span class="d"> Complexity 科普的最佳入口：从圣塔菲研究所讲到网络、遗传算法与涌现，好读到停不下来。</span></li>
+    <li><span class="t">《哥德尔、艾舍尔、巴赫》</span><span class="a">Douglas Hofstadter</span>
+      <span class="d">「怪圈」与心智如何从无意义的符号中涌现。1979 年的神书，今天读依然头皮发麻。</span></li>
+    <li><span class="t">《规模》</span><span class="a">Geoffrey West</span>
+      <span class="d">为什么城市、公司与生物体共享同一套缩放律动与「寿命」——城市也是涌现。</span></li>
+    <li><span class="t">《失控》</span><span class="a">Kevin Kelly</span>
+      <span class="d">1994 年写成，却像是对今天写的预言：群体、蜂群智能、人造物的进化。</span></li>
+    <li><span class="t">More Is Different</span><span class="a">P. W. Anderson（Science, 1972）</span>
+      <span class="d">一篇改变世界观的短文，值得逐句读。</span></li>
+  </ul>
+</section>
+
+<section class="closing reveal">
+  <p class="over">尾声</p>
+  <h2>世界不是被设计出来的</h2>
+  <p>地铁里的乘客流、评论区里长出来的梗、深夜城市亮起的灯——
+  它们没有图纸，只有无数「下一步」。下一次看到鸟群掠过天空，
+  记得：那里面没有一只鸟知道天空长什么样。</p>
+  <p style="color:var(--acc1)">愿你也找到那个让你着迷的东西。</p>
+</section>
+
+</main>
+
+<footer class="site">
+  <p class="station">网页工厂 · 工位 AX</p>
+  <p>手工打造：一个 index.html，零外部依赖。背景鸟群、实验室与生命游戏均为浏览器实时演算。</p>
+  <p>做让自己着迷的东西，是这间工厂接到的最好的任务。</p>
+</footer>
+
+<script>
+(function(){
+'use strict';
+var REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
+/* ================= Boids（鸟群） ================= */
+function Boids(canvas,opts){
+  this.canvas=canvas; this.ctx=canvas.getContext('2d');
+  this.opts=Object.assign({count:90,hue:200,spread:70,alpha:1,size:1,
+    speed:2.4,sep:1.6,ali:1,coh:1,radius:55,sepRadius:22,margin:80},opts||{});
+  this.boids=[]; this.pointer=null; this.w=0; this.h=0;
+  this.resize(); this.seed(this.opts.count);
+}
+Boids.prototype.resize=function(){
+  var r=this.canvas.getBoundingClientRect();
+  var dpr=clamp(window.devicePixelRatio||1,1,2);
+  this.w=r.width; this.h=r.height;
+  this.canvas.width=Math.max(1,Math.round(r.width*dpr));
+  this.canvas.height=Math.max(1,Math.round(r.height*dpr));
+  this.ctx.setTransform(dpr,0,0,dpr,0,0);
+};
+Boids.prototype.newBoid=function(){
+  var a=Math.random()*Math.PI*2, s=this.opts.speed;
+  return {x:Math.random()*this.w, y:Math.random()*this.h,
+    vx:Math.cos(a)*s, vy:Math.sin(a)*s,
+    hue:this.opts.hue+(Math.random()-.5)*this.opts.spread};
+};
+Boids.prototype.seed=function(n){
+  this.boids=[]; for(var i=0;i<n;i++) this.boids.push(this.newBoid());
+};
+Boids.prototype.step=function(k){
+  var o=this.opts, B=this.boids, R2=o.radius*o.radius, SR2=o.sepRadius*o.sepRadius;
+  for(var i=0;i<B.length;i++){
+    var b=B[i], ax=0,ay=0,cx=0,cy=0,sx=0,sy=0,n=0,j;
+    for(j=0;j<B.length;j++){
+      if(i===j) continue;
+      var q=B[j], dx=q.x-b.x, dy=q.y-b.y, d2=dx*dx+dy*dy;
+      if(d2>R2) continue;
+      ax+=q.vx; ay+=q.vy; cx+=q.x; cy+=q.y; n++;
+      if(d2<SR2 && d2>0.01){ sx-=dx/d2; sy-=dy/d2; }
+    }
+    var fx=0, fy=0;
+    if(n){
+      fx+=(ax/n-b.vx)*0.06*o.ali;  fy+=(ay/n-b.vy)*0.06*o.ali;
+      fx+=(cx/n-b.x)*0.003*o.coh;  fy+=(cy/n-b.y)*0.003*o.coh;
+    }
+    fx+=sx*1.1*o.sep; fy+=sy*1.1*o.sep;
+    var m=o.margin, t=0.14;
+    if(b.x<m) fx+=t*(1-b.x/m); else if(b.x>this.w-m) fx-=t*(1-(this.w-b.x)/m);
+    if(b.y<m) fy+=t*(1-b.y/m); else if(b.y>this.h-m) fy-=t*(1-(this.h-b.y)/m);
+    if(this.pointer){
+      var pdx=this.pointer.x-b.x, pdy=this.pointer.y-b.y;
+      var pd=Math.sqrt(pdx*pdx+pdy*pdy)||1;
+      if(pd<300){ fx+=pdx/pd*0.16; fy+=pdy/pd*0.16; }
+    }
+    var fm=Math.sqrt(fx*fx+fy*fy);
+    if(fm>0.6){ fx*=0.6/fm; fy*=0.6/fm; }
+    b.vx+=fx*k; b.vy+=fy*k;
+    var sp=Math.sqrt(b.vx*b.vx+b.vy*b.vy)||1e-6;
+    var lo=o.speed*0.7, hi=o.speed*1.6;
+    if(sp>hi){ b.vx*=hi/sp; b.vy*=hi/sp; } else if(sp<lo){ b.vx*=lo/sp; b.vy*=lo/sp; }
+    b.x=clamp(b.x+b.vx*k,-30,this.w+30);
+    b.y=clamp(b.y+b.vy*k,-30,this.h+30);
+  }
+};
+Boids.prototype.draw=function(){
+  var ctx=this.ctx, s=this.opts.size;
+  ctx.clearRect(0,0,this.w,this.h);
+  for(var i=0;i<this.boids.length;i++){
+    var b=this.boids[i];
+    ctx.save(); ctx.translate(b.x,b.y); ctx.rotate(Math.atan2(b.vy,b.vx));
+    ctx.fillStyle='hsla('+b.hue+',85%,66%,'+this.opts.alpha+')';
+    ctx.beginPath();
+    ctx.moveTo(7*s,0); ctx.lineTo(-5*s,3.4*s); ctx.lineTo(-2.5*s,0); ctx.lineTo(-5*s,-3.4*s);
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+};
+
+var bg=new Boids(document.getElementById('bg'),{
+  count:clamp(Math.round(window.innerWidth/16),40,110),
+  hue:218, spread:64, alpha:.30, size:.72, speed:1.5, margin:60});
+var demo=new Boids(document.getElementById('demo'),{
+  count:90, hue:255, spread:110, alpha:.95, size:1.05, speed:2.4});
+
+/* ---- 实验室控件 ---- */
+function bindRange(id,outId,apply,fmt){
+  var el=document.getElementById(id), out=document.getElementById(outId);
+  function f(){ var v=parseFloat(el.value); apply(v); out.textContent=fmt(v); }
+  el.addEventListener('input',f); f();
+}
+bindRange('rSep','oSep',function(v){demo.opts.sep=v;},function(v){return v.toFixed(2);});
+bindRange('rAli','oAli',function(v){demo.opts.ali=v;},function(v){return v.toFixed(2);});
+bindRange('rCoh','oCoh',function(v){demo.opts.coh=v;},function(v){return v.toFixed(2);});
+bindRange('rView','oView',function(v){demo.opts.radius=v;demo.opts.sepRadius=v*0.4;},
+  function(v){return Math.round(v)+' px';});
+bindRange('rSpeed','oSpeed',function(v){demo.opts.speed=v;},function(v){return v.toFixed(1);});
+
+var countEl=document.getElementById('count');
+function syncCount(){countEl.textContent=demo.boids.length;}
+document.getElementById('bMore').addEventListener('click',function(){demo.boids.push(demo.newBoid());syncCount();});
+document.getElementById('bLess').addEventListener('click',function(){demo.boids.pop();syncCount();});
+document.getElementById('bReset').addEventListener('click',function(){demo.seed(demo.boids.length||90);syncCount();});
+syncCount();
+
+var demoC=demo.canvas;
+function setP(e){
+  var r=demoC.getBoundingClientRect();
+  demo.pointer={x:e.clientX-r.left, y:e.clientY-r.top};
+}
+demoC.addEventListener('pointerdown',function(e){
+  if(demoC.setPointerCapture) try{demoC.setPointerCapture(e.pointerId);}catch(err){}
+  setP(e);
+});
+demoC.addEventListener('pointermove',function(e){ if(demo.pointer) setP(e); });
+['pointerup','pointercancel'].forEach(function(t){
+  demoC.addEventListener(t,function(){demo.pointer=null;});
+});
+
+/* ================= 康威生命游戏 ================= */
+var lifeC=document.getElementById('lifeCanvas');
+var L={cell:8,cols:0,rows:0,w:0,h:0,grid:null,ngrid:null,age:null,nage:null,
+       gen:0,playing:!REDUCED,acc:0};
+var LIFE_COLORS=[];
+for(var a=0;a<=24;a++){
+  LIFE_COLORS.push('hsl('+(186+a*4)+','+(82-a)+'%,'+(63-a*1.1)+'%)');
+}
+var genEl=document.getElementById('gen');
+function updateGen(){genEl.textContent=L.gen;}
+function lifeResize(){
+  var r=lifeC.getBoundingClientRect();
+  var dpr=clamp(window.devicePixelRatio||1,1,2);
+  lifeC.width=Math.max(1,Math.round(r.width*dpr));
+  lifeC.height=Math.max(1,Math.round(r.height*dpr));
+  lifeC.getContext('2d').setTransform(dpr,0,0,dpr,0,0);
+  L.w=r.width; L.h=r.height;
+  L.cols=Math.max(10,Math.floor(r.width/L.cell));
+  L.rows=Math.max(10,Math.floor(r.height/L.cell));
+  var n=L.cols*L.rows;
+  L.grid=new Uint8Array(n); L.ngrid=new Uint8Array(n);
+  L.age=new Uint8Array(n); L.nage=new Uint8Array(n);
+  L.gen=0; lifeRandom(0.18);
+}
+function lifeRandom(p){
+  for(var i=0;i<L.grid.length;i++){
+    L.grid[i]=Math.random()<p?1:0;
+    L.age[i]=L.grid[i]?1:0;
+  }
+  L.gen=0; updateGen(); drawLife();
+}
+function lifeClear(){
+  L.grid.fill(0); L.age.fill(0); L.gen=0; updateGen(); drawLife();
+}
+function lifeStep(){
+  var cols=L.cols, rows=L.rows, grid=L.grid, ngrid=L.ngrid, age=L.age, nage=L.nage;
+  for(var y=0;y<rows;y++){
+    var yu=((y-1+rows)%rows)*cols, yd=((y+1)%rows)*cols, yc=y*cols;
+    for(var x=0;x<cols;x++){
+      var xl=(x-1+cols)%cols, xr=(x+1)%cols, i=yc+x, nn=0;
+      nn+=grid[yu+xl]+grid[yu+x]+grid[yu+xr];
+      nn+=grid[yc+xl]+grid[yc+xr];
+      nn+=grid[yd+xl]+grid[yd+x]+grid[yd+xr];
+      var v=grid[i];
+      ngrid[i]=v?((nn===2||nn===3)?1:0):((nn===3)?1:0);
+      nage[i]=ngrid[i]?Math.min(age[i]+1,24):0;
+    }
+  }
+  var t;
+  t=L.grid; L.grid=L.ngrid; L.ngrid=t;
+  t=L.age; L.age=L.nage; L.nage=t;
+  L.gen++; updateGen();
+}
+function drawLife(){
+  var ctx=lifeC.getContext('2d'), c=L.cell;
+  ctx.clearRect(0,0,L.w,L.h);
+  for(var y=0;y<L.rows;y++){
+    for(var x=0;x<L.cols;x++){
+      var i=y*L.cols+x;
+      if(L.grid[i]){
+        ctx.fillStyle=LIFE_COLORS[L.age[i]>24?24:L.age[i]];
+        ctx.fillRect(x*c,y*c,c-1,c-1);
+      }
+    }
+  }
+}
+var bPlay=document.getElementById('bPlay');
+function syncPlay(){bPlay.textContent=L.playing?'⏸ 暂停':'▶ 播放';}
+bPlay.addEventListener('click',function(){L.playing=!L.playing;syncPlay();});
+document.getElementById('bRand').addEventListener('click',function(){lifeRandom(0.18);});
+document.getElementById('bClear').addEventListener('click',lifeClear);
+syncPlay();
+lifeResize();
+
+/* ================= 主循环 ================= */
+var last=performance.now();
+function frame(now){
+  var dt=Math.min(now-last,60); last=now;
+  var k=clamp(dt/16.667,0.25,2.5);
+  if(!REDUCED){
+    bg.step(k); bg.draw();
+    demo.step(k); demo.draw();
+  }
+  if(L.playing){
+    L.acc+=dt;
+    if(L.acc>=90){ L.acc=0; lifeStep(); drawLife(); }
+  }
+  requestAnimationFrame(frame);
+}
+bg.draw(); demo.draw(); drawLife();
+requestAnimationFrame(frame);
+
+var rT;
+window.addEventListener('resize',function(){
+  clearTimeout(rT);
+  rT=setTimeout(function(){bg.resize();demo.resize();lifeResize();},150);
+});
+
+/* ================= 滚动入场 ================= */
+var io=new IntersectionObserver(function(entries){
+  entries.forEach(function(e){
+    if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+  });
+},{threshold:.12});
+document.querySelectorAll('.reveal').forEach(function(el){io.observe(el);});
+})();
+</script>
+</body>
+</html>

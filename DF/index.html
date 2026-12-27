@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="曼德博集合：一张由 z² + c 写成的、通往无限的交互式地图。滚轮缩放，拖拽平移，每一帧都由你的浏览器实时计算。">
+<title>曼德博集合 · 一张通往无限的地图</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='%230a0e18' stroke='%237dd3fc' stroke-width='5'/%3E%3Ccircle cx='38' cy='50' r='16' fill='none' stroke='%237dd3fc' stroke-width='5'/%3E%3Ccircle cx='72' cy='50' r='8' fill='%237dd3fc'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#07090f;
+  --bg2:#0b0e16;
+  --panel:#10151f;
+  --line:#222b3d;
+  --text:#eae8e1;
+  --muted:#9aa2b4;
+  --faint:#6b7385;
+  --accent:#7dd3fc;
+  --accent2:#f0abfc;
+  --serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","STSong",Georgia,"Times New Roman",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --mono:"SF Mono",SFMono-Regular,ui-monospace,"JetBrains Mono",Menlo,Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  line-height:1.7;
+  overflow-x:hidden;
+}
+::selection{background:rgba(125,211,252,.28)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:#2a3348;border-radius:5px}
+a{color:var(--accent);text-decoration:none}
+
+/* ---------- HERO ---------- */
+.hero{
+  position:relative;
+  height:100vh;
+  height:100svh;
+  min-height:560px;
+  overflow:hidden;
+  background:#04060c;
+}
+#fractal{
+  position:absolute;inset:0;
+  width:100%;height:100%;
+  display:block;
+  touch-action:pan-y;
+  cursor:grab;
+  outline:none;
+}
+#fractal:active{cursor:grabbing}
+#fractal:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.vignette{
+  position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:
+    linear-gradient(to bottom, rgba(4,6,12,.55), transparent 18%),
+    radial-gradient(ellipse at center, transparent 52%, rgba(3,5,10,.62) 100%);
+}
+.brand{
+  position:absolute;top:22px;left:28px;z-index:3;
+  font-family:var(--mono);font-size:.78rem;letter-spacing:.28em;
+  color:rgba(255,255,255,.72);
+  text-shadow:0 1px 8px rgba(0,0,0,.8);
+  pointer-events:none;
+}
+.brand b{color:var(--accent);font-weight:600}
+.topnav{
+  position:absolute;top:20px;right:28px;z-index:3;
+  display:flex;gap:20px;
+  font-family:var(--mono);font-size:.74rem;letter-spacing:.14em;
+}
+.topnav a{color:rgba(255,255,255,.66);transition:color .2s}
+.topnav a:hover{color:var(--accent)}
+.hero-title{
+  position:absolute;z-index:2;pointer-events:none;
+  left:clamp(20px,6vw,84px);top:50%;transform:translateY(-60%);
+  max-width:min(640px,86vw);
+}
+.hero-title .kicker{
+  font-family:var(--mono);font-size:.72rem;letter-spacing:.42em;
+  color:var(--accent);text-transform:uppercase;margin-bottom:16px;
+  text-shadow:0 1px 10px rgba(0,0,0,.9);
+}
+.hero-title h1{
+  font-family:var(--serif);
+  font-size:clamp(2.7rem,7.5vw,5.2rem);
+  font-weight:700;letter-spacing:.08em;line-height:1.12;
+  text-shadow:0 2px 24px rgba(0,0,0,.85),0 0 60px rgba(125,211,252,.18);
+}
+.hero-title .formula{
+  font-family:var(--mono);
+  font-size:clamp(.95rem,2vw,1.15rem);
+  color:var(--accent2);
+  margin-top:14px;letter-spacing:.06em;
+  text-shadow:0 1px 10px rgba(0,0,0,.9);
+}
+.hero-title .hint{
+  margin-top:18px;font-size:.88rem;color:rgba(233,231,224,.82);
+  text-shadow:0 1px 8px rgba(0,0,0,.9);
+}
+.scroll-cue{
+  position:absolute;right:26px;bottom:26px;z-index:3;
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  font-family:var(--mono);font-size:.68rem;letter-spacing:.2em;
+  color:rgba(255,255,255,.6);
+  animation:bob 2.4s ease-in-out infinite;
+}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
+
+/* ---------- HUD ---------- */
+.hud{
+  position:absolute;z-index:4;
+  left:50%;bottom:16px;transform:translateX(-50%);
+  width:min(1060px,calc(100% - 24px));
+  background:rgba(9,13,21,.74);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:16px;
+  padding:12px 16px;
+  display:flex;flex-direction:column;gap:10px;
+  box-shadow:0 12px 40px rgba(0,0,0,.5);
+}
+.hud-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.chip,.btn{
+  font-family:var(--mono);font-size:.74rem;letter-spacing:.05em;
+  color:var(--text);
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:999px;
+  padding:6px 14px;
+  cursor:pointer;
+  transition:background .18s,border-color .18s,transform .12s;
+}
+.chip:hover,.btn:hover{background:rgba(125,211,252,.14);border-color:rgba(125,211,252,.5)}
+.chip:active,.btn:active{transform:scale(.96)}
+.btn.accent{border-color:rgba(125,211,252,.55);color:var(--accent)}
+.ctl{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:var(--mono);font-size:.72rem;color:var(--muted);
+  letter-spacing:.04em;
+}
+.ctl select{
+  font-family:var(--mono);font-size:.74rem;
+  background:#0c1220;color:var(--text);
+  border:1px solid rgba(255,255,255,.14);border-radius:8px;
+  padding:5px 8px;cursor:pointer;
+}
+.ctl input[type=range]{width:110px;accent-color:var(--accent);cursor:pointer}
+.ctl .val{color:var(--accent);min-width:3.2em;text-align:right}
+.readout{margin-left:auto;display:flex;gap:14px;align-items:baseline}
+.readout .zoom{font-family:var(--mono);font-size:.82rem;color:var(--accent);font-weight:600}
+.readout .center{font-family:var(--mono);font-size:.7rem;color:var(--faint)}
+#modeNote{display:none;font-family:var(--mono);font-size:.68rem;color:var(--accent2)}
+noscript .ns{
+  position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:20px 28px;font-size:.9rem;color:var(--muted);
+}
+
+/* ---------- SECTIONS ---------- */
+section{padding:104px 24px;position:relative}
+section.alt{background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.wrap{max-width:860px;margin:0 auto}
+.kicker{
+  font-family:var(--mono);font-size:.72rem;letter-spacing:.38em;
+  color:var(--accent);text-transform:uppercase;margin-bottom:16px;
+}
+h2{
+  font-family:var(--serif);
+  font-size:clamp(1.85rem,4.5vw,2.7rem);
+  font-weight:700;line-height:1.3;letter-spacing:.03em;
+  margin-bottom:20px;
+}
+.lead{font-size:1.14rem;color:#c9cedb;line-height:1.95;margin-bottom:26px}
+p{color:#b6bccb;margin-bottom:1.15em}
+p strong,li strong{color:var(--text)}
+.accent{color:var(--accent)}
+.pinkish{color:var(--accent2)}
+
+.spectrum{
+  margin:30px 0 8px;border-radius:10px;overflow:hidden;
+  border:1px solid var(--line);
+}
+.spectrum .bar{
+  height:16px;
+  background:linear-gradient(90deg,
+    #080a28 0%,#143ca0 20%,#50aaff 40%,#ebf5ff 55%,
+    #ffbe5a 70%,#fa5a32 85%,#080a28 100%);
+}
+.spectrum .bar.lava{background:linear-gradient(90deg,#05000f 0%,#460a5a 25%,#be2838 50%,#fa8c14 70%,#ffeb82 85%,#05000f 100%)}
+.spectrum .labels{
+  display:flex;justify-content:space-between;
+  font-family:var(--mono);font-size:.68rem;color:var(--faint);
+  padding:8px 4px 0;letter-spacing:.05em;
+}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:34px}
+.card{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:22px 22px 18px;
+  transition:transform .25s,border-color .25s,box-shadow .25s;
+}
+.card:hover{transform:translateY(-4px);border-color:rgba(125,211,252,.45);box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.card h3{font-size:1.02rem;font-weight:600;margin-bottom:10px;color:var(--text);letter-spacing:.02em}
+.card p{font-size:.9rem;color:var(--muted);margin-bottom:0;line-height:1.8}
+.card .idx{font-family:var(--mono);font-size:.68rem;color:var(--accent);letter-spacing:.3em;display:block;margin-bottom:10px}
+.card code,.inline-code{
+  font-family:var(--mono);font-size:.86em;
+  background:#0a0f1a;border:1px solid var(--line);
+  padding:1px 6px;border-radius:5px;color:#a5d8ff;
+}
+
+/* timeline */
+.timeline{margin-top:40px;border-left:2px solid var(--line);margin-left:6px;padding-left:30px}
+.t-item{position:relative;padding-bottom:36px}
+.t-item:last-child{padding-bottom:6px}
+.t-item::before{
+  content:"";position:absolute;left:-37px;top:8px;
+  width:10px;height:10px;border-radius:50%;
+  background:var(--accent);box-shadow:0 0 14px rgba(125,211,252,.8);
+}
+.t-item.milestone::before{background:var(--accent2);box-shadow:0 0 14px rgba(240,171,252,.8)}
+.t-year{font-family:var(--mono);font-size:.8rem;color:var(--accent);letter-spacing:.12em;margin-bottom:4px}
+.t-item h3{font-size:1.05rem;font-weight:600;margin-bottom:6px}
+.t-item p{font-size:.93rem;margin-bottom:0}
+
+/* code block */
+pre.code{
+  background:#080c14;
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:22px 24px;
+  overflow-x:auto;
+  font-family:var(--mono);
+  font-size:.84rem;line-height:1.85;
+  margin:26px 0;
+  color:#c8d0e0;
+}
+pre.code .c{color:#5c677d;font-style:italic}
+pre.code .k{color:#7dd3fc}
+pre.code .n{color:#f0abfc}
+pre.code .s{color:#fbbf77}
+
+/* quote */
+.quote-sec{text-align:left}
+blockquote.big{
+  font-family:var(--serif);
+  font-size:clamp(1.35rem,3vw,1.9rem);
+  font-style:italic;line-height:1.85;
+  color:var(--text);
+  border-left:3px solid var(--accent);
+  padding-left:28px;
+  margin:36px 0 18px;
+}
+blockquote.big .qm{color:var(--accent);font-size:1.4em;line-height:0}
+.attrib{font-family:var(--mono);font-size:.78rem;color:var(--muted);letter-spacing:.08em;padding-left:31px}
+.btn.big{display:inline-block;margin-top:34px;padding:12px 26px;font-size:.85rem;border-radius:999px}
+
+/* footer */
+footer{
+  border-top:1px solid var(--line);
+  padding:44px 24px 52px;
+  text-align:center;
+  font-family:var(--mono);
+  font-size:.72rem;color:var(--faint);
+  letter-spacing:.12em;line-height:2.1;
+}
+footer .accent{color:var(--accent)}
+
+/* reveal on scroll */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none;transition:none}
+  .scroll-cue{animation:none}
+}
+
+@media (max-width:900px){
+  .scroll-cue{display:none}
+}
+@media (max-width:720px){
+  .topnav{display:none}
+  .hero-title{top:auto;bottom:190px;transform:none}
+  .hud{bottom:10px;padding:10px 12px}
+  .readout{margin-left:0;width:100%}
+  section{padding:78px 20px}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= HERO：交互式曼德博集合 ================= -->
+<header class="hero" id="top">
+  <canvas id="fractal" tabindex="0" aria-label="交互式曼德博集合：滚轮缩放，拖拽平移，点击深入"></canvas>
+  <div class="vignette"></div>
+  <div class="brand">∞ <b>曼德博实验室</b> · FRACTAL LAB</div>
+  <nav class="topnav" aria-label="页面导航">
+    <a href="#about">是什么</a>
+    <a href="#infinite">无限</a>
+    <a href="#history">历史</a>
+    <a href="#cheatsheet">小抄</a>
+    <a href="#diy">动手</a>
+    <a href="#facts">冷知识</a>
+  </nav>
+
+  <div class="hero-title">
+    <p class="kicker">Interactive Fractal · 实时渲染</p>
+    <h1>曼德博集合</h1>
+    <p class="formula">z<sub>n+1</sub> = z<sub>n</sub><sup>2</sup> + c&nbsp;&nbsp;（从 z₀ = 0 出发）</p>
+    <p class="hint">滚轮缩放 · 拖拽平移 · 点击深入 —— 你看到的每一帧，都是显卡此刻算出的几百万条轨道。</p>
+  </div>
+
+  <div class="scroll-cue"><span>SCROLL</span><span>↓</span></div>
+
+  <div class="hud" role="group" aria-label="分形控制台">
+    <div class="hud-row" id="presetRow">
+      <!-- 预设按钮由 JS 生成 -->
+    </div>
+    <div class="hud-row">
+      <label class="ctl">配色
+        <select id="palSel" aria-label="选择配色"></select>
+      </label>
+      <label class="ctl">迭代上限
+        <input type="range" id="iterRange" min="100" max="1200" step="50" value="250" aria-label="迭代上限">
+        <span class="val" id="iterVal">250</span>
+      </label>
+      <button class="btn accent" id="resetBtn" type="button">⟲ 重置</button>
+      <div class="readout">
+        <span class="zoom" id="zoomRead">×1.0</span>
+        <span class="center" id="centerRead"></span>
+      </div>
+      <span id="modeNote">（兼容模式：软件渲染，略慢）</span>
+    </div>
+  </div>
+
+  <noscript><div class="ns">本页的交互分形需要 JavaScript。下方的文字内容仍然可读——它讲的是这条公式：z ← z² + c。</div></noscript>
+</header>
+
+<main>
+
+<!-- ================= 01 它是什么 ================= -->
+<section id="about">
+  <div class="wrap">
+    <p class="kicker reveal">01 · 它是什么</p>
+    <h2 class="reveal">这张图不是画出来的，<br>是<span class="accent">算</span>出来的</h2>
+    <p class="lead reveal">把整个复平面摊在你面前。平面上的每一个点 <strong>c</strong>，都代表一条极简的规则：把任何数 z 变成 <strong>z² + c</strong>。</p>
+    <p class="reveal">现在挑一个 c，从 z = 0 出发，把这条规则反复执行下去：0 → c → c² + c → ……绝大多数 c 会看到同一种结局——数值越滚越大，直奔无穷，我们说它<strong>逃逸</strong>了。但也有一些 c，让轨道永远在有限的区域里打转：不爆炸，也不归零，就是徘徊。</p>
+    <p class="reveal">把所有「徘徊者」涂成黑色，把「逃逸者」按逃跑的快慢上色——你得到的那片黑色剪影，就是<strong>曼德博集合</strong>。屏幕上每一个像素都是一场独立的实验：一次迭代、一次判决、一次逃逸。</p>
+    <div class="reveal">
+      <div class="spectrum">
+        <div class="bar"></div>
+        <div class="labels"><span>■ 黑色：轨道有界，属于集合</span><span>彩色：按逃逸快慢着色（平滑迭代计数）</span></div>
+      </div>
+    </div>
+    <p class="reveal" style="margin-top:26px">它最迷人的地方在于：<strong>你永远看不到它的「全貌」</strong>。放大得越深，轮廓就越曲折，细节就越多——没有尽头，也不重复。这不是滤镜，不是幻觉，是数学生来的样子。</p>
+  </div>
+</section>
+
+<!-- ================= 02 简单规则，无限宇宙 ================= -->
+<section id="infinite" class="alt">
+  <div class="wrap">
+    <p class="kicker reveal">02 · 简单规则，无限宇宙</p>
+    <h2 class="reveal">八个字符的公式，<br>一个装得下「无穷」的宇宙</h2>
+    <p class="lead reveal"><span class="inline-code">z ← z² + c</span>。这是数学里最著名的「简单规则产生复杂世界」的例子——没有之一。</p>
+    <div class="grid">
+      <div class="card reveal"><h3>螺旋，取之不尽</h3><p>放大边界，你会发现螺旋永远用不完：海马尾、象鼻、双螺旋、闪电状的丝……每一层放大都是一种全新的地貌。</p></div>
+      <div class="card reveal"><h3>集合里藏着集合</h3><p>那根伸向右边的「触角」上挂着一串串<strong>迷你曼德博</strong>——整个集合的缩影，套着整个集合，像俄罗斯套娃一样没有底。</p></div>
+      <div class="card reveal"><h3>维数恰好是 2</h3><p>1991 年，Shishikura 证明：边界的 Hausdorff 维数恰好等于 2。它「填满」了平面，却不属于任何你认识的图形。</p></div>
+      <div class="card reveal"><h3>一个悬置几十年的猜想</h3><p>它到底局部连通吗？这就是 <strong>MLC 猜想</strong>。没人能证明，也没人能否定。一张「简单」的图，至今还留着未解的锁孔。</p></div>
+    </div>
+    <p class="reveal" style="margin-top:30px">所以，每次放大都不是在放大「同一张图」，而是在<strong>发现一张新图</strong>。 Mandelbrot 本人花了毕生精力 Zoom in，他说自己最享受的时刻，就是看到一片从未见过的结构。</p>
+  </div>
+</section>
+
+<!-- ================= 03 历史 ================= -->
+<section id="history">
+  <div class="wrap">
+    <p class="kicker reveal">03 · 一张图的历史</p>
+    <h2 class="reveal">从沉睡的理论，到全民偶像</h2>
+    <div class="timeline">
+      <div class="t-item reveal">
+        <div class="t-year">1860s – 1918 · 史前时代</div>
+        <h3>地基</h3>
+        <p>Cayley 等 19 世纪数学家已经开始研究这类二次多项式的迭代；1918 年，Fatou 与 Julia 的开创性工作奠定了复动力系统。当时没有计算机，这些理论一睡就是几十年。</p>
+      </div>
+      <div class="t-item reveal">
+        <div class="t-year">1975 · 造词</div>
+        <h3>「Fractal」诞生</h3>
+        <p>Benoît Mandelbrot 从拉丁语 fractus（破碎）造出 <strong>fractal</strong> 一词，用来描述云、山、海岸线、闪电——那些「用尺子量不出长度」的自然形状。</p>
+      </div>
+      <div class="t-item reveal">
+        <div class="t-year">1978 · 雏形</div>
+        <h3>第一次露面</h3>
+        <p>Brooks 与 Matelski 在研究中触及了这个集合的样貌（论文直到 1981 年才发表）。它安静地躺在数论与动力系统的文献里。</p>
+      </div>
+      <div class="t-item milestone reveal">
+        <div class="t-year">1980 · 命名与着迷</div>
+        <h3>Mandelbrot 上头了</h3>
+        <p>在 IBM 研究院，Mandelbrot 系统地研究迭代 z² + c：给它画图、测量它、命名它，从此一发不可收拾。这张图从此有了他的名字。</p>
+      </div>
+      <div class="t-item reveal">
+        <div class="t-year">1982 · 立言</div>
+        <h3>《自然中的分形几何》</h3>
+        <p>划时代的著作出版：「云不是球体，山不是圆锥……」分形从实验室走向整个科学界。</p>
+      </div>
+      <div class="t-item reveal">
+        <div class="t-year">1985 前后 · 出圈</div>
+        <h3>IBM 海报</h3>
+        <p>IBM 的海报与展示把同一集合的多个放大倍率印在一起，公众第一次直观地看到「无限细节」是什么样子。这张图成了科学可视化的开山图腾。</p>
+      </div>
+      <div class="t-item reveal">
+        <div class="t-year">1980s · 理论黄金期</div>
+        <h3>Douady 与 Hubbard</h3>
+        <p>他们证明曼德博集合是连通的，建立起「参数空间」理论，并理清了它与 Julia 集的血缘关系。M 不再只是一张图，而成为一整个理论的骨架。</p>
+      </div>
+      <div class="t-item reveal">
+        <div class="t-year">1991 · 定维</div>
+        <h3>边界维数 = 2</h3>
+        <p>Shishikura 证明边界的 Hausdorff 维数恰好为 2——「刚好填满平面，却不是任何熟悉的图形」，一句精确的数学诗。</p>
+      </div>
+      <div class="t-item milestone reveal">
+        <div class="t-year">2010 · 落幕</div>
+        <h3>Mandelbrot 逝世</h3>
+        <p>华沙出生（1924）、IBM 三十五年、耶鲁与哈佛的讲台……他享年 86 岁。他留给世界的不只是一张图，而是一双重新「看形状」的眼睛。</p>
+      </div>
+      <div class="t-item reveal">
+        <div class="t-year">今天 · 在你手里</div>
+        <h3>实时渲染的时代</h3>
+        <p>你正在用浏览器的 GPU 着色器实时重算这张图。你每缩放一下，就是几百万条轨道在几毫秒内跑完一遍数学实验。这张图，现在握在你手里。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 04 数学小抄 ================= -->
+<section id="cheatsheet" class="alt">
+  <div class="wrap">
+    <p class="kicker reveal">04 · 数学小抄</p>
+    <h2 class="reveal">六张卡片，读懂它的骨架</h2>
+    <div class="grid">
+      <div class="card reveal"><span class="idx">CARD 01</span><h3>逃逸半径只要 2</h3><p>一旦 |z| 超过 2，之后的每一步都会把数值平方放大，再也回不了头。所以判断「爆炸」，只需比较 |z|² 和 4——一个再朴素不过的判据。</p></div>
+      <div class="card reveal"><span class="idx">CARD 02</span><h3>主心形的坐标</h3><p>心形边界上的点可以写成 <span class="inline-code">c(θ) = e<sup>iθ</sup>/2 − e<sup>2iθ</sup>/4</span>。θ = 0 时得到右边那个尖点 c = 1/4。整颗「心」就是 θ 转一圈的轨迹。</p></div>
+      <div class="card reveal"><span class="idx">CARD 03</span><h3>旁边那颗圆</h3><p>紧贴心形左侧的大圆是周期 2 的「气泡」：圆心 c = −1，半径 1/4。圆内每个点都对应一条周期为 2 的轨道—— z 在两个值之间来回弹跳。</p></div>
+      <div class="card reveal"><span class="idx">CARD 04</span><h3>三条著名轨道</h3><p>c = 0：0, 0, 0, …（躺平）。<br>c = −2：0 → −2 → 2 → 2 → …（踩中不动点，绝处逢生）。<br>c = 1：0 → 1 → 2 → 5 → 26 → 677 → …（平方火箭，一秒逃逸）。</p></div>
+      <div class="card reveal"><span class="idx">CARD 05</span><h3>完美的镜像</h3><p>c 和它的共轭 c̄ 会经历一模一样的旅程，所以整个集合关于实轴严格对称。你在上半平面看到的每一缕丝，下半平面都有一份镜像。</p></div>
+      <div class="card reveal"><span class="idx">CARD 06</span><h3>它是 Julia 的地图</h3><p>Douady–Hubbard 定理：c 属于 M，当且仅当 f<sub>c</sub>(z) = z² + c 的 Julia 集是连通的。想看 Julia 集？先来 M 上查个坐标——这就是「参数空间」的意义。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 05 亲手写一遍 ================= -->
+<section id="diy">
+  <div class="wrap">
+    <p class="kicker reveal">05 · 亲手写一遍</p>
+    <h2 class="reveal">你不需要超级计算机，<br>只需要一个循环</h2>
+    <p class="lead reveal">下面这十行，就是这张图的全部秘密。对屏幕上的每一个像素 (cx, cy)，执行它：</p>
+<pre class="code reveal"><span class="c">// 对每一个像素 (cx, cy)：</span>
+<span class="k">let</span> zx = <span class="n">0</span>, zy = <span class="n">0</span>, n = <span class="n">0</span>;
+<span class="k">while</span> (zx*zx + zy*zy &lt;= <span class="n">4</span> &amp;&amp; n &lt; MAX) {
+  <span class="k">const</span> nx = zx*zx - zy*zy + cx;  <span class="c">// 实部：x² − y² + cx</span>
+  zy = <span class="n">2</span>*zx*zy + cy;               <span class="c">// 虚部：2xy + cy</span>
+  zx = nx;
+  n++;
+}
+<span class="k">if</span> (n &gt;= MAX) 涂黑;                <span class="c">// 有界：属于曼德博集合</span>
+<span class="k">else</span> 按 n 上色;                    <span class="c">// 逃逸：n 越大，逃得越慢</span></pre>
+    <p class="reveal">MAX 取 100，就能看清全貌；取 10000，才能看清边界的毛边。想放大到 10<sup>13</sup> 倍？普通浮点数的十几位有效数字不够用了，得请出<strong>任意精度算术</strong>——那是另一个深坑，也是另一个故事。</p>
+    <p class="reveal">顺便说：你在这页面上每一次缩放，GPU 都在几毫秒内把几百万条这样的循环重算一遍。<strong>你刚刚不是在「看」一张图，你是在运行它。</strong></p>
+  </div>
+</section>
+
+<!-- ================= 06 冷知识 ================= -->
+<section id="facts" class="alt">
+  <div class="wrap">
+    <p class="kicker reveal">06 · 冷知识</p>
+    <h2 class="reveal">关于它的一些碎片</h2>
+    <div class="grid">
+      <div class="card reveal"><span class="idx">№ 01</span><h3>词比图早</h3><p>「fractal」这个词 1975 年就诞生了，比曼德博集合的「成名」还早几年——先有词，后有图，词追上了图。</p></div>
+      <div class="card reveal"><span class="idx">№ 02</span><h3>藏起来的一生</h3><p>Mandelbrot 1924 年生于华沙。二战期间，他与家人靠伪造的身份在法国藏匿，躲过了纳粹；他的母亲没能活下来。他后来说，那段经历让他对「生存」与「形状」都格外敏感。</p></div>
+      <div class="card reveal"><span class="idx">№ 03</span><h3>IBM 的人</h3><p>他在 IBM 研究院工作了三十多年，「IBM 研究员」是他一生的标签之一，后来成为耶鲁与哈佛的教授。那张图，是在上班时间里「顺便」算出来的。</p></div>
+      <div class="card reveal"><span class="idx">№ 04</span><h3>海报即圣物</h3><p>1980 年代那张展示多个放大倍率的 IBM 海报，如今是分形收藏家眼中的「第一版黑胶」。</p></div>
+      <div class="card reveal"><span class="idx">№ 05</span><h3>本尊的抱怨</h3><p>他晚年抱怨过：「fractal」被滥用到了任何皱皱巴巴的东西上。他对这个词的执念，恰恰证明它在 seriousness 上从未被高估。</p></div>
+      <div class="card reveal"><span class="idx">№ 06</span><h3>零颜料</h3><p>这张图不需要相机、不需要颜料、不需要任何预先存在的图像——它只需要一台计算机、一点耐心，和一个 while 循环。比如你现在正在用的这个。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 尾声 ================= -->
+<section id="end" class="quote-sec">
+  <div class="wrap">
+    <p class="kicker reveal">尾声</p>
+    <blockquote class="big reveal"><span class="qm">“</span>云不是球体，山不是圆锥，海岸线不是圆，树皮不是光滑的，闪电也不走直线。<span class="qm">”</span></blockquote>
+    <p class="attrib reveal">—— Benoît B. Mandelbrot 《自然中的分形几何》（1982）</p>
+    <p class="reveal" style="margin-top:40px">数学里最浪漫的事情之一，莫过于此：用一条最朴素的公式，逼出一个无穷无尽的世界。它不依赖任何人的心情与时代，<strong>它一直在那里，等你放大</strong>。</p>
+    <a class="btn big accent reveal" href="#top">↑ 回到图前，继续放大</a>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div>网页工厂 · 工位 <span class="accent">DF</span> · 2026</div>
+  <div>本页所有图形由你的浏览器实时渲染，没有一张预存图片 · <span class="accent">z ← z² + c</span></div>
+</footer>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= 数据 ================= */
+var DEFAULT_VIEW = { cx:-0.6, cy:0, scale:3.5 };
+var LN2 = Math.LN2;
+
+var PALETTES = [
+  { name:'深渊（经典蓝）', inner:[4,6,14],
+    stops:[[0,8,10,40],[0.2,20,60,160],[0.4,80,170,255],[0.55,235,245,255],[0.7,255,190,90],[0.85,250,90,50],[1,8,10,40]] },
+  { name:'熔岩', inner:[8,2,10],
+    stops:[[0,5,0,15],[0.25,70,10,90],[0.5,190,40,60],[0.7,250,140,20],[0.85,255,235,130],[1,5,0,15]] },
+  { name:'霓虹', inner:[6,2,14],
+    stops:[[0,10,0,30],[0.2,90,20,160],[0.4,255,60,160],[0.6,0,220,255],[0.8,180,255,240],[1,10,0,30]] },
+  { name:'苔原', inner:[2,8,6],
+    stops:[[0,6,20,16],[0.3,20,120,90],[0.5,140,220,120],[0.7,250,230,140],[0.85,200,120,60],[1,6,20,16]] }
+];
+
+var PRESETS = [
+  { name:'全景',     cx:-0.6,      cy:0,        scale:3.5 },
+  { name:'海马谷',   cx:-0.7450,   cy:0.1130,   scale:0.045 },
+  { name:'象鼻谷',   cx:0.2820,    cy:0.0097,   scale:0.015 },
+  { name:'深海',     cx:-0.743644, cy:0.131826, scale:0.0012 },
+  { name:'迷你集合', cx:-1.7549,   cy:0.0286,   scale:0.03 }
+];
+
+/* ================= 状态 ================= */
+var view = { cx:DEFAULT_VIEW.cx, cy:DEFAULT_VIEW.cy, scale:DEFAULT_VIEW.scale };
+var palIdx = 0;
+var baseIters = 250;
+var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+var canvas = document.getElementById('fractal');
+var zoomRead = document.getElementById('zoomRead');
+var centerRead = document.getElementById('centerRead');
+
+function effIters(){
+  var zoom = DEFAULT_VIEW.scale / view.scale;
+  return Math.min(1500, Math.round(baseIters + 150 * Math.log10(zoom + 1)));
+}
+
+function buildLUT(pal, size){
+  var lut = new Uint8Array(size * 4);
+  var s = pal.stops;
+  for (var i = 0; i < size; i++){
+    var t = i / (size - 1);
+    var j = 0;
+    while (j < s.length - 2 && t > s[j+1][0]) j++;
+    var a = s[j], b = s[j+1];
+    var f = (t - a[0]) / ((b[0] - a[0]) || 1);
+    lut[i*4]   = a[1] + (b[1]-a[1]) * f;
+    lut[i*4+1] = a[2] + (b[2]-a[2]) * f;
+    lut[i*4+2] = a[3] + (b[3]-a[3]) * f;
+    lut[i*4+3] = 255;
+  }
+  return lut;
+}
+
+function fmtZoom(z){
+  if (z < 10) return z.toFixed(1);
+  if (z < 1e4) return String(Math.round(z));
+  return z.toExponential(1).replace('e+','e');
+}
+function updateHUD(){
+  var zoom = DEFAULT_VIEW.scale / view.scale;
+  zoomRead.textContent = '×' + fmtZoom(zoom);
+  var d = Math.max(3, Math.min(12, 3 + Math.floor(Math.log10(zoom + 1))));
+  centerRead.textContent = '(' + view.cx.toFixed(d) + ', ' + view.cy.toFixed(d) + 'i)';
+}
+
+/* ================= WebGL 渲染器 ================= */
+var gl = null, prog = null, uni = {}, lutTex = null, use2D = false;
+var needsDraw = true, animating = false, fastUntil = 0, settleT = null;
+
+var VS = 'attribute vec2 a_p;void main(){gl_Position=vec4(a_p,0.0,1.0);}';
+var FS = [
+'precision highp float;',
+'uniform vec2 u_res;',
+'uniform vec2 u_center;',
+'uniform float u_scale;',
+'uniform float u_iters;',
+'uniform float u_freq;',
+'uniform vec3 u_inner;',
+'uniform sampler2D u_lut;',
+'',
+'void main(){',
+'  float stp = u_scale / u_res.x;',
+'  vec2 c = u_center + (gl_FragCoord.xy - 0.5*u_res) * vec2(stp, -stp);',
+'  float qx = c.x - 0.25;',
+'  float q = qx*qx + c.y*c.y;',
+'  bool fast = (q*(q+qx) < 0.25*c.y*c.y) || ((c.x+1.0)*(c.x+1.0) + c.y*c.y < 0.0625);',
+'  vec2 z = vec2(0.0);',
+'  float n = -1.0;',
+'  if (!fast) {',
+'    for (float i = 0.0; i < 1500.0; i += 1.0) {',
+'      if (i >= u_iters) break;',
+'      float nx = z.x*z.x - z.y*z.y + c.x;',
+'      float ny = 2.0*z.x*z.y + c.y;',
+'      z = vec2(nx, ny);',
+'      if (dot(z,z) > 4.0) { n = i; break; }',
+'    }',
+'  }',
+'  vec3 col;',
+'  if (n < 0.0) {',
+'    col = u_inner;',
+'  } else {',
+'    float lz = log(dot(z,z)) * 0.5;',
+'    float nu = n + 1.0 - log(max(lz, 1e-6)) / 0.6931471805599453;',
+'    col = texture2D(u_lut, vec2(fract(nu*u_freq), 0.5)).rgb;',
+'  }',
+'  gl_FragColor = vec4(col, 1.0);',
+'}'
+].join('\n');
+
+function compile(type, src){
+  var s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    throw new Error(gl.getShaderInfoLog(s) || 'shader error');
+  }
+  return s;
+}
+
+function initGL(){
+  try {
+    gl = canvas.getContext('webgl', { antialias:false, alpha:false, depth:false, stencil:false })
+      || canvas.getContext('experimental-webgl');
+  } catch(e) { gl = null; }
+  if (!gl) return false;
+  try {
+    prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || 'link error');
+    gl.useProgram(prog);
+
+    var buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    var loc = gl.getAttribLocation(prog, 'a_p');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+    ['u_res','u_center','u_scale','u_iters','u_freq','u_inner','u_lut'].forEach(function(k){
+      uni[k] = gl.getUniformLocation(prog, k);
+    });
+
+    lutTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, lutTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    uploadLUT();
+    gl.clearColor(0.02, 0.03, 0.06, 1);
+    return true;
+  } catch(e) {
+    gl = null;
+    return false;
+  }
+}
+
+function uploadLUT(){
+  if (!gl) return;
+  var lut = buildLUT(PALETTES[palIdx], 512);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, lutTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 512, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, lut);
+}
+
+function resizeGL(){
+  if (!gl) return; // 2D 兼容模式由 queue2D 自行设定画布尺寸
+  var cw = canvas.clientWidth || 1, ch = canvas.clientHeight || 1;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2, 2400 / cw);
+  dpr = Math.max(0.5, dpr);
+  var w = Math.max(2, Math.round(cw * dpr));
+  var h = Math.max(2, Math.round(ch * dpr));
+  if (canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; }
+  if (gl) gl.viewport(0, 0, w, h);
+}
+
+function drawGL(fast){
+  if (!gl) return;
+  var iters = fast ? Math.min(effIters(), 450) : effIters();
+  var inner = PALETTES[palIdx].inner;
+  gl.uniform2f(uni.u_res, canvas.width, canvas.height);
+  gl.uniform2f(uni.u_center, view.cx, view.cy);
+  gl.uniform1f(uni.u_scale, view.scale);
+  gl.uniform1f(uni.u_iters, iters);
+  gl.uniform1f(uni.u_freq, 0.02);
+  gl.uniform3f(uni.u_inner, inner[0]/255, inner[1]/255, inner[2]/255);
+  gl.uniform1i(uni.u_lut, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  updateHUD();
+}
+
+function loop(){
+  if (needsDraw){
+    needsDraw = false;
+    var fast = performance.now() < fastUntil;
+    if (use2D) queue2D(fast);
+    else drawGL(fast);
+  }
+  requestAnimationFrame(loop);
+}
+
+canvas.addEventListener('webglcontextlost', function(e){ e.preventDefault(); });
+canvas.addEventListener('webglcontextrestored', function(){
+  if (initGL()) { resizeGL(); needsDraw = true; }
+});
+
+/* ================= 2D 兼容渲染器 ================= */
+var job2D = null;
+function queue2D(fast){
+  if (job2D) job2D.cancel = true;
+  var job = { cancel:false };
+  job2D = job;
+
+  var ctx = canvas.getContext('2d');
+  if (!ctx) return; // 极端情况：画布已被 WebGL 占用且着色器失败
+  var dpr = Math.min(window.devicePixelRatio || 1, 2, 2400 / Math.max(1, canvas.clientWidth));
+  dpr = Math.max(0.5, dpr) * (fast ? 0.5 : 1);
+  var w = Math.max(2, Math.round(canvas.clientWidth * dpr));
+  var h = Math.max(2, Math.round(canvas.clientHeight * dpr));
+  canvas.width = w; canvas.height = h;
+
+  var img = ctx.createImageData(w, h);
+  var data = img.data;
+  var lut = buildLUT(PALETTES[palIdx], 512);
+  var inner = PALETTES[palIdx].inner;
+  var iters = fast ? Math.max(80, Math.round(effIters() * 0.5)) : effIters();
+  var step = view.scale / w;
+  var x0 = view.cx - view.scale / 2;
+  var yTop = view.cy + (view.scale * h / w) / 2;
+  var row = 0;
+
+  function frame(){
+    if (job.cancel) return;
+    var tEnd = performance.now() + 20;
+    while (row < h && performance.now() < tEnd){
+      var ci = yTop - row * step;
+      var o = row * w * 4;
+      for (var px = 0; px < w; px++){
+        var cr = x0 + px * step;
+        var qx = cr - 0.25;
+        var q = qx*qx + ci*ci;
+        if (q*(q+qx) < 0.25*ci*ci || (cr+1)*(cr+1) + ci*ci < 0.0625){
+          data[o] = inner[0]; data[o+1] = inner[1]; data[o+2] = inner[2]; data[o+3] = 255;
+        } else {
+          var zr = 0, zi = 0, n = 0, zr2 = 0, zi2 = 0;
+          while (n < iters){
+            zr2 = zr*zr; zi2 = zi*zi;
+            if (zr2 + zi2 > 4) break;
+            var nz = zr2 - zi2 + cr;
+            zi = 2*zr*zi + ci;
+            zr = nz;
+            n++;
+          }
+          if (n >= iters){
+            data[o] = inner[0]; data[o+1] = inner[1]; data[o+2] = inner[2];
+          } else {
+            var lz = Math.log(zr2 + zi2) * 0.5;
+            var nu = n + 1 - Math.log(Math.max(lz, 1e-10)) / LN2;
+            var t = (nu * 0.02) % 1;
+            if (t < 0) t += 1;
+            var li = Math.min(511, (t * 512) | 0);
+            data[o] = lut[li*4]; data[o+1] = lut[li*4+1]; data[o+2] = lut[li*4+2];
+          }
+          data[o+3] = 255;
+        }
+        o += 4;
+      }
+      row++;
+    }
+    ctx.putImageData(img, 0, 0);
+    if (row < h) requestAnimationFrame(frame);
+    else updateHUD();
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ================= 统一调度 ================= */
+function draw(fast){
+  if (use2D) queue2D(fast);
+  else drawGL(fast);
+}
+function touch(fastMs){
+  fastUntil = performance.now() + (fastMs === undefined ? 260 : fastMs);
+  needsDraw = true;
+  if (settleT) clearTimeout(settleT);
+  settleT = setTimeout(function(){ needsDraw = true; }, fastMs === undefined ? 260 : fastMs);
+}
+
+/* ================= 动画 ================= */
+var animRAF = null;
+function cancelAnim(){
+  if (animRAF) cancelAnimationFrame(animRAF);
+  animRAF = null;
+  animating = false;
+}
+function easeInOutCubic(p){ return p < 0.5 ? 4*p*p*p : 1 - Math.pow(-2*p + 2, 3) / 2; }
+function easeOutCubic(p){ return 1 - Math.pow(1 - p, 3); }
+
+function animateTo(cx, cy, scale, ms, ease){
+  if (use2D){
+    view.cx = cx; view.cy = cy; view.scale = scale;
+    needsDraw = true; touch(0);
+    return;
+  }
+  var from = { cx:view.cx, cy:view.cy, scale:view.scale };
+  var t0 = performance.now();
+  cancelAnim();
+  animating = true;
+  function step(now){
+    var p = Math.min(1, (now - t0) / ms);
+    var e = ease(p);
+    view.cx = from.cx + (cx - from.cx) * e;
+    view.cy = from.cy + (cy - from.cy) * e;
+    view.scale = from.scale * Math.pow(scale / from.scale, e);
+    needsDraw = true;
+    if (p < 1) animRAF = requestAnimationFrame(step);
+    else { animating = false; animRAF = null; needsDraw = true; }
+  }
+  animRAF = requestAnimationFrame(step);
+}
+
+/* ================= 视图操作 ================= */
+function clampScale(s){ return Math.max(2e-6, Math.min(30, s)); }
+
+function zoomAtPoint(px, py, k){
+  // px, py：相对 canvas 的 CSS 坐标
+  var rect = canvas.getBoundingClientRect();
+  var step = view.scale / canvas.clientWidth;
+  var ox = px - rect.width / 2, oy = py - rect.height / 2;
+  var cxp = view.cx + ox * step;
+  var cyp = view.cy - oy * step;
+  view.scale = clampScale(view.scale / k);
+  var step2 = view.scale / canvas.clientWidth;
+  view.cx = cxp - ox * step2;
+  view.cy = cyp + oy * step2;
+}
+
+function clickZoom(px, py){
+  var rect = canvas.getBoundingClientRect();
+  var step = view.scale / canvas.clientWidth;
+  var ox = px - rect.width / 2, oy = py - rect.height / 2;
+  var cxp = view.cx + ox * step;
+  var cyp = view.cy - oy * step;
+  var ns = clampScale(view.scale / 3.2);
+  var step2 = ns / canvas.clientWidth;
+  if (use2D){
+    view.scale = ns;
+    view.cx = cxp - ox * step2;
+    view.cy = cyp + oy * step2;
+    needsDraw = true; touch(0);
+  } else {
+    animateTo(cxp - ox * step2, cyp + oy * step2, ns, 650, easeOutCubic);
+  }
+}
+
+/* ================= 交互 ================= */
+canvas.addEventListener('wheel', function(e){
+  e.preventDefault();
+  cancelAnim();
+  var rect = canvas.getBoundingClientRect();
+  var k = Math.pow(1.0016, -e.deltaY);
+  zoomAtPoint(e.clientX - rect.left, e.clientY - rect.top, k);
+  touch();
+}, { passive:false });
+
+var pointers = new Map();
+var pinchPrev = null;
+var dragInfo = null;
+
+canvas.addEventListener('pointerdown', function(e){
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+  cancelAnim();
+  if (pointers.size === 1){
+    dragInfo = { moved:0, sx:e.clientX, sy:e.clientY, scrollLock:false };
+  } else {
+    pinchPrev = null;
+    dragInfo = null;
+  }
+});
+
+canvas.addEventListener('pointermove', function(e){
+  if (!pointers.has(e.pointerId)) return;
+  var prev = pointers.get(e.pointerId);
+
+  if (pointers.size === 2){
+    // 先更新当前指针位置，再取两点计算捏合
+    pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    var arr = Array.from(pointers.values());
+    var d = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y);
+    var mx = (arr[0].x + arr[1].x) / 2, my = (arr[0].y + arr[1].y) / 2;
+    if (pinchPrev && pinchPrev.d > 0){
+      var rect = canvas.getBoundingClientRect();
+      var step = view.scale / canvas.clientWidth;
+      view.cx -= (mx - pinchPrev.mx) * step;
+      view.cy += (my - pinchPrev.my) * step;
+      zoomAtPoint(mx - rect.left, my - rect.top, d / pinchPrev.d);
+      touch();
+    }
+    pinchPrev = { d:d, mx:mx, my:my };
+    return;
+  }
+
+  // 单指/单鼠标拖拽平移
+  var dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+  pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+  if (dragInfo){
+    dragInfo.moved += Math.abs(dx) + Math.abs(dy);
+    // 竖直滑动意图明显时让位给页面滚动
+    var totalY = Math.abs(e.clientY - dragInfo.sy);
+    var totalX = Math.abs(e.clientX - dragInfo.sx);
+    if (!dragInfo.scrollLock && totalY > totalX + 14) dragInfo.scrollLock = true;
+    if (!dragInfo.scrollLock){
+      var step = view.scale / canvas.clientWidth;
+      view.cx -= dx * step;
+      view.cy += dy * step;
+      touch();
+    }
+  }
+});
+
+function endPointer(e){
+  if (!pointers.has(e.pointerId)) return;
+  var wasSingle = pointers.size === 1;
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinchPrev = null;
+  if (wasSingle && dragInfo){
+    if (dragInfo.moved < 6){
+      var rect = canvas.getBoundingClientRect();
+      clickZoom(e.clientX - rect.left, e.clientY - rect.top);
+    }
+    dragInfo = null;
+  }
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', function(e){ pointers.delete(e.pointerId); pinchPrev = null; dragInfo = null; });
+
+canvas.addEventListener('keydown', function(e){
+  var step = view.scale / canvas.clientWidth;
+  var stepPx = 60;
+  if (e.key === '0'){ // 重置：animateTo 内部会先取消旧动画
+    e.preventDefault();
+    animateTo(DEFAULT_VIEW.cx, DEFAULT_VIEW.cy, DEFAULT_VIEW.scale, 700, easeInOutCubic);
+    return;
+  }
+  var handled = true;
+  cancelAnim(); // 手动操作时打断进行中的动画
+  if (e.key === 'ArrowLeft') view.cx -= stepPx * step;
+  else if (e.key === 'ArrowRight') view.cx += stepPx * step;
+  else if (e.key === 'ArrowUp') view.cy += stepPx * step;
+  else if (e.key === 'ArrowDown') view.cy -= stepPx * step;
+  else if (e.key === '+' || e.key === '='){ view.scale = clampScale(view.scale / 1.25); }
+  else if (e.key === '-' || e.key === '_'){ view.scale = clampScale(view.scale * 1.25); }
+  else handled = false;
+  if (handled){ e.preventDefault(); needsDraw = true; touch(); }
+});
+
+/* ================= 控件 ================= */
+var presetRow = document.getElementById('presetRow');
+PRESETS.forEach(function(p){
+  var b = document.createElement('button');
+  b.className = 'chip';
+  b.type = 'button';
+  b.textContent = p.name;
+  b.addEventListener('click', function(){
+    animateTo(p.cx, p.cy, p.scale, 900, easeInOutCubic);
+  });
+  presetRow.appendChild(b);
+});
+
+var palSel = document.getElementById('palSel');
+PALETTES.forEach(function(p, i){
+  var o = document.createElement('option');
+  o.value = String(i);
+  o.textContent = p.name;
+  palSel.appendChild(o);
+});
+palSel.addEventListener('change', function(){
+  palIdx = parseInt(palSel.value, 10) || 0;
+  if (!use2D) uploadLUT();
+  needsDraw = true; touch(0);
+});
+
+var iterRange = document.getElementById('iterRange');
+var iterVal = document.getElementById('iterVal');
+iterRange.addEventListener('input', function(){
+  baseIters = parseInt(iterRange.value, 10);
+  iterVal.textContent = iterRange.value;
+  needsDraw = true; touch(0);
+});
+
+document.getElementById('resetBtn').addEventListener('click', function(){
+  animateTo(DEFAULT_VIEW.cx, DEFAULT_VIEW.cy, DEFAULT_VIEW.scale, 800, easeInOutCubic);
+});
+
+window.addEventListener('resize', function(){
+  resizeGL();
+  needsDraw = true;
+});
+if (window.ResizeObserver){
+  new ResizeObserver(function(){ resizeGL(); needsDraw = true; }).observe(canvas);
+}
+
+/* ================= 滚动浮现 ================= */
+var revealEls = document.querySelectorAll('.reveal');
+if ('IntersectionObserver' in window && !reducedMotion){
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+    });
+  }, { threshold: 0.12 });
+  revealEls.forEach(function(el){ io.observe(el); });
+} else {
+  revealEls.forEach(function(el){ el.classList.add('in'); });
+}
+
+/* ================= 启动 ================= */
+use2D = !initGL();
+if (use2D){
+  document.getElementById('modeNote').style.display = 'inline';
+}
+resizeGL();
+
+if (reducedMotion || use2D){
+  view.cx = DEFAULT_VIEW.cx; view.cy = DEFAULT_VIEW.cy; view.scale = DEFAULT_VIEW.scale;
+  needsDraw = true; touch(0);
+} else {
+  view.cx = -0.6; view.cy = 0; view.scale = 9;
+  needsDraw = true;
+  setTimeout(function(){
+    animateTo(DEFAULT_VIEW.cx, DEFAULT_VIEW.cy, DEFAULT_VIEW.scale, 2600, easeOutCubic);
+  }, 400);
+}
+
+requestAnimationFrame(loop);
+updateHUD();
+
+})();
+</script>
+</body>
+</html>

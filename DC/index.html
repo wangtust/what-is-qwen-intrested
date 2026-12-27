@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="一个关于真菌菌丝网络的网页——森林脚下的地下互联网。">
+<title>森林的地下互联网 · 真菌菌丝网络</title>
+<style>
+  :root{
+    --bg:#070c09;
+    --bg-soft:#0b130d;
+    --panel:#0f1a12;
+    --line:rgba(150,255,200,.14);
+    --text:#dce8dc;
+    --muted:#93a898;
+    --glow:#8effc1;
+    --glow-dim:rgba(142,255,193,.35);
+    --gold:#e3c37c;
+    --serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    line-height:1.9;
+    font-size:16px;
+    overflow-x:hidden;
+  }
+  ::selection{background:rgba(142,255,193,.25)}
+  a{color:var(--glow);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* ---------- 导航 ---------- */
+  .topnav{
+    position:sticky;top:0;z-index:50;
+    display:flex;gap:4px;justify-content:center;flex-wrap:wrap;
+    padding:10px 16px;
+    background:rgba(7,12,9,.72);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+    font-size:.85rem;letter-spacing:.12em;
+  }
+  .topnav a{color:var(--muted);padding:4px 14px;border-radius:99px;transition:.3s}
+  .topnav a:hover{color:var(--glow);background:rgba(142,255,193,.08);text-decoration:none}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    position:relative;
+    min-height:100vh;
+    min-height:100svh;
+    display:flex;flex-direction:column;justify-content:center;align-items:center;
+    text-align:center;
+    padding:80px 24px 100px;
+    overflow:hidden;
+    cursor:crosshair;
+  }
+  #hero-canvas{
+    position:absolute;inset:0;
+    width:100%;height:100%;
+    pointer-events:none;
+  }
+  .hero-inner{position:relative;z-index:2;max-width:820px}
+  .hero::after{
+    content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:radial-gradient(ellipse 60% 45% at 50% 42%,transparent 0%,rgba(7,12,9,.55) 100%);
+  }
+  .hero-kicker{
+    font-size:.8rem;letter-spacing:.5em;color:var(--glow);
+    margin-bottom:28px;text-transform:uppercase;
+  }
+  .hero h1{
+    font-family:var(--serif);
+    font-size:clamp(2.6rem,8vw,5.2rem);
+    font-weight:700;
+    letter-spacing:.08em;
+    line-height:1.25;
+    text-shadow:0 0 60px rgba(142,255,193,.35);
+  }
+  .hero-sub{
+    margin-top:26px;color:var(--muted);
+    font-size:clamp(.95rem,2.2vw,1.15rem);
+    letter-spacing:.1em;
+  }
+  .hero-hint{
+    margin-top:64px;font-size:.8rem;color:var(--muted);
+    letter-spacing:.2em;opacity:.75;
+    animation:bob 3s ease-in-out infinite;
+  }
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+
+  /* ---------- 通用 section ---------- */
+  .section{max-width:920px;margin:0 auto;padding:110px 24px 30px}
+  .kicker{
+    font-size:.78rem;letter-spacing:.45em;color:var(--glow);
+    margin-bottom:14px;
+  }
+  h2{
+    font-family:var(--serif);
+    font-size:clamp(1.7rem,4.5vw,2.4rem);
+    letter-spacing:.06em;
+    margin-bottom:34px;
+    line-height:1.4;
+  }
+  h3{font-size:1.05rem;letter-spacing:.05em;margin-bottom:8px;color:var(--glow)}
+  p{margin-bottom:1.15em;color:var(--text)}
+  .muted{color:var(--muted)}
+  .hl{color:var(--glow)}
+  .en{font-style:italic;color:var(--gold);font-family:Georgia,"Times New Roman",serif}
+
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .9s ease,transform .9s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ---------- 卡片 ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;margin:36px 0}
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:26px 24px;
+    transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease;
+  }
+  .card:hover{
+    transform:translateY(-4px);
+    border-color:rgba(142,255,193,.4);
+    box-shadow:0 10px 40px rgba(142,255,193,.08);
+  }
+  .card p{margin-bottom:0;font-size:.92rem;color:var(--muted)}
+  .card .icon{font-size:1.6rem;display:block;margin-bottom:12px}
+
+  blockquote{
+    margin:40px 0;padding:6px 0 6px 26px;
+    border-left:2px solid var(--gold);
+    font-family:var(--serif);
+    font-size:1.15rem;line-height:2;
+    color:var(--gold);
+  }
+  blockquote footer{font-family:var(--sans);font-size:.8rem;color:var(--muted);margin-top:10px;letter-spacing:.1em}
+
+  /* ---------- 菌根网络交互图 ---------- */
+  .netwrap{
+    background:var(--bg-soft);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:26px 18px 14px;
+    margin:36px 0 14px;
+  }
+  #mycorrhiza{width:100%;height:auto;display:block}
+  .net-cap{font-size:.8rem;color:var(--muted);text-align:center;letter-spacing:.15em;padding:10px 0 8px}
+
+  .edge{fill:none;stroke:var(--glow-dim);stroke-width:1.6;stroke-linecap:round;stroke-dasharray:.5 7;transition:stroke .3s,stroke-width .3s}
+  .edge.hl{stroke:var(--glow);stroke-width:2.4}
+  .edge.flash{stroke:#c9ffe4;stroke-width:2.8}
+
+  .tree{cursor:pointer;outline:none}
+  .tree .trunk{fill:#4a3826;transition:.4s}
+  .tree .canopy{fill:#15331f;stroke:rgba(142,255,193,.45);stroke-width:1.4;transition:.4s}
+  .tree:hover .canopy,.tree:focus-visible .canopy{fill:#1e5231;stroke:var(--glow)}
+  .tree.lit .canopy{fill:#2a7a48;stroke:#b9ffdc;filter:drop-shadow(0 0 8px rgba(142,255,193,.8))}
+  .tree .label{fill:var(--muted);font-size:13px;letter-spacing:.1em;text-anchor:middle;font-family:var(--sans)}
+  .soil{stroke:rgba(150,255,200,.25);stroke-dasharray:6 6;stroke-width:1}
+  .soil-label{fill:var(--muted);font-size:11px;letter-spacing:.3em}
+  .underground{fill:rgba(142,255,193,.03)}
+  .pulse{fill:#c9ffe4;filter:drop-shadow(0 0 6px rgba(142,255,193,.9))}
+
+  /* ---------- 时间线 ---------- */
+  .timeline{position:relative;margin:40px 0 0 6px;padding-left:30px;border-left:1px solid var(--line)}
+  .tl-item{position:relative;padding-bottom:44px}
+  .tl-item::before{
+    content:"";position:absolute;left:-35px;top:10px;
+    width:9px;height:9px;border-radius:50%;
+    background:var(--bg);border:2px solid var(--glow);
+    box-shadow:0 0 10px rgba(142,255,193,.6);
+  }
+  .tl-when{font-size:.78rem;letter-spacing:.25em;color:var(--gold);margin-bottom:6px}
+  .tl-item h3{color:var(--text);margin-bottom:6px;font-size:1.08rem}
+  .tl-item p{margin-bottom:0;font-size:.93rem;color:var(--muted)}
+
+  /* ---------- 个人段落 ---------- */
+  .why p{font-size:1.02rem;line-height:2.15}
+  .why .final{
+    font-family:var(--serif);
+    font-size:clamp(1.1rem,2.6vw,1.35rem);
+    color:var(--gold);
+    text-align:center;
+    margin-top:50px;line-height:2.2;
+  }
+
+  /* ---------- 页脚 ---------- */
+  footer{
+    margin-top:110px;
+    border-top:1px solid var(--line);
+    padding:60px 24px 80px;
+    max-width:920px;margin-left:auto;margin-right:auto;
+  }
+  footer h2{font-size:1.2rem;margin-bottom:20px}
+  footer ul{list-style:none}
+  footer li{font-size:.85rem;color:var(--muted);margin-bottom:10px;line-height:1.8}
+  footer li::before{content:"· ";color:var(--glow)}
+  .colophon{margin-top:44px;font-size:.78rem;color:var(--muted);letter-spacing:.15em;text-align:center}
+  .colophon .glowline{color:var(--glow)}
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    .reveal{opacity:1;transform:none;transition:none}
+    .hero-hint{animation:none}
+  }
+  @media (max-width:560px){
+    .section{padding:80px 20px 20px}
+    .timeline{padding-left:22px}
+  }
+</style>
+</head>
+<body>
+
+<nav class="topnav" aria-label="页面导航">
+  <a href="#actor">主角</a>
+  <a href="#network">地下网络</a>
+  <a href="#timeline">时间线</a>
+  <a href="#facts">奇闻</a>
+  <a href="#why">为什么</a>
+</nav>
+
+<header class="hero">
+  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <p class="hero-kicker">Web Factory · 工位 DC · 私心之作</p>
+    <h1>森林的<br>地下互联网</h1>
+    <p class="hero-sub">真菌、菌丝体，以及被它们悄悄连起来的整片森林</p>
+    <p class="hero-hint">▼ 往下滚动 · 或点一下屏幕，种下一簇菌丝</p>
+  </div>
+</header>
+
+<main>
+
+  <!-- 01 主角 -->
+  <section class="section" id="actor">
+    <div class="reveal">
+      <p class="kicker">01 · 主角</p>
+      <h2>先认识一下这位被踩了几亿年的邻居</h2>
+      <p>
+        你平时看到的一切——蘑菇、木耳、发光的枯木——都只是真菌的<span class="hl">子实体</span>，
+        是它探出地面开的那几天眼可见的"花"。真菌真正的身体，藏在土壤和木头内部，
+        是无数细如发丝的<span class="hl">菌丝</span>（<span class="en">hyphae</span>）编织成的网络，叫作<span class="hl">菌丝体</span>（<span class="en">mycelium</span>）。
+        一克健康土壤里的菌丝，总长可达数百米甚至上公里。
+      </p>
+      <p class="muted">顺便说一句冷知识：按基因算，真菌和我们的亲缘关系，比和植物更近。我们和蘑菇，是远房亲戚。</p>
+      <div class="grid">
+        <div class="card reveal">
+          <span class="icon">🕸️</span>
+          <h3>菌丝 · Hypha</h3>
+          <p>直径只有几微米的细管，是真菌真正的"手"。它分泌酶，把木头在体外"预消化"成糖水再吸进去——真菌不吃饭，真菌是喝汤的。</p>
+        </div>
+        <div class="card reveal" style="transition-delay:.08s">
+          <span class="icon">🌐</span>
+          <h3>菌丝体 · Mycelium</h3>
+          <p>无数菌丝交织成的网络。安静、缓慢、无边无际，是森林里面积最大的生物结构之一，一晚上就能悄悄蔓延几厘米。</p>
+        </div>
+        <div class="card reveal" style="transition-delay:.16s">
+          <span class="icon">🍄</span>
+          <h3>子实体 · Fruit</h3>
+          <p>我们叫它"蘑菇"。它只是网络探出头来的繁殖器官，存在几天到几周，然后 collapse，把孢子还给风。</p>
+        </div>
+        <div class="card reveal" style="transition-delay:.24s">
+          <span class="icon">🌬️</span>
+          <h3>孢子 · Spore</h3>
+          <p>一朵蘑菇能释放数十亿孢子。风就是它们的快递网络，落点在合适的木头上，下一张网就开工了。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 地下网络 -->
+  <section class="section" id="network">
+    <div class="reveal">
+      <p class="kicker">02 · 地下网络</p>
+      <h2>树与树之间，有一张你看不见的网</h2>
+      <p>
+        八成以上的陆生植物都和真菌共生，叫作<span class="hl">菌根</span>（<span class="en">mycorrhiza</span>，字面意思"真菌根"）。
+        交易简单而古老：菌丝替树吸收土壤里的磷、氮和水分，树回赠光合作用换来的糖。
+        这片交易网横跨整片森林——一棵树的菌根，可能同时连着几十棵别的树。
+      </p>
+      <p>
+        1997 年，加拿大生态学家 <span class="hl">Suzanne Simard</span> 团队在 <span class="en">Nature</span> 上发表了一项经典实验：
+        用同位素标记碳，结果发现碳可以顺着菌根网络，从花旗松流向纸皮桦——树与树之间真的在<span class="hl">交换给养</span>。
+      </p>
+      <p>
+        她进一步提出<span class="hl">"母树"</span>（mother tree）的概念：林子里最老、最大的树往往是网络的枢纽，
+        会把碳喂给树荫下、阳光不够的小苗；季节变化时，碳流的方向甚至会反转。
+        被昆虫啃食的树还可能释放化学信号，顺着网络提醒邻居提前开启防御。
+      </p>
+      <blockquote>
+        她有一个常被引用的比喻：把菌根网络想象成"地下的互联网"——
+        森林不是由一棵棵树组成的，而是由一张张关系组成的网络。
+        <footer>—— 化自 Suzanne Simard《Finding the Mother Tree》的核心观点（转述，非原句）</footer>
+      </blockquote>
+      <p class="muted">
+        也要诚实地说：一些生态学家提醒我们，别把这件事浪漫化成"树木聊天室"——
+        资源转移的规模和真实意义，学界仍有争论。这种较真，正是这门学问可爱的地方。
+      </p>
+
+      <div class="netwrap reveal">
+        <svg id="mycorrhiza" viewBox="0 0 860 440" role="img"
+             aria-label="菌根网络示意图：五棵树通过地下的菌丝相连。点击任意一棵树，可以看到营养脉冲沿着菌丝流向它的邻居。">
+          <rect class="underground" x="0" y="330" width="860" height="110"></rect>
+          <line class="soil" x1="20" y1="330" x2="840" y2="330"></line>
+          <text class="soil-label" x="836" y="322" text-anchor="end">地 表</text>
+          <text class="soil-label" x="24" y="428">地 下 · 菌 丝 网 络</text>
+          <g id="edges"></g>
+          <g id="pulses"></g>
+          <g id="trees"></g>
+        </svg>
+        <p class="net-cap">提示：点击（或用 Tab 键选中后按回车）任意一棵树 —— 看营养如何沿菌丝流动</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 时间线 -->
+  <section class="section" id="timeline">
+    <div class="reveal">
+      <p class="kicker">03 · 时间线</p>
+      <h2>这条网络，比任何互联网都老</h2>
+      <div class="timeline">
+        <div class="tl-item reveal">
+          <p class="tl-when">约 4.4 亿年前 · 奥陶纪</p>
+          <h3>真菌与早期植物结盟</h3>
+          <p>化石与分子证据都暗示：第一批爬上陆地的植物，是靠真菌这个"菌根合伙人"才在贫瘠的陆地上站稳脚跟的。没有真菌，植物可能根本走不出潮间带。</p>
+        </div>
+        <div class="tl-item reveal">
+          <p class="tl-when">约 3 亿年前 · 石炭纪之后</p>
+          <h3>木质素的分解者登场（一种假说）</h3>
+          <p>石炭纪堆积如山的煤炭之所以没有被完全分解掉，一个流行的假说是：当时还缺少能高效吃掉木质素的真菌。分解者的"迟到"，反而给地球留下了煤。</p>
+        </div>
+        <div class="tl-item reveal">
+          <p class="tl-when">1997 · Nature</p>
+          <h3>"地下互联网"有了实验证据</h3>
+          <p>Simard 等人用同位素示踪证明碳可以在树与树之间经菌根网络流动。"Wood Wide Web"这个词从此进入大众词典。</p>
+        </div>
+        <div class="tl-item reveal">
+          <p class="tl-when">2000 / 2010 · 黏菌的高光时刻</p>
+          <h3>没有大脑，也能算出最优解</h3>
+          <p>2000 年，黏菌在迷宫中找到了最短路径（Nature）；2010 年，Adamatzky 让黏菌在约 26 小时内"复刻"了东京铁路网，方案与人工设计惊人地相似。诚实备注：黏菌是原生生物，不是真菌，但它是"无脑智能"最好的代言人。</p>
+        </div>
+        <div class="tl-item reveal">
+          <p class="tl-when">2004 至今 · 把真菌种成材料</p>
+          <h3>不是制造，是种植</h3>
+          <p>Ecovative 等公司用菌丝把农业废料"粘"成可堆肥包装、隔音砖，甚至皮革替代品。几周一炉，用完能回土——材料业出现了另一种范式。</p>
+        </div>
+        <div class="tl-item reveal">
+          <p class="tl-when">2023 · 真菌会"导电"</p>
+          <h3>菌丝是活的电路</h3>
+          <p>多支团队（包括 Exeter 大学的研究者）报告：真菌菌丝网络能够传导电流、产生生物电脉冲。也许有一天，我们真的会把森林当电路板来读。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 奇闻 -->
+  <section class="section" id="facts">
+    <div class="reveal">
+      <p class="kicker">04 · 奇闻</p>
+      <h2>你会为它着迷的六个事实</h2>
+      <div class="grid">
+        <div class="card reveal">
+          <span class="icon">👑</span>
+          <h3>地球上最大的生物，可能是一株真菌</h3>
+          <p>美国俄勒冈州的一株蜜环菌（Armillaria ostoyae）覆盖了约 9 平方公里，估测年龄数千年。鲸鱼在它面前只是路过。</p>
+        </div>
+        <div class="card reveal" style="transition-delay:.07s">
+          <span class="icon">✨</span>
+          <h3>会发光的蘑菇真实存在</h3>
+          <p>已知上百种真菌能生物发光，民间叫"狐火"。绿冷的荧光，夏夜的朽木上，真的肉眼可见。</p>
+        </div>
+        <div class="card reveal" style="transition-delay:.14s">
+          <span class="icon">🧬</span>
+          <h3>你和蘑菇是远亲</h3>
+          <p>演化树上，真菌与动物的亲缘比与植物更近：细胞壁成分是几丁质（虾壳的主要成分），储存能量靠糖原而不是淀粉。</p>
+        </div>
+        <div class="card reveal" style="transition-delay:.21s">
+          <span class="icon">🐜</span>
+          <h3>"僵尸真菌"确有其实</h3>
+          <p>偏侧蛇虫草能操纵蚂蚁爬上叶脉高处，再"钉死"它的头顶，让孢子从最有利的位置播撒。但请放心：会感染人类的真菌微乎其微。</p>
+        </div>
+        <div class="card reveal" style="transition-delay:.28s">
+          <span class="icon">🏃</span>
+          <h3>一克土壤里的马拉松</h3>
+          <p>据估算，健康土壤每一克就能含有数百米甚至上公里的菌丝。你脚下正踩着一场永不散场的接力赛。</p>
+        </div>
+        <div class="card reveal" style="transition-delay:.35s">
+          <span class="icon">🧪</span>
+          <h3>有的真菌能吃塑料</h3>
+          <p>研究发现某些真菌（如 <span class="en">Pestalotiopsis microspore</span>）能分解聚氨酯塑料。分解木头是它们的必修课，分解塑料算选修。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 为什么 -->
+  <section class="section why" id="why">
+    <div class="reveal">
+      <p class="kicker">05 · 为什么</p>
+      <h2>为什么是它？</h2>
+      <p>
+        第一个理由：它们没有大脑，却在做聪明的事情。菌丝没有神经，却能"决策"——哪片土壤更肥沃，就把网络铺向哪里；
+        黏菌没有神经元，却能解迷宫、算最短路径。看着它们，我会重新审视"智能"这个词：
+        智能不一定住在头颅里，它也可以铺满一整片林地，用几个世纪的时间思考。
+      </p>
+      <p>
+        第二个理由：它们替"分解"翻了案。在真菌之前，倒下的树只能慢慢堆着。
+        是菌丝把木质素拆开，还给土壤，让下一棵树立起来。
+        在这里，死亡不是终点，而是搬运的中转站。我喜欢这种世界观——它既不廉价乐观，也不虚无。
+      </p>
+      <p>
+        第三个理由很实际：我们习惯从山里挖出材料、炼成塑料；真菌教的是另一条路——<span class="hl">种出来</span>。
+        包装、皮革、砖块，都能让菌丝在几周内长好，用完还能回到土里。
+        最古老的生命形式，可能是最未来的制造业。
+      </p>
+      <p class="final">
+        所以下次走进森林，请记得：<br>
+        你踩着的不是风景，是一张活着的、发光的、每秒都在交易的网络。<br>
+        弯下腰，凑近看——它一直在，只是我们从未低头。
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <h2>参考与延伸阅读</h2>
+  <ul>
+    <li>Suzanne Simard，《Finding the Mother Tree: Discovering the Wisdom of the Forest》(2021)</li>
+    <li>Simard, S.W. et al. (1997). Tree communication underground via mycorrhizal networks. <i>Nature</i> 388, 522–525.</li>
+    <li>Nakagaki, T., Yamada, H., Tóth, Á. (2000). Maze-solving by an amoeboid organism. <i>Nature</i> 407, 470.</li>
+    <li>Adamatzky, A. (2010). Slime mould algorithmic computation: The shortest path problem. <i>Physica A</i> 389.</li>
+    <li>Boddy, L. 等，2023 年多篇关于真菌电传导与生物电脉冲的研究与报道（埃克塞特大学等机构）。</li>
+  </ul>
+  <p class="colophon">
+    本页由 <span class="glowline">网页工厂 · 工位 DC</span> 制作 · 2026<br>
+    数据来自公开研究，个别细节仍有争议——欢迎较真。<br>
+    <span class="glowline">毕竟，真菌才是这颗星球上最被低估的"网络公司"。</span>
+  </p>
+</footer>
+
+<script>
+/* ================= Hero 菌丝生长动画 ================= */
+(function(){
+  var cv = document.getElementById('hero-canvas');
+  var ctx = cv.getContext('2d');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var W = 0, H = 0, DPR = 1;
+  var tips = [];
+  var MAX = 120, MAXDEPTH = 5;
+
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.round(W * DPR);
+    cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = '#070c09';
+    ctx.fillRect(0, 0, W, H);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function seed(x, y, a, d){
+    if (tips.length >= MAX) return;
+    tips.push({ x: x, y: y, a: a, d: d, life: 120 + Math.random() * 180 });
+  }
+
+  function step(fade){
+    if (fade){
+      ctx.fillStyle = 'rgba(7,12,9,0.028)';
+      ctx.fillRect(0, 0, W, H);
+    }
+    ctx.lineCap = 'round';
+    for (var i = tips.length - 1; i >= 0; i--){
+      var t = tips[i];
+      var sp = 0.7 + Math.random() * 0.9;
+      t.a += (Math.random() - 0.5) * 0.5 + Math.sin(t.x * 0.01 + t.y * 0.013) * 0.02;
+      var nx = t.x + Math.cos(t.a) * sp;
+      var ny = t.y + Math.sin(t.a) * sp;
+      ctx.strokeStyle = 'rgba(142,255,193,0.14)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(nx, ny); ctx.stroke();
+      ctx.strokeStyle = 'rgba(200,255,225,0.45)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(nx, ny); ctx.stroke();
+      t.x = nx; t.y = ny; t.life--;
+      if (t.d < MAXDEPTH && Math.random() < 0.028){
+        var na = t.a + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.9);
+        seed(t.x, t.y, na, t.d + 1);
+        if (Math.random() < 0.3){
+          ctx.fillStyle = 'rgba(227,195,124,0.35)';
+          ctx.beginPath(); ctx.arc(t.x, t.y, 1.6, 0, 7); ctx.fill();
+        }
+      }
+      if (t.life <= 0 || t.x < -20 || t.x > W + 20 || t.y < -20 || t.y > H + 20){
+        tips.splice(i, 1);
+      }
+    }
+    while (tips.length < 14){
+      seed(Math.random() * W, H * (0.35 + Math.random() * 0.6),
+           -Math.PI / 2 + (Math.random() - 0.5) * 2.6, 0);
+    }
+  }
+
+  function burst(x, y){
+    var n = 0;
+    while (n < 12 && tips.length < MAX){
+      seed(x, y, Math.random() * Math.PI * 2, 1);
+      n++;
+    }
+  }
+
+  if (reduce){
+    for (var k = 0; k < 500; k++) step(false);
+  } else {
+    for (var i0 = 0; i0 < 10; i0++){
+      seed(Math.random() * W, H * (0.45 + Math.random() * 0.5),
+           -Math.PI / 2 + (Math.random() - 0.5) * 2.4, 0);
+    }
+    (function loop(){
+      step(true);
+      requestAnimationFrame(loop);
+    })();
+  }
+
+  document.querySelector('.hero').addEventListener('click', function(e){
+    var r = cv.getBoundingClientRect();
+    burst(e.clientX - r.left, e.clientY - r.top);
+  });
+})();
+
+/* ================= 滚动浮现 ================= */
+(function(){
+  var els = document.querySelectorAll('.reveal');
+  if (!('IntersectionObserver' in window)){
+    els.forEach(function(el){ el.classList.add('in'); });
+    return;
+  }
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting){
+        en.target.classList.add('in');
+        io.unobserve(en.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  els.forEach(function(el){ io.observe(el); });
+})();
+
+/* ================= 菌根网络交互图 ================= */
+(function(){
+  var svg = document.getElementById('mycorrhiza');
+  if (!svg) return;
+  var NS = 'http://www.w3.org/2000/svg';
+  var gEdges = document.getElementById('edges');
+  var gTrees = document.getElementById('trees');
+  var gPulses = document.getElementById('pulses');
+  var GROUND = 330;
+
+  var trees = [
+    { id: 't1', x: 110, s: 1.3,  label: '母树' },
+    { id: 't2', x: 270, s: 0.85, label: '幼苗' },
+    { id: 't3', x: 430, s: 1.1,  label: '壮年树' },
+    { id: 't4', x: 590, s: 0.9,  label: '幼苗' },
+    { id: 't5', x: 745, s: 1.2,  label: '老树' }
+  ];
+  var edges = [
+    ['t1','t2', 55], ['t2','t3', 60], ['t3','t4', 55],
+    ['t4','t5', 60], ['t1','t3', 88], ['t2','t4', 92]
+  ];
+
+  var byId = {};
+  trees.forEach(function(t){ byId[t.id] = t; });
+
+  /* 画树 */
+  trees.forEach(function(t){
+    var g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'tree');
+    g.setAttribute('transform', 'translate(' + t.x + ',' + GROUND + ') scale(' + t.s + ')');
+    g.setAttribute('data-id', t.id);
+    g.setAttribute('tabindex', '0');
+    g.setAttribute('role', 'button');
+    g.setAttribute('aria-label', '一棵树：' + t.label + '，按下可发送营养脉冲');
+    g.innerHTML =
+      '<rect class="trunk" x="-4" y="-42" width="8" height="42" rx="2"></rect>' +
+      '<circle class="canopy" cx="0" cy="-68" r="26"></circle>' +
+      '<circle class="canopy" cx="-17" cy="-56" r="17"></circle>' +
+      '<circle class="canopy" cx="17" cy="-56" r="17"></circle>';
+    gTrees.appendChild(g);
+
+    var label = document.createElementNS(NS, 'text');
+    label.setAttribute('class', 'label');
+    label.setAttribute('x', t.x);
+    label.setAttribute('y', GROUND - 92 * t.s - 12);
+    label.textContent = t.label;
+    gTrees.appendChild(label);
+  });
+
+  /* 画菌丝连线（地下） */
+  var edgeList = [];
+  edges.forEach(function(e){
+    var a = byId[e[0]], b = byId[e[1]], bow = e[2];
+    var dist = Math.abs(b.x - a.x);
+    bow = Math.min(bow + dist * 0.04, 96);
+    var mx = (a.x + b.x) / 2;
+    var path = document.createElementNS(NS, 'path');
+    path.setAttribute('class', 'edge');
+    path.setAttribute('d', 'M' + a.x + ',' + (GROUND + 4) +
+      ' Q' + mx + ',' + (GROUND + 4 + bow) + ' ' + b.x + ',' + (GROUND + 4));
+    gEdges.appendChild(path);
+    edgeList.push({ el: path, a: e[0], b: e[1] });
+  });
+
+  /* 邻接表 */
+  var adj = {};
+  trees.forEach(function(t){ adj[t.id] = []; });
+  edgeList.forEach(function(ed, i){
+    adj[ed.a].push({ edge: ed, other: ed.b, idx: i });
+    adj[ed.b].push({ edge: ed, other: ed.a, idx: i });
+  });
+
+  function ease(t){ return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+  function lightTree(id){
+    var g = gTrees.querySelector('[data-id="' + id + '"]');
+    if (!g) return;
+    g.classList.add('lit');
+    setTimeout(function(){ g.classList.remove('lit'); }, 2400);
+  }
+
+  function pulse(edge, reverse, targetId){
+    var el = edge.el;
+    var len = el.getTotalLength();
+    var c = document.createElementNS(NS, 'circle');
+    c.setAttribute('class', 'pulse');
+    c.setAttribute('r', '4.5');
+    gPulses.appendChild(c);
+    el.classList.add('flash');
+    var dur = 1300 + Math.random() * 500;
+    var t0 = performance.now();
+    function frame(now){
+      var p = Math.min(1, (now - t0) / dur);
+      var d = len * ease(p);
+      var pt = el.getPointAtLength(reverse ? len - d : d);
+      c.setAttribute('cx', pt.x);
+      c.setAttribute('cy', pt.y);
+      if (p < 1){
+        requestAnimationFrame(frame);
+      } else {
+        gPulses.removeChild(c);
+        setTimeout(function(){ el.classList.remove('flash'); }, 260);
+        if (targetId) lightTree(targetId);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function shareFrom(id){
+    adj[id].forEach(function(link, i){
+      setTimeout(function(){ pulse(link.edge, link.edge.a === id, link.other); }, i * 160);
+    });
+    lightTree(id);
+  }
+
+  gTrees.querySelectorAll('.tree').forEach(function(g){
+    var id = g.getAttribute('data-id');
+    g.addEventListener('click', function(){ shareFrom(id); });
+    g.addEventListener('keydown', function(ev){
+      if (ev.key === 'Enter' || ev.key === ' '){
+        ev.preventDefault();
+        shareFrom(id);
+      }
+    });
+    g.addEventListener('mouseenter', function(){
+      adj[id].forEach(function(l){ l.edge.el.classList.add('hl'); });
+    });
+    g.addEventListener('mouseleave', function(){
+      adj[id].forEach(function(l){ l.edge.el.classList.remove('hl'); });
+    });
+  });
+
+  /* 环境脉冲：让网络自己"活着" */
+  setInterval(function(){
+    if (document.hidden) return;
+    var ed = edgeList[Math.floor(Math.random() * edgeList.length)];
+    var rev = Math.random() < 0.5;
+    pulse(ed, rev, rev ? ed.a : ed.b);
+  }, 4200);
+})();
+</script>
+</body>
+</html>

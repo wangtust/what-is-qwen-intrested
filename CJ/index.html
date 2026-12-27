@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>深渊之光 · 深海生物发光图鉴</title>
+<meta name="description" content="一份关于深海生物发光的网页图鉴：从富山湾的萤火虫鱿到八千米深处的光，以及人类从深渊借走的那束光。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23020a12'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%2359e6ff'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%2359e6ff' stroke-opacity='.35'/%3E%3C/svg%3E">
+<style>
+/* ============ 基础 ============ */
+:root{
+  --ink:#d9edf6;
+  --dim:#7fa4b8;
+  --faint:#4e6f83;
+  --cyan:#59e6ff;
+  --cyan-soft:rgba(89,230,255,.16);
+  --line:rgba(102,224,255,.16);
+  --card:rgba(5,17,27,.72);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  color:var(--ink);
+  font-family:"PingFang SC","Hiragino Sans GB","Source Han Sans SC","Noto Sans CJK SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  line-height:1.8;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+  background:linear-gradient(180deg,
+    #0e415f 0%,
+    #093350 3%,
+    #05253c 7%,
+    #031a2c 12%,
+    #02111e 20%,
+    #010a13 32%,
+    #00060b 50%,
+    #000205 72%,
+    #000000 100%);
+  position:relative;
+}
+/* 海面的阳光 */
+body::before{
+  content:"";
+  position:absolute;top:0;left:0;right:0;height:110vh;
+  background:radial-gradient(70% 46% at 50% -6%, rgba(120,215,255,.22), rgba(120,215,255,0) 70%);
+  pointer-events:none;z-index:0;
+}
+::selection{background:rgba(89,230,255,.28);color:#eafaff}
+::-webkit-scrollbar{width:10px}
+::-webkit-scrollbar-track{background:#01070d}
+::-webkit-scrollbar-thumb{background:rgba(89,230,255,.18);border-radius:5px}
+::-webkit-scrollbar-thumb:hover{background:rgba(89,230,255,.35)}
+
+/* 粒子海雪画布 */
+#sea{position:fixed;inset:0;z-index:0;pointer-events:none}
+.page{position:relative;z-index:1}
+
+/* ============ 深度计 ============ */
+.gauge{position:fixed;left:22px;top:50%;transform:translateY(-50%);z-index:40;user-select:none}
+.g-track{
+  position:relative;width:2px;height:min(60vh,480px);border-radius:2px;
+  background:linear-gradient(180deg,rgba(120,225,255,.55),rgba(120,225,255,.05));
+}
+.g-tick{position:absolute;left:-4px;width:10px;height:1px;background:rgba(120,225,255,.45)}
+.g-tick em{
+  position:absolute;right:18px;top:-7px;font-size:10px;color:var(--faint);
+  letter-spacing:.12em;font-style:normal;white-space:nowrap;
+}
+.g-marker{
+  position:absolute;left:0;top:0;transform:translateY(-50%);
+  display:flex;align-items:center;gap:9px;
+  transition:top .2s ease-out;pointer-events:none;
+}
+.g-marker .dot{
+  width:9px;height:9px;margin-left:-3.5px;border-radius:50%;
+  background:#7df0ff;box-shadow:0 0 12px #59e6ff,0 0 30px rgba(89,230,255,.5);
+}
+.g-read{display:flex;flex-direction:column;line-height:1.15}
+.g-read b{
+  font:600 14px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color:#aef0ff;text-shadow:0 0 12px rgba(89,230,255,.6);white-space:nowrap;
+}
+.g-read span{font-size:10px;color:var(--faint);letter-spacing:.2em;white-space:nowrap}
+@media (max-width:760px){
+  .gauge{left:10px}
+  .g-tick em{display:none}
+  .g-read span{display:none}
+}
+
+/* ============ 首屏 ============ */
+.hero{
+  min-height:100vh;min-height:100svh;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  text-align:center;padding:24px;position:relative;
+}
+.hero .eng{
+  font-size:11px;letter-spacing:.55em;color:var(--dim);
+  text-transform:uppercase;margin-bottom:26px;text-indent:.55em;
+}
+.hero h1{
+  margin:0;font-weight:200;color:#eaf9ff;
+  font-size:clamp(46px,9vw,96px);letter-spacing:.3em;text-indent:.3em;
+  text-shadow:0 0 24px rgba(89,230,255,.35),0 0 90px rgba(89,230,255,.18);
+}
+.hero .lede{max-width:620px;margin:34px auto 0;color:#a9c9d8;font-size:16.5px}
+.hero .lede em{color:#cdf3ff;font-style:normal;text-shadow:0 0 14px rgba(89,230,255,.5)}
+.dive{
+  margin-top:46px;padding:13px 40px;border-radius:999px;cursor:pointer;
+  border:1px solid rgba(89,230,255,.4);background:rgba(89,230,255,.06);
+  color:var(--cyan);font-size:14px;letter-spacing:.35em;text-indent:.35em;
+  transition:all .35s ease;animation:hover-bob 3.2s ease-in-out infinite;
+}
+.dive:hover{
+  background:rgba(89,230,255,.14);
+  box-shadow:0 0 34px rgba(89,230,255,.35),inset 0 0 18px rgba(89,230,255,.12);
+}
+@keyframes hover-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+.hero .hint{margin-top:22px;font-size:12px;color:var(--faint);letter-spacing:.08em}
+
+/* ============ 章节通用 ============ */
+.zone{max-width:860px;margin:0 auto;padding:15vh 28px 9vh;position:relative}
+.kicker{
+  display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;
+  color:var(--cyan);font-size:12.5px;letter-spacing:.28em;
+}
+.kicker .depth{color:var(--dim);letter-spacing:.14em;font-family:ui-monospace,Menlo,Consolas,monospace}
+.zone h2{
+  margin:.4em 0 .3em;font-weight:600;color:#eaf7fd;
+  font-size:clamp(28px,4.5vw,42px);letter-spacing:.1em;
+}
+.zone .intro{color:#9dbfce;max-width:680px;margin:0 0 10px}
+.note-line{color:var(--dim);font-size:14.5px;max-width:680px}
+
+/* ============ 生物卡片 ============ */
+.creature{
+  display:grid;grid-template-columns:190px 1fr;gap:28px;align-items:center;
+  margin:36px 0;padding:26px;border:1px solid var(--line);border-radius:18px;
+  background:var(--card);
+  transition:border-color .4s,box-shadow .4s,transform .4s;
+}
+.creature:hover{
+  border-color:rgba(89,230,255,.5);transform:translateY(-3px);
+  box-shadow:0 0 46px -8px rgba(89,230,255,.22),inset 0 0 34px rgba(89,230,255,.045);
+}
+.porthole{
+  width:190px;height:190px;border-radius:50%;position:relative;overflow:hidden;
+  display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 40%,#0a2436 0%,#051420 55%,#020a12 100%);
+  border:1px solid rgba(89,230,255,.22);
+  box-shadow:inset 0 0 36px rgba(0,0,0,.75),0 0 0 6px rgba(89,230,255,.03);
+}
+.porthole svg{width:80%;height:80%;filter:drop-shadow(0 0 5px rgba(89,230,255,.28))}
+.creature h3{margin:0;font-size:22px;color:#eaf7fd;letter-spacing:.06em;font-weight:600}
+.latin{font-style:italic;color:var(--dim);font-size:13px;margin:3px 0 12px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.tag{
+  font-size:11px;letter-spacing:.08em;color:#8fd8ea;
+  border:1px solid rgba(89,230,255,.25);padding:3px 11px;border-radius:999px;
+  background:rgba(89,230,255,.05);white-space:nowrap;
+}
+.creature p{margin:0;color:#a9c9d8;font-size:15px}
+@media (max-width:680px){
+  .creature{grid-template-columns:1fr;text-align:left}
+  .porthole{margin:0 auto}
+}
+
+/* SVG 发光动画 */
+.gdot{animation:breathe 2.8s ease-in-out infinite}
+.d2{animation-delay:.55s}.d3{animation-delay:1.1s}.d4{animation-delay:1.65s}
+.d5{animation-delay:2.2s}.d6{animation-delay:.85s}.d7{animation-delay:1.4s}
+@keyframes breathe{0%,100%{opacity:.45}50%{opacity:1}}
+.red{fill:#ff6a5e;filter:drop-shadow(0 0 6px rgba(255,106,94,.9))}
+.lure{fill:#ffd98a;filter:drop-shadow(0 0 8px rgba(255,214,140,.95))}
+.alarm{
+  transform-box:fill-box;transform-origin:center;
+  animation:alarmSpin 6s linear infinite,alarmPulse 2.2s ease-in-out infinite;
+}
+@keyframes alarmSpin{to{transform:rotate(360deg)}}
+@keyframes alarmPulse{0%,100%{opacity:.18}50%{opacity:.95}}
+.mucus{transform-box:fill-box;animation:driftUp 4.2s ease-in-out infinite}
+@keyframes driftUp{
+  0%{transform:translate(0,0);opacity:.15}
+  45%{opacity:.85}
+  100%{transform:translate(9px,-17px);opacity:0}
+}
+
+/* ============ 数据条 ============ */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:40px 0 8px}
+.stat{
+  border:1px solid var(--line);border-radius:14px;padding:20px 18px;
+  background:rgba(5,17,27,.55);
+}
+.stat b{
+  display:block;font:600 clamp(22px,3vw,30px)/1.2 ui-monospace,Menlo,Consolas,monospace;
+  color:var(--cyan);text-shadow:0 0 16px rgba(89,230,255,.45);margin-bottom:8px;
+}
+.stat span{font-size:12.5px;color:var(--dim);line-height:1.7;display:block}
+@media (max-width:680px){.stats{grid-template-columns:1fr}}
+
+/* ============ 化学方程式 ============ */
+.equation{
+  margin:34px 0;padding:30px 22px;border:1px solid var(--line);border-radius:18px;
+  background:rgba(5,17,27,.6);text-align:center;
+  font-size:clamp(14px,2.6vw,19px);letter-spacing:.04em;color:#dff4fb;line-height:2.2;
+}
+.equation .arrow{color:var(--cyan);text-shadow:0 0 14px rgba(89,230,255,.85);padding:0 .3em}
+.equation .cond{display:block;font-size:12px;color:var(--faint);letter-spacing:.2em;margin-top:6px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:26px}
+.mini{
+  border:1px solid var(--line);border-radius:14px;padding:22px;
+  background:rgba(5,17,27,.55);transition:border-color .35s,box-shadow .35s;
+}
+.mini:hover{border-color:rgba(89,230,255,.42);box-shadow:0 0 30px -8px rgba(89,230,255,.2)}
+.mini h4{margin:0 0 10px;font-size:16px;color:#cdf3ff;letter-spacing:.1em;font-weight:600}
+.mini h4 i{font-style:normal;color:var(--cyan);margin-right:8px;text-shadow:0 0 10px rgba(89,230,255,.6)}
+.mini p{margin:0;font-size:14px;color:#9dbfce}
+@media (max-width:680px){.duo{grid-template-columns:1fr}}
+
+/* ============ 光的用途 ============ */
+.func{
+  display:grid;grid-template-columns:86px 1fr;gap:20px;align-items:start;
+  padding:24px 6px;border-bottom:1px dashed rgba(102,224,255,.14);
+}
+.func:last-of-type{border-bottom:none}
+.func .num{
+  font:200 44px/1 ui-monospace,Menlo,Consolas,monospace;
+  color:rgba(89,230,255,.3);text-shadow:0 0 18px rgba(89,230,255,.25);
+}
+.func h4{margin:0 0 8px;font-size:18px;color:#eaf7fd;letter-spacing:.12em;font-weight:600}
+.func p{margin:0;color:#9dbfce;font-size:14.5px;max-width:640px}
+@media (max-width:560px){.func{grid-template-columns:1fr}.func .num{font-size:32px}}
+
+/* ============ 时间线 ============ */
+.timeline{border-left:1px solid rgba(102,224,255,.22);margin:36px 0 0 8px;padding-left:30px}
+.t-item{position:relative;margin:0 0 34px}
+.t-item::before{
+  content:"";position:absolute;left:-35px;top:9px;width:9px;height:9px;border-radius:50%;
+  background:var(--cyan);box-shadow:0 0 12px var(--cyan),0 0 26px rgba(89,230,255,.5);
+}
+.t-item .year{
+  font:600 13px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;
+  color:var(--cyan);text-shadow:0 0 10px rgba(89,230,255,.5);
+}
+.t-item h4{margin:8px 0 6px;font-size:17px;color:#eaf7fd;font-weight:600;letter-spacing:.05em}
+.t-item p{margin:0;color:#9dbfce;font-size:14.5px;max-width:640px}
+
+/* ============ 结尾 ============ */
+footer{padding:16vh 24px 12vh;text-align:center;position:relative}
+.closing{
+  font-size:clamp(17px,2.8vw,24px);color:#dff2fa;max-width:640px;
+  margin:0 auto;line-height:2.3;letter-spacing:.04em;
+}
+.closing .glowline{color:#aef0ff;text-shadow:0 0 18px rgba(89,230,255,.65)}
+.note{
+  max-width:560px;margin:56px auto 0;font-size:13.5px;color:var(--dim);
+  font-style:italic;line-height:2;border-top:1px solid rgba(102,224,255,.12);padding-top:28px;
+}
+.credit{margin-top:44px;font-size:11px;color:#3f5d70;letter-spacing:.22em;line-height:2}
+.floor-glow{
+  width:10px;height:10px;margin:0 auto 40px;border-radius:50%;
+  background:#7df0ff;box-shadow:0 0 16px #59e6ff,0 0 50px rgba(89,230,255,.55);
+  animation:breathe 3.4s ease-in-out infinite;
+}
+
+/* ============ 点击的光 ============ */
+.flash{
+  position:fixed;z-index:60;width:240px;height:240px;margin:-120px 0 0 -120px;
+  border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(140,240,255,.5) 0%,rgba(89,230,255,.22) 34%,rgba(89,230,255,0) 68%);
+  animation:flashOut 1s ease-out forwards;
+}
+@keyframes flashOut{
+  0%{transform:scale(.15);opacity:0}
+  12%{opacity:1}
+  100%{transform:scale(1);opacity:0}
+}
+
+/* ============ 滚动浮现 ============ */
+.js .reveal{opacity:0;transform:translateY(26px);transition:opacity .9s ease,transform .9s ease}
+.js .reveal.in{opacity:1;transform:none}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  .js .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<canvas id="sea" aria-hidden="true"></canvas>
+
+<!-- 深度计 -->
+<div class="gauge" aria-hidden="true">
+  <div class="g-track">
+    <span class="g-tick" style="top:0%"><em>0 m · 海面</em></span>
+    <span class="g-tick" style="top:14%"><em>200 m</em></span>
+    <span class="g-tick" style="top:38%"><em>1 000 m</em></span>
+    <span class="g-tick" style="top:72%"><em>4 000 m</em></span>
+    <span class="g-tick" style="top:100%"><em>6 000 m</em></span>
+    <div class="g-marker" id="gMarker">
+      <i class="dot"></i>
+      <span class="g-read"><b id="gDepth">0</b><span id="gZone">海面</span></span>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- ================= 首屏 ================= -->
+  <header class="hero" id="top" data-depth="0">
+    <div class="eng">The Light of the Abyss</div>
+    <h1>深渊之光</h1>
+    <p class="lede">
+      阳光只能抵达海面之下约一千米。再往下的整个水层，是地球上最广阔、也最不被认识的栖息地：
+      没有季节，没有昼夜，压强足以把钢铁压弯。<br>
+      但那里的居民几乎都会一件事——<em>发光</em>。<br>
+      我着迷于这种「不等待光、自己成为光」的活法。这一页，是一次向下的潜行：
+      从富山湾蓝色的春夜，一路下潜到万米海沟的边缘。
+    </p>
+    <button class="dive" id="dive" type="button">开始下潜 ↓</button>
+    <p class="hint">向下滚动开始下潜 ｜ 点击黑暗中的任何地方，可以点亮一团光</p>
+  </header>
+
+  <main>
+    <!-- ================= 上层带 ================= -->
+    <section class="zone" id="z1" data-depth="180">
+      <div class="kicker reveal"><span class="zn">ZONE 01 · 上层带</span><span class="depth">0 – 200 M</span></div>
+      <h2 class="reveal">最后的阳光</h2>
+      <p class="intro reveal">
+        这里是阳光的世界，发光反而不是必需——大多数动物的课题是「藏起来」：
+        透明的身体、银色的侧腹、背深腹浅的保护色。光，是太阳的事。
+        直到太阳落山，才轮到另一批演员登场。
+      </p>
+
+      <article class="creature reveal">
+        <div class="porthole" aria-hidden="true">
+          <svg viewBox="0 0 200 200" fill="none">
+            <path d="M100 26 C86 50 82 78 88 102 L112 102 C118 78 114 50 100 26 Z" fill="#0b1d2c" stroke="#2b6a86" stroke-width="1.6"/>
+            <path d="M88 40 L68 55 L90 63 Z" fill="#0b1d2c" stroke="#2b6a86" stroke-width="1.3"/>
+            <path d="M112 40 L132 55 L110 63 Z" fill="#0b1d2c" stroke="#2b6a86" stroke-width="1.3"/>
+            <ellipse cx="100" cy="113" rx="17" ry="12.5" fill="#0b1d2c" stroke="#2b6a86" stroke-width="1.6"/>
+            <circle cx="92.5" cy="113" r="4.6" fill="#031018" stroke="#59e6ff" stroke-width="1.1"/>
+            <circle cx="107.5" cy="113" r="4.6" fill="#031018" stroke="#59e6ff" stroke-width="1.1"/>
+            <path d="M91 124 C89 135 87 143 83 151" stroke="#2b6a86" stroke-width="2" stroke-linecap="round"/>
+            <path d="M100 126 C100 139 100 147 100 156" stroke="#2b6a86" stroke-width="2" stroke-linecap="round"/>
+            <path d="M109 124 C111 135 113 143 117 151" stroke="#2b6a86" stroke-width="2" stroke-linecap="round"/>
+            <circle class="gdot" cx="100" cy="58" r="2.6" fill="#7df3ff"/>
+            <circle class="gdot d2" cx="92" cy="80" r="2.2" fill="#7df3ff"/>
+            <circle class="gdot d3" cx="109" cy="82" r="2.2" fill="#7df3ff"/>
+            <circle class="gdot d4" cx="76" cy="52" r="2" fill="#7df3ff"/>
+            <circle class="gdot d2" cx="124" cy="52" r="2" fill="#7df3ff"/>
+            <circle class="gdot d3" cx="83" cy="152" r="2.4" fill="#7df3ff"/>
+            <circle class="gdot d5" cx="100" cy="158" r="2.4" fill="#7df3ff"/>
+            <circle class="gdot d6" cx="117" cy="152" r="2.4" fill="#7df3ff"/>
+          </svg>
+        </div>
+        <div>
+          <h3>萤火虫鱿</h3>
+          <div class="latin">Watasenia scintillans</div>
+          <div class="tags">
+            <span class="tag">表层–数百米</span>
+            <span class="tag">蓝绿光 ≈470 nm</span>
+            <span class="tag">体长约 7 cm</span>
+          </div>
+          <p>
+            每年三月到六月，日本富山湾的夜色会被一场蓝色的婚礼点亮：数以百万计的萤火虫鱿
+            从数百米深处涌向海面产卵，全身布满发光器，像一把被撒进海里的银色烛火。
+            白天它们退回中层带躲藏，入夜再爬上来——这场昼夜之间的垂直迁徙，
+            是地球上每天都在上演的最大规模移动之一。
+          </p>
+        </div>
+      </article>
+    </section>
+
+    <!-- ================= 中层带 ================= -->
+    <section class="zone" id="z2" data-depth="720">
+      <div class="kicker reveal"><span class="zn">ZONE 02 · 中层带</span><span class="depth">200 – 1 000 M</span></div>
+      <h2 class="reveal">暮色区，光开始成为语言</h2>
+      <p class="intro reveal">
+        这里的阳光弱到无法支持光合作用，却还没有完全消失。声呐早年间曾在这一层打出一个假的海底——
+        「深水散射层」：那是成千上万吨能发光的动物密密集集。它们白天下沉、夜晚上浮觅食，
+        是地球上最大规模的隐形生物量。从这里开始，大约九成的动物都自己会发光。
+      </p>
+
+      <article class="creature reveal">
+        <div class="porthole" aria-hidden="true">
+          <svg viewBox="0 0 200 200" fill="none">
+            <path d="M46 98 C50 64 74 42 106 40 C140 38 160 62 158 96 C156 128 132 152 98 152 C68 152 50 128 46 98 Z" fill="#0d2233" stroke="#3b7d99" stroke-width="1.6"/>
+            <path d="M158 96 L180 82 L177 110 Z" fill="#0d2233" stroke="#3b7d99" stroke-width="1.3"/>
+            <circle cx="72" cy="84" r="7.5" fill="#041018" stroke="#9adfeb" stroke-width="1.4"/>
+            <circle cx="72" cy="84" r="2.4" fill="#9adfeb"/>
+            <path d="M52 102 C60 106 68 108 76 108" stroke="#3b7d99" stroke-width="1.4" stroke-linecap="round"/>
+            <circle class="gdot" cx="78" cy="140" r="2.6" fill="#7df3ff"/>
+            <circle class="gdot d2" cx="92" cy="148" r="2.6" fill="#7df3ff"/>
+            <circle class="gdot d3" cx="107" cy="150" r="2.6" fill="#7df3ff"/>
+            <circle class="gdot d4" cx="121" cy="146" r="2.6" fill="#7df3ff"/>
+            <circle class="gdot d5" cx="133" cy="138" r="2.6" fill="#7df3ff"/>
+            <circle class="gdot d6" cx="64" cy="128" r="2.2" fill="#7df3ff"/>
+          </svg>
+        </div>
+        <div>
+          <h3>银斧鱼 · 隐身术大师</h3>
+          <div class="latin">Argyropelecus spp.</div>
+          <div class="tags">
+            <span class="tag">200–1 000 m</span>
+            <span class="tag">腹侧发光器</span>
+            <span class="tag">反照明</span>
+          </div>
+          <p>
+            身体侧扁得像一把银色的斧头。它表演深海最精妙的把戏——反照明：
+            腹部成排的发光器精确调出与头顶落下的微光相同的亮度和颜色，
+            把自己的影子从下方「抹掉」。对藏在暗处、仰头等待的猎手来说，它等于不存在。
+            光在这里不是为了被看见，而是为了不被看见。
+          </p>
+        </div>
+      </article>
+
+      <article class="creature reveal">
+        <div class="porthole" aria-hidden="true">
+          <svg viewBox="0 0 200 200" fill="none">
+            <path d="M36 100 C64 76 128 68 164 86 C174 91 179 97 179 100 C179 103 174 109 164 114 C128 132 64 124 36 100 Z" fill="#0a1826" stroke="#35617a" stroke-width="1.6"/>
+            <path d="M179 100 L194 90 L192 110 Z" fill="#0a1826" stroke="#35617a" stroke-width="1.2"/>
+            <path d="M36 100 L66 90" stroke="#35617a" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M36 100 L62 112" stroke="#35617a" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M46 97 l4 5 l4 -5 l4 5 l4 -5 l4 5" stroke="#cfe9f2" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="60" cy="90" r="5" fill="#05131c" stroke="#cfe9f2" stroke-width="1.2"/>
+            <path d="M54 114 C52 126 55 134 61 140" stroke="#35617a" stroke-width="1.6" stroke-linecap="round"/>
+            <circle class="gdot red" cx="62" cy="142" r="3.6"/>
+            <circle class="gdot d3" cx="92" cy="86" r="1.8" fill="#7df3ff"/>
+            <circle class="gdot d5" cx="118" cy="84" r="1.8" fill="#7df3ff"/>
+            <circle class="gdot d2" cx="142" cy="88" r="1.8" fill="#7df3ff"/>
+          </svg>
+        </div>
+        <div>
+          <h3>红灯笼巨口鱼 · 私有的探照灯</h3>
+          <div class="latin">Malacosteus niger（stoplight loosejaw）</div>
+          <div class="tags">
+            <span class="tag">500–2 000 m</span>
+            <span class="tag">远红光 ≈705 nm</span>
+            <span class="tag">叶绿素衍生物透镜</span>
+          </div>
+          <p>
+            深海里几乎一切都对蓝光敏感，唯独对红光视而不见——除了它。
+            这种鱼会用一种从食物链里「借」来的叶绿素衍生物作为滤光装置，
+            把生物光调成几乎不可见的远红色，像一束只有自己能看见的私人探照灯，
+            在猎物的黑暗里从容开饭。在一封封写给同类的蓝色短信之间，它开着只有自己能听懂的红色频道。
+          </p>
+        </div>
+      </article>
+
+      <article class="creature reveal">
+        <div class="porthole" aria-hidden="true">
+          <svg viewBox="0 0 200 200" fill="none">
+            <path d="M100 38 C70 42 54 68 52 98 C51 117 58 133 70 142 L78 131 L86 144 L96 133 L104 146 L114 133 L124 144 L132 131 L140 142 C152 133 159 117 158 98 C156 68 130 42 100 38 Z" fill="#160a12" stroke="#8a4a63" stroke-width="1.7"/>
+            <circle cx="84" cy="88" r="9.5" fill="#050b12" stroke="#6fe3ff" stroke-width="1.5"/>
+            <circle cx="116" cy="88" r="9.5" fill="#050b12" stroke="#6fe3ff" stroke-width="1.5"/>
+            <circle cx="86.5" cy="85.5" r="2" fill="#6fe3ff"/>
+            <circle cx="118.5" cy="85.5" r="2" fill="#6fe3ff"/>
+            <circle class="gdot" cx="70" cy="146" r="2.4" fill="#7df3ff"/>
+            <circle class="gdot d3" cx="104" cy="150" r="2.4" fill="#7df3ff"/>
+            <circle class="gdot d5" cx="140" cy="146" r="2.4" fill="#7df3ff"/>
+            <circle class="gdot mucus" cx="152" cy="62" r="2.2" fill="#7df3ff"/>
+            <circle class="gdot mucus d3" cx="160" cy="76" r="1.7" fill="#7df3ff"/>
+            <circle class="gdot mucus d6" cx="146" cy="48" r="1.7" fill="#7df3ff"/>
+          </svg>
+        </div>
+        <div>
+          <h3>幽灵蛸 · 不喷墨，喷光</h3>
+          <div class="latin">Vampyroteuthis infernalis</div>
+          <div class="tags">
+            <span class="tag">600–1 200 m</span>
+            <span class="tag">发光黏液</span>
+            <span class="tag">活化石</span>
+          </div>
+          <p>
+            名字里带着「吸血鬼」，却是深海最害羞的居民之一：它漂在含氧量最低的水层里，
+            以缓缓飘落的「海雪」为食。遇到危险时，它不喷墨——而是从腕间喷出一团发光的蓝色黏液，
+            在黑暗中炸开一片星光，趁袭击者愣神的瞬间转身溜走。
+            它是动物学里的「活化石」：整个幽灵蛸目，只有这一个物种活到了今天。
+          </p>
+        </div>
+      </article>
+    </section>
+
+    <!-- ================= 深层带 ================= -->
+    <section class="zone" id="z3" data-depth="2600">
+      <div class="kicker reveal"><span class="zn">ZONE 03 · 深层带</span><span class="depth">1 000 – 4 000 M</span></div>
+      <h2 class="reveal">永夜，光成了通用货币</h2>
+      <p class="intro reveal">
+        没有任何一束阳光到达过这里。每下潜十米，压力就增加一个大气压；
+        在四千米深处，每一平方厘米都承受着四百公斤的重量。
+        但就在这样的世界里，光无处不在——它不再是装饰，而是工具：是灯，是钩，
+        是警报器，也是情书。
+      </p>
+
+      <article class="creature reveal">
+        <div class="porthole" aria-hidden="true">
+          <svg viewBox="0 0 200 200" fill="none">
+            <path d="M112 56 C118 34 136 24 152 30" stroke="#2e5a72" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="154" cy="31" r="11" fill="rgba(255,217,138,.14)"/>
+            <circle class="gdot lure" cx="154" cy="31" r="5.5"/>
+            <path d="M60 100 C60 70 84 52 112 54 C142 56 158 78 156 102 C154 128 132 146 104 144 C78 142 60 126 60 100 Z" fill="#0a1622" stroke="#2e5a72" stroke-width="1.7"/>
+            <path d="M156 102 L178 90 L175 116 Z" fill="#0a1622" stroke="#2e5a72" stroke-width="1.3"/>
+            <circle cx="88" cy="82" r="6" fill="#04101a" stroke="#79c9de" stroke-width="1.3"/>
+            <path d="M62 102 C80 96 100 98 116 108" stroke="#2e5a72" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M70 104 l5 8 l5 -8 z M84 105 l5 8 l5 -8 z M98 108 l5 8 l5 -8 z" fill="#cfe9f2" opacity=".9"/>
+            <circle class="gdot d4" cx="76" cy="128" r="1.8" fill="#7df3ff"/>
+            <circle class="gdot d2" cx="96" cy="134" r="1.8" fill="#7df3ff"/>
+            <circle class="gdot d6" cx="116" cy="130" r="1.8" fill="#7df3ff"/>
+          </svg>
+        </div>
+        <div>
+          <h3>约氏黑角鮟鱇 · 永夜里的钓鱼人</h3>
+          <div class="latin">Melanocetus johnsonii</div>
+          <div class="tags">
+            <span class="tag">1 000–3 000 m</span>
+            <span class="tag">共生细菌诱饵</span>
+            <span class="tag">深海灯塔</span>
+          </div>
+          <p>
+            雌性提着一盏小灯笼——钓竿状的背棘探出头前，灯里住着共生发光细菌：
+            她提供住所，细菌负责发光，在永夜里静候猎物循光而来、自投罗网。
+            更离奇的是爱情：一些种类的雄鱼体型只有她的零头，一生只做一件事——
+            找到雌鱼，咬住不放，最终与之血管相连、融为一体，退化成她身上一个只提供精子的器官。
+            在遇到彼此比中彩票还难的深渊里，这是能想到的最彻底的方式。
+          </p>
+        </div>
+      </article>
+
+      <article class="creature reveal">
+        <div class="porthole" aria-hidden="true">
+          <svg viewBox="0 0 200 200" fill="none">
+            <circle class="alarm" cx="100" cy="84" r="46" stroke="#59e6ff" stroke-width="2" stroke-dasharray="7 11" fill="none"/>
+            <circle cx="100" cy="84" r="33" fill="rgba(163,58,66,.28)" stroke="#b0454f" stroke-width="2"/>
+            <path d="M100 51 L100 117 M67 84 L133 84 M77 61 L123 107 M123 61 L77 107" stroke="rgba(224,130,130,.4)" stroke-width="1.2"/>
+            <path d="M74 110 C70 118 68 124 66 132 M88 116 C86 126 86 134 84 142 M100 117 C100 128 100 138 100 148 M112 116 C114 126 114 134 116 142 M126 110 C130 118 132 124 134 132" stroke="#8a3a44" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M84 142 C82 154 86 164 80 176 M100 148 C100 160 96 168 100 180 M116 142 C118 154 114 164 120 176" stroke="#8a3a44" stroke-width="1.3" stroke-linecap="round"/>
+            <circle class="gdot" cx="100" cy="84" r="3" fill="#ffd7d0"/>
+          </svg>
+        </div>
+        <div>
+          <h3>警报水母 · 敌人的敌人</h3>
+          <div class="latin">Atolla wyvillei</div>
+          <div class="tags">
+            <span class="tag">1 000–4 000 m</span>
+            <span class="tag">深红色身体</span>
+            <span class="tag">旋转蓝光警报</span>
+          </div>
+          <p>
+            深红色的身体在深海等于隐形——那里根本没有红光可反射。
+            可一旦被抓住，她不逃，反而点燃自己：一圈明亮的蓝光绕着伞缘旋转闪烁，
+            像沉船发出的 SOS。这束光的观众是更大的捕食者——它们会被吸引过来，
+            袭击正在袭击她的那个家伙。在深海，光是一种外包给邻居的安保系统：
+            敌人的敌人，就是救命恩人。
+          </p>
+        </div>
+      </article>
+
+      <article class="creature reveal">
+        <div class="porthole" aria-hidden="true">
+          <svg viewBox="0 0 200 200" fill="none">
+            <path d="M100 16 C88 38 112 58 100 80 C88 102 112 122 100 144 C92 160 100 172 100 184" stroke="#2b6a86" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="95" cy="30" r="4.5" fill="#0b1d2c" stroke="#3b87a6" stroke-width="1.2"/>
+            <circle cx="105" cy="50" r="4.5" fill="#0b1d2c" stroke="#3b87a6" stroke-width="1.2"/>
+            <circle cx="95" cy="70" r="4.5" fill="#0b1d2c" stroke="#3b87a6" stroke-width="1.2"/>
+            <circle cx="106" cy="90" r="4.5" fill="#0b1d2c" stroke="#3b87a6" stroke-width="1.2"/>
+            <circle cx="94" cy="110" r="4.5" fill="#0b1d2c" stroke="#3b87a6" stroke-width="1.2"/>
+            <circle cx="105" cy="130" r="4.5" fill="#0b1d2c" stroke="#3b87a6" stroke-width="1.2"/>
+            <circle cx="96" cy="150" r="4.5" fill="#0b1d2c" stroke="#3b87a6" stroke-width="1.2"/>
+            <circle cx="101" cy="170" r="4.5" fill="#0b1d2c" stroke="#3b87a6" stroke-width="1.2"/>
+            <circle class="gdot" cx="95" cy="30" r="1.8" fill="#7df3ff"/>
+            <circle class="gdot d2" cx="105" cy="50" r="1.8" fill="#7df3ff"/>
+            <circle class="gdot d3" cx="95" cy="70" r="1.8" fill="#7df3ff"/>
+            <circle class="gdot d4" cx="106" cy="90" r="1.8" fill="#7df3ff"/>
+            <circle class="gdot d5" cx="94" cy="110" r="1.8" fill="#7df3ff"/>
+            <circle class="gdot d6" cx="105" cy="130" r="1.8" fill="#7df3ff"/>
+            <circle class="gdot d2" cx="96" cy="150" r="1.8" fill="#7df3ff"/>
+            <circle class="gdot d4" cx="101" cy="170" r="1.8" fill="#7df3ff"/>
+            <path d="M95 34 L86 42 M105 54 L114 62 M95 74 L86 82 M106 94 L115 102 M94 114 L85 122 M105 134 L114 142" stroke="#2b6a86" stroke-width="1" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h3>管水母 · 一条链上的千人剧团</h3>
+          <div class="latin">Siphonophorae sp.</div>
+          <div class="tags">
+            <span class="tag">1 000 m 以下</span>
+            <span class="tag">群体动物</span>
+            <span class="tag">据报道可达数十米</span>
+          </div>
+          <p>
+            它不是一只动物，而是上千个克隆「个虫」（zooid）按分工串成的一条链：
+            有的负责游动，有的负责消化，有的负责发光，有的负责繁殖——单独任何一个都不是完整的生命。
+            据报道，科学家曾在澳大利亚外海拍到一条约 45 米长的管水母链条：
+            如果这个数字成立，它就是地球上最长的动物，比蓝鲸还要长。
+            入夜后，整条链可以在黑暗里打出协调一致的光波，像一串被风吹动的灯笼。
+          </p>
+        </div>
+      </article>
+    </section>
+
+    <!-- ================= 深渊带与超深渊带 ================= -->
+    <section class="zone" id="z4" data-depth="5200">
+      <div class="kicker reveal"><span class="zn">ZONE 04 · 深渊带与超深渊带</span><span class="depth">4 000 M 以下</span></div>
+      <h2 class="reveal">地球最大的栖息地</h2>
+      <p class="intro reveal">
+        深渊平原覆盖了地球表面的一半以上，却比火星表面更少被认真绘制过。
+        这里的食物全部来自头顶：上层海洋飘落的有机碎屑——死去的浮游生物、粪便颗粒、黏液絮——
+        被称作「海雪」。深海不是生命的荒漠，而是最安静、也从不打烊的食堂。
+        发光在这里依旧延续：从海面到万米海沟，几乎每一层水里都有它的灯。
+      </p>
+      <p class="note-line reveal">
+        在马里亚纳海沟底部，每平方厘米承受着约一吨的压力。2017 年，科学家在那里拍到了目前已知生活得最深的鱼——
+        一条狮子鱼，深度 8 178 米。再往下，人类到达过的地方仍然屈指可数，
+        而每一台潜水器的灯光扫过，总有一些更古老的光点在回应。
+      </p>
+      <div class="stats">
+        <div class="stat reveal"><b>8 178 m</b><span>已知最深的鱼类记录（2017 · 马里亚纳海沟 · 狮子鱼）</span></div>
+        <div class="stat reveal"><b>&gt; 50%</b><span>深渊平原占地球表面的比例——我们最陌生的家园</span></div>
+        <div class="stat reveal"><b>0</b><span>一千米以下接收到的阳光。那里的光，全部由生命自己制造</span></div>
+      </div>
+    </section>
+
+    <!-- ================= 发光化学 ================= -->
+    <section class="zone" id="chem" data-depth="5500">
+      <div class="kicker reveal"><span class="zn">LAB · 发光化学</span><span class="depth">COLD LIGHT</span></div>
+      <h2 class="reveal">冷的、近乎完美光</h2>
+      <p class="intro reveal">
+        深海的灯没有开关，也没有灯丝。发光是一场分子级别的精确燃烧：
+        一种叫「荧光素」的小分子，在「荧光素酶」的催化下与氧结合，释放的能量几乎全部变成光子——
+        而不是热。
+      </p>
+      <div class="equation reveal">
+        荧光素（luciferin） ＋ O<sub>2</sub>
+        <span class="arrow">──→</span>
+        氧化荧光素 ＋ 光（hν）
+        <span class="cond">条件：荧光素酶（luciferase）催化 · 几乎不释放热量</span>
+      </div>
+      <div class="duo">
+        <div class="mini reveal">
+          <h4><i>◈</i>冷到极致的光</h4>
+          <p>生物发光是已知效率最高的发光方式之一：化学能几乎全部直接转化为光。白炽灯把大部分电能浪费成热，而深海里没有哪盏「灯」需要散热——发光生物甚至从不需要考虑把自己烤熟。</p>
+        </div>
+        <div class="mini reveal">
+          <h4><i>◈</i>为什么偏偏是蓝绿</h4>
+          <p>海水像一层滤镜，把红光、橙光一层层吸走，只有蓝绿光（约 470 纳米）走得最远。经过亿万年打磨，深海的「路灯」几乎清一色是蓝绿色——与头顶的阳光不同，这是海自己选定的颜色。</p>
+        </div>
+        <div class="mini reveal">
+          <h4><i>◈</i>一张共享的分子配方</h4>
+          <p>不同类群的生物各自独立演化出了发光能力，用的却是同一种荧光素——腔肠素（coelenterazine）。从水母到乌贼到硬骨鱼几乎人人都在用。它们自己造不出这个分子，只能从食物链里继承：一张横跨深海的食物网，把同一束光的配方传给了成千上万个物种。</p>
+        </div>
+        <div class="mini reveal">
+          <h4><i>◈</i>闪光的方言</h4>
+          <p>同一片黑暗里住着几十个物种，如何确认眼神？答案是各自一套闪光密码：间隔、时长、节奏，都是物种专属的「方言」。找错了节奏，求偶就会变成诈骗；找对了，才能在同类的光里认出家人。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 光的用途 ================= -->
+    <section class="zone" id="funcs" data-depth="5700">
+      <div class="kicker reveal"><span class="zn">FUNCTIONS · 光在深海用来做什么</span><span class="depth">FOUR USES</span></div>
+      <h2 class="reveal">光的四种活法</h2>
+      <div class="func reveal">
+        <div class="num">01</div>
+        <div>
+          <h4>隐身</h4>
+          <p>发光不是为了被看见，更多时候是为了不被看见。反照明让中层的鱼「删除」自己的剪影；深红色的身体在红光缺席的深海同样是隐形斗篷。光，是这里最好的迷彩。</p>
+        </div>
+      </div>
+      <div class="func reveal">
+        <div class="num">02</div>
+        <div>
+          <h4>引诱</h4>
+          <p>在食物稀少的永夜，光是最贵的广告。鮟鱇鱼把发光细菌养在额前的钓竿里，一动不动；猎物循光而来，正好游进张开的大嘴。灯，同时也是钩。</p>
+        </div>
+      </div>
+      <div class="func reveal">
+        <div class="num">03</div>
+        <div>
+          <h4>警报与调虎离山</h4>
+          <p>幽灵蛸喷出光黏液当烟雾弹，警报水母用旋转的蓝光引来「敌人的敌人」。在伸手不见五指的深海，光是一种可以外包给邻居的安保系统。</p>
+        </div>
+      </div>
+      <div class="func reveal">
+        <div class="num">04</div>
+        <div>
+          <h4>求偶与相认</h4>
+          <p>在终生难见几个同类的黑暗里，找到「对的人」全靠光：每种发光生物都有自己的闪光节奏，像方言，也像签名。富山湾每年春天的蓝色婚季，就是这场大规模认亲活动的顶点。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 人类借走的光 ================= -->
+    <section class="zone" id="humans" data-depth="5900">
+      <div class="kicker reveal"><span class="zn">HUMANS · 人类借走的光</span><span class="depth">FROM ABYSS TO LAB</span></div>
+      <h2 class="reveal">我们借走了深海的灯</h2>
+      <p class="intro reveal">
+        深海的光最终爬上了海面，又钻进了实验室。今天，从神经元到肿瘤、从胚胎到病毒，
+        几乎所有生物学实验室都在用一束从深海借来的光「看见」生命。
+      </p>
+      <div class="timeline">
+        <div class="t-item reveal">
+          <span class="year">1880s</span>
+          <h4>荧光素 &amp; 荧光素酶</h4>
+          <p>法国生理学家拉斐尔·杜布瓦（Raphael Dubois）把发光的秘密拆成两种物质，命名为「荧光素」（luciferin）与「荧光素酶」（luciferase）。这两个词从此写进每一本生物化学教科书。</p>
+        </div>
+        <div class="t-item reveal">
+          <span class="year">1962</span>
+          <h4>下村脩分离出 GFP</h4>
+          <p>日本生物学家下村脩从维多利亚多管发光水母（Aequorea victoria）中分离出绿色荧光蛋白。早在几百年前，水手就注意到被搅动的海水会发出蓝色星光——而这一次，人们终于抓住了光的分子本身。</p>
+        </div>
+        <div class="t-item reveal">
+          <span class="year">1990s – 2000s</span>
+          <h4>荧光有了调色盘</h4>
+          <p>Martin Chalfie 证明 GFP 可以在其他生物体内发光、作为「标签」追踪细胞；Roger Tsien 培育出红、蓝、黄各种颜色的 GFP 变体。荧光素酶试剂也成了标准工具：滴一滴，ATP、基因表达乃至污染，都会以光的形式显形。</p>
+        </div>
+        <div class="t-item reveal">
+          <span class="year">2008</span>
+          <h4>诺贝尔化学奖</h4>
+          <p>下村脩、Chalfie、Tsien 三人分享诺贝尔化学奖。一束来自日本近海与深海实验室的光，此后再也没有熄灭过——它照亮了现代生命科学的全部暗处。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= 结尾 ================= -->
+  <footer data-depth="6000">
+    <div class="floor-glow" aria-hidden="true"></div>
+    <p class="closing reveal">
+      阳光只够到海洋最上面的一层，<br>
+      黑暗却占据着这颗星球最广阔的生命空间。<br>
+      而生命没有选择等待光——<br>
+      <span class="glowline">它自己成为了光。</span><br><br>
+      今晚合上这一页之后，如果你恰好站在海边，<br>
+      不妨等浪退下去听一听：<br>
+      那片黑里，可能有整座城市的灯，正为彼此亮着。
+    </p>
+    <p class="note reveal">
+      工人的话：我选这个题目，是因为它同时是我最喜欢的两件事——最彻底的黑暗，和最倔强的光。
+      希望这次下潜结束时，你也这么觉得。
+    </p>
+    <p class="credit">
+      网页工厂 · 工位 CJ ｜ 深渊之光 · 深海生物发光图鉴 ｜ 2026<br>
+      故事取自公开的深海研究报道 · 插图与代码均为本页手写
+    </p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  root.classList.add('js');
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- 海雪与浮游发光粒子 ---------- */
+  var cv = document.getElementById('sea');
+  var ctx = cv.getContext('2d');
+  var W = 0, H = 0, DPR = 1;
+  var snow = [], plank = [];
+  var COLORS = ['rgba(125,240,255,', 'rgba(96,235,214,', 'rgba(150,220,255,'];
+
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+
+  function sizeCanvas() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  function build() {
+    snow = []; plank = [];
+    var n = Math.max(40, Math.min(130, Math.round(W * H / 15000)));
+    for (var i = 0; i < n; i++) {
+      snow.push({ x: rnd(0, W), y: rnd(0, H), r: rnd(.5, 1.7), s: rnd(5, 18), ph: rnd(0, 6.283), a: rnd(.08, .26) });
+    }
+    var m = Math.max(16, Math.min(44, Math.round(W * H / 30000)));
+    for (var j = 0; j < m; j++) {
+      plank.push({
+        x: rnd(0, W), y: rnd(0, H), r: rnd(1, 2.6), ph: rnd(0, 6.283),
+        sp: rnd(.5, 1.6), vx: rnd(-5, 5), vy: rnd(-4, 1),
+        a: rnd(.3, .75), c: COLORS[(Math.random() * COLORS.length) | 0]
+      });
+    }
+  }
+
+  var last = 0;
+  function render(ts) {
+    var t = ts / 1000;
+    var dt = last ? Math.min(.05, t - last) : .016;
+    last = t;
+    ctx.clearRect(0, 0, W, H);
+
+    var i, p, q, pulse, a;
+    for (i = 0; i < snow.length; i++) {
+      p = snow[i];
+      p.y += p.s * dt;
+      p.x += Math.sin(t * .6 + p.ph) * 6 * dt;
+      if (p.y > H + 4) { p.y = -4; p.x = rnd(0, W); }
+      ctx.globalAlpha = p.a;
+      ctx.fillStyle = '#bcd8e6';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+    }
+    for (i = 0; i < plank.length; i++) {
+      q = plank[i];
+      q.x += q.vx * dt; q.y += q.vy * dt;
+      if (q.x < -8) q.x = W + 8; if (q.x > W + 8) q.x = -8;
+      if (q.y < -8) q.y = H + 8; if (q.y > H + 8) q.y = -8;
+      pulse = .35 + .65 * Math.pow(.5 + .5 * Math.sin(t * q.sp * 2 + q.ph), 2);
+      a = q.a * pulse;
+      ctx.globalAlpha = a * .2;
+      ctx.fillStyle = q.c + '1)';
+      ctx.beginPath(); ctx.arc(q.x, q.y, q.r * 4.2, 0, 6.283); ctx.fill();
+      ctx.globalAlpha = a;
+      ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function loop(ts) { render(ts); requestAnimationFrame(loop); }
+
+  sizeCanvas(); build();
+  if (reduceMotion) { render(1234); } else { requestAnimationFrame(loop); }
+
+  var resizeTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      sizeCanvas(); build();
+      if (reduceMotion) render(1234);
+      collect(); onScroll();
+    }, 150);
+  });
+
+  /* ---------- 深度计 ---------- */
+  var secs = [].slice.call(document.querySelectorAll('[data-depth]'));
+  var pts = [];
+  function collect() {
+    pts = secs.map(function (el) {
+      return { c: el.offsetTop + el.offsetHeight / 2, d: +el.getAttribute('data-depth') };
+    });
+    pts.sort(function (a, b) { return a.c - b.c; });
+  }
+
+  var ANCH = [[0, 0], [200, 14], [1000, 38], [4000, 72], [6000, 100]];
+  function depthToPct(d) {
+    for (var i = 1; i < ANCH.length; i++) {
+      if (d <= ANCH[i][0]) {
+        var a = ANCH[i - 1], b = ANCH[i];
+        var t = (d - a[0]) / (b[0] - a[0]);
+        return a[1] + (b[1] - a[1]) * t;
+      }
+    }
+    return 100;
+  }
+  function zoneName(d) {
+    if (d < 1) return '海面';
+    if (d < 200) return '上层带';
+    if (d < 1000) return '中层带';
+    if (d < 4000) return '深层带';
+    if (d < 6000) return '深渊带';
+    return '超深渊带';
+  }
+
+  var gM = document.getElementById('gMarker');
+  var gD = document.getElementById('gDepth');
+  var gZ = document.getElementById('gZone');
+  var ticking = false;
+
+  function onScroll() {
+    if (ticking || !pts.length) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      var mid = window.scrollY + window.innerHeight / 2;
+      var depth = pts[0].d;
+      if (mid >= pts[pts.length - 1].c) {
+        depth = pts[pts.length - 1].d;
+      } else if (mid > pts[0].c) {
+        for (var i = 0; i < pts.length - 1; i++) {
+          if (mid >= pts[i].c && mid < pts[i + 1].c) {
+            var t = (mid - pts[i].c) / (pts[i + 1].c - pts[i].c);
+            depth = pts[i].d + (pts[i + 1].d - pts[i].d) * t;
+            break;
+          }
+        }
+      }
+      gM.style.top = depthToPct(depth) + '%';
+      gD.textContent = Math.round(depth).toLocaleString('zh-CN');
+      gZ.textContent = zoneName(depth);
+    });
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  collect(); onScroll();
+
+  /* ---------- 下潜按钮 ---------- */
+  var dive = document.getElementById('dive');
+  if (dive) dive.addEventListener('click', function () {
+    var z = document.getElementById('z1');
+    if (z) z.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
+  });
+
+  /* ---------- 滚动浮现 ---------- */
+  var reveals = [].slice.call(document.querySelectorAll('.reveal'));
+  if ('IntersectionObserver' in window && !reduceMotion) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, { threshold: .12, rootMargin: '0px 0px -6% 0px' });
+    reveals.forEach(function (el) { io.observe(el); });
+  } else {
+    reveals.forEach(function (el) { el.classList.add('in'); });
+  }
+
+  /* ---------- 点击点亮一团光 ---------- */
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('button,a')) return;
+    var f = document.createElement('div');
+    f.className = 'flash';
+    f.style.left = e.clientX + 'px';
+    f.style.top = e.clientY + 'px';
+    document.body.appendChild(f);
+    f.addEventListener('animationend', function () {
+      if (f.parentNode) f.parentNode.removeChild(f);
+    });
+    setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 1500);
+  });
+})();
+</script>
+</body>
+</html>
