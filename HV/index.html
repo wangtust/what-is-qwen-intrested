@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="二十四节气：刻在天空上的时间。交互式节气轮、七十二候、农谚民俗与元稹《咏廿四气诗》。">
+<meta name="theme-color" content="#f6f1e5">
+<title>二十四节气 · 刻在天空上的时间</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --paper:#f6f1e5; --card:#fbf8ef; --ink:#2b2620; --ink2:#7a715f; --line:#e2d9c3;
+  --cinnabar:#b23a2e; --gold:#b0842f;
+  --spring:#6f9a5e; --summer:#c05a3c; --autumn:#c9922e; --winter:#5e7d9a;
+}
+html{scroll-behavior:smooth}
+body{
+  font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  background:var(--paper); color:var(--ink); line-height:1.8;
+  background-image:
+    radial-gradient(1100px 560px at 88% -8%, rgba(176,132,47,.08), transparent 60%),
+    radial-gradient(900px 520px at -8% 28%, rgba(111,154,94,.06), transparent 60%),
+    radial-gradient(900px 520px at 108% 78%, rgba(94,125,154,.06), transparent 60%);
+}
+::selection{background:rgba(178,58,46,.22)}
+
+/* ---------- 导航 ---------- */
+nav{position:sticky;top:0;z-index:50;background:rgba(246,241,229,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.nav-in{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:6px 18px;padding:10px 20px;flex-wrap:wrap}
+.brand{font-weight:700;letter-spacing:.24em;margin-right:auto;text-decoration:none;color:var(--ink)}
+.brand b{color:var(--cinnabar)}
+nav a.link{color:var(--ink2);text-decoration:none;font-size:13.5px;letter-spacing:.14em;padding:2px 0;border-bottom:1px solid transparent}
+nav a.link:hover{color:var(--cinnabar);border-bottom-color:var(--cinnabar)}
+
+/* ---------- 页首 ---------- */
+.hero{max-width:1080px;margin:0 auto;padding:64px 20px 26px;text-align:center}
+.sun{width:88px;height:88px;margin:0 auto 20px;display:block}
+.kicker{font-size:13px;letter-spacing:.42em;text-indent:.42em;color:var(--cinnabar);margin-bottom:14px}
+h1{font-size:clamp(38px,7vw,62px);letter-spacing:.3em;text-indent:.3em;font-weight:700;line-height:1.3}
+.hero .sub{color:var(--ink2);font-size:clamp(14px,2.4vw,17px);letter-spacing:.2em;margin-top:10px}
+.rule{width:72px;height:3px;background:var(--cinnabar);margin:30px auto;position:relative}
+.rule::before,.rule::after{content:"";position:absolute;top:-2.5px;width:8px;height:8px;background:var(--gold);transform:rotate(45deg)}
+.rule::before{left:-16px}.rule::after{right:-16px}
+.intro{max-width:660px;margin:0 auto;text-align:justify;font-size:15.5px;color:#4c453a}
+.today{display:inline-flex;align-items:baseline;gap:14px;flex-wrap:wrap;justify-content:center;border:1px solid var(--line);background:var(--card);padding:12px 26px;border-radius:999px;margin-top:30px;box-shadow:0 2px 10px rgba(43,38,32,.05)}
+.today .t-label{font-size:12.5px;letter-spacing:.3em;color:var(--ink2)}
+.today .t-name{font-size:26px;font-weight:700;color:var(--cinnabar);letter-spacing:.12em}
+.today .t-sub{font-size:13.5px;color:var(--ink2)}
+
+/* ---------- 章节骨架 ---------- */
+section{max-width:1080px;margin:0 auto;padding:54px 20px 30px}
+.sec-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.sec-no{color:var(--cinnabar);font-size:13px;letter-spacing:.34em}
+h2{font-size:clamp(24px,4vw,30px);letter-spacing:.2em;font-weight:700}
+.sec-sub{color:var(--ink2);font-size:14.5px;margin-bottom:28px;max-width:720px}
+.hint{font-size:13px;color:var(--ink2);text-align:center;margin-top:14px}
+
+/* ---------- 节气轮 ---------- */
+.wheel-flex{display:grid;grid-template-columns:minmax(0,13fr) minmax(0,9fr);gap:34px;align-items:start}
+@media(max-width:920px){.wheel-flex{grid-template-columns:1fr}}
+.wheel-wrap{overflow-x:auto}
+svg.wheel{display:block;width:100%;min-width:460px;max-width:660px;margin:0 auto}
+.node{cursor:pointer}
+.node .hit{fill:transparent}
+.node .dot{transition:r .15s ease}
+.node:hover .dot{r:10}
+.node.sel .dot{fill:var(--cinnabar)}
+.node .lbl{font-size:15px;fill:var(--ink2);letter-spacing:2px;transition:fill .15s}
+.node:hover .lbl{fill:var(--ink)}
+.node.sel .lbl{fill:var(--cinnabar);font-weight:700}
+.node:focus{outline:none}
+.node:focus .lbl{fill:var(--cinnabar)}
+.cdisc{fill:var(--card);stroke:var(--line);stroke-width:1}
+.cdisc2{fill:none;stroke:rgba(178,58,46,.28);stroke-dasharray:2 5}
+.c-name{font-size:56px;font-weight:700;fill:var(--ink);letter-spacing:6px}
+.c-py{font-size:13px;fill:var(--ink2);letter-spacing:3px}
+.c-date{font-size:16px;fill:var(--ink)}
+.c-lon{font-size:12px;fill:var(--ink2);letter-spacing:1px}
+.c-season{font-size:15px;letter-spacing:4px}
+.legend{display:flex;justify-content:center;gap:20px;margin-top:10px;font-size:13px;color:var(--ink2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+
+/* ---------- 详情卡 ---------- */
+.detail{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:26px 26px 20px;position:relative}
+.detail::before{content:"";position:absolute;inset:6px;border:1px solid rgba(178,58,46,.16);border-radius:6px;pointer-events:none}
+.d-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.d-name{font-size:38px;font-weight:700;letter-spacing:.1em;line-height:1.2}
+.d-py{color:var(--ink2);font-size:14px;letter-spacing:2px}
+.chips{margin:8px 0 12px}
+.chip{display:inline-block;border:1px solid var(--line);background:#fff;border-radius:999px;padding:1px 12px;font-size:12.5px;color:var(--ink2);margin:2px 6px 2px 0}
+.chip.season{color:#fff;border:none}
+.d-mean{font-size:14.5px;text-align:justify;color:#403a30;margin-bottom:14px}
+.d-sec{font-size:12.5px;letter-spacing:.3em;color:var(--cinnabar);margin:12px 0 6px}
+.hou-row{display:grid;gap:8px}
+.hou{background:rgba(255,255,255,.6);border-left:3px solid var(--line);padding:6px 12px;font-size:14px;border-radius:0 6px 6px 0}
+.hou b{font-weight:400;color:var(--ink2);font-size:12px;margin-right:8px;letter-spacing:.2em}
+.tag{display:inline-block;background:#efe8d4;padding:2px 11px;border-radius:4px;margin:3px 6px 3px 0;font-size:13.5px}
+.d-poem{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);font-size:14px;color:#4c453a}
+.d-poem span{display:block;color:var(--ink2);font-size:12.5px;margin-top:2px}
+
+/* ---------- 速查格 ---------- */
+.quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:26px}
+.qcell{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 4px 6px;text-align:center;cursor:pointer;transition:.15s;position:relative;font-family:inherit}
+.qcell:hover{border-color:var(--cinnabar);transform:translateY(-2px)}
+.qcell.sel{border-color:var(--cinnabar);box-shadow:0 0 0 1px var(--cinnabar)}
+.qcell .qn{display:block;font-size:16px;font-weight:700;letter-spacing:.12em}
+.qcell .qd{display:block;font-size:11px;color:var(--ink2);margin-top:2px}
+.qcell.now::after{content:"今";position:absolute;top:-8px;right:-8px;background:var(--cinnabar);color:#fff;font-size:10px;width:19px;height:19px;line-height:19px;border-radius:50%}
+
+/* ---------- 起源时间线 ---------- */
+.tl{border-left:2px solid var(--line);margin:6px 0 0 10px;padding-left:28px;display:grid;gap:24px}
+.tl-item{position:relative}
+.tl-item::before{content:"";position:absolute;left:-36px;top:9px;width:12px;height:12px;border-radius:50%;background:var(--cinnabar);box-shadow:0 0 0 4px var(--paper)}
+.tl-when{font-size:12.5px;color:var(--cinnabar);letter-spacing:.26em}
+.tl-item h4{font-size:17px;margin:2px 0 4px;letter-spacing:.1em}
+.tl-item p{font-size:14.5px;color:#4c453a;text-align:justify;max-width:760px}
+.sci{margin-top:34px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:24px 28px}
+.sci h3{font-size:18px;letter-spacing:.14em;margin-bottom:10px;color:var(--ink)}
+.sci p{font-size:14.5px;color:#4c453a;text-align:justify;margin-bottom:10px}
+.sci p:last-child{margin-bottom:0}
+
+/* ---------- 七十二候表 ---------- */
+.table-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+table.hou-t{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}
+.hou-t th{font-size:12.5px;letter-spacing:.2em;color:var(--ink2);font-weight:400;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+.hou-t td{padding:7px 12px;border-bottom:1px dashed var(--line);vertical-align:top}
+.hou-t tr:last-child td{border-bottom:none}
+.hou-t td:first-child{font-weight:700;white-space:nowrap;letter-spacing:.1em}
+.hou-t td:first-child i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:0}
+.hou-note{font-size:13px;color:var(--ink2);margin-top:12px}
+
+/* ---------- 农事民俗 ---------- */
+.proverbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.prov{background:var(--card);border:1px dashed #cbbd9d;border-radius:8px;padding:12px 18px;font-size:15px;letter-spacing:.06em}
+.prov small{display:block;color:var(--ink2);font-size:12px;margin-top:4px;letter-spacing:.1em}
+.shujiu{max-width:600px;margin:34px auto 6px;border:1px solid var(--line);background:var(--card);padding:28px 30px 24px;border-radius:10px;text-align:center;position:relative}
+.shujiu::before{content:"数九歌";position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--paper);padding:0 14px;font-size:13px;letter-spacing:.4em;color:var(--cinnabar)}
+.shujiu p{font-size:clamp(15px,2.6vw,18px);letter-spacing:.12em;line-height:2.3}
+.shujiu .note{font-size:12.5px;color:var(--ink2);letter-spacing:.05em;margin-top:10px;line-height:1.9}
+.menu-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px 18px;margin-top:8px}
+.menu-list div{font-size:14.5px;padding:6px 2px;border-bottom:1px dotted var(--line)}
+.menu-list b{color:var(--cinnabar);font-weight:700;margin-right:8px;letter-spacing:.1em}
+
+/* ---------- 诗词 ---------- */
+.poems{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
+.poem{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px 22px 18px;border-top:4px solid var(--line)}
+.poem .p-term{font-size:12px;letter-spacing:.3em;margin-bottom:4px}
+.poem h4{font-size:15.5px;font-weight:400;color:var(--ink2);letter-spacing:.06em;margin-bottom:10px}
+.poem h4 b{color:var(--ink);font-size:19px;font-weight:700;letter-spacing:.14em;margin-right:8px}
+.poem p{font-size:14.5px;line-height:2.15;letter-spacing:.05em;color:#403a30}
+.poem .p-by{margin-top:10px;font-size:12.5px;color:var(--ink2)}
+.poem-note{font-size:13px;color:var(--ink2);margin-top:18px;text-align:justify}
+
+/* ---------- 当代 ---------- */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:6px 0 28px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 14px;text-align:center}
+.stat b{display:block;font-size:26px;color:var(--cinnabar);letter-spacing:.04em}
+.stat span{font-size:12.5px;color:var(--ink2);letter-spacing:.1em}
+#now p{font-size:15px;color:#403a30;text-align:justify;max-width:760px;margin-bottom:14px}
+#now .closing{text-align:center;font-size:clamp(17px,3vw,21px);letter-spacing:.14em;color:var(--ink);margin:34px auto 10px;max-width:640px;line-height:2}
+
+/* ---------- 页脚 ---------- */
+footer{border-top:1px solid var(--line);margin-top:40px;padding:30px 20px 44px;text-align:center}
+footer p{font-size:12.5px;color:var(--ink2);max-width:720px;margin:0 auto 6px;text-align:justify;line-height:1.9}
+footer .colophon{margin-top:14px;letter-spacing:.2em}
+
+/* ---------- 动效 ---------- */
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s ease}
+.reveal.on{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none;transition:none}
+}
+</style>
+</head>
+<body id="top">
+
+<nav>
+  <div class="nav-in">
+    <a class="brand" href="#top">二十四<b>节气</b></a>
+    <a class="link" href="#wheel">节气轮</a>
+    <a class="link" href="#origin">起源</a>
+    <a class="link" href="#hou">七十二候</a>
+    <a class="link" href="#folk">农事民俗</a>
+    <a class="link" href="#poem">诗词</a>
+    <a class="link" href="#now">当代</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <svg class="sun" viewBox="-50 -50 100 100" aria-hidden="true">
+    <circle r="15" fill="none" stroke="#b0842f" stroke-width="1.6"/>
+    <circle r="4.5" fill="#b23a2e"/>
+    <g id="sunRays" stroke="#b0842f" stroke-width="1.4"></g>
+  </svg>
+  <div class="kicker">联合国教科文组织人类非物质文化遗产 · 2016</div>
+  <h1>二十四节气</h1>
+  <div class="sub">刻在天空上的时间 · 太阳周年路上的二十四个驿站</div>
+  <div class="rule"></div>
+  <p class="intro">
+    二十四节气，是先民把太阳一年在天球上走过的路程划成二十四等份，写进历法、也写进田里的时间体系。
+    它诞生于黄河流域的农耕土壤，把天文、气象、物候与农事、饮食、起居编织在一起。
+    农历是阴阳合历，节气正是其中「太阳」的那一半——所以它不看月相，只看太阳的位置：
+    太阳走到哪里，人间就是什么季节。
+  </p>
+  <div class="today" id="todayBox" hidden>
+    <span class="t-label">今日节气</span>
+    <span class="t-name" id="todayName">——</span>
+    <span class="t-sub" id="todaySub"></span>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ 壹 · 节气轮 ============ -->
+<section id="wheel">
+  <div class="sec-head reveal"><span class="sec-no">壹</span><h2>节气轮</h2></div>
+  <p class="sec-sub reveal">外环是太阳的黄道，二十四等份即二十四个节气。点击轮上的节点或下方格子，查看每个节气的三候、习俗与风物。</p>
+
+  <div class="wheel-flex">
+    <div class="reveal">
+      <div class="wheel-wrap" id="wheelWrap"></div>
+      <div class="legend">
+        <span><i style="background:var(--spring)"></i>春</span>
+        <span><i style="background:var(--summer)"></i>夏</span>
+        <span><i style="background:var(--autumn)"></i>秋</span>
+        <span><i style="background:var(--winter)"></i>冬</span>
+        <span><i style="background:var(--gold)"></i>太阳现在的位置</span>
+      </div>
+    </div>
+    <div class="detail reveal" id="detail" aria-live="polite"></div>
+  </div>
+
+  <div class="quick reveal" id="quickGrid"></div>
+  <noscript><p class="hint">本页的节气轮与「今日节气」需要启用 JavaScript。</p></noscript>
+</section>
+
+<!-- ============ 贰 · 起源 ============ -->
+<section id="origin">
+  <div class="sec-head reveal"><span class="sec-no">贰</span><h2>起源：从观象到授时</h2></div>
+  <p class="sec-sub reveal">节气不是哪一个人的发明，而是数千年「仰观天象、俯察品类」的累积。</p>
+
+  <div class="tl reveal">
+    <div class="tl-item"><span class="tl-when">上古</span><h4>观象授时</h4>
+      <p>先民以土圭测日影、辨方位与四季，冬至、夏至、春分、秋分四个最关键的点逐渐被定了出来——它们正是日后二十四节气的骨架。</p></div>
+    <div class="tl-item"><span class="tl-when">战国 · 秦汉</span><h4>纪时成制</h4>
+      <p>《尚书·尧典》提出「以闰月定四时成岁」，把天象、时令与政令编排成体系；各国历法在碰撞中不断逼近一个准确的太阳年。</p></div>
+    <div class="tl-item"><span class="tl-when">西汉</span><h4>二十四气齐备</h4>
+      <p>《淮南子·天文训》首次完整记载二十四节气的名称与次序，节气自此正式与历法结合，成为「中国太阳历」的骨架。</p></div>
+    <div class="tl-item"><span class="tl-when">北魏</span><h4>七十二候入历</h4>
+      <p>《正光历》起，七十二候被载入历书：五日一候、三候一气，鸟兽草木的细微动向正式成为时间的刻度。</p></div>
+    <div class="tl-item"><span class="tl-when">隋</span><h4>定气法诞生</h4>
+      <p>刘焯《皇极历》首创按太阳实际运行位置划分节气（定气），取代平分岁周的「平气」思路，让节气与真实天象严丝合缝。</p></div>
+    <div class="tl-item"><span class="tl-when">元</span><h4>授时的高峰</h4>
+      <p>郭守敬《授时历》定回归年为365.2425天，与今测值仅差约26秒，与现行公历相同，却早了三百余年。</p></div>
+    <div class="tl-item"><span class="tl-when">2016</span><h4>人类非物质文化遗产</h4>
+      <p>二十四节气被列入联合国教科文组织人类非物质文化遗产代表作名录。这套天空的历法，从此有了世界的名字。</p></div>
+  </div>
+
+  <div class="sci reveal">
+    <h3>节气，其实是一部太阳历</h3>
+    <p>把地球绕日一周的黄道分成二十四等份、每行15°为一个节气，就得到了二十四节气。所以节气完全跟着太阳走，与现代公历同源、与按月相纪月的农历不同——这正是节气在公历里的日期前后总差不出一两天的原因。</p>
+    <p>不过太阳的视运动并不匀速：地球轨道是椭圆，一月初过近日点时太阳走得快，七月初过远日点时走得慢。相邻节气平均约15.2天，短则14天多、长则15天多。古代历法因此有「平气」（平分岁周）与「定气」（按实际日行）两种排法，隋唐以后定气成为正统，沿用至今。</p>
+    <p>也因为节气是纯粹的太阳坐标，它既能指导农时，也能反过来锚定农历：农历置闰，看的就是节气与月相的配合。</p>
+  </div>
+</section>
+
+<!-- ============ 叁 · 七十二候 ============ -->
+<section id="hou">
+  <div class="sec-head reveal"><span class="sec-no">叁</span><h2>七十二候</h2></div>
+  <p class="sec-sub reveal">五日为一候，三候一气，六气一时，四时成岁。每一候都对应一种物候现象，古人称为「候应」，最早的系统记载见《逸周书·时训解》。节气是天空的刻度，七十二候则是大地的回执。</p>
+  <div class="table-wrap reveal">
+    <table class="hou-t">
+      <thead><tr><th>节气</th><th>初候</th><th>次候</th><th>末候</th></tr></thead>
+      <tbody id="houBody"></tbody>
+    </table>
+  </div>
+  <p class="hou-note reveal">注：候应分动物、植物与非生物三类；历代文献用字略有出入，此从通行本。鹖鴠（hé dàn）：寒号虫；鴽（rú）：鹌鹑一类的小鸟；鵙（jú）：伯劳；雉入大水为蜃：蜃指大蛤。这些「化生」之说今天看来并不科学，却是先民观察万物相互转化最朴素的想象。</p>
+</section>
+
+<!-- ============ 肆 · 农事民俗 ============ -->
+<section id="folk">
+  <div class="sec-head reveal"><span class="sec-no">肆</span><h2>农事与民俗</h2></div>
+  <p class="sec-sub reveal">节气长在泥土里，也长在口耳相传的谚语、食单与仪式里。清明，是其中唯一既是节气、又是节日的日子。</p>
+
+  <div class="proverbs reveal">
+    <div class="prov">立春一年端，种地早盘算<small>一年农事，从立春起盘算</small></div>
+    <div class="prov">清明前后，种瓜点豆<small>气温回升、雨水增多，播种正当时</small></div>
+    <div class="prov">小暑大暑，上蒸下煮<small>三伏湿热，一年中最难熬的日子</small></div>
+    <div class="prov">白露身不露，寒露脚不露<small>天气转凉，莫再贪凉露体赤脚</small></div>
+    <div class="prov">瑞雪兆丰年<small>冬雪保温冻虫，预示来年丰收</small></div>
+    <div class="prov">春打六九头<small>立春常落在「六九」第一天</small></div>
+    <div class="prov">吃了冬至饭，一天长一线<small>冬至后白昼渐长，女红添线</small></div>
+    <div class="prov">数九寒天，冷在三九<small>最冷的日子，藏在冬至后的第三个九</small></div>
+  </div>
+
+  <div class="shujiu reveal">
+    <p>一九二九，不出手；<br>三九四九，冰上走；<br>五九六九，沿河看柳；<br>七九河开，八九雁来；<br>九九加一九，耕牛遍地走。</p>
+    <div class="note">「数九」从冬至起数，每九天为一个「九」。歌谣从数九的严寒一直唱到耕牛遍地——数的是九，盼的是春。</div>
+  </div>
+
+  <div class="sec-head reveal" style="margin-top:36px"><h2 style="font-size:20px">节令食单</h2></div>
+  <p class="sec-sub reveal">顺时而食，是节气留给餐桌的传统。</p>
+  <div class="menu-list reveal">
+    <div><b>立春</b>咬春：春饼、萝卜</div>
+    <div><b>谷雨</b>饮谷雨茶，食香椿</div>
+    <div><b>小满</b>吃苦菜，祭车神</div>
+    <div><b>夏至</b>「冬至饺子夏至面」</div>
+    <div><b>处暑</b>吃鸭，放河灯</div>
+    <div><b>白露</b>饮白露茶，福州吃龙眼</div>
+    <div><b>霜降</b>吃柿子，赏红叶</div>
+    <div><b>冬至</b>北饺子、南汤圆，开始数九</div>
+    <div><b>大寒</b>年糕、八宝饭，扫尘迎年</div>
+  </div>
+</section>
+
+<!-- ============ 伍 · 诗词 ============ -->
+<section id="poem">
+  <div class="sec-head reveal"><span class="sec-no">伍</span><h2>诗词里的节气</h2></div>
+  <p class="sec-sub reveal">完整地为二十四个节气各写一诗的，是唐人元稹的《咏廿四气诗》——物候、农事与当时生活，俱在二十首五律之中。此外，节气更藏在无数名句里：杜甫的「好雨知时节，当春乃发生」写雨水，「露从今夜白，月是故乡明」写白露，「天时人事日相催，冬至阳生春又来」写冬至。</p>
+
+  <div class="poems reveal" id="poemGrid"></div>
+
+  <p class="poem-note reveal">关于作者：此组诗通行署元稹，《全唐诗》收录；但敦煌写本中另有「卢相公咏廿四气诗」等题记，作者归属尚存争议。本页从通行说法。诗中所写以中原气候物候为主，与今日各地物候略有出入，正是它可爱之处。</p>
+</section>
+
+<!-- ============ 陆 · 当代 ============ -->
+<section id="now">
+  <div class="sec-head reveal"><span class="sec-no">陆</span><h2>节气今天</h2></div>
+  <p class="sec-sub reveal">它早已不是唯一的历法，却仍是生活的背景音。</p>
+
+  <div class="stats reveal">
+    <div class="stat"><b>2016</b><span>列入人类非物质文化遗产</span></div>
+    <div class="stat"><b>2018</b><span>秋分设为中国农民丰收节</span></div>
+    <div class="stat"><b>24</b><span>节气 · 黄经每15°一个</span></div>
+    <div class="stat"><b>72</b><span>候 · 五日一应</span></div>
+  </div>
+
+  <p class="reveal">每年，天文历算机构仍会发布精确到分钟的「交节时刻」，节气照旧准时更替；「三伏天」「数九」仍是人们度夏越冬的计时单位；秋分成了农民丰收节，谷雨茶、冬至饺、立秋贴秋膘，照旧上餐桌、上朋友圈。</p>
+  <p class="reveal">2022年北京冬奥会开幕式恰逢立春，暖场以二十四节气倒计时开场——天空的历法，成了递向世界的名片。而更日常的延续是：我们仍会在霜降时想起柿子、在大寒时备办年货、在某个惊蛰的清晨，被一声雷或者一句「该动了」唤醒。</p>
+  <p class="reveal">节气最动人的地方，在于它把时间从天上的数字还给了大地：时间不再是刻度，而是东风、是雷声、是雁来、是瓜豆出土。它提醒我们——人不是活在日历里，而是活在季节里。</p>
+
+  <div class="closing reveal">「太阳走到哪里，<br>人间就是什么季节。」</div>
+</section>
+
+</main>
+
+<footer>
+  <p>说明：文中各节气的公历日期为常见年份的日期范围，具体交节时刻每年略有不同；页面「今日节气」由内置低精度太阳黄经公式实时计算，误差约数分钟。七十二候从《逸周书·时训解》通行本，历代文献用字略有出入。</p>
+  <p>参考：《尚书·尧典》《淮南子·天文训》《逸周书·时训解》《月令七十二候集解》；元稹《咏廿四气诗》；联合国教科文组织人类非物质文化遗产代表作名录。</p>
+  <p class="colophon">网页工厂 · HV 工位 · 制作于 2026-12-27 · 单文件，无外部依赖</p>
+</footer>
+
+<script>
+"use strict";
+/* ================= 数据 ================= */
+var SEASON_COLORS=["#6f9a5e","#c05a3c","#c9922e","#5e7d9a"];
+var SEASON_NAMES=["春","夏","秋","冬"];
+
+var TERMS=[
+{n:"立春",p:"Lì chūn",lon:315,date:"2月3–5日",s:0,
+ mean:"「立，始建也。」东风送暖，江河初醒，万物萌发。一年的农事，从此刻上发条。",
+ hou:["东风解冻","蛰虫始振","鱼陟负冰"],
+ cus:["咬春","鞭春牛","贴春胜"],food:["春饼","萝卜","辛温生菜"],
+ poem:["春冬移律吕，天地换星霜。","冰泮游鱼跃，和风待柳芳。","早梅迎雨水，残雪怯朝阳。","万物含新意，同欢圣日长。"]},
+{n:"雨水",p:"Yǔ shuǐ",lon:330,date:"2月18–19日",s:0,
+ mean:"冰雪化为春雨，空气渐润。獭祭鱼、雁北归、草木萌动，天地开始流动起来。",
+ hou:["獭祭鱼","候雁北","草木萌动"],
+ cus:["接寿","拉保保","回娘家"],food:["春盘","面条","罐罐肉"],
+ poem:["雨水洗春容，平田已见龙。","祭鱼盈浦屿，归雁过山峰。","云色轻还重，风光淡又浓。","向春入二月，花色影重重。"]},
+{n:"惊蛰",p:"Jīng zhé",lon:345,date:"3月5–7日",s:0,
+ mean:"春雷乍响，惊起蛰伏的虫豸。中国大部分地区从此进入农耕旺季。",
+ hou:["桃始华","仓庚鸣","鹰化为鸠"],
+ cus:["吃梨","祭白虎","蒙鼓皮"],food:["生梨","煎饼","炒豆"],
+ poem:["阳气初惊蛰，韶光大地周。","桃花开蜀锦，鹰老化春鸠。","时候争催迫，萌芽互矩修。","人间务生事，耕种满田畴。"]},
+{n:"春分",p:"Chūn fēn",lon:0,date:"3月20–22日",s:0,
+ mean:"太阳直射赤道，昼夜平分。玄鸟归来，是春天最深情的注脚。",
+ hou:["玄鸟至","雷乃发声","始电"],
+ cus:["竖蛋","吃春菜","祭日"],food:["春菜","野荠","春笋"],
+ poem:["二气莫交争，春分雨处行。","雨来看电影，云过听雷声。","山色连天碧，林花向日明。","梁间玄鸟语，欲似解人情。"]},
+{n:"清明",p:"Qīng míng",lon:15,date:"4月4–6日",s:0,
+ mean:"气清景明，万物皆显。它既是节气，也是节日——扫墓与踏青，出现在同一天。",
+ hou:["桐始华","田鼠化为鴽","虹始见"],
+ cus:["扫墓祭祖","踏青","插柳","放风筝"],food:["青团","馓子","清明螺"],
+ poem:["清明来向晚，山渌正光华。","杨柳先飞絮，梧桐续放花。","鴽声知化鼠，虹影指天涯。","已识风云意，宁愁雨谷赊。"]},
+{n:"谷雨",p:"Gǔ yǔ",lon:30,date:"4月19–20日",s:0,
+ mean:"「雨生百谷。」此时秧苗初插、新种初生，最需要雨水的滋润。牡丹始盛，谷雨花期。",
+ hou:["萍始生","鸣鸠拂其羽","戴胜降于桑"],
+ cus:["品谷雨茶","走谷雨","赏牡丹"],food:["谷雨茶","香椿","樱桃"],
+ poem:["谷雨春光晓，山川黛色青。","叶间鸣戴胜，泽水长浮萍。","暖屋生蚕蚁，喧风引麦葶。","鸣鸠徒拂羽，信矣不堪听。"]},
+{n:"立夏",p:"Lì xià",lon:45,date:"5月5–7日",s:1,
+ mean:"夏季开始，万物繁茂。蝼蝈鸣、蚯蚓出、王瓜生，生命进入生长旺季。",
+ hou:["蝼蝈鸣","蚯蚓出","王瓜生"],
+ cus:["称人","吃立夏蛋","尝三新"],food:["立夏蛋","七家茶","乌饭"],
+ poem:["欲知春与夏，仲吕启朱明。","蚯蚓谁教出，王菰自合生。","帘蚕呈茧样，林鸟哺雏声。","渐觉云峰好，徐徐带雨行。"]},
+{n:"小满",p:"Xiǎo mǎn",lon:60,date:"5月20–22日",s:1,
+ mean:"麦类籽粒开始饱满，尚未成熟。小得盈满、将满未满——中国人常把小满看作最有哲理的节气：月满则亏，小满正好。",
+ hou:["苦菜秀","靡草死","麦秋至"],
+ cus:["祭车神","食苦菜","抢水"],food:["苦菜","野苋菜","新麦"],
+ poem:["小满气全时，如何靡草衰。","田家私黍稷，方伯问蚕丝。","杏麦修镰钐，錋欔竖棘篱。","向来看苦菜，独秀也何为？"]},
+{n:"芒种",p:"Màng zhǒng",lon:75,date:"6月5–7日",s:1,
+ mean:"有芒的麦类应收，有芒的稻类可种——「芒种」谐音「忙种」，收割与播种同时进行，是一年中最忙的时节。",
+ hou:["螳螂生","鵙始鸣","反舌无声"],
+ cus:["送花神","安苗","煮梅"],food:["青梅","桑葚","麦糕"],
+ poem:["芒种看今日，螗螂应节生。","彤云高下影，鴳鸟往来声。","渌沼莲花放，炎风暑雨情。","相逢问蚕麦，幸得称人情。"]},
+{n:"夏至",p:"Xià zhì",lon:90,date:"6月21–22日",s:1,
+ mean:"太阳直射北回归线，北半球白昼最长。阳极阴生，此后日影渐长。",
+ hou:["鹿角解","蜩始鸣","半夏生"],
+ cus:["吃夏至面","祭地祈丰","消夏避伏"],food:["夏至面","馄饨","麦粽"],
+ poem:["处处闻蝉响，须知五月中。","龙潜渌水穴，火助太阳宫。","过雨频飞电，行云屡带虹。","蕤宾移去后，二气各西东。"]},
+{n:"小暑",p:"Xiǎo shǔ",lon:105,date:"7月6–8日",s:1,
+ mean:"季夏开始，温风送暑。天气已热，尚未酷烈，故曰小暑。「倏忽温风至，因循小暑来。」",
+ hou:["温风至","蟋蟀居壁","鹰始鸷"],
+ cus:["食新","晒伏","吃伏面"],food:["新米","莲藕","黄鳝"],
+ poem:["倏忽温风至，因循小暑来。","竹喧先觉雨，山暗已闻雷。","户牖深青霭，阶庭长绿苔。","鹰鹯新习学，蟋蟀莫相催。"]},
+{n:"大暑",p:"Dà shǔ",lon:120,date:"7月22–23日",s:1,
+ mean:"一年中最炎热的时段：高温、雷雨、台风轮番登场。腐草为萤，夜色里流萤点点。",
+ hou:["腐草为萤","土润溽暑","大雨时行"],
+ cus:["送大暑船","饮伏茶","晒伏"],food:["仙草","凤梨","绿豆汤"],
+ poem:["大暑三秋近，林钟九夏移。","桂轮开子夜，萤火照空时。","菰果邀儒客，菰蒲长墨池。","绛纱浑卷上，经史待风吹。"]},
+{n:"立秋",p:"Lì qiū",lon:135,date:"8月7–8日",s:2,
+ mean:"秋季开始，凉风渐至。但暑气未消，仍有「秋老虎」余威，「立」秋不等于凉秋。",
+ hou:["凉风至","白露降","寒蝉鸣"],
+ cus:["贴秋膘","啃秋","迎秋"],food:["西瓜","肉食进补","秋果"],
+ poem:["不期朱夏尽，凉吹暗迎秋。","天汉成桥鹊，星娥会玉楼。","寒声喧耳外，白露滴林头。","一叶惊心绪，如何得不愁。"]},
+{n:"处暑",p:"Chǔ shǔ",lon:150,date:"8月22–23日",s:2,
+ mean:"「处，止也。」暑气至此而止，天地始肃，禾谷渐熟。暑热将退，凉意初生。",
+ hou:["鹰乃祭鸟","天地始肃","禾乃登"],
+ cus:["放河灯","开渔节","吃鸭子"],food:["老鸭汤","番薯","时果"],
+ poem:["向来鹰祭鸟，渐觉白藏深。","叶下空惊吹，天高不见心。","气收禾黍熟，风静草虫吟。","缓酌樽中酒，容调膝上琴。"]},
+{n:"白露",p:"Bái lù",lon:165,date:"9月7–8日",s:2,
+ mean:"昼夜温差加大，水汽凝而为露，色白而润。鸿雁南来，玄鸟归巢，群鸟开始为过冬储食。",
+ hou:["鸿雁来","玄鸟归","群鸟养羞"],
+ cus:["收清露","饮白露茶","吃龙眼"],food:["白露茶","龙眼","米酒"],
+ poem:["露沾蔬草白，天气转青高。","叶下和秋吹，惊看两鬓毛。","养羞因野鸟，为客讶蓬蒿。","火急收田种，晨昏莫辞劳。"]},
+{n:"秋分",p:"Qiū fēn",lon:180,date:"9月22–23日",s:2,
+ mean:"再次昼夜平分。此后太阳直射点南移，昼短夜长。丹桂飘香，蟹肥菊黄。2018年起，秋分被设为中国农民丰收节。",
+ hou:["雷始收声","蛰虫坯户","水始涸"],
+ cus:["农民丰收节","祭月","吃秋菜"],food:["螃蟹","秋梨","新米"],
+ poem:["琴弹南吕调，风色已高清。","云散飘飖影，雷收振怒声。","乾坤能静肃，寒暑喜均平。","忽见新来雁，人心敢不惊？"]},
+{n:"寒露",p:"Hán lù",lon:195,date:"10月8–9日",s:2,
+ mean:"露气寒冷，将欲凝结。鸿雁来宾，菊有黄华——秋天正深。",
+ hou:["鸿雁来宾","雀入大水为蛤","菊有黄华"],
+ cus:["登高","赏菊","吃花糕"],food:["花糕","寒露茶","芝麻叶"],
+ poem:["寒露惊秋晚，朝看菊渐黄。","千家风扫叶，万里雁随阳。","化蛤悲群鸟，收田畏早霜。","因知松柏志，冬夏色苍苍。"]},
+{n:"霜降",p:"Shuāng jiàng",lon:210,date:"10月23–24日",s:2,
+ mean:"天气渐冷，初霜出现。草木黄落，蛰虫俯藏——秋天向冬天告别。",
+ hou:["豺乃祭兽","草木黄落","蛰虫咸俯"],
+ cus:["赏红叶","吃柿子","进补"],food:["柿子","羊肉","萝卜"],
+ poem:["风卷清云尽，空天万里霜。","野豺先祭月，仙菊遇重阳。","秋色悲疏木，鸿鸣忆故乡。","谁知一樽酒，能使百秋亡。"]},
+{n:"立冬",p:"Lì dōng",lon:225,date:"11月7–8日",s:3,
+ mean:"冬季开始，万物收藏。水始冰，地始冻，雉入大水为蜃。「立冬补冬，补嘴空。」",
+ hou:["水始冰","地始冻","雉入大水为蜃"],
+ cus:["吃饺子","贺冬","补冬"],food:["饺子","羊肉汤","冬酿酒"],
+ poem:["霜降向人寒，轻冰渌水漫。","蟾将纤影出，雁带几行残。","田种收藏了，衣裘制造看。","野鸡投水日，化蜃不将难。"]},
+{n:"小雪",p:"Xiǎo xuě",lon:240,date:"11月22–23日",s:3,
+ mean:"寒未深而雪未大。虹藏不见，天地闭塞而成冬。腌菜、打糍粑，开始备年。",
+ hou:["虹藏不见","天气上腾，地气下降","闭塞而成冬"],
+ cus:["腌咸菜","吃糍粑","晒鱼干"],food:["糍粑","腌菜","刨汤"],
+ poem:["莫怪虹无影，如今小雪时。","阴阳依上下，寒暑喜分离。","满月光天汉，长风响树枝。","横琴对渌醑，犹自敛愁眉。"]},
+{n:"大雪",p:"Dà xuě",lon:255,date:"12月6–7日",s:3,
+ mean:"降雪可能显著增大。鹖鴠不鸣，虎始交，荔挺出——一阳生于至阴之中。",
+ hou:["鹖鴠不鸣","虎始交","荔挺出"],
+ cus:["腌肉","赏雪","进补驱寒"],food:["腌肉","红薯","羊肉火锅"],
+ poem:["积阴成大雪，看处乱霏霏。","玉管鸣寒夜，披书晓绛帷。","黄钟随气改，鴳鸟不鸣时。","何限苍生类，依依惜暮晖。"]},
+{n:"冬至",p:"Dōng zhì",lon:270,date:"12月21–22日",s:3,
+ mean:"太阳直射南回归线，北半球昼最短、夜最长。「冬至阳生」，数九寒天自此刻起；也是祭祀的高峰。",
+ hou:["蚯蚓结","麋角解","水泉动"],
+ cus:["数九消寒","祭天","贺冬"],food:["饺子","汤圆","羊肉汤"],
+ poem:["二气俱生处，周家正立年。","岁星瞻北极，舜日照南天。","拜庆朝金殿，欢娱列绮筵。","万邦歌有道，谁敢动征边？"]},
+{n:"小寒",p:"Xiǎo hán",lon:285,date:"1月5–7日",s:3,
+ mean:"季冬时节，「小寒时处二三九」——天寒地冻，往往是一年中最冷的日子。雁北乡、鹊始巢，春已萌动。",
+ hou:["雁北乡","鹊始巢","雉始雊"],
+ cus:["腊八粥","御寒进补","探梅"],food:["腊八粥","糯米饭","菜饭"],
+ poem:["小寒连大吕，欢鹊垒新巢。","拾食寻河曲，衔紫绕树梢。","霜鹰近北首，雊雉隐丛茅。","莫怪严凝切，春冬正月交。"]},
+{n:"大寒",p:"Dà hán",lon:300,date:"1月19–21日",s:3,
+ mean:"二十四节气之末，天气冷到极点，水泽腹坚。而「明朝换新律，梅柳待阳春」——过了大寒，又是立春。",
+ hou:["鸡始乳","征鸟厉疾","水泽腹坚"],
+ cus:["扫尘除旧","备办年货","祭灶"],food:["八宝饭","年糕","炖肉"],
+ poem:["腊酒自盈樽，金炉兽炭温。","大寒宜近火，无事莫开门。","冬与春交替，星周月讵存？","明朝换新律，梅柳待阳春。"]}
+];
+TERMS.forEach(function(t,i){t.i=i;});
+
+/* ================= 工具 ================= */
+var NS="http://www.w3.org/2000/svg";
+function el(name,attrs,parent){
+  var e=document.createElementNS(NS,name);
+  for(var k in attrs) e.setAttribute(k,attrs[k]);
+  if(parent) parent.appendChild(e);
+  return e;
+}
+function rad(deg){return deg*Math.PI/180;}
+function pt(r,deg){return [r*Math.cos(rad(deg)), r*Math.sin(rad(deg))];}
+function arcPath(r,a0,a1){
+  var p0=pt(r,a0), p1=pt(r,a1);
+  return "M "+p0[0].toFixed(2)+" "+p0[1].toFixed(2)+" A "+r+" "+r+" 0 0 1 "+p1[0].toFixed(2)+" "+p1[1].toFixed(2);
+}
+function seasonOf(i){return Math.floor(i/6);}
+
+/* ================= 天文：太阳黄经（低精度） ================= */
+function toJD(d){return d.getTime()/86400000+2440587.5;}
+function sunLon(j){
+  var T=(j-2451545.0)/36525;
+  var L0=280.46646+36000.76983*T+0.0003032*T*T;
+  var M=(357.52911+35999.05029*T-0.0001537*T*T)*Math.PI/180;
+  var C=(1.914602-0.004817*T-0.0000074*T*T)*Math.sin(M)
+       +(0.019993-0.000101*T)*Math.sin(2*M)
+       +0.000289*Math.sin(3*M);
+  var lon=(L0+C)%360; if(lon<0) lon+=360;
+  return lon;
+}
+/* 节气序号：立春=0（黄经315°起），每15°一个 */
+function termIdx(j){return Math.floor(((((sunLon(j)-315)%360)+360)%360)/15);}
+function bisect(fn,lo,hi){ /* fn(lo)=false, fn(hi)=true */
+  for(var k=0;k<50;k++){var m=(lo+hi)/2; if(fn(m)) hi=m; else lo=m;}
+  return (lo+hi)/2;
+}
+
+/* ================= 今日节气 ================= */
+var now=new Date(), jNow=toJD(now);
+var todayIdx=termIdx(jNow);
+var jStart=bisect(function(j){return termIdx(j)===todayIdx;}, jNow-16.5, jNow);
+var jNext=bisect(function(j){return termIdx(j)===(todayIdx+1)%24;}, jNow, jNow+16.5);
+var daysSince=jNow-jStart, daysUntil=jNext-jNow;
+
+(function(){
+  var box=document.getElementById("todayBox");
+  var t=TERMS[todayIdx], next=TERMS[(todayIdx+1)%24];
+  var dayN=Math.floor(daysSince)+1;
+  var sub=(daysSince<0.02)
+    ? "今日交节 · 距「"+next.n+"」约 "+Math.ceil(daysUntil)+" 天"
+    : "第 "+dayN+" 天 · 距「"+next.n+"」约 "+Math.ceil(daysUntil)+" 天";
+  document.getElementById("todayName").textContent=t.n;
+  document.getElementById("todaySub").textContent=sub;
+  box.hidden=false;
+})();
+
+/* ================= 节气轮 ================= */
+var R_BAND=286, R_LBL=332, R_OUT=346, R_IN=246, R_CDISC=166;
+function buildWheel(){
+  var svg=el("svg",{class:"wheel",viewBox:"-360 -360 720 720",role:"group","aria-label":"二十四节气轮"},null);
+  document.getElementById("wheelWrap").appendChild(svg);
+
+  /* 季节弧带 */
+  for(var s=0;s<4;s++){
+    el("path",{d:arcPath(R_BAND,-90+s*90,-90+(s+1)*90),fill:"none",
+      stroke:SEASON_COLORS[s],"stroke-width":44,opacity:.16},svg);
+  }
+  /* 装饰圆 */
+  el("circle",{r:R_OUT,fill:"none",stroke:"#e2d9c3","stroke-width":1},svg);
+  el("circle",{r:R_IN,fill:"none",stroke:"#e2d9c3","stroke-width":1},svg);
+  /* 24 刻度 */
+  for(var i=0;i<24;i++){
+    var a=-90+i*15, p1=pt(R_IN+4,a), p2=pt(R_IN+16,a);
+    el("line",{x1:p1[0],y1:p1[1],x2:p2[0],y2:p2[1],stroke:"#cbbd9d","stroke-width":1},svg);
+  }
+  /* 太阳当前位置（连续黄经） */
+  var sunAng=-90+((((sunLon(jNow)-315)%360)+360)%360);
+  var sp=pt(R_BAND,sunAng);
+  var sunDot=el("circle",{cx:sp[0],cy:sp[1],r:5.5,fill:"#b0842f",stroke:"#fbf8ef","stroke-width":2},svg);
+  var sunTitle=el("title",{},sunDot);
+  sunTitle.textContent="太阳现在的黄经位置（"+sunLon(jNow).toFixed(1)+"°）";
+
+  /* 节点 */
+  var gNodes=el("g",{},svg);
+  for(var i=0;i<24;i++){
+    (function(i){
+      var t=TERMS[i], a=-90+i*15, d=pt(R_BAND,a);
+      var g=el("g",{class:"node","data-i":i,tabindex:"0",role:"button",
+        "aria-label":t.n+"，"+t.date},gNodes);
+      el("circle",{class:"hit",cx:d[0],cy:d[1],r:26},g);
+      if(i===todayIdx){
+        var ring=el("circle",{cx:d[0],cy:d[1],r:10,fill:"none",stroke:"#b23a2e","stroke-width":1.5},g);
+        el("animate",{attributeName:"r",values:"9;18",dur:"2s",repeatCount:"indefinite"},ring);
+        el("animate",{attributeName:"opacity",values:".85;0",dur:"2s",repeatCount:"indefinite"},ring);
+      }
+      el("circle",{class:"dot",cx:d[0],cy:d[1],r:7,fill:SEASON_COLORS[t.s]},g);
+      var lp=pt(R_LBL,a);
+      var tx=el("text",{class:"lbl",x:lp[0],y:lp[1],"text-anchor":"middle",dy:".35em"},g);
+      tx.textContent=t.n;
+      g.addEventListener("click",function(){select(i);});
+      g.addEventListener("keydown",function(ev){
+        if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();select(i);}
+      });
+    })(i);
+  }
+
+  /* 中心 */
+  var cg=el("g",{},svg);
+  el("circle",{class:"cdisc",r:R_CDISC},cg);
+  el("circle",{class:"cdisc2",r:R_CDISC-12},cg);
+  var cSeason=el("text",{class:"c-season","text-anchor":"middle",y:-96},cg);
+  var cName=el("text",{class:"c-name","text-anchor":"middle",y:-24},cg);
+  var cPy=el("text",{class:"c-py","text-anchor":"middle",y:14},cg);
+  var cDate=el("text",{class:"c-date","text-anchor":"middle",y:52},cg);
+  var cLon=el("text",{class:"c-lon","text-anchor":"middle",y:82},cg);
+  return {cSeason:cSeason,cName:cName,cPy:cPy,cDate:cDate,cLon:cLon};
+}
+var W=buildWheel();
+
+/* ================= 详情卡 ================= */
+var detailEl=document.getElementById("detail");
+function renderDetail(t){
+  var c=SEASON_COLORS[t.s];
+  var html='<div class="d-head"><span class="d-name">'+t.n+'</span><span class="d-py">'+t.p+'</span></div>'
+    +'<div class="chips">'
+    +'<span class="chip season" style="background:'+c+'">'+SEASON_NAMES[t.s]+'季</span>'
+    +'<span class="chip">'+t.date+'</span>'
+    +'<span class="chip">黄经 '+t.lon+'°</span>'
+    +'<span class="chip">第 '+(t.i+1)+' 个节气</span>'
+    +'</div>'
+    +'<p class="d-mean">'+t.mean+'</p>'
+    +'<div class="d-sec">三 候</div><div class="hou-row">'
+    +t.hou.map(function(h,k){
+        return '<div class="hou" style="border-left-color:'+c+'"><b>'+["初候","次候","末候"][k]+'</b>'+h+'</div>';
+      }).join("")
+    +'</div>'
+    +'<div class="d-sec">习 俗</div><div>'
+    +t.cus.map(function(x){return '<span class="tag">'+x+'</span>';}).join("")
+    +'</div>'
+    +'<div class="d-sec">风 物</div><div>'
+    +t.food.map(function(x){return '<span class="tag">'+x+'</span>';}).join("")
+    +'</div>'
+    +'<div class="d-poem">'+t.poem[0]+'<br>'+t.poem[1]
+    +'<span>——元稹《咏廿四气诗》</span></div>';
+  detailEl.innerHTML=html;
+}
+
+/* ================= 速查格 ================= */
+var quickEl=document.getElementById("quickGrid");
+TERMS.forEach(function(t,i){
+  var b=document.createElement("button");
+  b.className="qcell"; b.type="button";
+  b.innerHTML='<span class="qn">'+t.n+'</span><span class="qd">'+t.date+'</span>';
+  if(i===todayIdx) b.classList.add("now");
+  b.addEventListener("click",function(){select(i);});
+  quickEl.appendChild(b);
+});
+
+/* ================= 选择 ================= */
+var cur=-1;
+function select(i){
+  cur=i;
+  var t=TERMS[i];
+  var nodes=document.querySelectorAll(".node");
+  for(var k=0;k<nodes.length;k++) nodes[k].classList.toggle("sel",k===i);
+  var cells=quickEl.children;
+  for(var k=0;k<cells.length;k++) cells[k].classList.toggle("sel",k===i);
+  W.cSeason.textContent="【 "+SEASON_NAMES[t.s]+" 】";
+  W.cSeason.setAttribute("fill",SEASON_COLORS[t.s]);
+  W.cName.textContent=t.n;
+  W.cPy.textContent=t.p;
+  W.cDate.textContent=t.date;
+  W.cLon.textContent="太阳黄经 "+t.lon+"°";
+  renderDetail(t);
+}
+select(todayIdx);
+
+/* ================= 七十二候表 ================= */
+(function(){
+  var tb=document.getElementById("houBody");
+  TERMS.forEach(function(t){
+    var tr=document.createElement("tr");
+    tr.innerHTML='<td><i style="background:'+SEASON_COLORS[t.s]+'"></i>'+t.n+'</td>'
+      +'<td>'+t.hou[0]+'</td><td>'+t.hou[1]+'</td><td>'+t.hou[2]+'</td>';
+    tb.appendChild(tr);
+  });
+})();
+
+/* ================= 诗词卡 ================= */
+(function(){
+  var grid=document.getElementById("poemGrid");
+  TERMS.forEach(function(t){
+    var c=SEASON_COLORS[t.s];
+    var titles=["正月节","正月中","二月节","二月中","三月节","三月中","四月节","四月中","五月节","五月中","六月节","六月中","七月节","七月中","八月节","八月中","九月节","九月中","十月节","十月中","十一月节","十一月中","十二月节","十二月中"];
+    var card=document.createElement("article");
+    card.className="poem";
+    card.style.borderTopColor=c;
+    card.innerHTML='<div class="p-term" style="color:'+c+'">'+SEASON_NAMES[t.s]+' · 第 '+(t.i+1)+' 气</div>'
+      +'<h4><b>'+t.n+'</b>咏廿四气诗 · '+titles[t.i]+'</h4>'
+      +'<p>'+t.poem.join("<br>")+'</p>'
+      +'<div class="p-by">〔唐〕元稹（一说存疑，见下方注）</div>';
+    grid.appendChild(card);
+  });
+})();
+
+/* ================= 页首太阳（24 道光芒） ================= */
+(function(){
+  var g=document.getElementById("sunRays");
+  for(var i=0;i<24;i++){
+    var a=rad(i*15), p1=[21*Math.cos(a),21*Math.sin(a)], p2=[29*Math.cos(a),29*Math.sin(a)];
+    el("line",{x1:p1[0],y1:p1[1],x2:p2[0],y2:p2[1]},g);
+  }
+})();
+
+/* ================= 滚动浮现 ================= */
+if("IntersectionObserver" in window){
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){e.target.classList.add("on");io.unobserve(e.target);}
+    });
+  },{threshold:.08});
+  document.querySelectorAll(".reveal").forEach(function(x){io.observe(x);});
+}else{
+  document.querySelectorAll(".reveal").forEach(function(x){x.classList.add("on");});
+}
+</script>
+</body>
+</html>

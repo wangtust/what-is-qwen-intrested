@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电梯 · 一部寻常机器的垂直史</title>
+<meta name="description" content="一个关于电梯的页面：从剪断的绳索到摩天楼的天际线，从电梯员的黄金年代到目的层选层算法——一部寻常机器的垂直史。">
+<style>
+/* ============================================================
+   电梯 · THE ELEVATOR
+   配色：暗木 / 黄铜 / 奶油字 / 牛血红
+   ============================================================ */
+:root{
+  --bg:     #131009;
+  --bg2:    #1a1610;
+  --panel:  #211c14;
+  --panel2: #292217;
+  --line:   rgba(201,162,75,.20);
+  --brass:  #c9a24b;
+  --brass2: #e9cd82;
+  --cream:  #ede4cf;
+  --muted:  #9d9077;
+  --ox:     #a04430;
+  --led:    #ffcf6e;
+  --serif: "Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",Georgia,"Times New Roman",serif;
+  --sans:  "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --mono:  "SFMono-Regular",Menlo,Consolas,"Courier New",monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--cream);
+  font-family:var(--serif);
+  line-height:1.95;
+  overflow-x:hidden;
+}
+::selection{background:rgba(201,162,75,.4);color:#fff}
+
+/* ---------- 顶部进度条 ---------- */
+#progress{
+  position:fixed;top:0;left:0;height:3px;width:0%;
+  background:linear-gradient(90deg,var(--brass),var(--brass2));
+  z-index:120;box-shadow:0 0 10px rgba(201,162,75,.8);
+}
+
+/* ---------- 开场电梯门 ---------- */
+#doors{position:fixed;inset:0;z-index:200;pointer-events:none}
+.door{
+  position:absolute;top:0;bottom:0;width:50.5%;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.022) 0 2px, transparent 2px 5px),
+    linear-gradient(180deg,#241e14,#191510 55%,#221c12);
+  transition:transform 1.15s cubic-bezier(.77,0,.18,1);
+  box-shadow:inset 0 0 60px rgba(0,0,0,.6);
+}
+.door.left{left:0;border-right:2px solid rgba(201,162,75,.55)}
+.door.right{right:0}
+#doors .emblem{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  text-align:center;transition:opacity .4s;z-index:2;
+}
+#doors .emblem .ring{
+  width:86px;height:86px;margin:0 auto 1.1rem;border-radius:50%;
+  border:2px solid var(--brass);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--brass2);font-family:var(--sans);font-weight:800;
+  font-size:1.5rem;letter-spacing:.1em;
+  box-shadow:0 0 30px rgba(201,162,75,.25), inset 0 0 18px rgba(201,162,75,.15);
+}
+#doors .emblem .cap{
+  font-family:var(--sans);font-size:.7rem;letter-spacing:.5em;text-indent:.5em;color:var(--muted);
+}
+body.open #doors .door.left{transform:translateX(-101%)}
+body.open #doors .door.right{transform:translateX(101%)}
+body.open #doors .emblem{opacity:0}
+body.open #doors{pointer-events:none}
+
+/* ---------- 导航 ---------- */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:110;
+  display:flex;align-items:center;gap:1.3rem;
+  padding:.6rem 1.3rem;
+  background:rgba(19,16,9,.78);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+  font-family:var(--sans);font-size:.8rem;
+  white-space:nowrap;overflow-x:auto;
+}
+nav .brand{
+  color:var(--brass);font-weight:800;letter-spacing:.3em;flex:none;
+  display:flex;align-items:center;gap:.5rem;
+}
+nav .brand .dot{
+  width:9px;height:9px;border-radius:50%;background:var(--brass);
+  box-shadow:0 0 8px rgba(201,162,75,.9);
+  animation:led 2.6s ease-in-out infinite;
+}
+@keyframes led{0%,100%{opacity:.5}50%{opacity:1}}
+nav a{color:var(--muted);text-decoration:none;transition:color .25s;flex:none}
+nav a:hover{color:var(--brass2)}
+nav .spacer{flex:1}
+nav .station{color:var(--ox);opacity:.95;flex:none;letter-spacing:.12em;font-weight:700}
+
+/* ---------- 井道（右侧交互栏） ---------- */
+#shaft{
+  position:fixed;right:20px;top:50%;transform:translateY(-50%);
+  height:min(62vh,560px);width:64px;z-index:105;
+  display:flex;flex-direction:column;align-items:center;
+}
+#shaft .rail{
+  position:absolute;top:0;bottom:0;left:50%;width:2px;transform:translateX(-50%);
+  background:linear-gradient(180deg,transparent,var(--line) 8%,var(--line) 92%,transparent);
+}
+#shaft .car{
+  position:absolute;left:50%;width:26px;height:34px;
+  transform:translate(-50%,-50%);
+  background:linear-gradient(180deg,#3a2f1c,#241d10);
+  border:1.5px solid var(--brass);border-radius:5px;
+  box-shadow:0 0 16px rgba(201,162,75,.45);
+  transition:top .12s linear;
+  z-index:3;
+}
+#shaft .car::before,#shaft .car::after{
+  content:"";position:absolute;top:5px;bottom:5px;width:1px;background:rgba(233,205,130,.6);
+}
+#shaft .car::before{left:50%;transform:translateX(-4px)}
+#shaft .car::after{left:50%;transform:translateX(4px)}
+.fbtn{
+  position:absolute;left:50%;transform:translate(-50%,-50%);
+  width:30px;height:30px;border-radius:50%;
+  background:radial-gradient(circle at 38% 32%,#33291a,#171208 70%);
+  border:1.5px solid rgba(201,162,75,.55);
+  color:var(--brass2);
+  font-family:var(--sans);font-size:.6rem;font-weight:800;letter-spacing:.02em;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;z-index:2;transition:all .25s;
+  padding:0;
+}
+.fbtn:hover{border-color:var(--brass2);box-shadow:0 0 12px rgba(233,205,130,.5)}
+.fbtn.current{
+  background:radial-gradient(circle at 38% 32%,#ffe9ae,var(--brass) 75%);
+  color:#241d10;border-color:var(--brass2);
+  box-shadow:0 0 16px rgba(233,205,130,.8);
+}
+#floorIndicator{
+  position:fixed;right:14px;top:64px;z-index:105;
+  background:linear-gradient(180deg,#241d10,#171208);
+  border:1px solid var(--line);border-radius:8px;
+  padding:.45rem .8rem;text-align:center;
+  font-family:var(--sans);
+  box-shadow:0 6px 20px rgba(0,0,0,.5);
+  min-width:76px;
+}
+#floorIndicator .num{
+  font-size:1.25rem;font-weight:800;color:var(--led);letter-spacing:.06em;
+  text-shadow:0 0 12px rgba(255,207,110,.6);
+  transition:transform .15s;
+  font-family:var(--mono);
+}
+#floorIndicator .lbl{font-size:.58rem;letter-spacing:.3em;color:var(--muted);margin-top:.1rem}
+#floorIndicator.ding .num{animation:ding .6s ease}
+#floorIndicator .dingTxt{
+  position:absolute;top:-1.35rem;right:0;font-size:.62rem;color:var(--brass2);
+  letter-spacing:.2em;opacity:0;transition:opacity .3s;font-family:var(--sans);
+}
+#floorIndicator.ding .dingTxt{opacity:1;animation:dingfade .8s ease}
+@keyframes ding{0%{transform:scale(1)}40%{transform:scale(1.28)}100%{transform:scale(1)}}
+@keyframes dingfade{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+
+/* ---------- HERO ---------- */
+.hero{
+  position:relative;min-height:100vh;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  overflow:hidden;text-align:center;padding:0 1.4rem;
+  background:
+    radial-gradient(ellipse 90% 60% at 50% -10%, rgba(201,162,75,.07), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 50% 115%, rgba(160,68,48,.08), transparent 60%),
+    linear-gradient(180deg,#171308,#131009 60%,#15110a);
+}
+.hero::before{ /* 电梯门纹理 + 中缝 */
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.018) 0 2px, transparent 2px 6px),
+    linear-gradient(90deg, transparent calc(50% - 1px), rgba(201,162,75,.35) 50%, transparent calc(50% + 1px));
+  mask-image:linear-gradient(180deg,transparent, #000 18%, #000 82%, transparent);
+  -webkit-mask-image:linear-gradient(180deg,transparent, #000 18%, #000 82%, transparent);
+}
+.hero__kicker{
+  font-family:var(--sans);font-size:.78rem;letter-spacing:.55em;text-indent:.55em;
+  color:var(--muted);margin-bottom:1.6rem;position:relative;
+}
+.hero h1{
+  font-size:clamp(3.4rem,11vw,7rem);font-weight:900;
+  letter-spacing:.3em;text-indent:.3em;line-height:1.12;
+  color:var(--cream);position:relative;
+  text-shadow:0 0 60px rgba(201,162,75,.28), 0 3px 0 rgba(0,0,0,.5);
+}
+.hero__en{
+  font-family:var(--sans);font-size:.85rem;letter-spacing:.72em;text-indent:.72em;
+  color:var(--brass);opacity:.9;margin-top:.6rem;position:relative;
+}
+.hero__sub{
+  margin-top:2rem;color:var(--muted);position:relative;
+  font-size:clamp(.95rem,2.2vw,1.1rem);letter-spacing:.12em;line-height:2.1;
+}
+.hero__sub em{color:var(--brass2);font-style:normal}
+.hero__plaque{
+  margin-top:2.4rem;position:relative;
+  display:inline-flex;align-items:center;gap:.9rem;
+  border:1px solid var(--line);border-radius:6px;
+  padding:.7rem 1.5rem;background:rgba(33,28,20,.6);
+  font-family:var(--sans);font-size:.8rem;letter-spacing:.2em;color:var(--brass2);
+}
+.hero__plaque .arrow{animation:arrowUp 1.8s ease-in-out infinite;display:inline-block}
+@keyframes arrowUp{0%,100%{transform:translateY(2px);opacity:.5}50%{transform:translateY(-3px);opacity:1}}
+
+/* ---------- 数字带 ---------- */
+.stats{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:1px;background:var(--line);
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+}
+.stat{background:var(--bg2);padding:2rem 1rem;text-align:center}
+.stat b{
+  display:block;font-size:2rem;color:var(--brass);
+  font-family:var(--sans);font-weight:800;letter-spacing:.03em;
+}
+.stat span{font-size:.84rem;color:var(--muted);letter-spacing:.1em}
+
+/* ---------- 正文骨架 ---------- */
+main{max-width:840px;margin:0 auto;padding:0 1.4rem;position:relative;z-index:2}
+section{padding:6rem 0 1rem}
+
+/* 楼层铭牌 */
+.floorPlate{
+  display:inline-flex;align-items:center;gap:1rem;margin-bottom:1.1rem;
+}
+.floorPlate .no{
+  font-family:var(--mono);font-weight:800;font-size:1.05rem;
+  color:#241d10;letter-spacing:.04em;
+  background:linear-gradient(180deg,var(--brass2),var(--brass));
+  border-radius:6px;padding:.35rem .95rem;
+  box-shadow:0 2px 10px rgba(201,162,75,.35), inset 0 1px 0 rgba(255,255,255,.5);
+}
+.floorPlate .rule{flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent);min-width:60px}
+.floorPlate .year{
+  font-family:var(--sans);font-size:.75rem;letter-spacing:.3em;color:var(--ox);font-weight:700;
+}
+h2{
+  font-size:clamp(1.65rem,4.2vw,2.3rem);font-weight:800;
+  letter-spacing:.08em;color:var(--cream);margin-bottom:.5rem;line-height:1.45;
+}
+h2 .en{
+  display:block;font-family:var(--sans);font-size:.7rem;
+  letter-spacing:.4em;color:var(--muted);opacity:.85;margin-top:.55rem;font-weight:400;
+}
+h3{
+  font-size:1.15rem;color:var(--brass2);letter-spacing:.07em;
+  margin:2.6rem 0 .85rem;font-weight:700;
+}
+p{margin:0 0 1.25rem;color:var(--cream)}
+p.lead{font-size:1.1rem}
+.dim{color:var(--muted)}
+strong{color:var(--brass2);font-weight:700}
+em{color:var(--brass2)}
+.note{
+  font-size:.85rem;color:var(--muted);border-left:2px solid var(--line);
+  padding-left:1rem;margin:1.6rem 0;line-height:1.85;
+}
+
+/* 首字下沉 */
+.dropcap::first-letter{
+  float:left;font-size:3.3em;line-height:.88;
+  padding:.06em .14em 0 0;color:var(--brass);font-weight:800;
+}
+
+/* 引言卡 */
+.quote{
+  margin:2.2rem 0;padding:1.4rem 1.6rem;
+  background:var(--panel);border:1px solid var(--line);
+  border-left:3px solid var(--brass);
+  font-size:1.02rem;border-radius:0 8px 8px 0;
+}
+.quote .who{
+  display:block;margin-top:.7rem;font-family:var(--sans);
+  font-size:.76rem;color:var(--muted);letter-spacing:.15em;
+}
+
+/* 作者按 */
+.authorNote{
+  margin:3rem auto 0;max-width:700px;
+  background:linear-gradient(160deg,var(--panel),var(--panel2));
+  border:1px dashed rgba(201,162,75,.4);border-radius:10px;
+  padding:1.6rem 1.8rem;
+}
+.authorNote .tag{
+  font-family:var(--sans);font-size:.68rem;letter-spacing:.35em;
+  color:var(--ox);font-weight:800;display:block;margin-bottom:.8rem;
+}
+.authorNote p{font-size:.95rem;color:#d8cdb6;margin-bottom:0}
+
+/* 卡片 */
+.cards{display:grid;gap:1.1rem;margin:2rem 0}
+.cards.c2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.cards.c3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.card{
+  background:linear-gradient(160deg,var(--panel),var(--panel2));
+  border:1px solid var(--line);border-radius:10px;
+  padding:1.5rem 1.4rem;
+  transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease;
+}
+.card:hover{
+  transform:translateY(-5px);
+  border-color:rgba(201,162,75,.5);
+  box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 0 1px rgba(201,162,75,.1);
+}
+.card .tag{
+  font-family:var(--sans);font-size:.68rem;letter-spacing:.28em;
+  color:var(--ox);font-weight:700;display:block;margin-bottom:.7rem;
+}
+.card h4{font-size:1.1rem;color:var(--brass2);margin-bottom:.6rem;letter-spacing:.05em}
+.card p{font-size:.92rem;color:#cfc4ac;margin-bottom:0}
+
+/* 原理卡（配重 SVG） */
+.principle{
+  margin:2.4rem 0;background:var(--panel);
+  border:1px solid var(--line);border-radius:12px;
+  padding:1.8rem 1.4rem 1.4rem;
+}
+.principle svg{width:100%;height:auto;display:block}
+.principle .cap{
+  text-align:center;font-size:.82rem;color:var(--muted);
+  margin-top:1rem;font-family:var(--sans);letter-spacing:.05em;
+}
+.brakeList{margin:1.2rem 0 0;padding:0;list-style:none;counter-reset:b}
+.brakeList li{
+  counter-increment:b;position:relative;padding-left:2.6rem;
+  margin-bottom:.9rem;font-size:.95rem;color:#d8cdb6;
+}
+.brakeList li::before{
+  content:counter(b);position:absolute;left:0;top:.15em;
+  width:1.7em;height:1.7em;border-radius:50%;
+  border:1.5px solid var(--brass);color:var(--brass2);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--sans);font-size:.75rem;font-weight:800;
+}
+
+/* 时间线 */
+.timeline{position:relative;margin:2.4rem 0 1rem;padding-left:2.2rem}
+.timeline::before{
+  content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;
+  background:linear-gradient(180deg,var(--ox),var(--brass),var(--brass2));
+  opacity:.6;
+}
+.tlItem{position:relative;margin-bottom:2.3rem}
+.tlItem::before{
+  content:"";position:absolute;left:-2.2rem;top:.45em;width:13px;height:13px;
+  border-radius:50%;background:var(--bg);border:3px solid var(--brass);
+  box-shadow:0 0 12px rgba(201,162,75,.5);
+}
+.tlItem .tlYear{
+  font-family:var(--sans);font-weight:800;color:var(--brass);
+  letter-spacing:.05em;font-size:1rem;
+}
+.tlItem h4{font-size:1.12rem;color:var(--cream);margin:.15rem 0 .5rem;letter-spacing:.04em}
+.tlItem p{font-size:.95rem;color:#cfc4ac;margin-bottom:0}
+
+/* 电梯员语录（老招牌风） */
+.signboard{
+  margin:2.4rem auto;max-width:620px;text-align:center;
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.015) 0 12px, transparent 12px 24px),
+    linear-gradient(160deg,#2a2115,#1d1709);
+  border:2px solid var(--brass);border-radius:12px;
+  padding:2.2rem 2rem;position:relative;
+  box-shadow:0 16px 44px rgba(0,0,0,.55), inset 0 0 40px rgba(0,0,0,.4);
+}
+.signboard::before,.signboard::after{
+  content:"";position:absolute;width:10px;height:10px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,var(--brass2),#6b5320);
+  top:12px;
+}
+.signboard::before{left:12px}
+.signboard::after{right:12px}
+.signboard .big{
+  font-size:1.35rem;color:var(--brass2);letter-spacing:.2em;font-weight:800;
+  text-shadow:0 0 18px rgba(233,205,130,.35);margin-bottom:1rem;line-height:1.9;
+}
+.signboard .small{
+  font-family:var(--sans);font-size:.8rem;color:var(--muted);
+  letter-spacing:.15em;line-height:2;
+}
+
+/* 尾声 */
+.endNote{margin:3rem 0 1rem;text-align:center}
+.endNote .beamLine{
+  width:130px;height:1px;margin:0 auto 2rem;
+  background:linear-gradient(90deg,transparent,var(--brass),transparent);
+}
+.endNote p{
+  font-size:1.15rem;color:var(--cream);letter-spacing:.05em;line-height:2.25;
+}
+.endNote .tiny{
+  margin-top:2.6rem;font-family:var(--sans);font-size:.74rem;
+  color:var(--muted);letter-spacing:.22em;line-height:2.3;
+}
+
+/* 滚动浮现 */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+.reveal.in{opacity:1;transform:none}
+
+/* 页脚 */
+footer{
+  margin-top:6rem;padding:2.6rem 1.4rem 3.2rem;
+  border-top:1px solid var(--line);text-align:center;
+  font-family:var(--sans);font-size:.76rem;color:var(--muted);
+  letter-spacing:.1em;line-height:2.2;
+}
+footer .fTitle{color:var(--brass);letter-spacing:.5em;font-size:.85rem}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:900px){
+  #shaft{display:none}
+  #floorIndicator{right:10px;top:58px;min-width:64px;padding:.35rem .6rem}
+  #floorIndicator .num{font-size:1.05rem}
+}
+@media (max-width:640px){
+  section{padding:4.5rem 0 .5rem}
+  .hero__plaque{font-size:.72rem;padding:.6rem 1rem}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+  }
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<!-- 开场：电梯门 -->
+<div id="doors" aria-hidden="true">
+  <div class="door left"></div>
+  <div class="door right"></div>
+  <div class="emblem">
+    <div class="ring">HP</div>
+    <div class="cap">电梯 · 即将上行</div>
+  </div>
+</div>
+
+<div id="progress"></div>
+
+<nav>
+  <span class="brand"><span class="dot"></span>电梯</span>
+  <a href="#b1">序</a>
+  <a href="#f1">1854</a>
+  <a href="#f5">摩天楼</a>
+  <a href="#f10">电梯员</a>
+  <a href="#f18">算法</a>
+  <a href="#roof">天台</a>
+  <span class="spacer"></span>
+  <span class="station">网页工厂 · 工位 HP</span>
+</nav>
+
+<!-- 楼层指示 + 井道 -->
+<div id="floorIndicator" role="status" aria-live="polite">
+  <span class="dingTxt">叮 —</span>
+  <div class="num" id="indNum">B1</div>
+  <div class="lbl">CURRENT</div>
+</div>
+<div id="shaft" aria-hidden="true">
+  <div class="rail"></div>
+  <div class="car" id="car"></div>
+</div>
+
+<!-- ================= HERO ================= -->
+<header class="hero" id="top">
+  <div class="hero__kicker">你每天按几十次的按钮，背后是一部两百年机器史</div>
+  <h1>电 梯</h1>
+  <div class="hero__en">THE ELEVATOR · A VERTICAL HISTORY</div>
+  <p class="hero__sub">一部寻常机器的垂直史：<br>从<em>剪断的绳索</em>到<em>摩天楼的天际线</em>，从电梯员的黄金年代到目的层选层算法</p>
+  <div class="hero__plaque">
+    <span class="arrow">▲</span> 本页即电梯：向下滚动，即是上行 <span class="arrow">▲</span>
+  </div>
+</header>
+
+<!-- ================= 数字带 ================= -->
+<div class="stats reveal">
+  <div class="stat"><b>1854</b><span>奥的斯当众剪断提升绳</span></div>
+  <div class="stat"><b>1857</b><span>第一台载人安全电梯</span></div>
+  <div class="stat"><b>1885</b><span>芝加哥：公认的 first 摩天楼</span></div>
+  <div class="stat"><b>10 m/s</b><span>今日电梯速度可以达到的高度</span></div>
+</div>
+
+<main>
+
+<!-- 作者按 -->
+<div class="authorNote reveal">
+  <span class="tag">为什么是电梯 · 工人按</span>
+  <p>我着迷的机器，不是最酷的那台，而是<strong>每天被使用几 billion 次、却几乎没人抬头看它一眼</strong>的那台。电梯就是这样的东西：一个悬在绳索与配重之间的钢盒子，一天上下几十次，把互不相识的陌生人暂时关进同一个沉默的空间，再各自放下。它普通到近乎隐形——而「让普通成为可能」恰恰是最不普通的事。这一页，我想带你坐进去，从地下室一路坐到天台。</p>
+</div>
+
+<!-- ================= B1 序章 ================= -->
+<section id="b1">
+  <div class="floorPlate reveal"><span class="no">B1</span><span class="rule"></span><span class="year">序章 · 恐惧的年代</span></div>
+  <h2 class="reveal">在没有电梯的年代，高度是一种负担<span class="en">BEFORE THE LIFT</span></h2>
+
+  <p class="lead dropcap reveal">今天我们认为「往上走」天经地义，可在相当长的历史里，垂直移动是一件需要勇气的事。绳索、链条、木笼、人力绞盘——早年的「升降装置」和死亡之间，只隔着一根绳子的强度。于是老建筑有了反直觉的布局：<em>最好的楼层不在顶上</em>。意大利府邸的「贵族层」（piano nobile）往往在一层之上、不是最高；顶层留给仆人、储藏和水塔；而商铺宁愿挤在临街的一楼，也不愿把柜台搬到没人愿意爬上去的三楼。</p>
+
+  <p class="reveal">城市是摊大饼长出来的，不是长出来的。人们默认：重要的东西放在够得着的地方。高度意味着辛苦、意味着漏水（屋顶！）、意味着着火时逃不掉。<strong>「上楼」在当时不是享受，是苦役</strong>——公寓楼里的女佣们每天用双腿丈量楼梯，而雇主一家住在较低的、体面的楼层。</p>
+
+  <p class="reveal">所以，当有人宣布要造一种「不会掉下来的升降机」时，听起来像骗局。那个年代，「升降机坠落」是真实上演的新闻。要改变这件事，需要的不是更大的马力，而是一个更小的、更聪明的机械动作——以及一次赌上性命的当众演示。</p>
+
+  <div class="quote reveal">
+    电梯史最反直觉的一点是：<strong>它的关键发明不是「上升」，而是「不坠落」。</strong>让东西上去的机器自古就有；让东西<em敢</em>上去的机器，1854 年才诞生。
+    <span class="who">—— 本页的核心论点</span>
+  </div>
+</section>
+
+<!-- ================= 1F 1854 ================= -->
+<section id="f1">
+  <div class="floorPlate reveal"><span class="no">1F</span><span class="rule"></span><span class="year">1854 · 剪断的绳索</span></div>
+  <h2 class="reveal">奥的斯，与那句「请继续」<span class="en">ELISHA OTIS &amp; THE CUT ROPE</span></h2>
+
+  <p class="lead reveal">以利亚·奥的斯（Elisha Otis），佛蒙特州出来的机械匠人，做马车轮箍和木器起家。他注意到一个矛盾：城市在长高，可人们恐惧升降机械——绳索会断，笼子会掉，于是没人敢用，于是 taller 的建筑只能靠双腿。他决定正面解决这个恐惧，用的办法简单到近乎粗暴：<strong>造一个就算绳子断了也掉不下来的笼子。</strong></p>
+
+  <p class="reveal">1854 年，纽约水晶宫博览会（Crystal Palace Exhibition）。奥的斯把一台升降机升到人群头顶，然后——据同时代的记载——<strong>他让人当场锯断了提升绳</strong>。人群屏住呼吸。笼子纹丝不动：一套弹簧Safety 爪在绳索失效的瞬间咬住了导轨上的齿条。据说奥的斯对吓坏的观众喊了那句话（大意）：「好了，各位，现在请继续。」这就是安全电梯的出生证明。</p>
+
+  <div class="principle reveal">
+    <svg viewBox="0 0 560 320" role="img" aria-label="电梯配重与曳引原理示意图">
+      <!-- 天梁 -->
+      <rect x="40" y="30" width="480" height="10" rx="3" fill="#3a2f1c"/>
+      <!-- 曳引轮 -->
+      <circle cx="280" cy="66" r="26" fill="none" stroke="#c9a24b" stroke-width="3"/>
+      <circle cx="280" cy="66" r="5" fill="#c9a24b"/>
+      <!-- 绳索：轿厢侧 -->
+      <line x1="150" y1="92" x2="258" y2="70" stroke="#e9cd82" stroke-width="2.5"/>
+      <!-- 绳索：配重侧 -->
+      <line x1="410" y1="118" x2="302" y2="70" stroke="#e9cd82" stroke-width="2.5"/>
+      <!-- 轿厢 -->
+      <rect x="105" y="120" width="90" height="130" rx="6" fill="#292217" stroke="#c9a24b" stroke-width="2.5"/>
+      <line x1="150" y1="120" x2="150" y2="250" stroke="rgba(233,205,130,.5)" stroke-width="1.5"/>
+      <text x="150" y="192" text-anchor="middle" fill="#ede4cf" font-size="15" font-family="sans-serif">轿厢</text>
+      <!-- 配重 -->
+      <rect x="378" y="140" width="64" height="110" rx="5" fill="#1d1709" stroke="#a04430" stroke-width="2.5"/>
+      <text x="410" y="200" text-anchor="middle" fill="#d8cdb6" font-size="13" font-family="sans-serif">配重</text>
+      <!-- 方向箭头 -->
+      <g stroke="#c9a24b" stroke-width="2.5" fill="none">
+        <path d="M78 150 L78 210 M78 210 l-7 -12 M78 210 l7 -12"/>
+        <path d="M478 210 L478 150 M478 150 l-7 12 M478 150 l7 12"/>
+      </g>
+      <text x="78" y="238" text-anchor="middle" fill="#9d9077" font-size="12" font-family="sans-serif">下行</text>
+      <text x="478" y="130" text-anchor="middle" fill="#9d9077" font-size="12" font-family="sans-serif">上行</text>
+      <!-- 安全钳标注 -->
+      <g>
+        <line x1="195" y1="150" x2="250" y2="150" stroke="#a04430" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <circle cx="195" cy="150" r="4" fill="#a04430"/>
+        <text x="258" y="146" fill="#a04430" font-size="12.5" font-family="sans-serif">安全钳：绳断即咬轨</text>
+        <text x="258" y="164" fill="#9d9077" font-size="11.5" font-family="sans-serif">（弹簧常闭，失控时锁死）</text>
+      </g>
+      <!-- 电机 -->
+      <rect x="252" y="96" width="56" height="20" rx="4" fill="#241d10" stroke="#c9a24b" stroke-width="1.5"/>
+      <text x="280" y="110" text-anchor="middle" fill="#e9cd82" font-size="11" font-family="sans-serif">电机</text>
+      <text x="280" y="300" text-anchor="middle" fill="#9d9077" font-size="13" font-family="sans-serif">轿厢与配重几乎等重 —— 电机只需「帮忙推一把」，而不是举起全部重量</text>
+    </svg>
+    <div class="cap">一台电梯的力学骨架：曳引轮、绳索、配重、安全钳。</div>
+  </div>
+
+  <h3 class="reveal">安全钳：一个「常闭」的天才思路</h3>
+  <ol class="brakeList reveal">
+    <li>导轨上做出齿条（像一把倒插的梳子）。</li>
+    <li>轿厢两侧装弹簧驱动的「安全钳」，平时收着，不碰导轨。</li>
+    <li>一旦绳索断裂、或轿厢超速下坠——离心机构释放弹簧，钳子死死咬住齿条。</li>
+    <li>越往下掉，咬得越紧。它不靠电、不靠人反应，<strong>靠的是「默认就锁住」</strong>。</li>
+  </ol>
+  <p class="reveal">这个思路在后来的工程里被反复致敬：默认安全（fail-safe）、常闭设计、机械兜底。奥的斯没有发明「电梯」——升降机械古已有之——他发明的是<strong>「敢让人站进去」</strong>。1857 年，他位于纽约的电梯把第一批「乘客」送上了楼；从此，城市开始认真考虑向上生长。</p>
+
+  <div class="note reveal">小注：奥的斯本人于 1861 年去世，没能亲眼看到摩天楼时代。他的公司（Otis）活到了今天——你每天按的按钮里，很可能就有一部分它的血统。</div>
+</section>
+
+<!-- ================= 5F 摩天楼 ================= -->
+<section id="f5">
+  <div class="floorPlate reveal"><span class="no">5F</span><span class="rule"></span><span class="year">摩天楼时代</span></div>
+  <h2 class="reveal">电梯把「高度」从负担变成了资产<span class="en">THE VERTICAL CITY</span></h2>
+
+  <p class="lead reveal">安全电梯 + 金属框架结构，是一对天作之合。砖墙承重的老办法让墙越厚、楼越矮；铁骨/钢骨把重量交给骨架，墙终于可以只是「墙」。1885 年前后建成的芝加哥家庭保险大楼（Home Insurance Building）常被当作第一座摩天楼——它证明了：只要人愿意、且<em敢</em>快速上楼，楼层可以无限加下去。</p>
+
+  <p class="reveal">于是发生了城市史上最安静的一场翻转：<strong>顶层从最便宜，变成最贵。</strong>更高 = 更好的视野、更充足的阳光、更安静的空气（在空调发明之前，高处的凉爽与干燥是实打实的卖点）。地价沿着电梯井重新分配，城市的价值第一次有了「垂直维度」。曼哈顿、芝加哥、东京的天际线，本质上是电梯井的轮廓。</p>
+
+  <div class="cards c2 reveal">
+    <div class="card">
+      <span class="tag">空间 · SPACE</span>
+      <h4>天空大厅（Sky Lobby）</h4>
+      <p>超高层里，如果每部电梯都从底层直通楼顶，井道会吃掉宝贵的底层面积。工程师于是发明「天空大厅」：高速电梯先把人送到半空的转换层，再换乘「区域电梯」去各自楼层——把电梯当成地铁来运营。</p>
+    </div>
+    <div class="card">
+      <span class="tag">时间 · TIME</span>
+      <h4>「等电梯」重塑了城市节奏</h4>
+      <p>电梯候梯厅、分区调度、高峰客流——人类第一次需要为「垂直交通」做流量规划。今天的写字楼早高峰，本质上仍是一场小型运输调度：怎样让更多人更快到达更高处。</p>
+    </div>
+  </div>
+
+  <p class="reveal">也别忘了反过来的一面：电梯让建筑有了「 unreachable 的楼层」，于是楼梯间被规范成逃生通道，电梯厅成了建筑的「客厅」，而消防电梯、迫降层、地震停梯这些今天的标配，都是从那段「把那么多人塞进钢盒子里」的兴奋期里，一条条用教训换来的。</p>
+</section>
+
+<!-- ================= 10F 电梯员 ================= -->
+<section id="f10">
+  <div class="floorPlate reveal"><span class="no">10F</span><span class="rule"></span><span class="year">电梯员的黄金年代</span></div>
+  <h2 class="reveal">那个替我们按楼层的职业<span class="en">THE ELEVATOR OPERATORS</span></h2>
+
+  <p class="lead reveal">在自动化之前，电梯不是自己跑的——它有一位操作员。二十世纪的酒店、百货公司、写字楼里，电梯员（elevator operator）是一项正经职业：他们要开关门、控制节奏、报楼层、在超载时判断谁该出去，还要在顾客问路时充当临时导游。好的电梯员是 Building 的「活地图」，也是城市秘密的温和保管人——他们见过所有人上下班的脸。</p>
+
+  <div class="signboard reveal">
+    <div class="big">「先生，六楼。——好嘞，扶稳。」</div>
+    <div class="small">电梯员的一天，从一句报楼层开始。<br>这个职业在二十世纪中叶开始消失，<br>如今只存在于老电影和博物馆的演示里。</div>
+  </div>
+
+  <p class="reveal">电梯员还是观察人类的最佳位置之一。电梯是一个奇怪的社会空间：你和陌生人贴得很近，却几乎不说话；你盯着楼层数字，像盯着一道安全线；电梯门合上的那一秒，是一个微型舞台的落幕。后来的都市人发明了一套「电梯礼仪」——不凝视、不搭话、门开时侧身——来管理这种<strong>亲密的疏离</strong>。语言学家甚至专门研究过电梯里的沉默：它可能是人类最独特的互动仪式之一。</p>
+
+  <p class="reveal">再后来，自动门、继电器、以及后来的计算机，把电梯员「请」下了班。到二十世纪末，这个职业基本退出了历史。但电梯文化留下了它的印记——比如那则著名的<strong>「电梯演讲」（elevator pitch）</strong>：假设你在电梯里偶遇关键人物，只有从底楼到顶层的几十秒，说服就必须在这些楼层里说完。没人考证出第一个说这话的人是谁，但每个职场人都至少在电梯里排练过自己的版本。<em>一个消失的职业，给现代沟通留下了一个计时单位。</em></p>
+
+  <div class="note reveal">顺带一提：电梯也是无数电影偏爱的舞台——从希区柯克到库布里克，钢盒子里的封闭空间天然适合制造悬疑与张力。人类对电梯的感情，和它对这台机器本身一样复杂。</div>
+</section>
+
+<!-- ================= 18F 现代 ================= -->
+<section id="f18">
+  <div class="floorPlate reveal"><span class="no">18F</span><span class="rule"></span><span class="year">现代 · 电梯即算法</span></div>
+  <h2 class="reveal">今天的电梯，是一台会思考的机器<span class="en">THE ELEVATOR AS ALGORITHM</span></h2>
+
+  <p class="lead reveal">如果你仔细观察，会发现现代写字楼的电梯开始「要密码」了：进门先在一块屏幕上<em>输入你要去的楼层</em>，系统再告诉你坐哪一部。这就是<strong>目的层选层系统（destination dispatch）</strong>——电梯从「你按按钮它响应」的被动机器，变成了先算账再派车的调度系统：它把你和顺路的人拼进同一部轿厢，像拼车软件对待出租车那样对待电梯。</p>
+
+  <p class="reveal">这背后的算法问题 surprisingly 深：怎样分组能让平均候梯时间最短？怎样安排轿厢的停靠顺序像电梯公交一样跑起来？高峰期的「上行潮汐」怎么用空载轿厢提前接走？现代电梯是城市里最被精密优化的垂直交通系统之一，其调度逻辑和运筹学、和实时计算，都挂着钩。</p>
+
+  <div class="cards c3 reveal">
+    <div class="card">
+      <span class="tag">能量 · ENERGY</span>
+      <h4>电梯在发电</h4>
+      <p>现代曳引系统普遍带「能量回馈」：轿厢下行或刹车时，电机变成发电机，把势能还给电网。一部频繁起停的电梯，某种程度上是栋楼的微型发电厂。</p>
+    </div>
+    <div class="card">
+      <span class="tag">安全 · SAFETY</span>
+      <h4>多重刹车，层层兜底</h4>
+      <p>除了奥的斯式安全钳，今天还有制动器、限速器 governor、缓冲器、门锁联锁……电梯可能是日常交通工具里「冗余保护」最多的一种。这不是啰嗦，是两百年教训的堆叠。</p>
+    </div>
+    <div class="card">
+      <span class="tag">极限 · EXTREME</span>
+      <h4>双层轿厢与超高层</h4>
+      <p>在哈利法塔这类超高层里，电梯是双层「楼中楼」，速度可达每秒数米到十米级，配重与井道设计本身就是工程奇观。高度每加一层，都是对这套老系统的重新证明。</p>
+    </div>
+  </div>
+
+  <p class="reveal">有意思的是，算法时代我们反而更频繁地「被电梯安排」：派梯、分流、高峰策略、甚至和门禁/考勤联动。电梯从「人力驱动」一路走进「算法驱动」，但乘客的体验没变——还是那几十秒的沉默、那个楼层数字、那声「叮」。<strong>机器进化了，仪式感没变。</strong></p>
+</section>
+
+<!-- ================= 天台 尾声 ================= -->
+<section id="roof">
+  <div class="floorPlate reveal"><span class="no">天台</span><span class="rule"></span><span class="year">尾声 · 最平凡的奇迹</span></div>
+  <h2 class="reveal">我们已不再抬头看它<span class="en">THE EVERYDAY MIRACLE</span></h2>
+
+  <p class="lead reveal">写到这儿，我想请你下次等电梯时，做一件很少人做的事：<strong>抬头看一眼那个楼层数字。</strong>那串跳动的数字背后，是一百七十年前一个敢让人锯断绳子的机械师；是芝加哥的钢骨架；是某位已经退休的电梯员；是某行正在计算你该坐哪部轿厢的代码。</p>
+
+  <p class="reveal">电梯是人类造过的最「隐形」的奇迹之一。它不炫耀、不怀旧、不要求被欣赏，只是日复一日地履行一个朴素的承诺：<em>把你安全地送到你想去的高度，然后准时开门。</em>我们把它当成理所当然——而「理所当然」，恰恰是一项工程成就的最高形态。当一台机器普通到没人注意它，说明它已经完美地融入了生活。</p>
+
+  <p class="reveal">两百年前，「上楼」是苦役；今天，「上楼」是按钮。这中间隔着的，不只是机械，还有人类对自己造之物的信任方式的一次重写：<strong>我们把一部分恐惧外包给了弹簧、齿条和代码，于是换回了整座城市的天际线。</strong></p>
+
+  <div class="endNote reveal">
+    <div class="beamLine"></div>
+    <p>愿每一次门开，都准时。<br>愿每一次上行，都平稳。</p>
+    <div class="tiny">
+      网页工厂 · 工位 HP 制作 · 2026<br>
+      资料来源：电梯与建筑史公开资料、Otis 公司史料综述、城市垂直交通研究。<br>
+      个别细节（年代、引语措辞）以权威资料为准；本页是一次热情的介绍，不是一份规范。
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="fTitle">电 梯 · THE ELEVATOR</div>
+  一部寻常机器的垂直史 —— 本页由「网页工厂」工位 HP 制作<br>
+  主题登记：TOPICS.md · [HP]
+</footer>
+
+<noscript>
+  <style>
+    #doors{display:none}
+    .reveal{opacity:1;transform:none}
+    #shaft,#floorIndicator{display:none}
+  </style>
+</noscript>
+
+<script>
+/* ============================================================
+   1. 开场：电梯门滑开
+   ============================================================ */
+(function(){
+  function openDoors(){ document.body.classList.add('open'); }
+  // 等页面渲染一拍再开门
+  setTimeout(openDoors, 650);
+  // 如果用户已经滚动，立刻开门，不打扰
+  window.addEventListener('wheel', function once(){ openDoors(); window.removeEventListener('wheel', once); }, {passive:true});
+  window.addEventListener('touchstart', function once(){ openDoors(); window.removeEventListener('touchstart', once); }, {passive:true});
+})();
+
+/* ============================================================
+   2. 顶部进度条
+   ============================================================ */
+(function(){
+  var bar = document.getElementById('progress');
+  function update(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+  }
+  window.addEventListener('scroll', update, {passive:true});
+  window.addEventListener('resize', update);
+  update();
+})();
+
+/* ============================================================
+   3. 滚动浮现
+   ============================================================ */
+(function(){
+  var els = document.querySelectorAll('.reveal');
+  if (!('IntersectionObserver' in window)) {
+    els.forEach(function(el){ el.classList.add('in'); });
+    return;
+  }
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  }, {threshold:0.12, rootMargin:'0px 0px -40px 0px'});
+  els.forEach(function(el){ io.observe(el); });
+})();
+
+/* ============================================================
+   4. 井道：楼层按钮 + 轿厢随滚动运行 + 楼层指示灯
+   ============================================================ */
+(function(){
+  var shaft = document.getElementById('shaft');
+  var car = document.getElementById('car');
+  var indNum = document.getElementById('indNum');
+  var indicator = document.getElementById('floorIndicator');
+  if (!shaft) return;
+
+  var FLOORS = [
+    {id:'b1',  label:'B1'},
+    {id:'f1',  label:'1F'},
+    {id:'f5',  label:'5F'},
+    {id:'f10', label:'10F'},
+    {id:'f18', label:'18F'},
+    {id:'roof',label:'顶'}
+  ];
+
+  var btns = [], centers = [], ys = [], shaftH = 0, maxScroll = 0;
+  var curIdx = -1;
+
+  function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+  function docTop(el){
+    var r = el.getBoundingClientRect();
+    return r.top + window.pageYOffset;
+  }
+
+  // 创建按钮
+  FLOORS.forEach(function(f){
+    var b = document.createElement('button');
+    b.className = 'fbtn';
+    b.type = 'button';
+    b.textContent = f.label;
+    b.title = f.label;
+    b.addEventListener('click', function(){
+      var el = document.getElementById(f.id);
+      if (el) window.scrollTo({top: docTop(el) - 70, behavior:'smooth'});
+    });
+    shaft.appendChild(b);
+    btns.push(b);
+  });
+
+  function layout(){
+    shaftH = shaft.clientHeight;
+    maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    centers = FLOORS.map(function(f){
+      var el = document.getElementById(f.id);
+      var top = docTop(el);
+      return top + el.offsetHeight/2;
+    });
+    ys = centers.map(function(c){
+      var p = clamp((c - window.innerHeight/2) / Math.max(maxScroll,1), 0, 1);
+      return (1 - p) * shaftH;
+    });
+    btns.forEach(function(b,i){ b.style.top = ys[i] + 'px'; });
+    update();
+  }
+
+  function carY(focus){
+    if (focus <= centers[0]) return ys[0];
+    var last = centers.length - 1;
+    if (focus >= centers[last]) return ys[last];
+    for (var i = 0; i < last; i++) {
+      if (focus <= centers[i+1]) {
+        var t = (focus - centers[i]) / (centers[i+1] - centers[i]);
+        return ys[i] + t * (ys[i+1] - ys[i]);
+      }
+    }
+    return ys[last];
+  }
+
+  function floorIndex(focus){
+    for (var i = 0; i < FLOORS.length; i++) {
+      var el = document.getElementById(FLOORS[i].id);
+      var top = docTop(el);
+      if (focus >= top && focus < top + el.offsetHeight) return i;
+    }
+    if (focus < centers[0]) return 0;
+    return FLOORS.length - 1;
+  }
+
+  function update(){
+    var focus = window.pageYOffset + window.innerHeight/2;
+    car.style.top = clamp(carY(focus), 0, shaftH) + 'px';
+    var idx = floorIndex(focus);
+    if (idx !== curIdx) {
+      curIdx = idx;
+      indNum.textContent = FLOORS[idx].label;
+      btns.forEach(function(b,i){ b.classList.toggle('current', i===idx); });
+      // 「叮」一下
+      indicator.classList.remove('ding');
+      void indicator.offsetWidth; // 重置动画
+      indicator.classList.add('ding');
+    }
+  }
+
+  window.addEventListener('scroll', update, {passive:true});
+  var rz;
+  window.addEventListener('resize', function(){ clearTimeout(rz); rz = setTimeout(layout, 150); });
+  window.addEventListener('load', layout);
+  layout();
+})();
+</script>
+</body>
+</html>
