@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>无限之城 · 曼德博集合</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"%3E%3Crect width="32" height="32" rx="7" fill="%2307070c"/%3E%3Cpath d="M 17.3 16.0 L 17.3 16.35 L 17.2 16.69 L 17.01 17.01 L 16.74 17.27 L 16.39 17.47 L 16.0 17.56 L 15.58 17.56 L 15.17 17.44 L 14.79 17.21 L 14.47 16.89 L 14.24 16.47 L 14.12 16.0 L 14.12 15.5 L 14.26 15.0 L 14.54 14.54 L 14.93 14.15 L 15.43 13.88 L 16.0 13.73 L 16.61 13.74 L 17.21 13.91 L 17.76 14.24 L 18.22 14.72 L 18.56 15.31 L 18.73 16.0 L 18.72 16.73 L 18.52 17.45 L 18.12 18.12 L 17.54 18.68 L 16.82 19.08 L 16.0 19.29 L 15.12 19.27 L 14.25 19.03 L 13.45 18.55 L 12.78 17.86 L 12.29 16.99 L 12.04 16.0 L 12.06 14.94 L 12.36 13.9 L 12.93 12.93 L 13.76 12.12 L 14.8 11.54 L 16.0 11.24 L 17.27 11.26 L 18.53 11.61 L 19.69 12.31 L 20.67 13.31 L 21.37 14.56 L 21.73 16.0 L 21.71 17.53 L 21.28 19.05 L 20.45 20.45 L 19.24 21.62 L 17.73 22.46 L 16.0 22.9 L 14.16 22.88 L 12.33 22.36 L 10.65 21.35 L 9.24 19.9 L 8.22 18.08 L 7.69 16.0 L 7.72 13.78 L 8.35 11.58 L 9.55 9.55 L 11.3 7.86 L 13.49 6.63 L 16.0 6.0 L 18.67 6.04 L 21.32 6.79 L 23.76 8.24 L 25.8 10.34 L 27.28 12.98 L 28.04 16.0" fill="none" stroke="%23f0b429" stroke-width="2.4" stroke-linecap="round"/%3E%3Ccircle cx="16" cy="16" r="1.9" fill="%234cc9f0"/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#07070c;
+    --bg2:#0d0d16;
+    --ink:#e9e6df;
+    --ink-dim:#9a97a8;
+    --accent:#f0b429;
+    --accent2:#4cc9f0;
+    --line:rgba(233,230,223,.12);
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC","Noto Serif CJK SC",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+
+  /* ---------- HERO / CANVAS ---------- */
+  .hero{
+    position:relative;
+    height:100vh;
+    min-height:560px;
+    width:100%;
+    overflow:hidden;
+    background:#000;
+  }
+  #fractal{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    display:block;
+    cursor:grab;
+    image-rendering:auto;
+  }
+  #fractal.dragging{cursor:grabbing}
+  .hero::after{
+    content:"";
+    position:absolute;inset:0;
+    pointer-events:none;
+    background:
+      radial-gradient(120% 80% at 50% 110%, rgba(7,7,12,.9) 0%, transparent 55%),
+      linear-gradient(180deg, rgba(7,7,12,.55) 0%, transparent 22%, transparent 70%, rgba(7,7,12,.85) 100%);
+  }
+  .hero-inner{
+    position:absolute;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding:24px;
+    z-index:3;
+    pointer-events:none;
+  }
+  .kicker{
+    font-size:.8rem;
+    letter-spacing:.42em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin-bottom:18px;
+    opacity:.95;
+  }
+  h1{
+    font-family:var(--serif);
+    font-weight:600;
+    font-size:clamp(2.6rem,8vw,6rem);
+    line-height:1.05;
+    letter-spacing:.02em;
+    text-shadow:0 2px 40px rgba(0,0,0,.7);
+  }
+  .hero-sub{
+    margin-top:20px;
+    max-width:640px;
+    font-size:clamp(1rem,2.2vw,1.25rem);
+    color:var(--ink-dim);
+    text-shadow:0 1px 20px rgba(0,0,0,.8);
+  }
+  .formula{
+    margin-top:26px;
+    font-family:var(--serif);
+    font-style:italic;
+    font-size:clamp(1.2rem,3vw,1.8rem);
+    color:var(--accent2);
+    letter-spacing:.04em;
+    text-shadow:0 0 30px rgba(76,201,240,.35);
+  }
+  .formula sup,.formula sub{font-size:.6em}
+  .scroll-cue{
+    position:absolute;
+    bottom:26px;left:50%;
+    transform:translateX(-50%);
+    z-index:4;
+    color:var(--ink-dim);
+    font-size:.75rem;
+    letter-spacing:.3em;
+    text-transform:uppercase;
+    display:flex;flex-direction:column;align-items:center;gap:8px;
+    pointer-events:none;
+  }
+  .scroll-cue .line{
+    width:1px;height:38px;
+    background:linear-gradient(var(--ink-dim),transparent);
+    animation:drop 2.2s ease-in-out infinite;
+  }
+  @keyframes drop{0%{transform:scaleY(.2);transform-origin:top;opacity:0}40%{opacity:1}100%{transform:scaleY(1);transform-origin:top;opacity:0}}
+
+  /* ---------- CONTROL BAR ---------- */
+  .controls{
+    position:absolute;
+    z-index:5;
+    left:50%;
+    bottom:0;
+    transform:translate(-50%,0);
+    width:min(920px,94vw);
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    padding:14px 16px;
+    background:rgba(10,10,18,.72);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    border:1px solid var(--line);
+    border-bottom:none;
+    border-radius:16px 16px 0 0;
+  }
+  .ctrl-group{display:flex;align-items:center;gap:8px}
+  .ctrl-label{font-size:.72rem;color:var(--ink-dim);letter-spacing:.08em;text-transform:uppercase}
+  button,select{
+    font-family:var(--sans);
+    font-size:.85rem;
+    color:var(--ink);
+    background:rgba(255,255,255,.06);
+    border:1px solid var(--line);
+    border-radius:9px;
+    padding:8px 13px;
+    cursor:pointer;
+    transition:.18s;
+  }
+  button:hover,select:hover{background:rgba(255,255,255,.14);border-color:rgba(240,180,41,.5)}
+  button:active{transform:translateY(1px)}
+  button.primary{background:var(--accent);color:#14140a;border-color:var(--accent);font-weight:600}
+  button.primary:hover{background:#ffc94d}
+  input[type=range]{accent-color:var(--accent);width:120px;cursor:pointer}
+  .readout{
+    font-variant-numeric:tabular-nums;
+    font-size:.78rem;
+    color:var(--ink-dim);
+    min-width:150px;
+    text-align:left;
+  }
+  .zoom-badge{
+    position:absolute;top:18px;right:18px;z-index:5;
+    font-variant-numeric:tabular-nums;
+    font-size:.78rem;
+    color:var(--ink-dim);
+    background:rgba(10,10,18,.6);
+    border:1px solid var(--line);
+    padding:6px 12px;border-radius:20px;
+    backdrop-filter:blur(8px);
+  }
+
+  /* ---------- CONTENT ---------- */
+  main{max-width:760px;margin:0 auto;padding:0 24px}
+  section{padding:96px 0;border-bottom:1px solid var(--line)}
+  section:last-of-type{border-bottom:none}
+  .eyebrow{
+    font-size:.75rem;letter-spacing:.34em;text-transform:uppercase;
+    color:var(--accent);margin-bottom:14px;
+  }
+  h2{
+    font-family:var(--serif);
+    font-weight:600;
+    font-size:clamp(1.8rem,4.5vw,2.6rem);
+    line-height:1.2;
+    margin-bottom:22px;
+  }
+  p{margin-bottom:1.2em;color:#cfccc4;font-size:1.05rem}
+  p.lead{font-size:1.2rem;color:var(--ink)}
+  .big-quote{
+    font-family:var(--serif);
+    font-style:italic;
+    font-size:clamp(1.3rem,3vw,1.7rem);
+    line-height:1.5;
+    color:var(--ink);
+    border-left:3px solid var(--accent);
+    padding:6px 0 6px 24px;
+    margin:34px 0;
+  }
+  .big-quote cite{
+    display:block;margin-top:14px;font-style:normal;font-size:.9rem;
+    color:var(--ink-dim);letter-spacing:.06em;
+  }
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:8px}
+  .card{
+    background:var(--bg2);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:22px;
+  }
+  .card h3{font-family:var(--serif);font-size:1.15rem;margin-bottom:8px;color:var(--accent2)}
+  .card p{font-size:.95rem;margin:0;color:var(--ink-dim)}
+  .term{color:var(--accent);font-weight:600}
+  .math{
+    font-family:var(--serif);font-style:italic;
+    background:rgba(76,201,240,.08);
+    border:1px solid rgba(76,201,240,.2);
+    border-radius:10px;
+    padding:18px 22px;
+    margin:22px 0;
+    font-size:1.15rem;
+    color:var(--accent2);
+    text-align:center;
+    letter-spacing:.03em;
+  }
+  .timeline{list-style:none;margin-top:10px}
+  .timeline li{
+    position:relative;
+    padding:0 0 26px 30px;
+    border-left:1px solid var(--line);
+  }
+  .timeline li::before{
+    content:"";position:absolute;left:-5px;top:6px;
+    width:9px;height:9px;border-radius:50%;
+    background:var(--accent);
+    box-shadow:0 0 0 4px rgba(240,180,41,.15);
+  }
+  .timeline .yr{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600;display:block;margin-bottom:2px}
+  .timeline p{margin:0;font-size:.98rem}
+
+  footer{
+    text-align:center;
+    padding:70px 24px 90px;
+    color:var(--ink-dim);
+    font-size:.9rem;
+  }
+  footer .sig{font-family:var(--serif);font-style:italic;color:var(--ink);font-size:1.05rem;margin-bottom:8px}
+
+  .reveal{opacity:0;transform:translateY(28px);transition:opacity .8s ease,transform .8s ease}
+  .reveal.on{opacity:1;transform:none}
+
+  @media (max-width:640px){
+    .controls{gap:8px;padding:12px}
+    .readout{min-width:0;width:100%;text-align:center}
+    section{padding:70px 0}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== HERO ===================== -->
+<header class="hero" id="top">
+  <canvas id="fractal"></canvas>
+  <div class="zoom-badge" id="zoomBadge">缩放 ×1</div>
+
+  <div class="hero-inner">
+    <div class="kicker">一个公式 · 一片无限</div>
+    <h1>曼德博集合</h1>
+    <p class="hero-sub">把任何一个复数塞进这个公式，反复迭代，看它是逃向无穷，还是永远被困住。答案画出来，就是一座永远也走不完整的海岸线。</p>
+    <div class="formula">z<sub>n+1</sub> = z<sub>n</sub><sup>2</sup> + c</div>
+  </div>
+
+  <div class="controls">
+    <div class="ctrl-group">
+      <button id="zoomOut" title="缩小">−</button>
+      <button id="zoomIn" class="primary" title="放大">＋ 放大</button>
+      <button id="reset" title="复位">复位</button>
+    </div>
+    <div class="ctrl-group">
+      <span class="ctrl-label">迭代</span>
+      <input type="range" id="iter" min="40" max="600" step="10" value="160">
+      <span class="readout" id="iterVal">160</span>
+    </div>
+    <div class="ctrl-group">
+      <span class="ctrl-label">配色</span>
+      <select id="palette">
+        <option value="0">熔金</option>
+        <option value="1">深海</option>
+        <option value="2">极光</option>
+        <option value="3">余烬</option>
+      </select>
+    </div>
+    <div class="ctrl-group">
+      <span class="ctrl-label">直达</span>
+      <select id="poi">
+        <option value="">选择地标…</option>
+        <option value="-0.7453,0.1127,200">海马谷</option>
+        <option value="-0.7435,0.1255,500">螺旋臂</option>
+        <option value="-1.7687,0.0,600">迷你曼德博</option>
+        <option value="0.2825,0.01,250">象鼻谷</option>
+        <option value="-0.0883,0.6543,300">三旋谷</option>
+      </select>
+    </div>
+    <div class="readout" id="coord">c = 0.00, 0.00</div>
+  </div>
+
+  <div class="scroll-cue"><span>向下滚动</span><span class="line"></span></div>
+</header>
+
+<!-- ===================== CONTENT ===================== -->
+<main>
+
+  <section class="reveal">
+    <div class="eyebrow">01 · 它是什么</div>
+    <h2>一张由「逃逸」绘成的地图</h2>
+    <p class="lead">想象平面上每一个点都代表一个复数 <span class="term">c</span>。我们从一个固定的起点出发，一遍又一遍地套用同一个公式，观察结果。</p>
+    <div class="math">z₀ = 0 ，&nbsp; 然后 &nbsp; z<sub>n+1</sub> = z<sub>n</sub>² + c</div>
+    <p>如果这一串数越算越大、冲向无穷，说明这个 <span class="term">c</span>「逃逸」了，把它涂黑——不，涂成深色。如果它始终在原地打转、 bounded，永不逃离，那么 <span class="term">c</span> 就属于<b>曼德博集合</b>，我们把它留成纯黑。</p>
+    <p>就这么简单：一个两行的公式，一次机械的迭代。然而当屏幕像素密密麻麻地铺满这片平面，涌现出来的，是数学中最著名的、令人屏息的图景之一。</p>
+    <div class="big-quote">
+      云是由水分子构成的，但云的美不属于任何单个分子。
+      <cite>—— 本华·曼德博，《分形objects的本质》</cite>
+    </div>
+  </section>
+
+  <section class="reveal">
+    <div class="eyebrow">02 · 为什么它让人着迷</div>
+    <h2>放大，再放大，它还在</h2>
+    <p>用上面的控件放大这片图像，你会发现一件违反直觉的事：无论你钻得多深，边界永远不是「越来越平滑」，而是<b>越来越繁复</b>。新的漩涡、新的丝缕、新的迷你曼德博，无穷无尽地冒出来。</p>
+    <p>这就是<span class="term">自相似</span>与<span class="term">无限细节</span>：海岸线越长，细节越多；而曼德博的边界，是「无限长」的。它不是粗糙，而是<b>在任何尺度下都同样精致</b>。这正是分形的灵魂——用有限的描述，容纳无限的结构。</p>
+    <div class="grid">
+      <div class="card"><h3>无限周长</h3><p>边界长度趋于无穷，却围住一块面积有限的黑色区域。一个悖论般的美。</p></div>
+      <div class="card"><h3>处处相连</h3><p>边界上的每一点附近，都能找到与整体形状神似的碎片。</p></div>
+      <div class="card"><h3>永不重复</h3><p>没有哪两片区域完全相同，却又共享同一套生成语法。</p></div>
+    </div>
+  </section>
+
+  <section class="reveal">
+    <div class="eyebrow">03 · 一段意外的发现</div>
+    <h2>它不是被「设计」出来的</h2>
+    <p>曼德博集合的图像，来自一场长达数年、几乎孤独的计算。它提醒我们：有些美，不是被画出来的，而是<b>被算出来的</b>——是自然早就埋在那里，只等着被显影。</p>
+    <ul class="timeline">
+      <li><span class="yr">1970s</span><p>数学家们已在研究复平面上迭代函数的整体行为，「朱利亚集」是当时更主流的对象。</p></li>
+      <li><span class="yr">1979–1980</span><p>IBM 的 <b>本华·曼德博</b> 借助早期计算机，系统地把「逃逸/被困」画成图。他第一次看清了那轮廓神似海岸线的形状，并以其名字命名。</p></li>
+      <li><span class="yr">1982</span><p>《The Science of Fractal Images》出版，曼德博提出「Fractal（分形）」一词，宣告一门新几何的诞生。</p></li>
+      <li><span class="yr">至今</span><p>分形几何走进地形、血管、金融、艺术与设计。而那张图，仍是普通人最容易亲手「触摸」的深奥数学。</p></li>
+    </ul>
+  </section>
+
+  <section class="reveal">
+    <div class="eyebrow">04 · 亲手试一试</div>
+    <h2>给你们的玩具</h2>
+    <p>回到顶部。用鼠标<b>滚轮缩放</b>、<b>拖拽平移</b>，或者按下「＋ 放大」。把迭代次数调高，色彩会更细腻；切换到不同配色，同一片结构会说出不同的语言。</p>
+    <p>然后，挑一个「地标」直达——去<b>海马谷</b>看两只卷曲的海马，去<b>三旋谷</b>找三条纠缠的螺旋，去<b>迷你曼德博</b>里找一座微型的、几乎一模一样的自己。</p>
+    <p class="lead">你会找到它。它一直在那里，在每一次放大之后，等你。</p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="sig">“God created the integers. All else is the work of Man.” — L. Kronecker</div>
+  <div>用网页与 JavaScript 手工绘制 · 主题：曼德博集合</div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  const canvas = document.getElementById('fractal');
+  const ctx = canvas.getContext('2d', {alpha:false, willReadFrequently:true});
+
+  // ----- view state -----
+  // view.scale = complex units per pixel (square pixels). We frame the set by
+  // fitting its full vertical extent with a little margin.
+  let view = { cx:-0.7, cy:0.0, scale:0.01 };
+  let iterations = 160;
+  let paletteIndex = 0;
+  let needsRender = true;
+  let rendering = false;
+
+  // The reference scale that shows the whole set (used for the zoom readout).
+  function referenceScale(){ return 2.9 / canvas.height; }
+
+  // palettes: cosine-based (Iñigo Quílez style) a + b*cos(2pi(c*t+d))
+  const palettes = [
+    {a:[0.5,0.5,0.5], b:[0.5,0.5,0.5], c:[1.0,1.0,1.0], d:[0.00,0.10,0.20]}, // 熔金
+    {a:[0.5,0.5,0.5], b:[0.5,0.5,0.5], c:[1.0,1.0,1.0], d:[0.30,0.20,0.20]}, // 深海
+    {a:[0.5,0.5,0.5], b:[0.5,0.5,0.5], c:[1.0,0.7,0.4], d:[0.20,0.60,0.10]}, // 极光
+    {a:[0.5,0.5,0.5], b:[0.5,0.5,0.5], c:[0.8,0.9,0.3], d:[0.50,0.20,0.25]}  // 余烬
+  ];
+
+  // precompute a 2048-entry LUT for the active palette for speed
+  const LUT_SIZE = 2048;
+  let lut = new Uint8ClampedArray(LUT_SIZE*3);
+  function buildLUT(){
+    const p = palettes[paletteIndex];
+    for(let i=0;i<LUT_SIZE;i++){
+      const t = i/LUT_SIZE;
+      for(let k=0;k<3;k++){
+        const v = p.a[k] + p.b[k]*Math.cos(2*Math.PI*(p.c[k]*t + p.d[k]));
+        lut[i*3+k] = Math.max(0,Math.min(255, v*255));
+      }
+    }
+  }
+  buildLUT();
+
+  // ----- sizing -----
+  function resize(){
+    const dpr = Math.min(window.devicePixelRatio||1, 2);
+    const w = Math.floor(canvas.clientWidth * dpr);
+    const h = Math.floor(canvas.clientHeight * dpr);
+    if(canvas.width!==w || canvas.height!==h){
+      // Preserve the visible complex "span" (vertical) across resizes so the
+      // framing stays stable when the window changes size.
+      const oldH = canvas.height || h;
+      const vspan = view.scale * oldH;      // current visible complex height
+      canvas.width = w; canvas.height = h;
+      view.scale = vspan / h;               // keep the same span at new height
+      needsRender = true;
+    }
+  }
+
+  // ----- core render (progressive, row-banded) -----
+  function renderBand(y0, y1){
+    const w = canvas.width, h = canvas.height;
+    const img = ctx.getImageData(0, y0, w, y1-y0);
+    const data = img.data;
+    const sc = view.scale;
+    const maxIt = iterations;
+    const log2 = Math.log(2);
+
+    for(let py=y0; py<y1; py++){
+      const cy0 = view.cy + (py - h/2)*sc;
+      let idx = py*w*4 - y0*w*4;
+      for(let px=0; px<w; px++, idx+=4){
+        const cx0 = view.cx + (px - w/2)*sc;
+        // main cardiod check for speed
+        const q = (cx0-0.25)*(cx0-0.25) + cy0*cy0;
+        if(q*(q + (cx0-0.25)) < 0.25*cy0*cy0 ||
+           (cx0+1)*(cx0+1) + cy0*cy0 < 0.0625){
+          data[idx]=8;data[idx+1]=8;data[idx+2]=14;data[idx+3]=255;
+          continue;
+        }
+        let zx=0, zy=0, zx2=0, zy2=0, i=0;
+        while(zx2+zy2 <= 256 && i < maxIt){
+          zy = 2*zx*zy + cy0;
+          zx = zx2 - zy2 + cx0;
+          zx2 = zx*zx; zy2 = zy*zy;
+          i++;
+        }
+        if(i >= maxIt){
+          data[idx]=8;data[idx+1]=8;data[idx+2]=14;data[idx+3]=255;
+        }else{
+          // smooth iteration count
+          const mag = zx2+zy2;
+          const nu = Math.log(Math.log(mag)/(2*log2))/log2;
+          let t = (i + 1 - nu) / maxIt;
+          // nonlinear banding for richer gradients
+          t = Math.pow(t, 0.5);
+          let li = (t * (LUT_SIZE-1))|0;
+          if(li<0)li=0; else if(li>=LUT_SIZE)li=LUT_SIZE-1;
+          data[idx]  = lut[li*3];
+          data[idx+1]= lut[li*3+1];
+          data[idx+2]= lut[li*3+2];
+          data[idx+3]=255;
+        }
+      }
+    }
+    ctx.putImageData(img, 0, y0);
+  }
+
+  function renderLoop(){
+    if(!rendering) return;
+    resize();
+    const h = canvas.height;
+    const band = Math.max(24, Math.floor(h/16));
+    let y = renderLoop._y || 0;
+    const end = Math.min(y+band, h);
+    renderBand(y, end);
+    renderLoop._y = end;
+    if(end < h){
+      requestAnimationFrame(renderLoop);
+    }else{
+      renderLoop._y = 0;
+      rendering = false;
+      updateReadout();
+    }
+  }
+
+  function scheduleRender(){
+    if(rendering) return;
+    rendering = true;
+    renderLoop._y = 0;
+    requestAnimationFrame(renderLoop);
+  }
+
+  // keep initial render but allow re-render on interaction
+  function startRender(){ scheduleRender(); }
+
+  // ----- interaction -----
+  let dragging=false, lastX=0, lastY=0;
+
+  function clientToComplex(clientX, clientY){
+    const r = canvas.getBoundingClientRect();
+    const px = (clientX - r.left) * (canvas.width / r.width);
+    const py = (clientY - r.top) * (canvas.height / r.height);
+    return {
+      x: view.cx + (px - canvas.width/2)*view.scale,
+      y: view.cy + (py - canvas.height/2)*view.scale
+    };
+  }
+
+  canvas.addEventListener('wheel', function(e){
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 0.82 : 1/0.82;
+    const pt = clientToComplex(e.clientX, e.clientY);
+    // zoom toward cursor
+    view.cx = pt.x + (view.cx - pt.x)*factor;
+    view.cy = pt.y + (view.cy - pt.y)*factor;
+    view.scale *= factor;
+    updateZoomBadge();
+    scheduleRender();
+  }, {passive:false});
+
+  canvas.addEventListener('pointerdown', function(e){
+    dragging=true; lastX=e.clientX; lastY=e.clientY;
+    canvas.classList.add('dragging');
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', function(e){
+    if(!dragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX=e.clientX; lastY=e.clientY;
+    view.cx -= dx * view.scale;
+    view.cy -= dy * view.scale;
+    scheduleRender();
+  });
+  function endDrag(){ dragging=false; canvas.classList.remove('dragging'); }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  // double-click to zoom in at point
+  canvas.addEventListener('dblclick', function(e){
+    const pt = clientToComplex(e.clientX, e.clientY);
+    const factor = 0.4;
+    view.cx = pt.x + (view.cx - pt.x)*factor;
+    view.cy = pt.y + (view.cy - pt.y)*factor;
+    view.scale *= factor;
+    updateZoomBadge();
+    scheduleRender();
+  });
+
+  // ----- buttons -----
+  document.getElementById('zoomIn').addEventListener('click', ()=>{ zoomBy(0.5); });
+  document.getElementById('zoomOut').addEventListener('click', ()=>{ zoomBy(2); });
+  document.getElementById('reset').addEventListener('click', ()=>{
+    view = { cx:-0.7, cy:0.0, scale:referenceScale() };
+    updateZoomBadge(); scheduleRender();
+  });
+
+  function zoomBy(f){
+    view.scale *= f;
+    updateZoomBadge();
+    scheduleRender();
+  }
+
+  const iterSlider = document.getElementById('iter');
+  const iterVal = document.getElementById('iterVal');
+  iterSlider.addEventListener('input', ()=>{
+    iterations = +iterSlider.value;
+    iterVal.textContent = iterations;
+    scheduleRender();
+  });
+
+  const paletteSel = document.getElementById('palette');
+  paletteSel.addEventListener('change', function(){
+    paletteIndex = +paletteSel.value;
+    buildLUT();
+    scheduleRender();
+  });
+
+  const poiSel = document.getElementById('poi');
+  poiSel.addEventListener('change', function(){
+    if(!poiSel.value) return;
+    const [x,y,zoom] = poiSel.value.split(',').map(Number);
+    view.cx = x; view.cy = y;
+    view.scale = referenceScale()/zoom;   // zoom = magnification vs. full-set view
+    updateZoomBadge();
+    scheduleRender();
+  });
+
+  // ----- readouts -----
+  const zoomBadge = document.getElementById('zoomBadge');
+  const coordEl = document.getElementById('coord');
+
+  function updateZoomBadge(){
+    const z = referenceScale()/view.scale;   // ×1 = the default full-set framing
+    let txt;
+    if(z>=1000) txt = '×'+(z/1000).toFixed(1)+'k';
+    else if(z>=10) txt = '×'+z.toFixed(0);
+    else if(z>=1) txt = '×'+z.toFixed(1);
+    else txt = '×'+z.toFixed(2);
+    zoomBadge.textContent = '缩放 '+txt;
+  }
+  function updateReadout(){
+    coordEl.textContent = 'c = '+view.cx.toFixed(6)+', '+view.cy.toFixed(6)+'i';
+    updateZoomBadge();
+  }
+
+  // track mouse for coordinate readout
+  canvas.addEventListener('pointermove', function(e){
+    const pt = clientToComplex(e.clientX, e.clientY);
+    coordEl.textContent = 'c = '+pt.x.toFixed(6)+', '+pt.y.toFixed(6)+'i';
+  });
+
+  window.addEventListener('resize', ()=>{ scheduleRender(); });
+
+  // ----- reveal on scroll -----
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add('on'); io.unobserve(en.target);} });
+  },{threshold:0.12});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+  // kick off
+  resize();
+  view.scale = referenceScale();   // frame the whole set on first paint
+  updateZoomBadge();
+  startRender();
+})();
+</script>
+</body>
+</html>

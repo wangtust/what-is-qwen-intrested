@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>费马数：2^(2ⁿ)+1 —— 一个让数学史脸红的猜想</title>
+<style>
+  :root{
+    --bg:#0a0e1a;
+    --bg2:#0f1526;
+    --card:#141b30;
+    --ink:#e8e6df;
+    --dim:#9aa3b8;
+    --gold:#e8b34b;
+    --gold-soft:#f3d18a;
+    --blue:#6fa8dc;
+    --red:#e07a5f;
+    --line:#26304d;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    background-image:
+      radial-gradient(1200px 600px at 80% -10%, rgba(232,179,75,.07), transparent 60%),
+      radial-gradient(900px 500px at -10% 30%, rgba(111,168,220,.06), transparent 60%);
+    color:var(--ink);
+    font-family:"Noto Serif SC","Songti SC","SimSun",Georgia,serif;
+    line-height:1.85;
+  }
+  .mono{font-family:"JetBrains Mono","SF Mono",Consolas,"Courier New",monospace}
+  .wrap{max-width:880px;margin:0 auto;padding:0 24px}
+
+  /* ---------- hero ---------- */
+  header{
+    min-height:92vh;display:flex;flex-direction:column;justify-content:center;
+    text-align:center;padding:60px 24px;position:relative;overflow:hidden;
+  }
+  .formula{
+    font-size:clamp(2.2rem,7vw,4.5rem);
+    letter-spacing:.04em;color:var(--gold-soft);
+    text-shadow:0 0 40px rgba(232,179,75,.35);
+    font-weight:600;
+  }
+  .formula sup{font-size:.55em}
+  header h1{font-size:clamp(1.3rem,3.5vw,2rem);margin-top:22px;font-weight:600}
+  header p.sub{color:var(--dim);margin-top:14px;font-size:1.05rem}
+  .stars{position:absolute;inset:0;pointer-events:none}
+  .scroll-hint{
+    position:absolute;bottom:26px;left:50%;transform:translateX(-50%);
+    color:var(--dim);font-size:.85rem;animation:bob 2.2s ease-in-out infinite;
+  }
+  @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,8px)}}
+
+  /* ---------- sections ---------- */
+  section{padding:72px 0;border-top:1px solid var(--line)}
+  .kicker{
+    color:var(--gold);letter-spacing:.35em;font-size:.8rem;
+    text-transform:uppercase;margin-bottom:10px;
+  }
+  h2{font-size:clamp(1.5rem,4vw,2.1rem);margin-bottom:26px;font-weight:600}
+  p{margin-bottom:16px;color:var(--ink)}
+  p.note{color:var(--dim);font-size:.95rem}
+  em{color:var(--gold-soft);font-style:normal;font-weight:600}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:26px 28px;margin:26px 0;
+  }
+  .big-quote{
+    font-size:1.25rem;color:var(--gold-soft);border-left:3px solid var(--gold);
+    padding:6px 0 6px 22px;margin:30px 0;font-style:italic;
+  }
+  .quote-src{color:var(--dim);font-size:.9rem;font-style:normal;display:block;margin-top:8px}
+
+  /* ---------- tables ---------- */
+  table{width:100%;border-collapse:collapse;margin:20px 0;font-size:1rem}
+  th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line)}
+  th{color:var(--gold);font-weight:600;letter-spacing:.05em;font-size:.9rem}
+  td.num{font-family:Consolas,monospace;color:var(--gold-soft)}
+  .tag{
+    display:inline-block;padding:2px 12px;border-radius:99px;font-size:.8rem;
+    border:1px solid var(--line);
+  }
+  .tag.prime{color:#8fd694;border-color:#2e5d3a;background:rgba(80,200,120,.08)}
+  .tag.comp{color:var(--red);border-color:#6d3a30;background:rgba(224,122,95,.08)}
+
+  /* ---------- interactive ---------- */
+  .lab{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:10px}
+  @media(max-width:760px){.lab{grid-template-columns:1fr}}
+  .lab .card{margin:0}
+  input[type=number]{
+    background:var(--bg2);border:1px solid var(--line);color:var(--ink);
+    padding:10px 14px;border-radius:8px;font-size:1rem;width:110px;
+    font-family:Consolas,monospace;
+  }
+  button{
+    background:linear-gradient(180deg,#f0c264,#d99a2b);color:#241a05;border:none;
+    padding:11px 22px;border-radius:8px;font-size:1rem;font-weight:700;cursor:pointer;
+    font-family:inherit;letter-spacing:.05em;transition:transform .12s ease;
+  }
+  button:hover{transform:translateY(-2px)}
+  button:disabled{opacity:.5;cursor:wait;transform:none}
+  #result{margin-top:18px;min-height:120px}
+  #result .fn{font-family:Consolas,monospace;word-break:break-all;color:var(--gold-soft);font-size:.95rem}
+  #result .verdict{font-size:1.15rem;margin-top:12px;font-weight:600}
+  .verdict.p{color:#8fd694}.verdict.c{color:var(--red)}
+  canvas{width:100%;height:auto;display:block;border-radius:10px}
+  .spin-note{color:var(--dim);font-size:.85rem;margin-top:10px}
+
+  footer{
+    padding:48px 24px 64px;text-align:center;color:var(--dim);
+    border-top:1px solid var(--line);font-size:.9rem;
+  }
+  footer .mono{color:var(--gold)}
+</style>
+</head>
+<body>
+
+<header>
+  <canvas class="stars" id="stars"></canvas>
+  <div class="wrap" style="position:relative">
+    <div class="formula mono">F<sub>n</sub> = 2<sup>(2<sup>n</sup>)</sup> + 1</div>
+    <h1>费马数：一个让数学史脸红的猜想</h1>
+    <p class="sub">皮埃尔·德·费马在 1640 年写道：所有这些数都是素数。<br>
+    他错了。但他错得如此漂亮，以至于两百年后，一个十九岁的少年靠它画出了正十七边形。</p>
+  </div>
+  <div class="scroll-hint">▼ 往下滚，见证这场跨越三百年的打脸</div>
+</header>
+
+<section id="s1">
+  <div class="wrap">
+    <div class="kicker">Chapter 01</div>
+    <h2>序章：连续五个素数，像神迹一样</h2>
+    <p>1640 年，法国法官、业余数学家皮埃尔·德·费马（对，就是那位留下「费马大定理」的人）在研究形如 2<sup>(2<sup>n</sup>)</sup>+1 的数。他算出了前几个：</p>
+    <table>
+      <thead><tr><th>n</th><th>F<sub>n</sub> = 2<sup>(2ⁿ)</sup>+1</th><th>值</th><th>身份</th></tr></thead>
+      <tbody>
+        <tr><td class="num">0</td><td class="num">2¹+1</td><td class="num">3</td><td><span class="tag prime">素数</span></td></tr>
+        <tr><td class="num">1</td><td class="num">2²+1</td><td class="num">5</td><td><span class="tag prime">素数</span></td></tr>
+        <tr><td class="num">2</td><td class="num">2⁴+1</td><td class="num">17</td><td><span class="tag prime">素数</span></td></tr>
+        <tr><td class="num">3</td><td class="num">2⁸+1</td><td class="num">257</td><td><span class="tag prime">素数</span></td></tr>
+        <tr><td class="num">4</td><td class="num">2¹⁶+1</td><td class="num">65537</td><td><span class="tag prime">素数</span></td></tr>
+      </tbody>
+    </table>
+    <p>3、5、17、257、65537 —— <em>连续五个素数</em>。在 17 世纪，这看起来不像是巧合，更像是某种宇宙的签名。于是费马在给同行的一封信里顺手下结论：</p>
+    <div class="big-quote">
+      「我发现了所有形如 2<sup>(2ⁿ)</sup>+1 的数都是素数的证明……但我怀疑这个证明是否正确，因为我的推理方法可能太细微了。」
+      <span class="quote-src">—— 费马，1640 年。注意他的谨慎：连他自己都「怀疑」，却没人把这句话当回事。</span>
+    </div>
+    <p class="note">顺带一提：其中 65537 = 2¹⁶+1 是个特殊的素数——它小于 2¹⁷，却是 18 位数的时代里计算机能轻松「摸到」的最大 2 的幂次素数之一，后来在快速傅里叶变换（FFT）里成了功臣。我们后面会再见到它。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <div class="wrap">
+    <div class="kicker">Chapter 02</div>
+    <h2>尤拉的锤子：F₅ 不是素数</h2>
+    <p>费马只验证到 n = 4。接下来一个世纪，没有任何人去碰 n = 5——毕竟 F₅ = 4,294,967,297，快逼近 2³² 了，手算试除简直是酷刑。</p>
+    <p>1732 年，92 岁的<em>莱昂哈德·欧拉</em>（对，就是那个被苹果砸……不对，那是牛顿）动用了当时最聪明的办法。他发现了一个惊人的结构性定理：</p>
+    <div class="card">
+      <p style="margin:0"><strong>任何能整除 F<sub>n</sub> 的素因子，必然形如 k·2<sup>(n+2)</sup>+1。</strong></p>
+      <p class="note" style="margin:12px 0 0">比如 F₅ 的因子只能长在 128k+1 这条「数列」上。试除的范围瞬间缩小了几个数量级。</p>
+    </div>
+    <p>沿着这条路，欧拉找到了：</p>
+    <div class="card mono" style="font-size:1.15rem;text-align:center;color:var(--gold-soft)">
+      F₅ = 4,294,967,297 = 641 × 6,700,417
+      <div class="note" style="margin-top:10px;font-family:inherit">641 = 5×128+1 —— 完美符合欧拉定理的形状。</div>
+    </div>
+    <p>费马的猜想，卒。历时 92 年。</p>
+    <p>后来数学家们把这条路线走到黑：如今已经确认，<em>至少到 F₃₂ 为止，每一个费马数都是合数</em>。方法从手工试除、Pocklington 判别，一路进化到今天的分布式计算。而 F₃₃ 往上？是素是合，至今无人知晓——这仍然是数学界的公开悬案。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <div class="wrap">
+    <div class="kicker">Chapter 03</div>
+    <h2>高光的青春：费马数救活了一个少年</h2>
+    <p>如果故事只到这里，费马数只是个反面教材。但 1796 年，19 岁的高斯有了不一样的命运。</p>
+    <p>他proved 了一个优美的判别法：<em>一个正奇素边数 p 边形能用尺规作图，当且仅当 p 是费马素数</em>（即 p = 2<sup>(2^k)</sup>+1 的形状）。正三角形、正五边形古人早就会了——因为 3 和 5 是费马素数。而 17 恰好也是！</p>
+    <p>于是高斯在 1796 年 3 月 30 日，用圆规和直尺作出了<em>正十七边形</em>。他在日记里狂喜，并在墓碑问题上留下执念：他要求在自己墓碑上刻一个正十七边形。刻碑的人搞错了，刻了个金字塔。（这个段子真假难考，但高斯本人生前反复念叨此事，倒是真的。）</p>
+    <p>费马随手种下的数列，隔着一百五十年，长成了照亮几何学的灯。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <div class="wrap">
+    <div class="kicker">Chapter 04</div>
+    <h2>一个意外的副业：素数有无穷多个</h2>
+    <p>费马数还留下了一份漂亮的遗产。它们两两互质，而且乘积满足一个恒等式：</p>
+    <div class="card mono" style="text-align:center;font-size:1.1rem;color:var(--gold-soft)">
+      F₀ × F₁ × F₂ × ⋯ × F<sub>n−1</sub> = F<sub>n</sub> − 2
+    </div>
+    <p>拿 n = 5 验证：3 × 5 × 17 × 257 × 65537 = 4,294,967,295 = F₅ − 2。✓</p>
+    <p>这个恒等式意味着什么？Fₙ 除以任何一个前面的费马数都余 −2，所以它要么自己是素数，要么有一个<em>从未出现过的新素因子</em>。无论哪种情况，每造出一个费马数，世界里就至少多一个素数。费马数有无穷多个（显然，因为它们单调递增且无限增长），所以——</p>
+    <div class="big-quote">素数有无穷多个。证毕。</div>
+    <p class="note">一个 1640 年的错误猜想，顺手给出了素数无穷性的一个全新证明。数学有时候就是这样：错得有方向感。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <div class="wrap">
+    <div class="kicker">Chapter 05</div>
+    <h2>65537 还活着</h2>
+    <p>费马数看似全灭，但 F₄ = 65537 至今活跃在计算机科学的底层。1971 年，舍恩哈奇（Schönhage）和斯特拉森（Strassen）发明了大整数乘法的快速算法，核心工具就是<strong>以 65537 为变换长度的快速傅里叶变换</strong>（数论变换）。今天你每次做超大整数运算、密码学里的大数模乘，背后都站着这个费马数。</p>
+    <p>另外，费马数还有一套专属的「体检仪」——<em>Pépin 判别法</em>：</p>
+    <div class="card mono" style="text-align:center;color:var(--gold-soft)">
+      对 n ≥ 1，F<sub>n</sub> 是素数 ⟺ 3<sup>((F<sub>n</sub>−1)/2)</sup> ≡ −1 (mod F<sub>n</sub>)
+    </div>
+    <p>注意它只对费马数好使——这是费马数家族才有的特权。下面这个检验器就是用它实现的，全部在你的浏览器里用 BigInt 现算：</p>
+
+    <div class="lab">
+      <div class="card">
+        <h3 style="margin-bottom:14px;color:var(--gold)">🔬 Pépin 素性检验器</h3>
+        <p style="font-size:.95rem">输入 n（0–14），浏览器现场计算 F<sub>n</sub> 并用 Pépin 判别法验明正身：</p>
+        <div style="display:flex;gap:12px;align-items:center;margin-top:14px;flex-wrap:wrap">
+          <input type="number" id="nInput" min="0" max="14" value="5">
+          <button id="testBtn">检验 F<sub>n</sub></button>
+        </div>
+        <div id="result"></div>
+        <p class="spin-note">n 越大，F<sub>n</sub> 的位数爆炸式增长（n=14 时已有 4933 位），计算要跑一会儿，稍安勿躁。</p>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:14px;color:var(--gold)">📐 费马素数正多边形</h3>
+        <p style="font-size:.95rem">能尺规作图的素数边正多边形：3、5、17、257、65537 边形。画一个 17 边形给你看看高斯的青春：</p>
+        <canvas id="poly" width="640" height="640"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="s6">
+  <div class="wrap">
+    <div class="kicker">Epilogue</div>
+    <h2>悬案，与一点感想</h2>
+    <p>至今仍有两个问题开着口子：</p>
+    <div class="card">
+      <p style="margin-bottom:10px">① 除了 3、5、17、257、65537，还有没有别的费马素数？<span class="note">（已知费马素数最多有 5 个——如果存在第 6 个，它大得难以想象。）</span></p>
+      <p style="margin:0">② 换个角度问更刺激：<em>会不会有无穷多个 n 让 Fₙ 是素数？</em>目前的证据（F₅ 到 F₃₂ 全灭）强烈暗示：没有。但「强烈暗示」不等于「证明」——口子还开着。</p>
+    </div>
+    <p>我迷上这个数列，是因为它把数学最诚实的样子摊在了桌面上：一位绝顶聪明的人，凭五个样本许下重誓；九十二年后被一位更老的大师用结构性的洞察推翻；而废墟里长出了作图判别法、无穷素数的新证明、和活到今天的 65537。</p>
+    <p><em>猜错不可怕，可怕的是样本太少就敢签字。费马用五个素数赌上了自己的名字，而数学用三百年告诉他：没关系，你错得有价值。</em></p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p class="mono">F<sub>n</sub> = 2<sup>(2<sup>n</sup>)</sup> + 1 &nbsp;·&nbsp; 网页工厂 · 工位 FN</p>
+    <p>数据参考：费马（1640）、欧拉（1732）、高斯（1796）、Pépin（1877）、Schönhage–Strassen（1971）。</p>
+  </div>
+</footer>
+
+<script>
+/* ---------- 背景星点 ---------- */
+(function(){
+  const c=document.getElementById('stars'),x=c.getContext('2d');
+  function fit(){c.width=c.offsetWidth;c.height=c.offsetHeight;draw();}
+  function draw(){
+    x.clearRect(0,0,c.width,c.height);
+    for(let i=0;i<140;i++){
+      const px=Math.random()*c.width,py=Math.random()*c.height,r=Math.random()*1.4+.2;
+      x.globalAlpha=Math.random()*.7+.15;
+      x.fillStyle=Math.random()<.2?'#e8b34b':'#cdd6ee';
+      x.beginPath();x.arc(px,py,r,0,7);x.fill();
+    }
+    x.globalAlpha=1;
+  }
+  addEventListener('resize',fit);fit();
+})();
+
+/* ---------- Pépin 检验器 ---------- */
+function fermat(n){return (1n<<BigInt(1<<Number(n)))+1n;}
+function modpow(b,e,m){let r=1n;b%=m;while(e>0n){if(e&1n)r=r*b%m;b=b*b%m;e>>=1n;}return r;}
+function pepin(n){ // n>=1
+  const f=fermat(n);
+  const e=(f-1n)/2n;
+  return modpow(3n,e,f)===f-1n;
+}
+function fmt(bn){
+  const s=bn.toString();
+  if(s.length<=60)return s;
+  return s.slice(0,28)+' …（共 '+s.length+' 位）… '+s.slice(-24);
+}
+const btn=document.getElementById('testBtn'),inp=document.getElementById('nInput'),out=document.getElementById('result');
+function run(){
+  let n=parseInt(inp.value,10);
+  if(isNaN(n)||n<0||n>14){out.innerHTML='<p class="verdict c">请输入 0–14 之间的 n。</p>';return;}
+  btn.disabled=true;out.innerHTML='<p class="note">计算中… BigInt 正在吭哧吭哧做模幂运算。</p>';
+  setTimeout(()=>{
+    try{
+      const f=fermat(n);
+      const digits=f.toString().length;
+      let verdict,cls;
+      if(n===0){verdict='F₀ = 3，素数（Pépin 判别法从 n≥1 起适用，3 是特例，直接认了）。';cls='p';}
+      else if(pepin(n)){verdict='F'+n+' 是素数！';cls='p';}
+      else{verdict='F'+n+' 是合数 —— 3^((F−1)/2) mod F ≠ −1，Pépin 判别法一锤定音。';cls='c';}
+      out.innerHTML='<div class="fn">F'+n+' = '+fmt(f)+'</div>'+
+        '<div class="note">位数：'+digits+' 位（≈ 2<sup>'+(1<<n)+'</sup> 量级）</div>'+
+        '<div class="verdict '+cls+'">'+verdict+'</div>';
+    }catch(e){out.innerHTML='<p class="verdict c">计算出错：'+e.message+'</p>';}
+    btn.disabled=false;
+  },30);
+}
+btn.addEventListener('click',run);
+inp.addEventListener('keydown',e=>{if(e.key==='Enter')run();});
+
+/* ---------- 正十七边形动画 ---------- */
+(function(){
+  const c=document.getElementById('poly'),ctx=c.getContext('2d');
+  const N=17,cx=320,cy=320,R=250;
+  const pts=[];for(let i=0;i<N;i++){const a=-Math.PI/2+i*2*Math.PI/N;pts.push([cx+R*Math.cos(a),cy+R*Math.sin(a)]);}
+  let t=0;
+  function frame(){
+    ctx.clearRect(0,0,640,640);
+    // 外圈
+    ctx.strokeStyle='rgba(232,179,75,.25)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(cx,cy,R+22,0,7);ctx.stroke();
+    // 边：逐条点亮
+    const total=N, prog=Math.min(t/ (total*14), 1);
+    for(let i=0;i<total;i++){
+      const [x1,y1]=pts[i],[x2,y2]=pts[(i+1)%total];
+      const seg=Math.max(0,Math.min(1,prog*total-i));
+      if(seg<=0)continue;
+      ctx.strokeStyle='rgba(243,209,138,'+(0.35+0.65*seg)+')';
+      ctx.lineWidth=2+2*seg;
+      ctx.beginPath();ctx.moveTo(x1,y1);
+      ctx.lineTo(x1+(x2-x1)*seg,y1+(y2-y1)*seg);ctx.stroke();
+    }
+    // 顶点
+    for(let i=0;i<N;i++){
+      const [x,y]=pts[i];
+      const glow=Math.max(0,1-Math.abs(prog*total-i)*1.2);
+      ctx.fillStyle='rgba(232,179,75,'+(0.5+0.5*glow)+')';
+      ctx.beginPath();ctx.arc(x,y,4+3*glow,0,7);ctx.fill();
+    }
+    // 中心标注
+    ctx.fillStyle='rgba(232,230,223,.85)';
+    ctx.font='600 22px "Noto Serif SC",serif';ctx.textAlign='center';
+    ctx.fillText('正十七边形',cx,cy-6);
+    ctx.fillStyle='rgba(154,163,184,.9)';ctx.font='15px Consolas,monospace';
+    ctx.fillText('17 = 2^(2^2) + 1 · 高斯，1796',cx,cy+22);
+    t++;
+    if(t<total*14+160)requestAnimationFrame(frame);
+  }
+  frame();
+})();
+</script>
+</body>
+</html>

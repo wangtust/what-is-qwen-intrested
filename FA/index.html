@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#060609">
+<meta name="description" content="关于曼德博集合（分形）的一页小传：一条公式、一段历史、一片可以无限缩放的世界。附交互式分形浏览器与 π 彩蛋实验。">
 <title>曼德博集合 · 简单的规则，无限的世界</title>
-<meta name="description" content="关于曼德博集合（分形）的一页小传：一条公式、一段历史、一片可以无限缩放的世界。">
 <style>
   :root{
     --bg:#060609;
-    --bg2:#0b0b12;
     --ink:#e9e9f1;
     --dim:#9a9ab0;
     --line:#22223a;
@@ -33,15 +33,14 @@
     position:fixed;top:0;left:0;right:0;z-index:50;
     display:flex;align-items:center;justify-content:space-between;
     padding:14px 28px;
-    background:linear-gradient(to bottom,rgba(6,6,9,.85),rgba(6,6,9,0));
-    backdrop-filter:blur(2px);
+    background:linear-gradient(to bottom,rgba(6,6,9,.88),rgba(6,6,9,0));
     font-size:14px;
   }
   nav .brand{font-weight:700;letter-spacing:.12em;color:var(--ink);text-decoration:none}
   nav .brand em{color:var(--teal);font-style:normal}
   nav .links a{color:var(--dim);text-decoration:none;margin-left:22px;transition:color .2s}
   nav .links a:hover{color:var(--teal)}
-  @media (max-width:720px){ nav .links{display:none} }
+  @media (max-width:760px){ nav .links{display:none} }
 
   /* ---------- Hero ---------- */
   .hero{
@@ -54,10 +53,12 @@
     position:absolute;inset:0;width:100%;height:100%;
     object-fit:cover;
     filter:saturate(1.15);
+    animation:heroHue 120s linear infinite;
   }
+  @keyframes heroHue{ to{ filter:hue-rotate(360deg) saturate(1.25); } }
   .hero .veil{
     position:absolute;inset:0;
-    background:radial-gradient(ellipse at 50% 45%,rgba(6,6,9,.1) 0%,rgba(6,6,9,.72) 78%,var(--bg) 100%);
+    background:radial-gradient(ellipse at 50% 45%,rgba(6,6,9,.08) 0%,rgba(6,6,9,.74) 78%,var(--bg) 100%);
   }
   .hero-inner{
     position:relative;z-index:2;text-align:center;padding:0 24px;
@@ -74,7 +75,7 @@
     font-weight:700;letter-spacing:.06em;line-height:1.15;
     background:linear-gradient(115deg,#fff 20%,var(--teal) 55%,var(--mag) 90%);
     -webkit-background-clip:text;background-clip:text;color:transparent;
-    text-shadow:0 0 80px rgba(79,216,200,.25);
+    text-shadow:0 0 80px rgba(79,216,200,.22);
   }
   .hero .sub{
     margin-top:26px;font-size:clamp(16px,2.2vw,21px);color:var(--dim);
@@ -121,7 +122,7 @@
     font-family:Georgia,"Noto Serif CJK SC",serif;
     font-size:20px;line-height:1.9;color:var(--ink);
   }
-  .pull small{display:block;margin-top:12px;color:var(--dim);font-size:13px;letter-spacing:.1em}
+  .pull small{display:block;margin-top:14px;color:var(--dim);font-size:13px;letter-spacing:.1em}
 
   /* 时间线 */
   .timeline{list-style:none;margin:34px 0 10px;position:relative;padding-left:26px}
@@ -129,7 +130,7 @@
     content:"";position:absolute;left:7px;top:8px;bottom:8px;width:1px;
     background:linear-gradient(var(--teal),var(--mag));opacity:.55;
   }
-  .timeline li{position:relative;padding:0 0 30px 22px}
+  .timeline li{position:relative;padding:0 0 32px 22px}
   .timeline li::before{
     content:"";position:absolute;left:-26px;top:9px;width:15px;height:15px;
     border-radius:50%;border:2px solid var(--teal);background:var(--bg);
@@ -151,8 +152,6 @@
   .code .c{color:#5c5c78}
   .code .k{color:var(--mag)}
   .code .n{color:var(--amber)}
-  .code .s{color:var(--teal)}
-  .code .f{color:#8ab4ff}
 
   /* 结构卡片 */
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;margin-top:30px}
@@ -164,9 +163,7 @@
     transform:translateY(-5px);border-color:rgba(79,216,200,.5);
     box-shadow:0 14px 40px rgba(0,0,0,.5);
   }
-  .card .glyph{
-    font-family:Georgia,serif;font-size:30px;color:var(--teal);margin-bottom:10px;
-  }
+  .card .glyph{font-family:Georgia,serif;font-size:30px;color:var(--teal);margin-bottom:10px}
   .card:nth-child(2n) .glyph{color:var(--mag)}
   .card h3{font-size:17px;margin-bottom:8px}
   .card p{font-size:14.5px;color:var(--dim);margin:0}
@@ -196,14 +193,15 @@
   .controls button{
     background:#12121e;border:1px solid var(--line);color:var(--ink);
     padding:8px 16px;border-radius:99px;font-size:13.5px;cursor:pointer;
-    transition:all .2s;font-family:inherit;
+    transition:border-color .2s,color .2s;font-family:inherit;
   }
   .controls button:hover{border-color:var(--teal);color:var(--teal)}
   #readout{
     font-family:ui-monospace,monospace;font-size:12.5px;color:var(--dim);
-    padding:4px 2px;min-width:150px;
+    min-width:150px;
   }
   #readout b{color:var(--amber);font-weight:600}
+  #renderState{font-family:ui-monospace,monospace;font-size:12px;color:var(--teal);min-width:64px}
   .canvas-wrap{position:relative;aspect-ratio:16/10;min-height:320px;cursor:grab;touch-action:none}
   .canvas-wrap:active{cursor:grabbing}
   #fractal{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -225,10 +223,22 @@
   .shot .cap p{font-size:13px;color:var(--dim);margin:0}
   .shot .cap .coords{font-family:ui-monospace,monospace;font-size:11.5px;color:#5c5c78;margin-top:6px}
 
-  /* ---------- 结语 ---------- */
-  .outro{
-    text-align:center;padding:120px 0 90px;
+  /* ---------- π 彩蛋 ---------- */
+  .pi-box{
+    margin-top:26px;padding:28px 30px;border-radius:16px;
+    background:var(--card);border:1px solid var(--line);
   }
+  .pi-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .pi-row label{font-family:ui-monospace,monospace;font-size:15px;color:var(--amber);white-space:nowrap}
+  .pi-row input[type=range]{flex:1;min-width:200px;accent-color:var(--teal)}
+  .pi-read{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;
+    margin-top:20px;font-family:ui-monospace,monospace;font-size:14px;color:var(--dim);
+  }
+  .pi-read b{color:var(--teal);font-weight:600}
+
+  /* ---------- 结语 ---------- */
+  .outro{text-align:center;padding:120px 0 90px}
   .outro .big-line{
     font-family:Georgia,"Noto Serif CJK SC",serif;
     font-size:clamp(24px,4vw,36px);line-height:2;letter-spacing:.08em;
@@ -242,10 +252,13 @@
     border-top:1px solid var(--line);padding:34px 24px 46px;text-align:center;
     color:#55556e;font-size:13px;line-height:2;
   }
-  footer a{color:var(--dim)}
   .divider{
     height:1px;margin:0 auto;max-width:960px;
     background:linear-gradient(90deg,transparent,var(--line) 30%,var(--line) 70%,transparent);
+  }
+  @media (prefers-reduced-motion: reduce){
+    #heroCanvas,.scroll-hint,.hero-inner{animation:none}
+    html{scroll-behavior:auto}
   }
 </style>
 </head>
@@ -258,6 +271,7 @@
     <a href="#anatomy">解剖</a>
     <a href="#lab">实验室</a>
     <a href="#gallery">画廊</a>
+    <a href="#pi">π 彩蛋</a>
   </div>
 </nav>
 
@@ -276,27 +290,26 @@
 
 <main>
 
-<!-- ================= 引子 ================= -->
+<!-- ================= 01 引子 ================= -->
 <section id="story">
-  <h2><span class="no">01</span>一个"失败"的图像，一个无限的世界</h2>
+  <h2><span class="no">01</span>一条公式，一个无限</h2>
   <p class="lede">
-    1980 年，IBM 的研究员<strong>伯努瓦·曼德博（Benoît Mandelbrot）</strong>在屏幕上第一次认真地
-    计算了这个由一条初等公式定义的点集。他后来回忆说，当那幅图像浮现出来时，他感到"一种近乎狂喜的战栗"——
-    因为那东西<strong>复杂到不可想象，却由一条最简单的规则生成</strong>。
+    1980 年 3 月 1 日，在 IBM 位于约克镇高地（Yorktown Heights）的沃森研究中心，
+    <strong>伯努瓦·曼德博（Benoît Mandelbrot）</strong>第一次在屏幕上看清了一个由初等公式定义的点集：
+    一颗黑色的"心"，镶着无限繁复的花边。他后来回忆，自己久久无法从屏幕前把目光移开——
+    那东西复杂到不可想象，却只由一条最简单的规则生成。
   </p>
   <p>
-    规则只有一句话：取一个复数 c，从 z = 0 开始反复计算 z ← z² + c。
-    如果 z 的模长始终保持有限，我们就把 c 涂成黑色——<strong>曼德博集合</strong>就是所有这样的 c 组成的地区图；
+    规则只有一句话：任取一个复数 c，从 z = 0 开始反复计算 z ← z² + c。
+    如果 z 的模长始终保持有限，就把 c 涂成黑色——<strong>曼德博集合</strong>就是所有这样的 c 组成的地区图；
     凡是最终"逃逸到无穷"的 c，按逃逸的快慢涂上颜色。
   </p>
   <div class="pull">
-    云的形状不是球，海岸线不是直线，山脉不是圆锥。<br>
-    大自然从不给我们光滑的理想图形——<br>
-    而曼德博集合告诉我们：<em style="color:var(--teal);font-style:normal">粗糙与繁复，本身就是一种秩序。</em>
-    <small>—— 曼德博《分形objects：形貌、机遇与维数》的精神</small>
+    "云非球，山非锥，海岸线非圆，树皮非光滑，闪电亦不径直前行。"<br>
+    <small>—— 伯努瓦·曼德博《自然的分形几何》（1982）开篇 · 中译大意</small>
   </div>
   <p>
-    这幅图像最让人着迷的地方在于：它<em>没有尽头</em>。无论你把它放大多少倍——一亿倍、一万亿倍——
+    这幅图像最让人着迷的地方在于：它<em>没有尽头</em>。无论放大多少倍——一万倍、一万亿倍——
     海岸线依然曲折，细节依然涌现，新的结构永不重复地再生。它不是"画得精细"，而是
     <strong>本质上就藏着无限</strong>。
   </p>
@@ -304,109 +317,120 @@
 
 <div class="divider"></div>
 
-<!-- ================= 时间线 ================= -->
+<!-- ================= 02 时间线 ================= -->
 <section id="history">
   <h2><span class="no">02</span>一段传奇</h2>
   <ul class="timeline">
     <li>
       <div class="year">1975</div>
-      <h3>" fractal " 一词诞生</h3>
-      <p>曼德博发明"分形（fractal）"一词，源自拉丁语 fractus——"碎裂、不规则"。他一生的事业，就是给数学中那些"长而不整"的怪物一个名字和一门学问。</p>
+      <h3>"分形"得名</h3>
+      <p>曼德博造出"分形（fractal）"一词，源自拉丁语 fractus——"碎裂、不规则"。他一生的事业，就是给数学中那些"长而不整"的怪物一个名字和一门学问。</p>
+    </li>
+    <li>
+      <div class="year">1978</div>
+      <h3>第一幅图像</h3>
+      <p>在研究克莱因群的过程中，罗伯特·布鲁克斯（Robert W. Brooks）与彼得·马特尔斯基（Peter Matelski）首次定义并绘制出这个集合——它的"出生证明"其实早于它的名字。</p>
     </li>
     <li>
       <div class="year">1980</div>
       <h3>图像浮现</h3>
-      <p>在同事阿黛尔·曼德博（Adele Mandelbrot）的帮助下，伯努瓦用计算机对复平面上的 c 逐点迭代，第一次看清了这个集合的完整轮廓：一颗有着无限装饰的"心形"。</p>
+      <p>3 月 1 日，曼德博在 IBM 沃森研究中心（与妻子、数学家阿黛尔一起）第一次算出并看清了这个集合。他给它拍下了"证件照"，并由此一头扎进复动力系统的深渊。</p>
     </li>
     <li>
       <div class="year">1982</div>
-      <h3>登上 IBM 期刊封面</h3>
-      <p>IBM 研究人员发现这张图形的边界精确到任何尺度都同样复杂，它作为《IBM Journal of Research and Development》的封面轰动一时。</p>
+      <h3>《自然的分形几何》出版</h3>
+      <p>这部里程碑著作让分形几何从实验室走向世界：海岸线、山脉、湍流、股市……一套新的几何语言开始描述真实的粗糙世界。</p>
     </li>
     <li>
       <div class="year">1985</div>
-      <h3>PEITHO 海报事件</h3>
-      <p>曼德博应杂志之邀，寄出 1200 张放大 3 万亿倍的边界特写海报——瞬间售罄，加印三次仍然一抢而空。数学图像第一次拥有了"粉丝经济"。</p>
+      <h3>命名与出圈之年</h3>
+      <p>Douady 与 Hubbard 奠定理论的数学基础，并以曼德博的名字为它命名；同年 8 月《科学美国人》推出封面专题介绍其算法（封面由 Peitgen、Richter 与 Saupe 制作）；Peitgen 与 Richter 的图像展览则由歌德学院带向世界各地。</p>
     </li>
     <li>
-      <div class="year">1991</div>
-      <h3>边界维数 = 2</h3>
-      <p>数学家岸井洋（Mitsuhiro Shishikura）证明：曼德博集合边界的豪斯多夫维数恰好等于 2。也就是说，<strong>它的边界"填满"了整个平面</strong>——无限褶皱，无孔不入。</p>
-    </li>
-    <li>
-      <div class="year">1993</div>
-      <h3>《星际迷航》里的艺术</h3>
-      <p>TNG 剧集《Déjà Q》中，Data 说自己在用分形"做梦"，屏幕上正是曼德博集合。它从此走进流行文化，成为"数学即美"最著名的图腾。</p>
+      <div class="year">1990s →</div>
+      <h3>从 demo 场景到文化符号</h3>
+      <p>岸井洋证明其边界豪斯多夫维数恰为 2（论文刊于《数学年刊》1998）；90 年代中期，它成为 PC demo 场景的明星图案；纪录片《分形：无限之色》（Arthur C. Clarke 出演、Pink Floyd 的 David Gilmour 配乐）把它带进了大众视野。</p>
     </li>
   </ul>
 </section>
 
 <div class="divider"></div>
 
-<!-- ================= 解剖 ================= -->
+<!-- ================= 03 解剖 ================= -->
 <section id="anatomy">
   <h2><span class="no">03</span>解剖这颗"宇宙之心"</h2>
   <p>
-    远看，它像一个椭圆的心形；凑近看，心形外围环绕着无数圆盘、芽苞与触须，
+    远看，它像一枚椭圆的心形；凑近看，心形外围环绕着无数圆盘、芽苞与触须，
     每一个细节里都藏着微型的心脏。下面是它最著名的几个部位：
   </p>
   <div class="grid">
     <div class="card">
       <div class="glyph">♥</div>
       <h3>主心形（Main Cardioid）</h3>
-      <p>正中央那枚心形，对应"迭代最终停在不动点"的 c。它的边界是一条完美的肾形线，由 c = μ/2 − μ²/4（μ 在单位圆上）扫出。</p>
+      <p>正中央的心形，对应"迭代最终停在不动点"的 c。它的边界由 c = μ/2 − μ²/4（μ 沿单位圆运行）精确扫出——一条真正的代数曲线。</p>
     </div>
     <div class="card">
       <div class="glyph">◉</div>
       <h3>周期-2 圆盘</h3>
-      <p>心形右侧那个贴着的大圆，对应倍周期分岔的第一站。从圆上出发再往外，还有周期 4、8、16…… 圆盘一个套一个——这是"倍周期 cascade"的几何化身。</p>
+      <p>心形左侧贴着的大圆盘，对应倍周期分岔的第一站。沿着实轴往外，周期 4、8、16…… 的圆盘一个接一个，最终堆向那个著名的 Feigenbaum 点 −1.401155…</p>
     </div>
     <div class="card">
-      <div class="glyph">Ψ</div>
+      <div class="glyph">🐎</div>
       <h3>海马谷（Seahorse Valley）</h3>
-      <p>心形与圆盘之间那条幽深的峡谷。两条螺旋在这里纠缠生长，放大下去是无数"海马"与精细的螺旋塔——公认最上镜的区域。</p>
+      <p>心形与圆盘之间那条幽深的峡谷。螺旋在这里层层缠绕，放大下去是无数"海马"与精细的螺旋塔——公认最上镜的区域，本页画廊的第一张取景于此。</p>
     </div>
     <div class="card">
       <div class="glyph">∞</div>
       <h3>迷你曼德博</h3>
-      <p>在须状结构的末端，蹲着一个个微缩版的曼德博集合本身。它们与整体形状相似却不完全相同——数学上已证明：其中一些甚至是"仿射等价"的原样复制。</p>
+      <p>Douady–Hubbard 理论的一个优美推论：每一个双曲组件内部都藏着一个微缩版的曼德博集合本身。整体在局部照镜子——镜子里还是它自己。</p>
     </div>
     <div class="card">
-      <div class="glyph">🐘</div>
-      <h3>象之谷（Elephant Valley）</h3>
-      <p>圆盘与主心形交界处的锯齿峡谷，因一群群"大象"（实为参数平面的精细结构）而得名。这里是混沌与秩序短兵相接的前线。</p>
+      <div class="glyph">🌾</div>
+      <h3>Farey 树与斐波那契</h3>
+      <p>心形上附着的圆盘按旋转数 p/q 排列成一棵 Farey 树：任意相邻两圆盘之间"最大"的那个，其周期恰为两者的中位分数；沿着尺度走一圈，分母串出斐波那契数列 1, 2, 3, 5, 8, 13, 21…</p>
     </div>
     <div class="card">
       <div class="glyph">✳</div>
       <h3>须与丝（Filaments）</h3>
-      <p>连接各个"芽"的无数细丝，每一条都通向更深的结构。边界上的每一点都是" repeller "——任何微小的扰动都会被迭代放大。</p>
+      <p>连接各个"芽"的无数细丝，每一条都通向更深的结构。边界附近，迭代对初始条件极端敏感——最微小的扰动都会被逐步放大，混沌在这里有具体的形状。</p>
     </div>
   </div>
+</section>
 
-  <h2 style="margin-top:90px"><span class="no">04</span>它为什么重要</h2>
+<div class="divider"></div>
+
+<!-- ================= 04 为什么重要 ================= -->
+<section id="why">
+  <h2><span class="no">04</span>它为什么重要</h2>
   <p>
-    曼德博集合不只是一张漂亮的图。它是<strong>复动力系统</strong>的地图：复平面上的每一点 c，
-    都对应一个"朱利亚集（Julia Set）"——同一个迭代规则在另一视角下的形态。
-    数学上的"法图尘埃 conjecture"（FM 猜想）刻画了两者之间最深 Correspondence 的关系。
-    而 2000 年克雷数学研究所把"儒利亚集 / 曼德博集合的连通性"相关问题列为
-    <strong>千禧年难题</strong>之一（连通性本身已有深刻结论，但参数空间的局部结构仍是active的研究前沿）。
+    曼德博集合不只是一张漂亮的图，它是复动力系统的<strong>总目录</strong>。
+    固定 c、改变 z 的初值，同一条规则 f<sub>c</sub>(z) = z² + c 会生成另一个著名的图像：<strong>朱利亚集 J<sub>c</sub></strong>。
+    一个优美的定理把两者联系在一起：<strong>c 属于曼德博集合，当且仅当 J<sub>c</sub> 是连通的</strong>。
+    换句话说，M 的黑色区域就是所有连通朱利亚集的档案库——在它的边界上随便找一个点，都对应着一个崭新而未知的世界。
   </p>
   <p>
-    它也是"混沌"的可视化课堂：在集合边界附近，迭代行为对初始条件极端敏感——
-    <strong>差之毫厘，谬以千里</strong>。蝴蝶效应，在这里有了一个可以亲手触摸的形状。
+    而 M 自身仍藏着许多未解之谜：它是否"局部连通"（MLC 猜想）困扰了数学家几十年；
+    "双曲组件是否稠密"是复动力系统最重要的开放问题之一；它的边界——一条拓扑维数为 1、
+    豪斯多夫维数却为 2 的曲线（岸井洋定理）——是否围出正面积，至今未知。
+    用岸井洋结果的话说：这条边界"卷曲"得像一个二维区域，处处贴着平面，却又处处是洞。
+  </p>
+  <p>
+    边界上还写着一种"算术的秩序"：附着于主心形的圆盘按旋转数排列成 Farey 树，
+    斐波那契数列在圆盘的尺度级联里反复现身；而在实轴附近，周期-3 组件的中心
+    c ≈ −1.7549 恰是方程 c³ + 2c² + c + 1 = 0 的根——临界轨道 0 → c → c² + c → 0
+    闭合成一个超吸引 3-周期（本页画廊第二张就取景于此）。
   </p>
   <div class="stats">
     <div class="stat"><div class="big">∞</div><div class="lbl">边界细节的层数（理论上）</div></div>
-    <div class="stat"><div class="big">2.0</div><div class="lbl">边界的豪斯多夫维数（1991 证明）</div></div>
-    <div class="stat"><div class="big">10¹²</div><div class="lbl">放大倍数仍在涌现新结构</div></div>
+    <div class="stat"><div class="big">2.0</div><div class="lbl">边界的豪斯多夫维数（岸井洋）</div></div>
+    <div class="stat"><div class="big">10¹²</div><div class="lbl">倍放大后仍在涌现新结构</div></div>
     <div class="stat"><div class="big">1</div><div class="lbl">生成它的公式数量</div></div>
   </div>
-
-  <p style="margin-top:60px">最后，整个集合的"源代码"，其实只有三行：</p>
+  <p style="margin-top:60px">最后，整个集合的"源代码"其实只有三行：</p>
   <div class="code">
 <span class="c">// 对屏幕上的每个像素（代表一个复数 c）：</span><br>
 <span class="k">for</span> (i = <span class="n">0</span>; i &lt; maxIter; i++) {<br>
-&nbsp;&nbsp;z = z*z + c;&nbsp;&nbsp;<span class="c">// 就是这一条规则</span><br>
+&nbsp;&nbsp;z = z*z + c;&nbsp;&nbsp;<span class="c">// 规则只有这一条</span><br>
 &nbsp;&nbsp;<span class="k">if</span> (|z| &gt; <span class="n">2</span>) <span class="k">break</span>; <span class="c">// 逃逸了就停</span><br>
 }<br>
 <span class="c">// 没逃逸 → 涂黑；逃逸了 → 按步数着色</span>
@@ -419,75 +443,104 @@
 
 <div class="divider"></div>
 
-<!-- ================= 实验室 ================= -->
+<!-- ================= 05 实验室 ================= -->
 <section id="lab">
   <h2><span class="no">05</span>实验室：亲手放大一个无限</h2>
   <p>
-    下面是一片<strong>真的</strong>曼德博集合（全部由你浏览器里的 JavaScript 现场算出，没有任何图片素材）。
-    请用滚轮缩放、拖动平移，往细节里钻——每放大一步，迭代精度都会自动加深。
-    祝你在海马谷迷路。
+    下面是一片<strong>真的</strong>曼德博集合——全部由你浏览器里的 JavaScript 现场算出，没有任何图片素材。
+    请用滚轮缩放、拖动平移，往细节里钻；每放大一步，迭代精度都会自动加深，
+    zoom 到 10¹² 倍量级（双精度浮点的极限附近）依然有结构可看。祝你在海马谷迷路。
   </p>
+  <noscript><p class="dim">本页的分形由 JavaScript 实时渲染，请启用 JS 后查看。</p></noscript>
 
   <div class="lab">
     <div class="lab-head">
       <div class="title">MANDELBROT <span>EXPLORER</span></div>
       <div class="controls">
-        <span id="readout">缩放 <b>×1.0</b> ｜ 迭代 <b>80</b></span>
+        <span id="readout">缩放 <b>×1.0</b> ｜ 迭代 <b>—</b></span>
+        <span id="renderState"></span>
         <button id="btnOut" title="缩小">−</button>
         <button id="btnIn" title="放大">＋</button>
-        <button id="btnColor">换个配色</button>
-        <button id="btnReset">回到整体</button>
+        <button id="btnColor" title="切换配色">换个配色</button>
+        <button id="btnReset" title="回到整体">回到整体</button>
       </div>
     </div>
     <div class="canvas-wrap">
       <canvas id="fractal"></canvas>
     </div>
     <div class="lab-foot">
-      <span><kbd>滚轮</kbd> 缩放 &nbsp; <kbd>拖拽</kbd> 平移 &nbsp; <kbd>双击</kbd> 放大 &nbsp; <kbd>C</kbd> 换色 &nbsp; <kbd>R</kbd> 复位</span>
-      <span class="dim">低分辨率预览 → 后台精修，两阶段渲染</span>
+      <span><kbd>滚轮</kbd> 缩放 &nbsp; <kbd>拖拽</kbd> 平移 &nbsp; <kbd>双击</kbd> 放大 &nbsp; <kbd>C</kbd> 换色 &nbsp; <kbd>R</kbd> 复位 &nbsp; <kbd>↑↓←→</kbd> 平移</span>
+      <span class="dim">低清预览即时上屏，高清分块渐进精修</span>
     </div>
   </div>
 </section>
 
 <div class="divider"></div>
 
-<!-- ================= 画廊 ================= -->
+<!-- ================= 06 画廊 ================= -->
 <section id="gallery">
   <h2><span class="no">06</span>取景框：四个著名坐标</h2>
-  <p>这些画面同样是现场计算的。它们是分形 hunter 们反复造访的"名胜"——同一套规则，四样天地。</p>
+  <p>这些画面同样是现场计算的（每张约一秒内算完，分块绘制不卡页面）。它们是分形猎人们反复造访的"名胜"——同一套规则，四样天地。</p>
   <div class="gallery">
     <div class="shot">
       <canvas id="g0"></canvas>
       <div class="cap">
         <h4>海马谷</h4>
-        <p>两条螺旋在峡谷中缠绕，无数"海马"层层嵌套。</p>
-        <div class="coords">center ≈ (−0.745, 0.113)</div>
+        <p>主心形与周期-2 圆盘之间的窄谷：螺旋"海马"层层缠绕，越放大越多。</p>
+        <div class="coords">center ≈ (−0.745, 0.113) · 放大约 850×</div>
       </div>
     </div>
     <div class="shot">
       <canvas id="g1"></canvas>
       <div class="cap">
-        <h4>象之谷</h4>
-        <p>锯齿状的边界上，一群"大象"排成队列。</p>
-        <div class="coords">center ≈ (−0.088, 0.654)</div>
+        <h4>实轴上的周期-3 组件</h4>
+        <p>c ≈ −1.7549 是 c³+2c²+c+1=0 的根：层叠的等时线如洋葱般包裹黑色核心，按 Douady–Hubbard 理论，核心里藏着一个迷你曼德博。</p>
+        <div class="coords">center ≈ (−1.7549, 0)</div>
       </div>
     </div>
     <div class="shot">
       <canvas id="g2"></canvas>
       <div class="cap">
-        <h4>螺旋卫星</h4>
-        <p>周期-3 圆盘旁的双螺旋，像一场小型星系旋涡。</p>
-        <div class="coords">center ≈ (−0.16, 1.04)</div>
+        <h4>圆盘边缘的层架</h4>
+        <p>双曲组件边缘的逃逸等时线层叠成"千层架"——每一层都是"在同一步数逃逸"的点的轨迹。</p>
+        <div class="coords">center ≈ (−0.235, 0.843)</div>
       </div>
     </div>
     <div class="shot">
       <canvas id="g3"></canvas>
       <div class="cap">
-        <h4>迷你之心</h4>
-        <p>须末端的微型曼德博集合——整体在局部照镜子。</p>
-        <div class="coords">center ≈ (−1.755, 0.0)</div>
+        <h4>螺旋臂</h4>
+        <p>平滑的等时线卷成星系旋臂：边界附近"逃逸时间"变化徐缓，画出干涉条纹般的彩带。</p>
+        <div class="coords">center ≈ (−1.2507, 0.3952)</div>
       </div>
     </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ================= 07 π 彩蛋 ================= -->
+<section id="pi">
+  <h2><span class="no">07</span>彩蛋：π 藏在集合里</h2>
+  <p>
+    取 c = −3/4 + iε，ε 为极小正数。从 z = 0 出发迭代 z ← z² + c，这个点会"挣扎"很久才逃逸出集合。
+    奇妙的事情发生了：<strong>逃逸所需的迭代次数 N 乘以 ε，恒等于 π</strong>——ε 越小，逼近得越准。
+    这个实验由 David Boll 在 1990 年代初独立发现。拖一拖滑块试试（本页现场计算，非预置数字）：
+  </p>
+  <div class="pi-box">
+    <div class="pi-row">
+      <label for="piSlider">ε = 10<sup>v</sup></label>
+      <input type="range" id="piSlider" min="-6" max="-2" step="0.05" value="-5">
+    </div>
+    <div class="pi-read">
+      <div>ε = <b id="piEps">1.0e-5</b></div>
+      <div>逃逸迭代数 N = <b id="piN">…</b></div>
+      <div>N × ε = <b id="piProd">…</b> <span class="dim">（π ≈ 3.141593）</span></div>
+    </div>
+    <p class="dim" style="margin-bottom:0">
+      顺带一提：垂直线 Re(c) = −3/4 是否在实轴之外也与曼德博集合相交，至今仍是未决问题——
+      与上文提到的"局部连通"猜想血脉相连。π 就藏在这条线上，等着被发现。
+    </p>
   </div>
 </section>
 
@@ -503,7 +556,7 @@
 
 <footer>
   网页工厂 · 工位 FA ｜ 主题：曼德博集合与分形几何<br>
-  所有分形图像均由本页 JavaScript（逃逸时间算法）实时渲染 · 配色：深海 / 霓虹 / 熔岩<br>
+  所有分形图像均由本页 JavaScript（逃逸时间算法 + 平滑着色）实时渲染 · 配色：深海 / 霓虹 / 熔岩<br>
   致 B. Mandelbrot（1924–2010）：他让"不规则"有了名字。
 </footer>
 
@@ -517,12 +570,13 @@ var PALETTES = [
   { name:"霓虹", stops:[[5,2,16],[64,10,90],[190,30,140],[250,120,90],[250,235,180],[255,255,255]] },
   { name:"熔岩", stops:[[8,4,4],[70,14,10],[160,44,16],[235,120,30],[250,215,120],[255,245,225]] }
 ];
-var palIndex = 0;
+var LUT_N = 2048;   // 调色板插值分辨率
+var FREQ  = 14;     // 平滑迭代数 → 色环的频率
 
-function buildLUT(pal, n){
-  var stops = pal.stops, lut = new Uint8Array(n*3);
-  for(var i=0;i<n;i++){
-    var t = i/(n-1)*(stops.length-1);
+function buildLUT(pal){
+  var stops = pal.stops, lut = new Uint8Array(LUT_N*3);
+  for(var i=0;i<LUT_N;i++){
+    var t = i/(LUT_N-1)*(stops.length-1);
     var j = Math.min(Math.floor(t), stops.length-2);
     var f = t-j, a = stops[j], b = stops[j+1];
     lut[i*3]   = a[0]+(b[0]-a[0])*f;
@@ -531,39 +585,45 @@ function buildLUT(pal, n){
   }
   return lut;
 }
-var LUT_N = 2048;
-var LUTS = PALETTES.map(function(p){ return buildLUT(p, LUT_N); });
+var LUTS = PALETTES.map(buildLUT);
 
-/* ================= 渲染核心 ================= */
-/* 在 [cx-sx/2, cx+sx/2] × [cy-sy/2, cy+sy/2] 的视口上渲染逃逸时间图像 */
-function renderMandel(view, ctx, W, H, iters, lut, stride){
-  var img = ctx.createImageData(W, H);
-  var data = img.data;
+/* ================= 渲染核心 =================
+ * computeBand：计算视口 [cx±sx/2] × [cy±sy/2] 中第 y0..y1 行像素。
+ * 逃逸时间算法 + 平滑着色（nu = i + 1 - log2(ln|z|)），
+ * 外加主心形 / 周期-2 圆盘的内部快速判定。
+ */
+function computeBand(data, W, H, view, y0, y1, iters, lut){
   var sx = view.sx/W, sy = view.sy/H;
-  var x0 = view.cx - view.sx/2, y0 = view.cy - view.sy/2;
-  var TWO = 2, TWO2 = 4; /* |z|^2 > 4 即逃逸 */
-  var n = 0;
-  for(var py=0; py<H; py++){
-    var ci = y0 + py*sy;
-    for(var px=0; px<W; px++, n+=stride){
+  var x0 = view.cx - view.sx/2, yTop = view.cy - view.sy/2;
+  for(var py=y0; py<y1; py++){
+    var ci = yTop + py*sy;
+    var row = py*W;
+    for(var px=0; px<W; px++){
       var cr = x0 + px*sx;
+      var o = (row+px)*4;
+      /* --- 内部快速判定 --- */
+      var xq = cr - 0.25, q = xq*xq + ci*ci;
+      if(q*(q+xq) < 0.25*ci*ci || (cr+1)*(cr+1) + ci*ci < 0.0625){
+        data[o]=6; data[o+1]=5; data[o+2]=10; data[o+3]=255;   // 集合内部：近黑
+        continue;
+      }
+      /* --- 迭代 --- */
       var zr=0, zi=0, zr2=0, zi2=0, i=0;
-      while(i<iters && zr2+zi2<=TWO2){
+      while(i<iters && zr2+zi2<=4){
         zi = 2*zr*zi + ci;
         zr = zr2 - zi2 + cr;
         zr2 = zr*zr; zi2 = zi*zi;
         i++;
       }
-      var o = n*4;
       if(i>=iters){
-        data[o]=6; data[o+1]=5; data[o+2]=10; data[o+3]=255; /* 集合内部：近黑 */
+        data[o]=6; data[o+1]=5; data[o+2]=10; data[o+3]=255;
       }else{
-        /* 平滑着色：nu = i + 1 - log2(log|z|) */
-        var logZn = Math.log(zr2+zi2)/2;
-        var nu = Math.log(Math.logZn/Math.LN2)/Math.LN2;
-        var t = i + 1 - nu;
-        var idx = ((t*26) % LUT_N + LUT_N) % LUT_N;
-        var l = idx*3|0;
+        /* 平滑着色：消除色带锯齿 */
+        var lz = Math.log(zr2+zi2)/2;                 // ln|z|（逃逸时 > ln2 > 0）
+        var nu = i + 1 - Math.log(lz)/Math.LN2;       // 平滑迭代数
+        var idx = (nu*FREQ) % LUT_N;
+        if(idx<0) idx += LUT_N;
+        var l = (idx|0)*3;
         data[o]  =lut[l];
         data[o+1]=lut[l+1];
         data[o+2]=lut[l+2];
@@ -571,83 +631,142 @@ function renderMandel(view, ctx, W, H, iters, lut, stride){
       }
     }
   }
-  ctx.putImageData(img,0,0);
 }
 
-/* ================= 交互画布（实验室） ================= */
+/* 分块渐进渲染：每帧算约 24ms 的行并上屏，不阻塞交互 */
+function renderChunked(canvas, view, iters, lut, token, onDone){
+  var ctx = canvas.getContext("2d");
+  var W = canvas.width, H = canvas.height;
+  if(W<2 || H<2){ if(onDone) onDone(); return; }
+  var img = ctx.createImageData(W,H), data = img.data;
+  var y = 0, putFrom = 0;
+  function step(){
+    if(token && token.cancelled) return;
+    var t0 = performance.now();
+    while(y<H){
+      computeBand(data, W, H, view, y, y+1, iters, lut);
+      y++;
+      if(performance.now()-t0 > 24) break;
+    }
+    if(y>putFrom){
+      ctx.putImageData(img, 0, 0, 0, putFrom, W, y-putFrom);
+      putFrom = y;
+    }
+    if(y<H) requestAnimationFrame(step);
+    else if(onDone) onDone();
+  }
+  requestAnimationFrame(step);
+}
+
+/* ================= Hero 背景 ================= */
+(function(){
+  var hc = document.getElementById("heroCanvas");
+  var W = Math.min(window.innerWidth||1200, 1200);
+  var H = Math.max(320, Math.round(W*(window.innerHeight||800)/(window.innerWidth||1600)));
+  hc.width = W; hc.height = H;
+  renderChunked(hc, {cx:-0.5, cy:0, sx:4.2, sy:4.2*H/W}, 300, LUTS[1], null, null);
+})();
+
+/* ================= 实验室（交互画布） ================= */
 var cv = document.getElementById("fractal");
 var ctx = cv.getContext("2d");
 var wrap = cv.parentElement;
 var readout = document.getElementById("readout");
+var stateEl = document.getElementById("renderState");
 
-var INIT = { cx:-0.6, cy:0, sx:3.4, sy:2.1 };
-var view = { cx:INIT.cx, cy:INIT.cy, sx:INIT.sx, sy:INIT.sy };
-var rafId = null, drag = null;
-
-function dpr(){ return Math.min(window.devicePixelRatio||1, 2); }
+var INIT_SX = 3.4, MIN_SX = 2e-12, MAX_SX = 12;
+var view = { cx:-0.6, cy:0, sx:INIT_SX, sy:2 };
+var palIndex = 0;
+var gen = 0, fullTimer = null, curToken = null, previewPending = false;
+var offCanvas = null;
 
 function fit(){
   var r = wrap.getBoundingClientRect();
-  var d = dpr();
-  cv.width = Math.max(2, Math.round(r.width*d));
-  cv.height = Math.max(2, Math.round(r.height*d));
-  view.sy = view.sx * cv.height/cv.width;
+  var d = Math.min(window.devicePixelRatio||1, 1.5);
+  var W = Math.max(2, Math.round((r.width||800)*d));
+  var H = Math.max(2, Math.round((r.height||500)*d));
+  var MAXPX = 2.6e6;
+  if(W*H > MAXPX){
+    var s = Math.sqrt(MAXPX/(W*H));
+    W = Math.round(W*s); H = Math.round(H*s);
+  }
+  cv.width = W; cv.height = H;
+  view.sy = view.sx*H/W;
 }
 
 function itersFor(){
-  var zoom = INIT.sx/view.sx;
-  var base = 90 + 42*Math.pow(Math.log10(Math.max(zoom,1)), 1.35);
-  return Math.min(Math.round(base), 1600);
+  var zoom = INIT_SX/view.sx;
+  if(zoom<=1) return 110;
+  var it = 110 + 70*Math.pow(Math.log10(zoom), 1.35);
+  return Math.min(Math.round(it), 2200);
 }
 
 function updateReadout(){
-  var zoom = INIT.sx/view.sx;
-  var it = itersFor();
-  var ztxt = zoom < 1e4 ? "×"+zoom.toFixed(1)
-           : "×10<sup>"+Math.floor(Math.log10(zoom))+"</sup> 倍量级";
-  readout.innerHTML = "缩放 <b>"+ztxt+"</b> ｜ 迭代 <b>"+it+"</b>";
+  var zoom = INIT_SX/view.sx;
+  var ztxt = zoom<1000 ? "×"+zoom.toFixed(1)
+           : "×10<sup>"+Math.floor(Math.log10(zoom))+"</sup>";
+  readout.innerHTML = "缩放 <b>"+ztxt+"</b> ｜ 迭代 <b>"+itersFor()+"</b>";
 }
 
-/* 先低清预览，再异步精修 */
-function scheduleRender(){
-  if(rafId) cancelAnimationFrame(rafId);
-  /* 低清：1/4 分辨率立刻上屏 */
-  var lw = Math.max(2, cv.width>>2), lh = Math.max(2, cv.height>>2);
-  var off = document.createElement("canvas");
-  off.width = lw; off.height = lh;
-  renderMandel(view, off.getContext("2d"), lw, lh,
-               Math.min(itersFor(), 220), LUTS[palIndex], 1);
+function drawPreview(){
+  var pw = Math.min(420, cv.width);
+  var ph = Math.max(2, Math.round(pw*cv.height/cv.width));
+  if(!offCanvas) offCanvas = document.createElement("canvas");
+  offCanvas.width = pw; offCanvas.height = ph;
+  var octx = offCanvas.getContext("2d");
+  var img = octx.createImageData(pw, ph);
+  computeBand(img.data, pw, ph, view, 0, ph, Math.min(itersFor(), 240), LUTS[palIndex]);
+  octx.putImageData(img, 0, 0);
   ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(off, 0,0, cv.width, cv.height);
-  updateReadout();
-  /* 高清：等空闲再算 */
-  rafId = requestAnimationFrame(function(){
-    setTimeout(function(){
-      renderMandel(view, ctx, cv.width, cv.height,
-                   itersFor(), LUTS[palIndex], 1);
-    }, 30);
-  });
+  ctx.drawImage(offCanvas, 0, 0, cv.width, cv.height);
 }
 
-/* 滚轮缩放（以鼠标为中心） */
+function scheduleRender(){
+  gen++;
+  if(!previewPending){
+    previewPending = true;
+    requestAnimationFrame(function(){
+      previewPending = false;
+      drawPreview();
+      updateReadout();
+    });
+  }
+  clearTimeout(fullTimer);
+  var g = gen;
+  fullTimer = setTimeout(function(){
+    if(g!==gen) return;
+    if(curToken) curToken.cancelled = true;
+    curToken = { cancelled:false };
+    var tok = curToken;
+    stateEl.textContent = "精修中…";
+    renderChunked(cv, view, itersFor(), LUTS[palIndex], tok, function(){
+      if(!tok.cancelled) stateEl.textContent = "";
+    });
+  }, 180);
+}
+
+/* 以 (mx,my)∈[0,1]² 为中心缩放因子 f */
+function zoomAt(mx, my, f){
+  var ns = view.sx*f;
+  if(ns<MIN_SX || ns>MAX_SX) return;
+  var nsy = ns*cv.height/cv.width;
+  view.cx += (mx-0.5)*(view.sx-ns);
+  view.cy += (my-0.5)*(view.sy-nsy);
+  view.sx = ns; view.sy = nsy;
+  scheduleRender();
+}
+
 cv.addEventListener("wheel", function(e){
   e.preventDefault();
   var r = cv.getBoundingClientRect();
-  var mx = (e.clientX-r.left)/r.width, my = (e.clientY-r.top)/r.height;
-  var f = Math.exp(e.deltaY*0.0016);
-  var ns = view.sx*f;
-  if(ns < 6e-13 || ns > 12) return;
-  view.cx += (mx-0.5)*(view.sx-ns);
-  view.cy += (my-0.5)*(view.sy-view.sy*(ns/view.sx));
-  view.sy = view.sx*cv.height/cv.width;
-  view.sx = ns;
-  scheduleRender();
+  zoomAt((e.clientX-r.left)/r.width, (e.clientY-r.top)/r.height,
+         Math.exp(e.deltaY*0.0016));
 }, {passive:false});
 
-/* 拖拽平移 */
+var drag = null;
 cv.addEventListener("pointerdown", function(e){
   drag = { x:e.clientX, y:e.clientY };
-  cv.setPointerCapture(e.pointerId);
+  if(cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
 });
 cv.addEventListener("pointermove", function(e){
   if(!drag) return;
@@ -657,34 +776,17 @@ cv.addEventListener("pointermove", function(e){
   drag = { x:e.clientX, y:e.clientY };
   scheduleRender();
 });
-cv.addEventListener("pointerup", function(){ drag=null; scheduleRender(); });
-cv.addEventListener("pointercancel", function(){ drag=null; });
-
-/* 双击放大 3 倍 */
+cv.addEventListener("pointerup", function(){ drag = null; });
+cv.addEventListener("pointercancel", function(){ drag = null; });
 cv.addEventListener("dblclick", function(e){
   var r = cv.getBoundingClientRect();
-  var mx = (e.clientX-r.left)/r.width, my=(e.clientY-r.top)/r.height;
-  var f = 1/3, ns = view.sx*f;
-  view.cx += (mx-0.5)*(view.sx-ns);
-  view.cy += (my-0.5)*(view.sy-view.sy*(ns/view.sx));
-  view.sy = view.sx*cv.height/cv.width;
-  view.sx = ns;
-  scheduleRender();
+  zoomAt((e.clientX-r.left)/r.width, (e.clientY-r.top)/r.height, 1/2.8);
 });
 
-/* 按钮与键盘 */
-function zoomCenter(f){
-  var ns = view.sx*f;
-  if(ns < 6e-13 || ns > 12) return;
-  view.sy = view.sx*cv.height/cv.width*f;
-  view.sx = ns;
-  scheduleRender();
-}
-document.getElementById("btnIn").addEventListener("click", function(){ zoomCenter(1/1.6); });
-document.getElementById("btnOut").addEventListener("click", function(){ zoomCenter(1.6); });
+document.getElementById("btnIn").addEventListener("click", function(){ zoomAt(0.5,0.5,1/1.7); });
+document.getElementById("btnOut").addEventListener("click", function(){ zoomAt(0.5,0.5,1.7); });
 document.getElementById("btnReset").addEventListener("click", function(){
-  view = { cx:INIT.cx, cy:INIT.cy, sx:INIT.sx, sy:INIT.sy };
-  view.sy = view.sx*cv.height/cv.width;
+  view.cx = -0.6; view.cy = 0; view.sx = INIT_SX; view.sy = view.sx*cv.height/cv.width;
   scheduleRender();
 });
 function cyclePalette(){
@@ -692,65 +794,95 @@ function cyclePalette(){
   scheduleRender();
 }
 document.getElementById("btnColor").addEventListener("click", cyclePalette);
+
 window.addEventListener("keydown", function(e){
-  if(e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
-  if(e.key==="c"||e.key==="C") cyclePalette();
-  if(e.key==="r"||e.key==="R") document.getElementById("btnReset").click();
-  if(e.key==="+"||e.key==="=") zoomCenter(1/1.4);
-  if(e.key==="-"||e.key==="_") zoomCenter(1.4);
+  if(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName||"")) return;
+  var k = e.key;
+  if(k==="c"||k==="C") cyclePalette();
+  else if(k==="r"||k==="R") document.getElementById("btnReset").click();
+  else if(k==="+"||k==="=") zoomAt(0.5,0.5,1/1.4);
+  else if(k==="-"||k==="_") zoomAt(0.5,0.5,1.4);
+  else if(k==="ArrowLeft")  { view.cx -= view.sx*0.12; scheduleRender(); }
+  else if(k==="ArrowRight") { view.cx += view.sx*0.12; scheduleRender(); }
+  else if(k==="ArrowUp")    { view.cy -= view.sy*0.12; scheduleRender(); }
+  else if(k==="ArrowDown")  { view.cy += view.sy*0.12; scheduleRender(); }
+  else return;
+  e.preventDefault();
 });
 
-var resizeTimer=null;
+var resizeTimer = null;
 window.addEventListener("resize", function(){
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(function(){ fit(); scheduleRender(); }, 200);
 });
 
-/* ================= Hero 背景 ================= */
-(function hero(){
-  var hc = document.getElementById("heroCanvas");
-  var hctx = hc.getContext("2d");
-  function heroRender(){
-    var w = Math.min(Math.round(window.innerWidth*0.6), 900);
-    var h = Math.round(w*0.62);
-    hc.width=w; hc.height=h;
-    renderMandel({cx:-0.55, cy:0, sx:3.6, sy:3.6*h/w}, hctx, w, h,
-                 260, LUTS[1], 1);
-  }
-  heroRender();
-  /* 轻微呼吸感：隔段时间换一次配色重绘 */
-  var hues=[1,0,2]; var hi=0;
-  setInterval(function(){
-    hi=(hi+1)%hues.length;
-    renderMandel({cx:-0.55, cy:0, sx:3.6, sy:3.6*hc.height/hc.width},
-                 hctx, hc.width, hc.height, 260, LUTS[hues[hi]], 1);
-  }, 14000);
-})();
+fit();
+scheduleRender();
 
 /* ================= 画廊 ================= */
-(function gallery(){
+(function(){
   var shots = [
-    { id:"g0", cx:-0.745, cy:0.113, sx:0.045, it:340 },
-    { id:"g1", cx:-0.088, cy:0.654, sx:0.05,  it:340 },
-    { id:"g2", cx:-0.16,  cy:1.04,  sx:0.06,  it:300 },
-    { id:"g3", cx:-1.755, cy:0.0,   sx:0.09,  it:320 }
+    { id:"g0", cx:-0.745,   cy:0.113,  sx:0.004, it:1400, pal:0 },
+    { id:"g1", cx:-1.75488, cy:0,      sx:0.035, it:1600, pal:1 },
+    { id:"g2", cx:-0.235,   cy:0.843,  sx:0.01,  it:1200, pal:2 },
+    { id:"g3", cx:-1.2507,  cy:0.3952, sx:0.01,  it:1400, pal:0 }
   ];
   var k = 0;
   function next(){
     if(k>=shots.length) return;
     var s = shots[k++];
     var c = document.getElementById(s.id);
-    var g = c.getContext("2d");
-    var S = 560; c.width=S; c.height=S;
-    renderMandel({cx:s.cx, cy:s.cy, sx:s.sx, sy:s.sx}, g, S, S, s.it, LUTS[k%3], 1);
-    setTimeout(next, 60);
+    var S = 440;
+    c.width = S; c.height = S;
+    renderChunked(c, {cx:s.cx, cy:s.cy, sx:s.sx, sy:s.sx}, s.it, LUTS[s.pal], null, next);
   }
-  setTimeout(next, 400);
+  setTimeout(next, 800);
 })();
 
-/* ================= 启动 ================= */
-fit();
-scheduleRender();
+/* ================= π 彩蛋 ================= */
+(function(){
+  var slider = document.getElementById("piSlider");
+  var elEps  = document.getElementById("piEps");
+  var elN    = document.getElementById("piN");
+  var elProd = document.getElementById("piProd");
+  var piState = null;
+
+  function piShow(s){
+    elN.textContent = s.n.toLocaleString("zh-CN");
+    elProd.textContent = (s.n*s.eps).toFixed(6);
+  }
+  function piStep(){
+    var s = piState;
+    if(!s) return;
+    var t0 = performance.now();
+    while(s.n < 2e9){
+      if(s.zr*s.zr + s.zi*s.zi > 4){ piShow(s); return; }
+      var t = s.zr*s.zr - s.zi*s.zi + s.cr;
+      s.zi = 2*s.zr*s.zi + s.ci;
+      s.zr = t;
+      s.n++;
+      if((s.n & 2047)===0 && performance.now()-t0 > 20){
+        requestAnimationFrame(piStep);
+        return;
+      }
+    }
+    piShow(s);
+  }
+  function piStart(eps){
+    elN.textContent = "…";
+    elProd.textContent = "…";
+    piState = { cr:-0.75, ci:eps, zr:0, zi:0, n:0, eps:eps };
+    piStep();
+  }
+  function onSlide(){
+    var v = parseFloat(slider.value);
+    var eps = Math.pow(10, v);
+    elEps.textContent = eps.toExponential(1);
+    piStart(eps);
+  }
+  slider.addEventListener("input", onSlide);
+  onSlide();
+})();
 
 })();
 </script>

@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#060a13">
+<meta name="description" content="冰雹猜想（3n+1 / Collatz Conjecture）：一句话规则、八十年未解、可以亲手把玩的数学页面。FM 工位出品。">
+<title>冰雹猜想 3n+1 · FM 工位</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>❄</text></svg>">
+<style>
+:root{
+  --bg:#060a13; --ink:#dfe8f6; --muted:#94a7c2;
+  --ice:#8fd8ff; --ice2:#4cc3ff;
+  --line:rgba(141,200,255,.16); --card:rgba(141,200,255,.05);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Cascadia Mono","Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;color:var(--ink);
+  background:
+    radial-gradient(1100px 520px at 78% -8%, rgba(43,94,160,.35), transparent 65%),
+    radial-gradient(900px 500px at 8% 12%, rgba(80,60,160,.18), transparent 60%),
+    var(--bg);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  line-height:1.8;
+}
+::selection{background:rgba(76,195,255,.35)}
+a{color:var(--ice)}
+b,strong{color:#fff}
+.wrap{max-width:920px;margin:0 auto;padding:0 20px}
+
+/* ---------- 首屏 ---------- */
+.hero{position:relative;min-height:94vh;display:flex;flex-direction:column;justify-content:center;overflow:hidden;border-bottom:1px solid var(--line)}
+#heroCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero-veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(6,10,19,.10),rgba(6,10,19,.55) 70%,rgba(6,10,19,.92))}
+.hero-inner{position:relative;z-index:2;text-align:center;padding:90px 20px 30px}
+.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.38em;color:var(--ice2);text-transform:uppercase}
+.hero h1{
+  font-family:var(--mono);font-weight:700;
+  font-size:clamp(76px,17vw,200px);line-height:1.05;margin:14px 0 4px;color:#f0f9ff;
+  text-shadow:0 0 16px rgba(76,195,255,.6),0 0 70px rgba(76,195,255,.28);
+}
+.hero .sub{font-size:clamp(17px,3vw,25px);color:#cfe3f8;letter-spacing:.14em;margin:0 0 26px}
+.hero .tagline{max-width:680px;margin:0 auto;color:var(--muted);font-size:clamp(15px,2.2vw,17px)}
+.hero .tagline b{color:#eaf4ff}
+.cta{
+  display:inline-block;margin-top:34px;padding:12px 30px;border-radius:999px;
+  background:linear-gradient(180deg,#63ccff,#2f9fe0);color:#04121f;font-weight:700;text-decoration:none;
+  box-shadow:0 6px 24px rgba(47,159,224,.35);transition:transform .15s ease,box-shadow .15s ease;
+}
+.cta:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(47,159,224,.5)}
+.hero-cap{position:relative;z-index:2;text-align:center;color:#6f83a3;font-size:13px;font-family:var(--mono);padding:26px 16px 30px;margin:0}
+
+/* ---------- 章节 ---------- */
+section{padding:84px 0 10px}
+h2{font-size:clamp(26px,4.6vw,40px);line-height:1.25;margin:10px 0 20px;color:#f4f8ff}
+h2 .no{font-family:var(--mono);font-size:.62em;color:var(--ice2);margin-right:12px;vertical-align:.12em}
+section p{max-width:72ch}
+.lead{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 24px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin-top:22px}
+.grid .card h3{margin:0 0 8px;font-size:17px;color:#eaf4ff}
+.grid .card p{margin:0;color:var(--muted);font-size:14.5px}
+
+/* 规则卡片 */
+.rule{font-family:var(--mono);font-size:clamp(22px,4vw,32px);color:#eaf6ff;text-align:center;padding:26px 10px}
+.rule small{display:block;font-size:13px;color:var(--muted);margin-top:10px}
+
+/* 序列小圆片 */
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:16px 0 4px}
+.chip{font-family:var(--mono);font-size:13px;line-height:1;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:rgba(8,15,30,.85);color:#c9e2ff;white-space:nowrap}
+.chip.peak{border-color:rgba(143,216,255,.75);color:#fff;box-shadow:0 0 12px rgba(76,195,255,.35)}
+.arrow{color:#5d7392;font-size:12px;user-select:none}
+.dots{color:var(--muted);font-size:13px;padding:0 6px}
+
+/* 控件 */
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0}
+input[type=text],input[type=number]{
+  background:#0a1120;border:1px solid var(--line);color:var(--ink);
+  font-family:var(--mono);font-size:16px;padding:11px 14px;border-radius:10px;outline:none;width:180px;
+}
+input:focus{border-color:var(--ice2);box-shadow:0 0 0 3px rgba(76,195,255,.15)}
+button{
+  cursor:pointer;border:none;border-radius:999px;padding:11px 22px;font-size:15px;font-weight:700;
+  background:linear-gradient(180deg,#63ccff,#2f9fe0);color:#04121f;
+  box-shadow:0 4px 18px rgba(47,159,224,.3);transition:transform .12s ease;
+}
+button:hover{transform:translateY(-1px)}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--ice);font-weight:500;box-shadow:none}
+button.ghost:hover{border-color:var(--ice2)}
+.note{color:var(--muted);font-size:13.5px}
+
+/* 统计数字 */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 10px;text-align:center}
+.stat b{display:block;font-family:var(--mono);font-size:clamp(18px,3.6vw,32px);color:#eaf6ff;word-break:break-all}
+.stat span{font-size:12px;color:var(--muted);letter-spacing:.14em}
+
+/* 图表 */
+.chartbox{background:rgba(3,7,16,.55);border:1px solid var(--line);border-radius:16px;padding:10px;margin-top:18px}
+#chart{display:block;width:100%;height:320px}
+#sky{display:block;width:100%;height:430px}
+.cap{color:#6f83a3;font-size:13px;margin-top:10px;text-align:center;font-family:var(--mono)}
+
+/* 时间线 */
+.timeline{border-left:2px solid var(--line);margin:26px 0 0 8px;padding-left:28px;display:grid;gap:24px}
+.tl{position:relative}
+.tl::before{content:"";position:absolute;left:-36px;top:9px;width:10px;height:10px;border-radius:50%;
+  background:#0a1120;border:2px solid var(--ice2);box-shadow:0 0 10px rgba(76,195,255,.55)}
+.tl .year{font-family:var(--mono);color:var(--ice);font-size:14px;letter-spacing:.08em}
+.tl p{margin:4px 0 0;color:var(--muted);font-size:15px}
+.tl p b{color:var(--ink)}
+
+/* 引文 */
+.quote{margin:36px 0 6px;padding:26px 30px;border-left:3px solid var(--ice2);border-radius:0 16px 16px 0;
+  background:linear-gradient(90deg,rgba(76,195,255,.09),transparent 75%);
+  font-size:clamp(18px,3vw,24px);color:#eef6ff;line-height:1.6}
+.quote small{display:block;margin-top:12px;color:var(--muted);font-size:14px}
+
+/* 收尾 */
+.final{padding:90px 0 30px;text-align:center}
+.final p{margin:0 auto 14px;max-width:60ch}
+.sign{font-family:var(--mono);color:#6f83a3;font-size:13px;letter-spacing:.2em}
+
+footer{margin-top:70px;border-top:1px solid var(--line);padding:36px 20px 60px;text-align:center;color:var(--muted);font-size:13.5px}
+footer p{margin:6px auto;max-width:72ch}
+footer a{color:var(--ice);text-decoration:none;border-bottom:1px dotted rgba(143,216,255,.4)}
+
+@media (max-width:600px){
+  .stats{gap:8px}
+  input[type=text],input[type=number]{width:140px}
+  #chart{height:260px}
+  #sky{height:340px}
+}
+</style>
+</head>
+<body id="top">
+<noscript><p style="text-align:center;color:#94a7c2;padding:10px">本页的图表与计算器需要 JavaScript；文字内容不受影响。</p></noscript>
+
+<header class="hero">
+  <canvas id="heroCanvas" aria-hidden="true"></canvas>
+  <div class="hero-veil"></div>
+  <div class="hero-inner">
+    <p class="kicker">FM 工位 · 网页工厂 · 数学安利</p>
+    <h1>3n + 1</h1>
+    <p class="sub">冰 雹 猜 想 · COLLATZ CONJECTURE</p>
+    <p class="tagline">
+      任取一个正整数：<b>偶数砍一半，奇数三倍加一</b>，然后不断重复。<br>
+      传说不管从哪个数出发，它都会跌跌撞撞、上蹿下跳，最后落回 <b>1</b>。<br>
+      八十多年了——没人证得出来，也没人能举出一个反例。
+    </p>
+    <a class="cta" href="#play">丢一颗冰雹试试</a>
+  </div>
+  <p class="hero-cap">❄ 实时绘制 —— 27 的一生：112 个数 · 111 步 · 最高飞到 9232</p>
+</header>
+
+<main class="wrap">
+
+  <!-- 01 规则 -->
+  <section id="rules">
+    <p class="kicker">Section 01</p>
+    <h2><span class="no">01</span>规则，一句话说完</h2>
+    <div class="grid">
+      <div class="card rule">n 为偶数：n → n / 2<small>砍一半，轻飘飘</small></div>
+      <div class="card rule">n 为奇数：n → 3n + 1<small>三倍加一，猛冲高</small></div>
+    </div>
+    <p style="margin-top:26px">不断重复。比如从 <b>6</b> 出发：</p>
+    <div class="chips">
+      <span class="chip">6</span><span class="arrow">→</span>
+      <span class="chip">3</span><span class="arrow">→</span>
+      <span class="chip">10</span><span class="arrow">→</span>
+      <span class="chip">5</span><span class="arrow">→</span>
+      <span class="chip">16</span><span class="arrow">→</span>
+      <span class="chip">8</span><span class="arrow">→</span>
+      <span class="chip">4</span><span class="arrow">→</span>
+      <span class="chip">2</span><span class="arrow">→</span>
+      <span class="chip peak">1</span>
+    </div>
+    <p>就这些。没有例外，没有附加条件，<b>小学生都能完整复述</b>。<br>
+    为什么叫「冰雹」？因为它的轨迹像云里的冰雹：忽上忽下，兜兜转转，最后落地。
+    而数学家盯着这颗冰雹看了八十多年，至今没人说清楚：它到底会飞多高、要走多久、为什么非落回 1 不可。</p>
+  </section>
+
+  <!-- 02 动手玩 -->
+  <section id="play">
+    <p class="kicker">Section 02</p>
+    <h2><span class="no">02</span>自己动手，丢一颗冰雹</h2>
+    <p class="lead">输入任意正整数（支持到 10<sup>15</sup>，页面内部用 BigInt 计算，不怕溢出），看它怎么飞。</p>
+    <div class="controls">
+      <input type="text" id="numInput" value="27" inputmode="numeric" autocomplete="off" aria-label="输入一个正整数">
+      <button id="goBtn" type="button">计算</button>
+      <button class="ghost" type="button" data-n="6">6（热身）</button>
+      <button class="ghost" type="button" data-n="27">27（顶流）</button>
+      <button class="ghost" type="button" data-n="77031">77031（长跑健将）</button>
+      <button class="ghost" type="button" id="randBtn">🎲 随机</button>
+    </div>
+    <div class="stats" id="stats" aria-live="polite"></div>
+    <div class="chartbox"><canvas id="chart"></canvas></div>
+    <p class="cap" id="chartCap"></p>
+    <div class="chips" id="chips"></div>
+    <p class="note" id="msg" aria-live="polite"></p>
+
+    <div class="card" style="margin-top:34px">
+      <h3 style="margin:0 0 8px">🏁 冠军查找器</h3>
+      <p style="margin:0 0 12px" class="note">在 1 … N 里，谁的轨迹走得最久？不用查表，现场一个一个算给你看（N ≤ 200000）。</p>
+      <div class="controls" style="margin:0">
+        <input type="number" id="champN" value="50000" min="2" max="200000" aria-label="上限 N">
+        <button id="champBtn" type="button">找冠军</button>
+      </div>
+      <p id="champOut" class="note" aria-live="polite" style="margin-top:12px"></p>
+    </div>
+  </section>
+
+  <!-- 03 星空 -->
+  <section id="skySec">
+    <p class="kicker">Section 03</p>
+    <h2><span class="no">03</span>一万两千颗冰雹的星空</h2>
+    <p>把 1 到 12000 的每个数都丢一遍，记录各自回到 1 需要的步数——就得到下面这张图。横轴是 n，纵轴是步数，越亮代表飞得越久。</p>
+    <div class="chartbox"><canvas id="sky"></canvas></div>
+    <p class="cap">n = 1 … 12000 · 纵轴：回到 1 所需步数 · 全部实时计算</p>
+    <p>注意看：只有两条规则的引擎，画出来的图案却像星系一样细腻，<b>没有任何一眼可见的规律</b>。
+    「简单规则 + 混沌轨道」是数学里最迷人的组合之一——天气、股市、心跳都这样，而 3n+1 是你可以装在口袋里、随时掏出来把玩的那一个。</p>
+  </section>
+
+  <!-- 04 历史 -->
+  <section id="history">
+    <p class="kicker">Section 04</p>
+    <h2><span class="no">04</span>一个被太多名字惦记过的小问题</h2>
+    <div class="timeline">
+      <div class="tl"><span class="year">1937</span>
+        <p>德国数学家 <b>洛塔尔·科拉茨（Lothar Collatz）</b> 提出了它。这个结果当时没有正式发表，而是在研讨会和信件之间口口相传。</p></div>
+      <div class="tl"><span class="year">1950s —</span>
+        <p>早期计算机加入「测试」，问题渐渐出圈。它的别名多到能开个花名册：<b>Ulam 猜想、Kakutani 问题、Thwaites 猜想、Hasse 算法、3x+1 问题</b>……一个猜想六个名字，可见被多少人惦记过。</p></div>
+      <div class="tl"><span class="year">1976</span>
+        <p><b>Terras</b> 证明：从「几乎所有」正整数出发，轨道最终都会降到比起点更低的位置。反例的藏身之处被越挤越窄。</p></div>
+      <div class="tl"><span class="year">至今</span>
+        <p>计算机已把一切验证到 <b>2<sup>68</sup> ≈ 2.95 × 10<sup>20</sup></b>。作为对比，可观测宇宙的原子总数大约 10<sup>80</sup>——我们验证过的，连反例可能存在区域的零头都算不上。</p></div>
+      <div class="tl"><span class="year">2019</span>
+        <p><b>陶哲轩（Terence Tao）</b> 取得里程碑式进展：「几乎所有」n 的轨道，最终都会跌到任何预先给定的（增长缓慢的）界限之下。这是距离完整证明最近的一次强光。</p></div>
+      <div class="tl"><span class="year">现在</span>
+        <p>证明依然空缺。它常年稳坐「最容易陈述的最难数学问题」之宝座。</p></div>
+    </div>
+    <div class="quote">
+      「数学还没准备好解决这样的问题。」
+      <small>—— 保罗·厄尔戴什（Paul Erdős）谈 3n+1（据传他还悬赏 500 美元求解）</small>
+    </div>
+  </section>
+
+  <!-- 05 为什么难 -->
+  <section id="why">
+    <p class="kicker">Section 05</p>
+    <h2><span class="no">05</span>简单，为什么这么难？</h2>
+    <div class="grid">
+      <div class="card"><h3>① 没有抓手</h3>
+        <p>每一步都「讲道理」，但整体轨道没有任何已知的不变量可以抓住。你没法证明它「总会下降」——27 就一口气飞到 9232，是起点的 342 倍。先冲高，再摔碎，周而复始。</p></div>
+      <div class="card"><h3>② 反例可能大得离谱</h3>
+        <p>已经验证到 2<sup>68</sup> 都安然无恙，但「没找到」永远不等于「不存在」。如果反例存在，它大概率大到超出任何存储介质，也超出任何直觉。</p></div>
+      <div class="card"><h3>③ 推广一下就爆炸</h3>
+        <p>康威（Conway)证明他发明的 FRACTRAN 语言可以模拟图灵机：这类问题的推广版一般是<b>不可判定</b>的，不存在万能算法。3n+1 恰好站在可判定与不可判定的悬崖边——任何证明都得精准绕开所有已知的陷阱。</p></div>
+    </div>
+  </section>
+
+  <!-- 06 数字趣闻 -->
+  <section id="facts">
+    <p class="kicker">Section 06</p>
+    <h2><span class="no">06</span>一些让人服气的数字</h2>
+    <div class="grid">
+      <div class="card"><h3>27 —— 顶流数</h3>
+        <p>112 个数、111 步、峰值 9232。数论聚会上的破冰话题：「嘿，你知道 27 吗？」</p></div>
+      <div class="card"><h3>4 → 2 → 1 —— 唯一的家</h3>
+        <p>在已验证的范围内，所有数最后都汇入这个循环。是不是「唯一」？——这正是悬案本身。</p></div>
+      <div class="card"><h3>3n−1 的翻车现场</h3>
+        <p>把 +1 换成 −1：<b>5 → 7 → 10 → 5</b> 自成一套循环，永远回不到 1。</p></div>
+      <div class="card"><h3>5n+1 的圈</h3>
+        <p><b>13 → 33 → 83 → 208 → 104 → 52 → 26 → 13</b>。改一个系数，世界大不相同——「全体归 1」不是普遍真理，而是 3n+1 独有的奇迹。这才是要命之处。</p></div>
+    </div>
+  </section>
+
+  <!-- 07 收尾 -->
+  <section class="final">
+    <p class="kicker">Section 07 · 为什么我着迷</p>
+    <p>我想不出比它更「公平」的数学了：门槛低到小学生都能上手，难度却吊着全世界最聪明的头脑八十年。</p>
+    <p>每次看到 27 在云里上蹿下跳 111 步、最后安安静静落回 1，我都像看了一部微型纪录片——关于混沌，关于坚持，也关于「简单」这个词的傲慢。</p>
+    <p>如果哪天你心血来潮，想亲手证明或推翻它，建议先从 27 开始。<br><b>它会在云里等你。</b></p>
+    <p class="sign">—— FM 工位 ❄</p>
+  </section>
+
+</main>
+
+<footer>
+  <p>参考：维基百科「Collatz conjecture」词条 · 陶哲轩 2019 年论文（结论常被概括为「Collatz 映射的几乎所有轨道都达到几乎有界的值」）· OEIS 搜索「3x+1」。</p>
+  <p>本页面由 FM 工位手工打造：单文件、零依赖、可离线打开；页面上所有数字都是浏览器现场算出来的，不是抄来的。</p>
+  <p><a href="#top">回到顶部 ↑</a></p>
+  <p style="color:#5d7392">网页工厂流水线 · 本工位编号 FM · 2026 年 12 月</p>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
+  function $(s) { return document.querySelector(s); }
+
+  /* ================= 基础数学 ================= */
+
+  // Number 版序列：只用于较小的数（首屏动画 / 星空图 / 冠军查找）
+  function seqNum(n) {
+    var seq = [n], v = n;
+    while (v !== 1 && seq.length < 200000) {
+      v = (v % 2 === 0) ? v / 2 : 3 * v + 1;
+      seq.push(v);
+    }
+    return seq;
+  }
+  function stoppingTimeNum(n) {
+    var v = n, c = 0;
+    while (v !== 1 && c < 200000) {
+      v = (v % 2 === 0) ? v / 2 : 3 * v + 1;
+      c++;
+    }
+    return c;
+  }
+  // BigInt 版序列：给「丢冰雹」用，输入最大 10^15 也不会丢精度
+  function seqBig(nStr) {
+    var v = BigInt(nStr), seq = [v];
+    while (v !== 1n && seq.length < 200000) {
+      v = (v % 2n === 0n) ? v / 2n : 3n * v + 1n;
+      seq.push(v);
+    }
+    return seq;
+  }
+  function fmt(v) { return v.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function maxOf(arr) {
+    var m = arr[0];
+    for (var i = 1; i < arr.length; i++) if (arr[i] > m) m = arr[i];
+    return m;
+  }
+  function fitCanvas(cv) {
+    var dpr = window.devicePixelRatio || 1;
+    var r = cv.getBoundingClientRect();
+    cv.width = Math.max(1, Math.round(r.width * dpr));
+    cv.height = Math.max(1, Math.round(r.height * dpr));
+    var ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, w: r.width, h: r.height };
+  }
+
+  /* ================= 首屏：27 的一生的动画 ================= */
+
+  var heroCv = $("#heroCanvas");
+  var heroSeq = seqNum(27);
+  var heroPeak = maxOf(heroSeq);
+  var heroPeakIdx = heroSeq.indexOf(heroPeak);
+  var heroCtx = null, heroW = 0, heroH = 0;
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function sizeHero() {
+    var dpr = window.devicePixelRatio || 1;
+    var r = heroCv.getBoundingClientRect();
+    heroCv.width = Math.max(1, Math.round(r.width * dpr));
+    heroCv.height = Math.max(1, Math.round(r.height * dpr));
+    heroCtx = heroCv.getContext("2d");
+    heroCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    heroW = r.width; heroH = r.height;
+  }
+
+  function drawHero(p, alpha) {
+    var ctx = heroCtx, w = heroW, h = heroH;
+    if (!ctx || w < 50 || h < 50) return;
+    ctx.clearRect(0, 0, w, h);
+    ctx.globalAlpha = alpha;
+
+    var padL = 26, padR = 26;
+    var padT = Math.max(120, h * 0.42), padB = 84;
+    var n = heroSeq.length;
+    var lg = Math.log10(heroPeak);
+    function X(i) { return padL + (i / (n - 1)) * (w - padL - padR); }
+    function Y(v) { return padT + (1 - Math.log10(v) / lg) * (h - padT - padB); }
+
+    // 淡淡的参考线（完整轨迹）
+    ctx.beginPath();
+    for (var i = 0; i < n; i++) {
+      var gx = X(i), gy = Y(heroSeq[i]);
+      if (i === 0) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
+    }
+    ctx.strokeStyle = "rgba(143,216,255,.10)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    var upto = Math.max(1, Math.floor(p * (n - 1)));
+
+    // 曲线下方的微光
+    var gradFill = ctx.createLinearGradient(0, padT, 0, h - padB);
+    gradFill.addColorStop(0, "rgba(76,195,255,.20)");
+    gradFill.addColorStop(1, "rgba(76,195,255,0)");
+    ctx.beginPath();
+    ctx.moveTo(X(0), h - padB);
+    for (var j = 0; j <= upto; j++) ctx.lineTo(X(j), Y(heroSeq[j]));
+    ctx.lineTo(X(upto), h - padB);
+    ctx.closePath();
+    ctx.fillStyle = gradFill;
+    ctx.fill();
+
+    // 主线：从冰蓝到雪白
+    var grad = ctx.createLinearGradient(padL, 0, w - padR, 0);
+    grad.addColorStop(0, "#3fa9e8");
+    grad.addColorStop(0.6, "#8fd8ff");
+    grad.addColorStop(1, "#ffffff");
+    ctx.beginPath();
+    for (var k = 0; k <= upto; k++) {
+      var xx = X(k), yy = Y(heroSeq[k]);
+      if (k === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+    }
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 2.2;
+    ctx.shadowColor = "rgba(76,195,255,.75)";
+    ctx.shadowBlur = 14;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // 领先的发光点
+    var hx = X(upto), hy = Y(heroSeq[upto]);
+    ctx.beginPath();
+    ctx.arc(hx, hy, 4.2, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.shadowColor = "#8fd8ff";
+    ctx.shadowBlur = 18;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // 飞越峰值时，标注一下最高纪录
+    if (upto >= heroPeakIdx) {
+      var px = X(heroPeakIdx), py = Y(heroPeak);
+      ctx.beginPath();
+      ctx.arc(px, py, 3, 0, Math.PI * 2);
+      ctx.fillStyle = "#8fd8ff";
+      ctx.fill();
+      ctx.font = "12px " + MONO;
+      ctx.fillStyle = "rgba(207,230,255,.85)";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText("峰值 " + fmt(heroPeak), px, py - 10);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function startHero() {
+    sizeHero();
+    if (reduced) { drawHero(1, 1); return; }
+    var DUR = 9000, HOLD = 2200, t0 = null;
+    function frame(ts) {
+      if (t0 === null) t0 = ts;
+      var el = (ts - t0) % (DUR + HOLD);
+      var p = el < DUR ? el / DUR : 1;
+      var alpha = el < DUR ? 1 : Math.max(0, 1 - (el - DUR) / HOLD);
+      drawHero(p, alpha);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ================= 丢冰雹（交互计算器） ================= */
+
+  var numInput = $("#numInput"), goBtn = $("#goBtn"), randBtn = $("#randBtn");
+  var statsEl = $("#stats"), chartCv = $("#chart"), chipsEl = $("#chips"),
+      msgEl = $("#msg"), chartCap = $("#chartCap");
+  var currentSeq = null;
+
+  function drawChart(seq) {
+    var f = fitCanvas(chartCv), ctx = f.ctx, w = f.w, h = f.h;
+    ctx.clearRect(0, 0, w, h);
+    var padL = 56, padR = 18, padT = 20, padB = 34;
+    var n = seq.length;
+    var maxV = maxOf(seq);
+    var lg = maxV > 1n ? Math.log10(Number(maxV)) : 1;
+
+    function X(i) { return padL + (n === 1 ? 0 : (i / (n - 1)) * (w - padL - padR)); }
+    function Y(vBig) {
+      var t = Math.log10(Number(vBig)) / lg;
+      return padT + (1 - t) * (h - padT - padB);
+    }
+
+    // 网格：10 的幂（对数轴）
+    ctx.font = "11px " + MONO;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    var topK = Math.floor(lg);
+    var step = lg > 14 ? 2 : 1;
+    for (var k = 0; k <= topK; k++) {
+      if (k % step) continue;
+      var v10 = Math.pow(10, k);
+      if (v10 > Number(maxV) * 1.001) break;
+      var yy = Y(BigInt(v10));
+      ctx.strokeStyle = "rgba(141,200,255,.10)";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(w - padR, yy); ctx.stroke();
+      ctx.fillStyle = "#5d7392";
+      ctx.fillText(fmt(v10), padL - 8, yy);
+    }
+
+    if (n === 1) {
+      ctx.fillStyle = "#8fd8ff";
+      ctx.beginPath(); ctx.arc(w / 2, h / 2, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#94a7c2"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+      ctx.fillText("输入就是 1：已经在家里了，0 步", w / 2, h / 2 - 14);
+      return;
+    }
+
+    // 面积
+    var gf = ctx.createLinearGradient(0, padT, 0, h - padB);
+    gf.addColorStop(0, "rgba(76,195,255,.16)");
+    gf.addColorStop(1, "rgba(76,195,255,0)");
+    ctx.beginPath();
+    ctx.moveTo(X(0), h - padB);
+    for (var a = 0; a < n; a++) ctx.lineTo(X(a), Y(seq[a]));
+    ctx.lineTo(X(n - 1), h - padB);
+    ctx.closePath();
+    ctx.fillStyle = gf;
+    ctx.fill();
+
+    // 主线
+    var gl = ctx.createLinearGradient(padL, 0, w - padR, 0);
+    gl.addColorStop(0, "#3fa9e8");
+    gl.addColorStop(0.65, "#8fd8ff");
+    gl.addColorStop(1, "#ffffff");
+    ctx.beginPath();
+    for (var b = 0; b < n; b++) {
+      var lx = X(b), ly = Y(seq[b]);
+      if (b === 0) ctx.moveTo(lx, ly); else ctx.lineTo(lx, ly);
+    }
+    ctx.strokeStyle = gl;
+    ctx.lineWidth = 2;
+    ctx.shadowColor = "rgba(76,195,255,.55)";
+    ctx.shadowBlur = 10;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // 峰值标记
+    var pk = maxV;
+    var pi = seq.indexOf(pk);
+    var px = Math.min(Math.max(X(pi), padL + 40), w - padR - 40);
+    var py = Y(pk);
+    ctx.beginPath(); ctx.arc(X(pi), py, 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff"; ctx.fill();
+    var pkStr = pk.toString();
+    if (pkStr.length > 12) pkStr = Number(pk).toExponential(2);
+    ctx.fillStyle = "#cfe6ff";
+    ctx.textAlign = "center";
+    if (py < padT + 26) { ctx.textBaseline = "top"; ctx.fillText("峰值 " + pkStr, px, py + 10); }
+    else { ctx.textBaseline = "bottom"; ctx.fillText("峰值 " + pkStr, px, py - 10); }
+
+    // 两端注释
+    ctx.fillStyle = "#5d7392";
+    ctx.textBaseline = "top";
+    ctx.textAlign = "left";
+    ctx.fillText("起点 " + fmt(seq[0]), padL, h - padB + 8);
+    ctx.textAlign = "right";
+    ctx.fillText("终点 1（第 " + fmt(n - 1) + " 步）", w - padR, h - padB + 8);
+  }
+
+  function renderChips(seq) {
+    var MAX = 240, html = "";
+    var pk = maxOf(seq);
+    function chip(v) {
+      var cls = (v === pk) ? "chip peak" : "chip";
+      return '<span class="' + cls + '">' + fmt(v) + "</span>";
+    }
+    if (seq.length <= MAX) {
+      for (var i = 0; i < seq.length; i++) {
+        if (i) html += '<span class="arrow">→</span>';
+        html += chip(seq[i]);
+      }
+    } else {
+      var head = seq.slice(0, 120), tail = seq.slice(-24);
+      for (var j = 0; j < head.length; j++) {
+        if (j) html += '<span class="arrow">→</span>';
+        html += chip(head[j]);
+      }
+      html += '<span class="dots">……共 ' + fmt(seq.length) + ' 个数，省略中间……</span>';
+      for (var m = 0; m < tail.length; m++) {
+        html += '<span class="arrow">→</span>' + chip(tail[m]);
+      }
+    }
+    chipsEl.innerHTML = html;
+  }
+
+  function runExplorer() {
+    var raw = numInput.value.trim();
+    if (!/^\d{1,16}$/.test(raw)) {
+      msgEl.textContent = "请输入一个正整数（1 到 10^15）。";
+      return;
+    }
+    var n = BigInt(raw);
+    if (n < 1n || n > 1000000000000000n) {
+      msgEl.textContent = "范围是 1 到 10^15，这个数有点太狂野了。";
+      return;
+    }
+    var seq = seqBig(raw);
+    currentSeq = seq;
+    var steps = seq.length - 1;
+    var peak = maxOf(seq);
+    var peakStr = peak.toString();
+    if (peakStr.length > 15) peakStr = Number(peak).toExponential(3);
+
+    statsEl.innerHTML =
+      '<div class="stat"><b>' + fmt(steps) + "</b><span>步数</span></div>" +
+      '<div class="stat"><b>' + peakStr + "</b><span>峰值</span></div>" +
+      '<div class="stat"><b>' + fmt(seq.length) + "</b><span>序列长度</span></div>";
+
+    drawChart(seq);
+    renderChips(seq);
+    chartCap.textContent = "n = " + fmt(n) + " 的轨迹（纵轴为对数刻度）";
+
+    if (seq[seq.length - 1] === 1n) {
+      msgEl.textContent = (seq.length > 1)
+        ? "✓ 落回 1 了——冰雹猜想在这里再次获胜（目前它还没输过）。"
+        : "输入就是 1：0 步，已经在家里了。";
+    } else {
+      msgEl.textContent = "⚠ 超出了 200000 步的计算上限（按理论这不可能发生——如果能发生，那就是大新闻了）。";
+    }
+  }
+
+  goBtn.addEventListener("click", runExplorer);
+  numInput.addEventListener("keydown", function (e) { if (e.key === "Enter") runExplorer(); });
+  randBtn.addEventListener("click", function () {
+    numInput.value = String(Math.floor(Math.random() * 99999) + 1);
+    runExplorer();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("button[data-n]"), function (b) {
+    b.addEventListener("click", function () {
+      numInput.value = b.getAttribute("data-n");
+      runExplorer();
+    });
+  });
+
+  /* ================= 冠军查找器 ================= */
+
+  var champN = $("#champN"), champBtn = $("#champBtn"), champOut = $("#champOut");
+  champBtn.addEventListener("click", function () {
+    var N = Math.floor(Number(champN.value));
+    if (!Number.isInteger(N) || N < 2 || N > 200000) {
+      champOut.textContent = "请输入 2 到 200000 之间的整数。";
+      return;
+    }
+    champOut.textContent = "计算中……（" + fmt(N) + " 个数全部现场算）";
+    setTimeout(function () {
+      var best = 1, bt = -1;
+      for (var n = 1; n <= N; n++) {
+        var t = stoppingTimeNum(n);
+        if (t > bt) { bt = t; best = n; }
+      }
+      var bseq = seqNum(best);
+      champOut.innerHTML =
+        "在 1 … " + fmt(N) + " 里，走得最久的是 <b>n = " + fmt(best) +
+        "</b>：共 <b>" + fmt(bt) + "</b> 步，峰值 <b>" + fmt(maxOf(bseq)) + "</b>。";
+    }, 30);
+  });
+
+  /* ================= 星空图：1…12000 的步数散点 ================= */
+
+  var skyCv = $("#sky");
+  function drawSky() {
+    var f = fitCanvas(skyCv), ctx = f.ctx, w = f.w, h = f.h;
+    ctx.clearRect(0, 0, w, h);
+    var N = 12000;
+    var times = new Array(N);
+    var maxT = 1;
+    for (var n = 1; n <= N; n++) {
+      var t = stoppingTimeNum(n);
+      times[n - 1] = t;
+      if (t > maxT) maxT = t;
+    }
+    var padL = 46, padR = 14, padT = 16, padB = 30;
+    function SX(i) { return padL + ((i - 1) / (N - 1)) * (w - padL - padR); }
+    function SY(t) { return padT + (1 - t / maxT) * (h - padT - padB); }
+
+    // 网格与刻度
+    ctx.font = "11px " + MONO;
+    ctx.fillStyle = "#5d7392";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    [0, maxT / 2, maxT].forEach(function (v) {
+      var yv = SY(v);
+      ctx.strokeStyle = "rgba(141,200,255,.08)";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, yv); ctx.lineTo(w - padR, yv); ctx.stroke();
+      ctx.fillText(String(Math.round(v)), padL - 8, yv);
+    });
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (var xn = 3000; xn <= N; xn += 3000) {
+      ctx.fillText(String(xn), SX(xn), h - padB + 8);
+    }
+
+    // 每一颗冰雹：越亮 = 步数越多
+    for (var n2 = 1; n2 <= N; n2++) {
+      var t2 = times[n2 - 1];
+      var u = t2 / maxT;
+      ctx.fillStyle = "hsl(" + (195 + u * 95) + "," + (80 + u * 15) + "%," + (36 + u * 42) + "%)";
+      ctx.fillRect(SX(n2), SY(t2), 1.7, 1.7);
+    }
+  }
+
+  /* ================= 自适应与启动 ================= */
+
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      sizeHero();
+      if (reduced) drawHero(1, 1);
+      if (currentSeq) drawChart(currentSeq);
+      drawSky();
+    }, 200);
+  });
+
+  startHero();
+  runExplorer();
+  drawSky();
+})();
+</script>
+</body>
+</html>

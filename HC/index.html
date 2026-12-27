@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>质数螺旋 · 乌拉姆螺旋</title>
+<style>
+  :root{
+    --bg:#0c1017;
+    --panel:#121826;
+    --panel2:#0f1420;
+    --ink:#dfe6f0;
+    --ink-dim:#8b96a8;
+    --gold:#e8b34b;
+    --teal:#6fd3c7;
+    --line:#232c3d;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    line-height:1.85;
+    background-image:radial-gradient(ellipse 80% 50% at 50% -10%, rgba(232,179,75,.08), transparent),
+                     radial-gradient(ellipse 60% 40% at 90% 110%, rgba(111,211,199,.05), transparent);
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:0 22px}
+
+  header{padding:72px 0 36px;text-align:center}
+  .kicker{
+    display:inline-block;font-size:13px;letter-spacing:.35em;color:var(--teal);
+    border:1px solid rgba(111,211,199,.35);border-radius:999px;padding:4px 18px 4px 22px;margin-bottom:26px;
+  }
+  h1{
+    font-family:"Noto Serif SC","Songti SC","SimSun",serif;
+    font-size:clamp(34px,6vw,54px);font-weight:700;letter-spacing:.06em;
+    background:linear-gradient(120deg,#f4d488 0%,var(--gold) 45%,#f0e6cf 100%);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  }
+  .subtitle{margin-top:14px;color:var(--ink-dim);font-size:16px}
+  .subtitle em{color:var(--teal);font-style:normal}
+
+  section{padding:44px 0}
+  h2{
+    font-family:"Noto Serif SC","Songti SC",serif;
+    font-size:26px;letter-spacing:.08em;margin-bottom:18px;color:#f2e8d5;
+    display:flex;align-items:center;gap:14px;
+  }
+  h2::before{content:"";width:26px;height:2px;background:linear-gradient(90deg,var(--gold),transparent)}
+  p{margin-bottom:16px;color:#c6ceda}
+  p.lead::first-letter{
+    font-family:"Noto Serif SC","Songti SC",serif;
+    font-size:3.1em;float:left;line-height:1;padding:6px 10px 0 0;color:var(--gold);
+  }
+  strong{color:var(--gold);font-weight:600}
+  .formula{
+    font-family:Georgia,"Times New Roman",serif;font-style:italic;
+    color:var(--teal);
+  }
+  blockquote{
+    margin:22px 0;padding:16px 22px;border-left:3px solid var(--gold);
+    background:rgba(232,179,75,.06);border-radius:0 10px 10px 0;
+    color:#e9ddc2;font-family:"Noto Serif SC","Songti SC",serif;
+  }
+  blockquote small{display:block;margin-top:8px;color:var(--ink-dim);font-family:inherit}
+
+  /* ---- 交互区 ---- */
+  .stage{
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.45);
+  }
+  .canvas-box{position:relative;background:var(--panel2);border-radius:10px;overflow:hidden}
+  canvas{display:block;width:100%;height:auto;cursor:crosshair}
+  .hud{
+    position:absolute;left:12px;top:10px;font-size:13px;color:var(--ink-dim);
+    background:rgba(12,16,23,.72);border:1px solid var(--line);border-radius:8px;
+    padding:4px 12px;pointer-events:none;backdrop-filter:blur(4px);
+  }
+  .hud b{color:var(--gold);font-weight:600}
+  .hud .prime-tag{color:var(--teal)}
+  .controls{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:center;margin-top:18px}
+  .ctrl{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink-dim)}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:220px;height:4px;border-radius:2px;
+    background:linear-gradient(90deg,var(--gold) var(--fill,20%),#2a3446 var(--fill,20%));outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+    background:var(--gold);border:3px solid #0c1017;box-shadow:0 0 0 1px var(--gold);cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:14px;height:14px;border-radius:50%;background:var(--gold);
+    border:3px solid #0c1017;box-shadow:0 0 0 1px var(--gold);cursor:pointer;
+  }
+  .chk{display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none}
+  .chk input{accent-color:var(--gold);width:15px;height:15px;cursor:pointer}
+  .stats{
+    display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;font-size:13px;
+  }
+  .stat{
+    background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+    padding:6px 14px;color:var(--ink-dim);
+  }
+  .stat b{color:var(--teal);font-weight:600;font-variant-numeric:tabular-nums}
+  .hint{margin-top:12px;font-size:13px;color:#5f6b7e}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:8px}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;
+  }
+  .card h3{font-size:15px;color:var(--gold);margin-bottom:8px;letter-spacing:.05em}
+  .card p{font-size:14px;margin-bottom:0;color:#aeb8c6}
+
+  footer{
+    padding:48px 0 60px;text-align:center;color:#525e70;font-size:13px;
+    border-top:1px solid var(--line);margin-top:40px;
+  }
+  footer .dot{color:var(--gold)}
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <div class="kicker">NUMBERS · 数字之美</div>
+  <h1>质数螺旋</h1>
+  <p class="subtitle">把整数排成螺旋，质数会自己<em>画出对角线</em> —— 一个 1963 年的课堂涂鸦，至今无人能完全解释</p>
+</header>
+
+<main class="wrap">
+
+  <!-- ================= 交互画布 ================= -->
+  <section id="lab">
+    <div class="stage">
+      <div class="canvas-box">
+        <canvas id="spiral" width="1200" height="1200"></canvas>
+        <div class="hud" id="hud">把鼠标移到格子上看看 —— 那是哪个数？它是不是质数？</div>
+      </div>
+      <div class="controls">
+        <div class="ctrl">
+          <label for="nscale">规模 N</label>
+          <input type="range" id="nscale" min="1000" max="50000" step="1000" value="14000">
+          <span id="nlabel" style="min-width:64px;color:var(--gold);font-variant-numeric:tabular-nums">14 000</span>
+        </div>
+        <label class="chk"><input type="checkbox" id="showComposite" checked> 显示合数背景</label>
+        <label class="chk"><input type="checkbox" id="showPath"> 显示螺旋路径</label>
+      </div>
+      <div class="stats">
+        <div class="stat">已画到 <b id="statN">14 000</b></div>
+        <div class="stat">其中质数 <b id="statPi">1 652</b> 个</div>
+        <div class="stat">密度 <b id="statDensity">11.8%</b></div>
+        <div class="stat">提示：拉到大数看看，对角线会更锋利</div>
+      </div>
+    </div>
+    <p class="hint">↑ 全部在你浏览器里实时计算：埃拉托色尼筛法 + 螺旋坐标映射，没有任何图片或预生成数据。</p>
+  </section>
+
+  <!-- ================= 故事 ================= -->
+  <section>
+    <h2>1963 年的一次走神</h2>
+    <p class="lead">故事发生在洛斯阿拉莫斯的一场学术会议上。波兰裔数学家<strong>斯坦尼斯拉夫·乌拉姆</strong>（Stanisław Ulam，广义蒙特卡洛方法的发明人之一）坐在台下，会议内容枯燥乏味。百无聊赖之中，他拿起笔，在纸上把 1 到若干百万的整数一个接一个地往外绕圈写——一个 SQUARE SPIRAL，今天我们所称的<strong>方螺旋</strong>。</p>
+    <p>写着写着，他停住了。他圈出质数，然后发现了一件让他自己都说不清的事：那些质数并非均匀散布，而是<em>一再落在同几条对角线上</em>，仿佛螺旋里有某种看不见的力，在暗中把质数往斜方向拽。</p>
+    <blockquote>
+      “我当时完全被这个现象迷住了，可我拿不出任何解释。”
+      <small>—— 据乌拉姆后来的回忆，这类“无法解释的图案”恰恰是他一生最着迷的东西</small>
+    </blockquote>
+    <p>乌拉姆后来把这张图带给同事，请他们在更大的范围内验证。随着计算机时代到来，人们把 N 越推越大——从十万到一百万再到更大——对角线非但没有消失，反而愈发清晰。这个由一次走神诞生的图形，成了数学可视化历史上最著名、也最耐人寻味的图像之一。</p>
+  </section>
+
+  <!-- ================= 原理 ================= -->
+  <section>
+    <h2>为什么是斜线？</h2>
+    <p>关键在于：<strong>螺旋对角线上的数，恰好都能写成二次多项式</strong>。比如沿着某些对角线走，第 n 个数就是</p>
+    <p style="text-align:center;font-size:20px"><span class="formula">f(n) = n² + n + 41</span></p>
+    <p>这是欧拉在 18 世纪研究过的著名多项式：当 n 取 0 到 39 时，它一口气给出 <strong>40 个连续质数</strong>。而在方螺旋上，几乎所有“漂亮”的对角线都对应着某个二次式 <span class="formula">n² + bn + c</span>。如果某个二次式比随机数更偏爱质数，它所在的对角线就会亮起来——这就是我们看到的斜纹。</p>
+    <p> Hardy 与 Littlewood 在 1922 年提出了一个著名猜想：只要 <span class="formula">n² + bn + c</span> 没有“固定的平方因子”，它就应包含无穷多个质数。若这个猜想成立，螺旋上的对角线结构将得到深刻的解释。但一百多年过去，连最简单的例子 <span class="formula">n² + 1</span> 是否有无穷多个质数，都仍是悬而未决的难题。</p>
+    <div class="cards">
+      <div class="card">
+        <h3>质数的两副面孔</h3>
+        <p>素数定理说，质数“平均”越来越稀；可螺旋图却让你看见：局部它们成群结队、排列成行。随机与秩序，在同一个图里共存。</p>
+      </div>
+      <div class="card">
+        <h3>换条螺旋也一样</h3>
+        <p>这个现象不依赖方螺旋：六边形螺旋、双曲排列，甚至随机打乱后再按距离重排，对角线状的结构都会以某种形式浮现。它暗示背后有普遍的代数原因。</p>
+      </div>
+      <div class="card">
+        <h3>未解之谜</h3>
+        <p>是否有无穷多质数落在某一条固定对角线上？没人证明得了，也没人举出反例。每一次把 N 调大，斜线就更清晰一分——而证明仍停在原地。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 邀请 ================= -->
+  <section>
+    <h2>轮到你了</h2>
+    <p>数学最动人的时刻，往往不是听懂定理，而是<strong>亲眼看见一个没人解释得了的图案</strong>。所以上面的画布是活的：把 N 拉到 50 000，盯着那些金色的斜纹看一会儿；再打开“合数背景”，看看被质数选中的格子周围，是多少个沉默的合数在陪衬。</p>
+    <p>我着迷于这张图，是因为它同时是两样东西：一幅画，和一道还没被人解开的题。每次看到它，我都想起 1963 年那个走神的下午——一个无聊的会议、一支笔、一卷绕圈的数字，然后是人类至今没完全看懂的一条斜线。</p>
+    <p>如果这张图也让你觉得有趣，那就够了。质数已经陪人类几千年，它们不介意再多一个观众。</p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    网页工厂 · 工位 HC <span class="dot">◆</span> 主题：质数螺旋（乌拉姆螺旋）<br>
+    单文件 HTML，无外部依赖；筛法与渲染均在本地浏览器完成。
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 数据：筛法 + 方螺旋坐标 ---------- */
+  var MAXN = 50000;
+
+  function sieve(n){
+    var s = new Uint8Array(n + 1);
+    for (var i = 0; i <= n; i++) s[i] = 1;
+    s[0] = 0; s[1] = 0;
+    for (var i2 = 2; i2 * i2 <= n; i2++){
+      if (s[i2]){
+        for (var j = i2 * i2; j <= n; j += i2) s[j] = 0;
+      }
+    }
+    return s;
+  }
+
+  // 生成 1..n 的方螺旋坐标，返回 "x,y" -> number 的映射
+  function buildSpiral(n){
+    var map = new Map();
+    map.set("0,0", 1);
+    var x = 0, y = 0;
+    var dx = 1, dy = 0;      // 先向右
+    var steps = 1, taken = 0, turns = 0;
+    for (var k = 2; k <= n; k++){
+      x += dx; y += dy;
+      map.set(x + "," + y, k);
+      taken++;
+      if (taken === steps){
+        taken = 0;
+        var t = dx; dx = -dy; dy = t;   // 逆时针旋转 90°
+        turns++;
+        if (turns % 2 === 0) steps++;   // 步长 1,1,2,2,3,3,…
+      }
+    }
+    return map;
+  }
+
+  var primes = sieve(MAXN);
+  var spiralCache = {};                       // n -> Map
+  function spiralFor(n){
+    if (!spiralCache[n]) spiralCache[n] = buildSpiral(n);
+    return spiralCache[n];
+  }
+
+  /* ---------- 渲染 ---------- */
+  var canvas = document.getElementById("spiral");
+  var ctx = canvas.getContext("2d");
+  var hud = document.getElementById("hud");
+  var SIZE = 1200;                            // 逻辑像素
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = SIZE * dpr;
+  canvas.height = SIZE * dpr;
+  ctx.scale(dpr, dpr);
+
+  var state = { n: 14000, showComposite: true, showPath: false };
+  var view = { cell: 5, cx: SIZE / 2, cy: SIZE / 2 };  // cx,cy = 数字 1 所在格中心
+
+  function fmt(n){ return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
+
+  function draw(){
+    var n = state.n;
+    var map = spiralFor(n);
+
+    // 计算包围盒 -> 格子尺寸
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    map.forEach(function(_, key){
+      var p = key.split(",");
+      var x = +p[0], y = +p[1];
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+    });
+    var spanX = maxX - minX + 1, spanY = maxY - minY + 1;
+    var cell = Math.max(1, Math.floor(Math.min(SIZE / spanX, SIZE / spanY)) - 1);
+    var gridW = spanX * cell, gridH = spanY * cell;
+    var ox = (SIZE - gridW) / 2 - minX * cell;   // x=0 列的左边界
+    var oy = (SIZE - gridH) / 2 - minY * cell;
+    view.cell = cell;
+    view.cx = ox + cell / 2;
+    view.cy = oy + cell / 2;
+    view.map = map; view.ox = ox; view.oy = oy;
+
+    // 背景
+    ctx.fillStyle = "#0f1420";
+    ctx.fillRect(0, 0, SIZE, SIZE);
+
+    // 合数背景
+    if (state.showComposite){
+      ctx.fillStyle = "rgba(148,163,190,0.13)";
+      var cs = Math.max(1, cell * 0.55);
+      var off = (cell - cs) / 2;
+      map.forEach(function(num, key){
+        if (primes[num]) return;
+        var p = key.split(",");
+        ctx.fillRect(ox + (+p[0]) * cell + off, oy + (+p[1]) * cell + off, cs, cs);
+      });
+    }
+
+    // 螺旋路径
+    if (state.showPath){
+      ctx.strokeStyle = "rgba(111,211,199,0.16)";
+      ctx.lineWidth = Math.max(0.6, cell * 0.12);
+      ctx.beginPath();
+      // 现场按与 buildSpiral 相同的规则重走一遍螺旋来画路径
+      var x = 0, y = 0, dx = 1, dy = 0, steps = 1, taken = 0, turns = 0;
+      ctx.moveTo(view.cx, view.cy);
+      for (var k2 = 2; k2 <= n; k2++){
+        x += dx; y += dy;
+        ctx.lineTo(ox + x * cell + cell / 2, oy + y * cell + cell / 2);
+        taken++;
+        if (taken === steps){
+          taken = 0;
+          var t = dx; dx = -dy; dy = t;
+          turns++;
+          if (turns % 2 === 0) steps++;
+        }
+      }
+      ctx.stroke();
+    }
+
+    // 质数
+    var pc = Math.max(1, cell * 0.72);
+    var poff = (cell - pc) / 2;
+    var count = 0;
+    map.forEach(function(num, key){
+      if (!primes[num]) return;
+      count++;
+      var p = key.split(",");
+      // 靠近中心更亮，向外渐暗（同色不同透明度）
+      var a = 0.55 + 0.45 * (1 - Math.min(1, Math.hypot(+p[0], +p[1]) / (Math.sqrt(n) + 1)));
+      ctx.fillStyle = "rgba(232,179,75," + a.toFixed(3) + ")";
+      ctx.fillRect(ox + (+p[0]) * cell + poff, oy + (+p[1]) * cell + poff, pc, pc);
+    });
+
+    // 中心标记（数字 1）
+    ctx.strokeStyle = "rgba(223,230,240,0.5)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(ox + poff, oy + poff, pc, pc);
+
+    // 统计
+    document.getElementById("statN").textContent = fmt(n);
+    document.getElementById("statPi").textContent = fmt(count);
+    document.getElementById("statDensity").textContent = (100 * count / n).toFixed(1) + "%";
+    document.getElementById("nlabel").textContent = fmt(n);
+  }
+
+  /* ---------- 交互 ---------- */
+  var slider = document.getElementById("nscale");
+  function syncSliderFill(){
+    var pct = (slider.value - slider.min) / (slider.max - slider.min) * 100;
+    slider.style.setProperty("--fill", pct + "%");
+  }
+  slider.addEventListener("input", function(){
+    state.n = +slider.value;
+    syncSliderFill();
+    draw();
+  });
+  document.getElementById("showComposite").addEventListener("change", function(e){
+    state.showComposite = e.target.checked; draw();
+  });
+  document.getElementById("showPath").addEventListener("change", function(e){
+    state.showPath = e.target.checked; draw();
+  });
+
+  var defaultHud = hud.innerHTML;
+  canvas.addEventListener("mousemove", function(e){
+    var rect = canvas.getBoundingClientRect();
+    var px = (e.clientX - rect.left) / rect.width * SIZE;
+    var py = (e.clientY - rect.top) / rect.height * SIZE;
+    var gx = Math.round((px - view.ox - view.cell / 2) / view.cell);
+    var gy = Math.round((py - view.oy - view.cell / 2) / view.cell);
+    var num = view.map ? view.map.get(gx + "," + gy) : undefined;
+    if (num === undefined){ hud.innerHTML = defaultHud; return; }
+    if (num <= state.n && primes[num]){
+      hud.innerHTML = "数字 <b>" + fmt(num) + "</b> —— <span class='prime-tag'>质数 ✓</span>（第 " +
+        fmt(hudPiPrefix(num)) + " 个质数）";
+    } else {
+      hud.innerHTML = "数字 <b>" + fmt(num) + "</b> —— 合数";
+    }
+  });
+  canvas.addEventListener("mouseleave", function(){ hud.innerHTML = defaultHud; });
+
+  // 质数个数前缀表（至 MAXN），供悬停提示用
+  var piPrefix = new Uint32Array(MAXN + 1);
+  (function(){
+    var c = 0;
+    for (var i = 1; i <= MAXN; i++){
+      if (primes[i]) c++;
+      piPrefix[i] = c;
+    }
+  })();
+  function hudPiPrefix(num){ return piPrefix[num]; }
+
+  syncSliderFill();
+  draw();
+})();
+</script>
+</body>
+</html>

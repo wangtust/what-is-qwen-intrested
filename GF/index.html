@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="向日葵的密码：叶序、黄金角与斐波那契螺旋。一个可以亲手玩的数学页面。">
+<title>向日葵的密码 · 叶序与黄金角</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0e100c;
+    --panel:#161a12;
+    --panel2:#12150e;
+    --line:#2a2f22;
+    --ink:#ece5d3;
+    --muted:#a3a894;
+    --gold:#f2b705;
+    --gold2:#ffd45e;
+    --teal:#7ed6c4;
+    --orange:#ff9660;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:
+      radial-gradient(1100px 560px at 72% -8%, rgba(242,183,5,.08), transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:'Noto Serif SC','Songti SC','STSong',SimSun,serif;
+    line-height:1.95;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--gold);color:#171203}
+  .wrap{max-width:980px;margin:0 auto;padding:0 24px}
+
+  /* ---------- hero ---------- */
+  header.hero{padding:96px 0 30px}
+  .kicker{letter-spacing:.4em;color:var(--gold);font-size:13px;text-indent:.4em}
+  h1{font-size:clamp(42px,8vw,80px);font-weight:900;letter-spacing:.05em;margin:16px 0 8px}
+  .lede{font-size:18px;color:#cfc9b6;max-width:38em}
+  .bignum{margin-top:40px;line-height:1;color:var(--gold2);font-weight:400;
+    font-size:clamp(52px,9vw,100px);text-shadow:0 0 60px rgba(242,183,5,.25)}
+  .bignum span{display:block;margin-top:14px;font-size:15px;color:var(--muted);
+    text-shadow:none;max-width:32em;line-height:1.8}
+
+  /* ---------- sections ---------- */
+  section{padding:70px 0 6px}
+  h2{font-size:30px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:14px}
+  h2 .no{font-size:13px;color:var(--gold);border:1px solid var(--line);border-radius:6px;
+    padding:2px 9px;letter-spacing:.15em;font-weight:400;flex:none}
+  p{margin:14px 0;max-width:44em}
+  .muted{color:var(--muted)}
+  strong{color:var(--gold2);font-weight:600}
+  em{font-style:normal;color:var(--teal)}
+
+  .panel{background:linear-gradient(180deg,#171b13,var(--panel2));
+    border:1px solid var(--line);border-radius:16px;padding:26px}
+
+  /* ---------- lab ---------- */
+  .lab{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+  .stage{position:relative;flex:1.5;min-width:300px}
+  .stage canvas{width:100%;aspect-ratio:1/1;display:block;border-radius:12px;cursor:crosshair;
+    border:1px solid var(--line)}
+  .tip{position:absolute;z-index:5;pointer-events:none;background:rgba(18,20,12,.94);
+    border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-size:13px;
+    line-height:1.6;color:var(--ink);box-shadow:0 6px 22px rgba(0,0,0,.45);white-space:nowrap}
+  .tip span{color:var(--muted)}
+  .controls{flex:1;min-width:280px}
+  .row{margin:16px 0 4px}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;
+    font-size:14px;color:var(--muted);margin-bottom:6px}
+  .row label b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+  .preset{background:var(--panel);border:1px solid var(--line);color:var(--muted);
+    border-radius:10px;padding:7px 12px;font-family:inherit;font-size:14px;cursor:pointer;
+    line-height:1.4;transition:all .15s}
+  .preset small{display:block;font-size:11px;opacity:.75}
+  .preset:hover{border-color:var(--gold);color:var(--ink)}
+  .preset.on{background:var(--gold);border-color:var(--gold);color:#171203}
+  .preset.on small{opacity:.8}
+  .preset.gold{border-color:var(--gold);color:var(--gold2)}
+  .preset.gold.on{background:var(--gold2);border-color:var(--gold2);color:#171203}
+  .chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin:14px 0}
+  .chk input{accent-color:var(--gold);width:16px;height:16px;cursor:pointer}
+  .chk .ta{color:var(--teal)} .chk .or{color:var(--orange)}
+  .btn{background:transparent;border:1px solid var(--gold);color:var(--gold2);
+    border-radius:10px;padding:8px 18px;font-family:inherit;font-size:15px;cursor:pointer;
+    transition:all .15s}
+  .btn:hover{background:var(--gold);color:#171203}
+  .hint{font-size:13px;color:var(--muted);margin-top:14px}
+  .pair{font-size:14px;color:var(--muted);margin-top:14px;text-align:center}
+
+  /* ---------- formula ---------- */
+  .formula{background:#10130d;border:1px solid var(--line);border-left:3px solid var(--gold);
+    border-radius:10px;padding:16px 22px;margin:22px 0;
+    font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Consolas,monospace;
+    font-size:15px;line-height:2.1;color:var(--gold2)}
+  .formula span{color:var(--muted);font-size:13px}
+
+  /* ---------- float figures ---------- */
+  figure.float{float:right;margin:6px 0 18px 28px;text-align:center}
+  figure.float svg{max-width:100%}
+  figure.float figcaption{font-size:13px;color:var(--muted);margin-top:8px;max-width:260px}
+  @media (max-width:720px){figure.float{float:none;margin:22px auto}}
+
+  /* ---------- fib chips ---------- */
+  .fib{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0}
+  .fib b{min-width:48px;text-align:center;padding:6px 10px;border:1px solid var(--line);
+    border-radius:8px;font-weight:400;color:var(--muted);font-size:15px}
+  .fib b.hl{background:var(--gold2);border-color:var(--gold2);color:#191405;font-weight:700}
+
+  /* ---------- cards ---------- */
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:22px 0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 18px 14px}
+  .card h3{font-size:17px;font-weight:600}
+  .card .nums{color:var(--gold2);font-size:14px;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+  .card p{font-size:13.5px;color:var(--muted);line-height:1.75;margin:0}
+
+  /* ---------- timeline ---------- */
+  .tl{border-left:2px solid var(--line);margin:26px 0 10px 6px;padding-left:30px}
+  .tl .item{position:relative;margin-bottom:30px}
+  .tl .item::before{content:"";position:absolute;left:-36.5px;top:10px;width:11px;height:11px;
+    border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px var(--bg)}
+  .tl .item b{color:var(--gold);font-size:14px;letter-spacing:.08em;font-weight:600}
+  .tl .item h3{font-size:18px;font-weight:600;margin:2px 0 4px}
+  .tl .item p{font-size:15px;color:#c9c3b1;margin:0;max-width:42em}
+
+  /* ---------- refs & footer ---------- */
+  .refs{font-size:14.5px;color:var(--muted)}
+  .refs li{margin:8px 0 8px 1.2em}
+  a{color:var(--teal);text-decoration:none;border-bottom:1px dotted rgba(126,214,196,.4)}
+  a:hover{color:var(--gold2);border-bottom-color:var(--gold2)}
+  footer{margin-top:90px;padding:44px 0 90px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:14px}
+  footer .badge{display:inline-block;border:1px solid var(--line);border-radius:999px;
+    padding:4px 14px;margin-bottom:14px;font-size:13px;letter-spacing:.1em}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ================= HERO ================= -->
+  <header class="hero">
+    <p class="kicker">PHYLLOTAXIS · 叶 序</p>
+    <h1>向日葵的密码</h1>
+    <p class="lede">
+      每一朵向日葵的花盘，都是一台运行了几亿年的优化器：上千粒种子（严格说，是上千朵小花）
+      沿着同一套规则落座。它不随机，也不靠运气——它只是早就找到了比任何工程师都好的排法。
+      这个页面想带你亲手把这套规则跑一遍。
+    </p>
+    <div class="bignum">137.508°
+      <span>黄金角。把圆周分成两份里"最不和谐"的那一份——却是整个植物界百试不厌的角度。
+      下面这朵flowers花，就是用它一粒一粒长出来的。</span>
+    </div>
+  </header>
+
+  <!-- ================= 01 LAB ================= -->
+  <section id="lab">
+    <h2><span class="no">01</span>亲手种一朵</h2>
+    <p>
+      1979 年，植物学家 <strong>H. Vogel</strong> 给出了一个惊人简单的模型：花心不断冒出新种子，
+      第 <em>n</em> 枚种子的位置只由两个数决定——转角是 <em>n</em> 乘一个固定角度，
+      半径按根号 <em>n</em> 增长。就这两行公式，就能"长"出和真向日葵几乎一样的花盘：
+    </p>
+    <div class="formula">
+      θ<sub>n</sub> = n × 137.508° <span>← 第 n 枚种子的转角（黄金角）</span><br>
+      r<sub>n</sub> = c × √n <span>← 第 n 枚种子离花心的距离</span>
+    </div>
+    <p>别只看公式，动手拖一拖下面的滑杆。<strong>尤其是把"转角"拖离黄金角试试</strong>——
+      完美的螺旋会立刻碎成辐条。只有黄金角没有"亲戚"。</p>
+
+    <div class="panel lab">
+      <div class="stage" id="stage">
+        <canvas id="bloom" width="600" height="600" aria-label="叶序模拟：可交互的向日葵花盘"></canvas>
+        <div id="tip" class="tip" hidden></div>
+      </div>
+      <div class="controls">
+        <div class="row">
+          <label for="seeds">种子数 <b id="seedsVal">1000</b></label>
+          <input type="range" id="seeds" min="200" max="2000" step="50" value="1000">
+        </div>
+        <div class="row">
+          <label for="angle">发散角（相邻两枚种子的转角） <b id="angleVal">137.508°</b></label>
+          <input type="range" id="angle" min="80" max="175" step="0.01" value="137.50776">
+        </div>
+        <div class="presets" role="group" aria-label="角度预设">
+          <button class="preset" data-angle="90">90°<small>¼ 圈 · 4 条辐条</small></button>
+          <button class="preset" data-angle="120">120°<small>⅓ 圈 · 3 条辐条</small></button>
+          <button class="preset" data-angle="135">135°<small>⅜ 圈 · 8 条辐条</small></button>
+          <button class="preset" data-angle="138.4615">138.46°<small>5/13 圈 · 13 条辐条</small></button>
+          <button class="preset gold" data-angle="137.50776">137.51°<small>黄金角 ✦</small></button>
+          <button class="preset" data-angle="150">150°<small>5/12 圈 · 12 条辐条</small></button>
+        </div>
+        <label class="chk">
+          <input type="checkbox" id="spirals">
+          叠加螺旋骨架：<span class="ta"><span id="legA">34</span> 条</span> +
+          <span class="or"><span id="legB">55</span> 条</span>
+        </label>
+        <button class="btn" id="regrow">↻ 重新生长</button>
+        <p class="hint">提示：鼠标移到种子上能看它的编号和"累计转了几圈"；
+          点一下画布，再催开 50 枚种子。</p>
+      </div>
+    </div>
+    <p class="pair" id="pairNote"></p>
+  </section>
+
+  <!-- ================= 02 WHY ================= -->
+  <section id="why">
+    <h2><span class="no">02</span>为什么偏偏是这个角？</h2>
+
+    <figure class="float">
+      <svg width="230" height="230" viewBox="0 0 230 230" role="img" aria-label="黄金角示意图">
+        <circle cx="115" cy="115" r="92" fill="none" stroke="#2a2f22" stroke-width="1.5"/>
+        <path d="M115 115 L115 23 A92 92 0 0 1 177.2 182.7 Z" fill="rgba(242,183,5,.14)" stroke="none"/>
+        <line x1="115" y1="115" x2="115" y2="23" stroke="#f2b705" stroke-width="1.6"/>
+        <line x1="115" y1="115" x2="177.2" y2="182.7" stroke="#f2b705" stroke-width="1.6"/>
+        <path d="M115 43 A72 72 0 0 1 163.4 160.5" fill="none" stroke="#ffd45e" stroke-width="1.2" stroke-dasharray="3 4"/>
+        <text x="150" y="96" fill="#ffd45e" font-size="15" font-family="serif">137.508°</text>
+        <text x="115" y="212" fill="#a3a894" font-size="12" text-anchor="middle" font-family="serif">新种子永远落在最大空隙里</text>
+      </svg>
+      <figcaption>黄金角 = 360° ÷ φ² ≈ 137.508°，φ 为黄金分割比。</figcaption>
+    </figure>
+
+    <p>
+      先想一个坏主意：如果角度是 <strong>90°</strong>（¼ 圈）会怎样？每第 4 枚种子都落在同一个方向上，
+      花盘长成 4 条辐条，剩下的大片空间全被浪费。换成 120° 是 3 条，144° 是 5 条……
+      只要角度是"某个分数圈"，方向就会<em周期性地重复、撞车</em>。
+    </p>
+    <p>
+      那要不要干脆取无理数？任何无理数好像都不会重复。但数学这里有个更精细的品味问题：
+      <strong>黄金角是"最不可理喻"的角度</strong>。黄金比 φ = (1+√5)/2 的连分数是
+      [1; 1, 1, 1, 1, …]——全是 1，收敛得慢到令人发指，没有任何分数能把它逼近。
+      换句话说，用黄金角排种子，<em>新种子的方向永远不跟任何旧方向"差一点点"</em>，
+      它每次都稳稳落进当前最大的空隙。
+    </p>
+    <p>
+      这不是园丁的算术，而是一场化学自组织：茎尖的生长素（auxin）互相抑制邻居的发育位置，
+      模拟显示这套局部反馈会自然把发散角收敛到 137.5° 附近。植物不会算连分数，
+      但它"站"得比会算的还准。
+    </p>
+  </section>
+
+  <!-- ================= 03 FIB ================= -->
+  <section id="fib">
+    <h2><span class="no">03</span>数一数：斐波那契的螺旋</h2>
+    <p>
+      打开上面画布的"叠加螺旋"开关，你会看到两组方向相反的弯曲手臂。数一数——
+      一条腿是 <strong>34</strong>，另一条是 <strong>55</strong>。再换更大的花盘，
+      它们会变成 55/89、89/144，永远是<strong>相邻的斐波那契数</strong>：
+    </p>
+    <div class="fib" aria-label="斐波那契数列">
+      <b>1</b><b>1</b><b>2</b><b>3</b><b>5</b><b>8</b><b>13</b><b>21</b>
+      <b>34</b><b class="hl">55</b><b class="hl">89</b><b>144</b><b>233</b>
+    </div>
+    <p>
+      为什么？因为黄金角恰恰是由斐波那契分数"逼近"出来的：34/55、55/89……这些分数圈
+      越来越接近 1/φ² 圈，但又始终差一口气。花盘在还没"settled"之前，
+      这些暂时的对齐方式就留下了成对的螺旋臂——每一对都是数列里相邻的两项。
+      斐波那契本人从未写过植物（他研究的是兔子），可几百年后，
+      他的数列成了花盘上的骨架。这大概是科学浪漫的一次典型事件。
+    </p>
+    <p class="muted">
+      冷知识：鹦鹉螺的壳、星系的旋臂是另一种"对数螺旋"，和叶序螺旋不是一回事——
+      自然界热爱同一族数学，但它们分属不同章节。
+    </p>
+  </section>
+
+  <!-- ================= 04 IRON CROSS ================= -->
+  <section id="cross">
+    <h2><span class="no">04</span>拦腰一刀：铁十字</h2>
+
+    <figure class="float">
+      <svg width="230" height="230" viewBox="0 0 230 230" role="img" aria-label="铁十字示意图">
+        <circle cx="115" cy="115" r="96" fill="rgba(242,183,5,.05)" stroke="#2a2f22" stroke-width="1.5"/>
+        <line x1="70" y1="158" x2="158" y2="64" stroke="#ffd45e" stroke-width="1.4" stroke-dasharray="4 4"/>
+        <circle cx="115" cy="115" r="6" fill="#f2b705"/>
+        <circle cx="70" cy="158" r="6" fill="#7ed6c4"/>
+        <circle cx="158" cy="64" r="6" fill="#ff9660"/>
+        <text x="126" y="112" fill="#a3a894" font-size="12" font-family="serif">最年轻</text>
+        <text x="20" y="180" fill="#a3a894" font-size="12" font-family="serif">最年老</text>
+        <text x="160" y="52" fill="#a3a894" font-size="12" font-family="serif">中间一代</text>
+      </svg>
+      <figcaption>示意图：花盘横切面里的三粒种子，连出一个微微折弯的十字。</figcaption>
+    </figure>
+
+    <p>
+      1979 年，侯世达（Douglas Hofstadter）在《哥德尔、艾舍尔、巴赫》里写道：
+      把向日葵花盘拦腰切开，看它的横截面——你会找到三粒种子：
+      最年轻的在花心附近，最年老的在边缘，还有一粒夹在中间。
+      把这三点连起来，是一个<strong>微微折弯的十字</strong>，他称之为"铁十字"（iron cross）。
+    </p>
+    <p>
+      这不是这一朵花的偶然：凡是螺旋叶序——松果、菠萝、洋蓟、甚至某些贝壳的螺纹——
+      切开来都是同一个铁十字。它是三维螺旋阵列的"指纹"：
+      你在这朵花盘里看到的每一圈螺旋，切开后都化作这三点之一。
+      我第一次读到这段时 genuinely 被击中了：一个几何必然性，
+      能从花盘、松果和数学书里同时蹦出来。
+    </p>
+  </section>
+
+  <!-- ================= 05 NATURE ================= -->
+  <section id="nature">
+    <h2><span class="no">05</span>自然界的同款</h2>
+    <p>黄金角不是向日葵的私藏，它是一套通用算法。带上这个视角去看周围的植物：</p>
+    <div class="cards">
+      <div class="card"><h3>🌻 向日葵</h3><div class="nums">34 / 55 · 55 / 89 · 89 / 144</div>
+        <p>花盘越大，螺旋对越"升级"。你看到的一整朵"花"其实是一个花序：上千朵管状小花按叶序落座。</p></div>
+      <div class="card"><h3>🌲 松果</h3><div class="nums">8 / 13</div>
+        <p>鳞片沿两个方向旋成 8 条和 13 条螺旋——小一号的斐波那契 pair，掰开一个松果就能数。</p></div>
+      <div class="card"><h3>🍍 菠萝</h3><div class="nums">8 / 13 / 21</div>
+        <p>果眼排成三组螺旋，恰好是数列里连续的三项。一颗菠萝就是一份斐波那契教具。</p></div>
+      <div class="card"><h3>🌸 洋蓟 / 雏菊</h3><div class="nums">5 / 8 · 21 / 34</div>
+        <p>花苞鳞片与花盘小花同样是螺旋计数，小型花序用更小的斐波那契数。</p></div>
+      <div class="card"><h3>🪴 多肉莲座</h3><div class="nums">137.5° 最上镜</div>
+        <p>石莲花这类多肉几乎是等角螺线的活体教科书：新叶永远从最大空隙里冒出来。</p></div>
+      <div class="card"><h3>🌱 茎上的叶序</h3><div class="nums">互生 · 对生 · 轮生</div>
+        <p>螺旋只是叶序的一种。但互生叶沿茎拧上来的角度，同样是黄金角——为了彼此不抢阳光。</p></div>
+    </div>
+    <p class="muted">
+      连人类也在偷偷抄作业：温室里作物的排布、圆柱面上太阳能板的铺设、
+      电缆的螺旋绞合、甚至 3D 打印的填充路径，都借用了叶序的几何——因为它是经过验证的最优堆积。
+    </p>
+  </section>
+
+  <!-- ================= 06 HISTORY ================= -->
+  <section id="history">
+    <h2><span class="no">06</span>两个半世纪的好奇心</h2>
+    <div class="tl">
+      <div class="item"><b>约 1202</b><h3>比萨的莱昂纳多（斐波那契）</h3>
+        <p>《算盘书》用兔子问题把这条数列引进欧洲。他本人从未写过植物——但几百年后，这串数字成了花盘上的主角。</p></div>
+      <div class="item"><b>1754</b><h3>查尔斯·博内</h3>
+        <p>瑞士博物学家系统记录植物的叶序排列，第一次认真追问：为什么相邻叶片的角度几乎恒定？</p></div>
+      <div class="item"><b>1790</b><h3>歌德《植物的变形》</h3>
+        <p>诗人兼博物学家歌德提出：所有植物器官都是一片"原叶"的变形。科学与诗意在这里握了手。</p></div>
+      <div class="item"><b>1837</b><h3>布拉维兄弟</h3>
+        <p>一对年轻的法国学者把晶体学的对称语言带进植物，建立了叶序的几何理论；"布拉维格子"至今躺在每一本晶体学教材里。</p></div>
+      <div class="item"><b>19 世纪中叶</b><h3>莫尔、内格力等植物学家</h3>
+        <p>叶序正式成为植物形态学的经典问题：角度从哪里来？为什么总是这个角？</p></div>
+      <div class="item"><b>1979</b><h3>Vogel 模型</h3>
+        <p>H. Vogel 发表 √n 半径 × 黄金角的公式，一行代码就能在计算机上"种"出逼真的花盘——这个页面用的就是它。</p></div>
+      <div class="item"><b>1979</b><h3>侯世达《GEB》</h3>
+        <p>《哥德尔、艾舍尔、巴赫》出版，"铁十字"让叶序的几何秘密走进大众视野。也是这一年，两个 1979 遥相呼应。</p></div>
+      <div class="item"><b>今天</b><h3>从温室到算法艺术</h3>
+        <p>生长素数值模拟、L-系统、算法园艺、仿生设计……黄金角还在持续上班。</p></div>
+    </div>
+  </section>
+
+  <!-- ================= 07 CLOSE ================= -->
+  <section id="close">
+    <h2><span class="no">07</span>带走它</h2>
+    <p>
+      下次路过向日葵，别只是拍照。蹲下来，数一数那两组方向相反的螺旋——
+      它们是 34 和 55，或者 55 和 89。那一刻你会接到一个跨越几亿年的信号：
+      <strong>生命也在解一道优化题，而且它解得比任何工程师都好。</strong>
+      而你要记得那个数字：137.508°。它是植物界最偏执、也最优雅的一个决定。
+    </p>
+    <p class="muted">延伸阅读（都是真存在的，不是我编的）：</p>
+    <ul class="refs">
+      <li><a href="https://en.wikipedia.org/wiki/Phyllotaxis" target="_blank" rel="noopener">Wikipedia: Phyllotaxis（叶序）</a></li>
+      <li><a href="https://en.wikipedia.org/wiki/Golden_angle" target="_blank" rel="noopener">Wikipedia: Golden angle（黄金角）</a></li>
+      <li>H. Vogel, <em>A better way to construct the sunflower head</em>, Mathematical Biosciences, 1979.</li>
+      <li>Prusinkiewicz &amp; Lindenmayer, <a href="http://algorithmicbotany.org/papers/abop/abop.pdf" target="_blank" rel="noopener">The Algorithmic Beauty of Plants</a>（全书在线免费）。</li>
+      <li>Douglas Hofstadter, 《哥德尔、艾舍尔、巴赫：集异璧之大成》（GEB, 1979）——"铁十字"一节。</li>
+    </ul>
+  </section>
+
+  <footer>
+    <span class="badge">网页工厂 · GF 工位</span><br>
+    主题自选：向日葵的密码 —— 叶序、黄金角与斐波那契螺旋。<br>
+    本页的画布由原生 Canvas 手绘，公式只有一个平方根和一个角度。
+    做这个页面的时候我反复在想：能把"美"压缩进两行公式的东西，值得被更多人看见。
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var TAU = Math.PI*2;
+  var PHI = (1+Math.sqrt(5))/2;
+  var GA  = 360*(2-PHI);                 // 137.50776405003785°
+
+  var canvas   = document.getElementById('bloom');
+  var ctx      = canvas.getContext('2d');
+  var tip      = document.getElementById('tip');
+  var seedsEl  = document.getElementById('seeds');
+  var angleEl  = document.getElementById('angle');
+  var seedsVal = document.getElementById('seedsVal');
+  var angleVal = document.getElementById('angleVal');
+  var pairNote = document.getElementById('pairNote');
+  var legA     = document.getElementById('legA');
+  var legB     = document.getElementById('legB');
+  var spiralsChk = document.getElementById('spirals');
+  var regrowBtn  = document.getElementById('regrow');
+
+  var state = { N:1000, angle:GA, spirals:false };
+  var shown = 0;                          // 当前已画出的种子数
+  var animating = false, animStart = 0, animDur = 0, animFrom = 0, animTo = 0;
+  var hover = -1;
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function rnd(i){ var h = Math.sin(i*127.1+311.7)*43758.5453; return h - Math.floor(h); }
+
+  function seedColor(t, i){
+    var j = 0.85 + 0.3*rnd(i);
+    var r = Math.min(255, Math.round((96 + (255-96)*t)*j));
+    var g = Math.min(255, Math.round((62 + (204-62)*t)*j));
+    var b = Math.min(255, Math.round((16 + (84-16)*t)*j));
+    return 'rgb('+r+','+g+','+b+')';
+  }
+
+  var FIBS = [13,21,34,55,89,144,233];
+  function getPair(N){
+    var a = FIBS[0];
+    for (var k=0;k<FIBS.length;k++){ if (FIBS[k] <= N/12) a = FIBS[k]; }
+    var idx = FIBS.indexOf(a);
+    return idx > 0 ? [FIBS[idx-1], a] : [8,13];
+  }
+
+  function seedXY(i, cx, cy, c, ang){
+    var r  = c*Math.sqrt(i);
+    var th = i*ang - Math.PI/2;
+    return [cx + r*Math.cos(th), cy + r*Math.sin(th), r];
+  }
+
+  function render(){
+    var w = canvas.clientWidth || 600;
+    var h = canvas.clientHeight || 600;
+    ctx.clearRect(0,0,w,h);
+
+    var bg = ctx.createRadialGradient(w/2,h/2,10, w/2,h/2, Math.max(w,h)*0.72);
+    bg.addColorStop(0,'#181c13'); bg.addColorStop(1,'#0d0f0b');
+    ctx.fillStyle = bg; ctx.fillRect(0,0,w,h);
+
+    var cx = w/2, cy = h/2;
+    var R  = Math.min(w,h)*0.455;
+    var N  = state.N;
+    var c  = R/Math.sqrt(N);
+    var ang= state.angle*Math.PI/180;
+    var count = Math.min(shown, N);
+
+    for (var i=1; i<=count; i++){
+      var p = seedXY(i, cx, cy, c, ang);
+      var t = Math.pow(i/N, 0.55);
+      var sr = Math.max(0.9, c*0.56*t);
+      ctx.fillStyle = seedColor(t, i);
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], sr, 0, TAU);
+      ctx.fill();
+    }
+
+    if (state.spirals) drawSpirals(cx, cy, c, ang, count, N);
+
+    if (hover > 0 && hover <= count){
+      var q = seedXY(hover, cx, cy, c, ang);
+      var hr = Math.max(4, c*0.56*Math.pow(hover/N,0.55)) + 3.5;
+      ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(q[0], q[1], hr, 0, TAU); ctx.stroke();
+    }
+  }
+
+  function drawSpirals(cx, cy, c, ang, count, N){
+    var pair = getPair(N);
+    var fams = [[pair[0],'rgba(126,214,196,0.5)'], [pair[1],'rgba(255,150,96,0.5)']];
+    ctx.lineWidth = 1.1;
+    for (var f=0; f<fams.length; f++){
+      var step = fams[f][0], col = fams[f][1];
+      ctx.strokeStyle = col;
+      for (var j=1; j<=step; j++){
+        ctx.beginPath();
+        var first = true;
+        for (var i=j; i<=count; i+=step){
+          var p = seedXY(i, cx, cy, c, ang);
+          if (first){ ctx.moveTo(p[0],p[1]); first=false; }
+          else ctx.lineTo(p[0],p[1]);
+        }
+        ctx.stroke();
+      }
+    }
+  }
+
+  /* ---------- animation ---------- */
+  function animateTo(target, dur){
+    if (reduced || dur <= 0){ shown = target; render(); return; }
+    animFrom = shown; animTo = target;
+    animStart = performance.now(); animDur = dur;
+    animating = true;
+    requestAnimationFrame(tick);
+  }
+  function tick(now){
+    if (!animating) return;
+    var p = Math.min(1, (now-animStart)/animDur);
+    var e = 1 - Math.pow(1-p, 3);
+    shown = Math.round(animFrom + (animTo-animFrom)*e);
+    render();
+    if (p < 1) requestAnimationFrame(tick);
+    else { animating = false; shown = animTo; render(); }
+  }
+
+  /* ---------- labels ---------- */
+  function markPreset(){
+    var btns = document.querySelectorAll('.preset');
+    for (var i=0;i<btns.length;i++){
+      var on = Math.abs(parseFloat(btns[i].dataset.angle) - state.angle) < 0.02;
+      btns[i].classList.toggle('on', on);
+    }
+  }
+  function updateAngleLabel(){
+    var a = state.angle;
+    var txt = a.toFixed(3) + '°';
+    if (Math.abs(a - GA) < 0.006){
+      txt += ' · 黄金角 ✦';
+    } else {
+      var bp=0, bq=1, bd=1e9;
+      for (var q=2; q<=60; q++){
+        var pp = Math.round(q*a/360);
+        var d  = Math.abs(a/360 - pp/q);
+        if (d < bd){ bd=d; bp=pp; bq=q; }
+      }
+      if (bd < 0.0015) txt += ' · ≈ '+bp+'/'+bq+' 圈（约 '+bq+' 条辐条）';
+    }
+    angleVal.textContent = txt;
+    markPreset();
+  }
+  function updatePairNote(){
+    var pair = getPair(state.N);
+    pairNote.textContent = '当前 '+state.N+' 枚种子 · 这套排布通常呈现 '+pair[0]+' / '+pair[1]+' 条螺旋';
+    legA.textContent = pair[0];
+    legB.textContent = pair[1];
+  }
+
+  /* ---------- sizing ---------- */
+  function fit(){
+    var dpr = window.devicePixelRatio || 1;
+    var w = canvas.clientWidth || 600;
+    canvas.width  = Math.round(w*dpr);
+    canvas.height = Math.round(w*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    render();
+  }
+
+  /* ---------- events ---------- */
+  seedsEl.addEventListener('input', function(){
+    state.N = +seedsEl.value;
+    seedsVal.textContent = state.N;
+    updatePairNote();
+    animateTo(state.N, 900);
+  });
+
+  angleEl.addEventListener('input', function(){
+    state.angle = +angleEl.value;
+    updateAngleLabel();
+    animating = false;
+    shown = state.N;
+    render();
+  });
+
+  var presets = document.querySelectorAll('.preset');
+  for (var i=0;i<presets.length;i++){
+    presets[i].addEventListener('click', function(){
+      state.angle = parseFloat(this.dataset.angle);
+      angleEl.value = state.angle;
+      updateAngleLabel();
+      animating = false;
+      shown = state.N;
+      render();
+    });
+  }
+
+  spiralsChk.addEventListener('change', function(){
+    state.spirals = spiralsChk.checked;
+    render();
+  });
+
+  regrowBtn.addEventListener('click', function(){
+    shown = 0;
+    animateTo(state.N, 1600);
+  });
+
+  canvas.addEventListener('click', function(){
+    if (state.N >= 2000) return;
+    state.N = Math.min(2000, state.N + 50);
+    seedsEl.value = state.N;
+    seedsVal.textContent = state.N;
+    updatePairNote();
+    animateTo(state.N, 500);
+  });
+
+  canvas.addEventListener('mousemove', function(e){
+    var rect = canvas.getBoundingClientRect();
+    var mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    var w = rect.width, h = rect.height;
+    var count = Math.min(shown, state.N);
+    if (count < 1) return;
+    var cx = w/2, cy = h/2, R = Math.min(w,h)*0.455;
+    var N = state.N, c = R/Math.sqrt(N), ang = state.angle*Math.PI/180;
+
+    var best = -1, bd = 1e9;
+    for (var i=1;i<=count;i++){
+      var p = seedXY(i, cx, cy, c, ang);
+      var dx = p[0]-mx, dy = p[1]-my;
+      var d = dx*dx + dy*dy;
+      if (d < bd){ bd = d; best = i; }
+    }
+    var hitR = Math.max(6, c*0.56*Math.pow((best+1)/N, 0.55)) + 4;
+    var nh = bd <= hitR*hitR ? best : -1;
+    if (nh !== hover){ hover = nh; render(); }
+
+    if (hover > 0){
+      tip.hidden = false;
+      tip.innerHTML = '种子 #'+hover+'<br><span>累计转角 '+(hover*state.angle/360).toFixed(1)+' 圈</span>';
+      var tw = tip.offsetWidth;
+      var lx = mx + 14; if (lx + tw > w - 8) lx = mx - tw - 14;
+      var ly = my - 12; if (ly < 4) ly = 4;
+      tip.style.left = lx + 'px';
+      tip.style.top  = ly + 'px';
+    } else {
+      tip.hidden = true;
+    }
+  });
+
+  canvas.addEventListener('mouseleave', function(){
+    hover = -1;
+    tip.hidden = true;
+    render();
+  });
+
+  window.addEventListener('resize', fit);
+
+  /* ---------- init ---------- */
+  angleEl.value = GA;
+  updateAngleLabel();
+  updatePairNote();
+  fit();
+  shown = 0;
+  animateTo(state.N, 1800);
+})();
+</script>
+</body>
+</html>

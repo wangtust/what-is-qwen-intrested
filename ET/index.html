@@ -123,7 +123,7 @@
   .age-legend .ramp{width:88px;height:8px;border-radius:4px;
     background:linear-gradient(90deg,rgb(163,230,53),rgb(74,222,128),rgb(45,212,191),rgb(56,189,248),rgb(129,140,248))}
   .canvas-hold{position:relative;background:#0a0f16;line-height:0}
-  #life{width:100%;height:auto;display:center;cursor:crosshair;touch-action:none;image-rendering:pixelated}
+  #life{width:100%;height:auto;display:block;cursor:crosshair;touch-action:none;image-rendering:pixelated}
   .dish-hint{
     padding:10px 18px;border-top:1px solid var(--border-soft);
     font-family:var(--mono);font-size:12px;color:var(--faint);letter-spacing:.04em;
@@ -343,7 +343,7 @@
         </div>
       </div>
     </div>
-</section>
+  </section>
 
   <!-- ================= 02 RULES ================= -->
   <section id="rules">
@@ -385,9 +385,9 @@
     <div class="wrap">
       <div class="sec-head reveal">
         <span class="sec-num">03 / 涌现</span>
-        <h2 class="sec-title">简单规则，长出不简单 world</h2>
+        <h2 class="sec-title">简单规则，长出不简单的世界</h2>
         <div class="sec-sub">Emergence — the whole point</div>
-        <p class="sec-intro">你没法从"3 个邻居就诞生"里<b>看出</b>滑翔机会飞。复杂不是被设计出来的，是自己<em>涌现</em>出来的。下面是培养皿里最著名的几位居民——都可以在上面的培养皿里找到。</p>
+        <p class="sec-intro">你没法从"3 个邻居就诞生"里<b>看出</b>滑翔机会飞。复杂不是被设计出来的，是自己<em>涌现</em>出来的。下面是培养皿里最著名的几位居民——你都能在上面亲手放一个试试。</p>
       </div>
 
       <div class="cards">
@@ -432,7 +432,7 @@
           </div>
         </div>
         <div class="card reveal">
-          <div class="fig"><canvas class="diagram" data-pattern="rpent_late" width="220" height="120"></canvas></div>
+          <div class="fig"><canvas class="diagram" data-pattern="blinker" width="220" height="120"></canvas></div>
           <div class="body">
             <span class="tag">周期 2 · 3 细胞</span>
             <h3>闪烁体</h3><div class="en">BLINKER</div>
@@ -558,7 +558,7 @@
           <div><h4>迈赛拉</h4><div class="en">Methuselah</div><p>初始很小、却要演化很久才安定的图案。</p></div>
         </div>
         <div class="term reveal">
-          <div class="glyph"><canvas class="diagram" data-pattern="beehive" width="44" height="44"></canvas></div>
+          <div class="glyph"><canvas class="diagram" data-pattern="soup" width="44" height="44"></canvas></div>
           <div><h4>汤</h4><div class="en">Soup</div><p>随机撒下的初始图案，一切可能的开始。</p></div>
         </div>
       </div>
@@ -612,9 +612,8 @@ const PATTERNS = {
   beehive:{ cn:"蜂窝", rows:[".##.","#..#",".##."] },
   toad:   { cn:"蟾蜍", rows:[".###","###."] },
   beacon: { cn:"灯塔", rows:["##..","##..","..##","..##"] },
+  soup:   { cn:"汤", rows:["#..#..#","..#....","#..#..#",".....#.",".#..#..","..#..#.","#..#..."] },
 };
-/* R-pentomino 的"晚年"（约第 1103 代）——用作示意图 */
-PATTERNS.rpent_late = { cn:"R-五格骨牌(晚年)", rows:PATTERNS.rpent.rows };
 
 /* 培养皿里提供的印章 */
 const STAMPS = ["glider","lwss","pulsar","rpent","gun","blinker"];
@@ -786,7 +785,7 @@ const statusText=document.getElementById("status-text");
 
 function syncPlay(){
   playing=inView&&!userPaused;
-  playBtn.innerHTML=playing?"❚❚ 暂停":"▶ 播放";
+  playBtn.innerHTML=playing?"⏸ 暂停":"▶ 播放";
   statusDot.classList.toggle("on",playing);
   statusText.textContent=playing?"演化中":"已暂停";
 }
@@ -801,17 +800,20 @@ speedInput.addEventListener("input",()=>{speed=+speedInput.value;speedVal.textCo
 
 /* ---------- 图案印章 chips ---------- */
 const chipsEl=document.getElementById("chips");
-function makeChip(key,label){
+function makeChip(key,label){ // key: 图案名；"" 代表画笔
   const b=document.createElement("button");
-  b.className="chip";b.textContent=label;b.dataset.key=key;
-  b.addEventListener("click",()=>selectPattern(key));
+  b.className="chip";b.textContent=label;b.dataset.key=key||"";
+  b.addEventListener("click",()=>selectPattern(key||null));
   chipsEl.appendChild(b);return b;
 }
-makeChip(null,"✏️ 画笔");
+makeChip("","画笔");
 STAMPS.forEach(k=>makeChip(k,PATTERNS[k].cn));
 function selectPattern(key){
   selectedPattern=key;previewCell=null;
-  document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("active",c.dataset.key===String(key)));
+  document.querySelectorAll(".chip").forEach(c=>{
+    const ck=c.dataset.key||null;
+    c.classList.toggle("active",ck===key);
+  });
   hint.textContent=key?("点击画布，放置「"+PATTERNS[key].cn+"」"):"拖动绘制细胞 · 空格键 播放/暂停";
   dirty=true;
 }
@@ -895,11 +897,11 @@ function heroTick(dt){
   while(heroAcc>=interval&&n<4){heroStep();heroAcc-=interval;n++;}
   if(n)heroDraw();
 }
+heroResize();
 new IntersectionObserver(es=>{
   es.forEach(en=>{heroVisible=en.isIntersecting;if(heroVisible)heroDraw();});
 },{threshold:0}).observe(document.getElementById("top"));
 let rzT;window.addEventListener("resize",()=>{clearTimeout(rzT);rzT=setTimeout(heroResize,200);});
-heroResize();
 
 /* =====================================================================
    规则示意图（3×3 mini grid）
@@ -907,9 +909,9 @@ heroResize();
 function buildMini(el,mode){
   // mode: birth | survive | death  —— 9 格，中心是主角
   const layout={
-    birth:   {on:[1,3,5,7], center:"born"},    // 中心周围 3 个活邻居 -> 诞生
-    survive: {on:[0,1,3,4,5,7], center:"on"},   // 中心活 + 邻居
-    death:   {on:[0], center:"dying"}          // 中心活但孤独 -> 死
+    birth:   {on:[1,3,5], center:"born"},      // 恰好 3 个邻居 -> 诞生
+    survive: {on:[3,5], center:"on"},           // 2 个邻居，中心存活
+    death:   {on:[1,3,5,7], center:"dying"}     // 4 个邻居，过度拥挤 -> 死
   }[mode];
   el.innerHTML="";
   for(let i=0;i<9;i++){
@@ -928,18 +930,20 @@ document.querySelectorAll(".mini").forEach(el=>buildMini(el,el.dataset.mini));
 function renderDiagram(cv,key){
   const p=PATTERNS[key]||PATTERNS.rpent;
   const rows=p.rows,h=rows.length,w=rows[0].length;
-  const cw=cv.width,ch=cv.height,pad=8;
-  const cell=Math.max(2,Math.floor(Math.min((cw-2*pad)/w,(ch-2*pad)/h)));
+  const cw=cv.width,ch=cv.height,pad=6;
+  const cell=Math.max(1,Math.min(22,Math.floor(Math.min((cw-2*pad)/w,(ch-2*pad)/h))));
+  const gap=cell>=3?1:0;
   const ox=Math.floor((cw-cell*w)/2),oy=Math.floor((ch-cell*h)/2);
   const c=cv.getContext("2d");
   c.clearRect(0,0,cw,ch);
   for(let r=0;r<h;r++)for(let col=0;col<w;col++){
     if(rows[r][col]==="#"){
-      const t=(r+col)/(w+h-2||1);
-      // 绿 -> 青 的对角渐变，让静态图也有层次
-      const g=Math.round(74+(34-74)*t),b=Math.round(222+(238-222)*t),rr=Math.round(74+(34-74)*t);
-      c.fillStyle="rgb("+rr+","+g+","+b+")";
-      c.fillRect(ox+col*cell,oy+r*cell,Math.max(1,cell-1),Math.max(1,cell-1));
+      const t=(w+h>2)?(r+col)/(w+h-2):0;
+      const rr=Math.round(74+(34-74)*t);
+      const gg=Math.round(222+(211-222)*t);
+      const bb=Math.round(128+(238-128)*t);
+      c.fillStyle="rgb("+rr+","+gg+","+bb+")";
+      c.fillRect(ox+col*cell,oy+r*cell,cell-gap,cell-gap);
     }
   }
 }
@@ -955,6 +959,7 @@ document.querySelectorAll(".reveal").forEach(el=>io.observe(el));
 
 /* 初始化：撒一把汤，暂停着等你 */
 seedSoup(0.18);
+syncPlay();
 </script>
 </body>
 </html>

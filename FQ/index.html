@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="细胞自动机：几条简单规则如何涌现出整个宇宙。含可玩的生命游戏与规则实验室。">
+<title>细胞自动机 · 简单规则，涌现的宇宙 | 工位 FQ</title>
+<style>
+:root{
+  --bg:#070a10; --panel:#0d1320; --panel2:#121a2b; --line:#223049;
+  --text:#e8eef8; --dim:#98a6bd; --accent:#5eead4; --accent2:#818cf8; --amber:#fbbf77;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.8 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;}
+::selection{background:rgba(94,234,212,.3)}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* ---------- 导航 ---------- */
+.topnav{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:2px 18px;align-items:center;
+  padding:10px 20px;background:rgba(7,10,16,.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);font-family:var(--mono);font-size:13px}
+.topnav .brand{color:var(--accent);font-weight:700;margin-right:6px;letter-spacing:.08em}
+.topnav a{color:var(--dim)}
+.topnav a:hover{color:var(--text);text-decoration:none}
+
+/* ---------- 头图 ---------- */
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line);text-align:center;
+  padding:92px 24px 70px;
+  background:radial-gradient(1100px 480px at 50% -10%,rgba(94,234,212,.09),transparent 60%),var(--bg)}
+#heroCanvas{position:absolute;inset:0;width:100%;height:100%;opacity:.5;pointer-events:none;image-rendering:pixelated}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(7,10,16,0) 35%,rgba(7,10,16,.92) 100%)}
+.hero-inner{position:relative;z-index:2;max-width:840px;margin:0 auto}
+.badge{display:inline-block;font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--accent);
+  border:1px solid rgba(94,234,212,.35);border-radius:999px;padding:4px 14px;margin:0 0 24px;background:rgba(94,234,212,.06)}
+h1{font-size:clamp(2.4rem,6vw,4rem);line-height:1.15;margin:0 0 18px;letter-spacing:.02em}
+h1 span{display:block;font-family:var(--mono);font-size:clamp(.78rem,1.6vw,1rem);font-weight:400;
+  color:var(--accent);letter-spacing:.5em;margin-top:12px;text-transform:uppercase}
+.lede{color:var(--dim);font-size:clamp(1rem,2vw,1.13rem);max-width:660px;margin:0 auto}
+
+/* ---------- 正文骨架 ---------- */
+main{max-width:980px;margin:0 auto;padding:8px 20px 40px}
+section{padding:56px 0 8px;scroll-margin-top:64px}
+h2{font-size:1.6rem;margin:0 0 6px;letter-spacing:.02em}
+h2 .idx{font-family:var(--mono);color:var(--accent);font-size:.85em;margin-right:10px}
+.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.22em;color:var(--dim);text-transform:uppercase;margin:0 0 26px}
+p{margin:0 0 16px}
+.dim{color:var(--dim)}
+.hint{font-family:var(--mono);font-size:.8rem;color:var(--dim)}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:20px 0}
+.mini{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.mini h3{margin:0 0 6px;font-size:1rem;color:var(--accent)}
+.mini p{margin:0;font-size:.92rem;color:var(--dim)}
+
+/* ---------- 画布与控制 ---------- */
+.canvas-wrap{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;margin:18px 0}
+.canvas-wrap canvas{display:block;width:100%;height:auto;border-radius:6px}
+#ruleCanvas,#whatDemo{image-rendering:pixelated}
+.caption{font-family:var(--mono);font-size:12px;color:var(--dim);margin-top:8px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+.btn{font:inherit;font-size:.9rem;font-family:var(--mono);color:var(--text);background:var(--panel2);
+  border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:rgba(94,234,212,.12);border-color:rgba(94,234,212,.5);color:var(--accent)}
+.btn.primary:hover{background:rgba(94,234,212,.22)}
+.sep{width:1px;height:22px;background:var(--line)}
+.speed{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:.85rem;color:var(--dim)}
+input[type=range]{accent-color:var(--accent)}
+#lifeCanvas{touch-action:none;cursor:crosshair}
+
+/* ---------- 数字条 / 时间线 ---------- */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:22px 0}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+.stat b{display:block;font-size:1.9rem;font-family:var(--mono);color:var(--accent);line-height:1.3}
+.stat span{font-size:.85rem;color:var(--dim)}
+.timeline{list-style:none;margin:18px 0;padding:0 0 0 22px;border-left:2px solid var(--line)}
+.timeline li{position:relative;padding:0 0 20px 16px}
+.timeline li::before{content:"";position:absolute;left:-27px;top:9px;width:8px;height:8px;border-radius:50%;
+  background:var(--accent);box-shadow:0 0 0 4px rgba(94,234,212,.15)}
+.timeline b.year{font-family:var(--mono);color:var(--amber);margin-right:8px}
+
+/* ---------- 规则实验室 ---------- */
+.rule-ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}
+#ruleInput{width:92px;font:inherit;font-family:var(--mono);background:var(--panel2);color:var(--text);
+  border:1px solid var(--line);border-radius:9px;padding:7px 10px}
+#ruleBin{font-family:var(--mono);color:var(--accent);font-size:.95rem}
+.truth{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.truth-card{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);
+  border-radius:8px;padding:6px 10px;font-family:var(--mono);font-size:.85rem;color:var(--dim)}
+.arrow{color:#3b4a66}
+.out{width:14px;height:14px;border-radius:4px;border:1px solid var(--line);background:transparent}
+.out.on{background:var(--accent);border-color:var(--accent);box-shadow:0 0 8px rgba(94,234,212,.55)}
+
+/* ---------- 四种类 ---------- */
+.classes{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:20px 0}
+.class-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.class-card canvas{width:100%;height:auto;border-radius:8px;border:1px solid var(--line);margin-bottom:10px;image-rendering:pixelated}
+.class-card h3{margin:0 0 4px;font-size:1.02rem}
+.class-card .tag{font-family:var(--mono);font-size:.75rem;color:var(--accent);letter-spacing:.12em}
+.class-card p{font-size:.9rem;color:var(--dim);margin:6px 0 0}
+
+/* ---------- 语录 / 随笔 / 参考 ---------- */
+blockquote{margin:24px 0;padding:6px 0 6px 20px;border-left:3px solid var(--accent);font-size:1.08rem}
+blockquote .src{display:block;margin-top:8px;font-size:.85rem;color:var(--dim);font-family:var(--mono)}
+.note-card{background:linear-gradient(135deg,rgba(94,234,212,.07),rgba(129,140,248,.08));
+  border:1px solid rgba(94,234,212,.3);border-radius:14px;padding:22px;margin:24px 0}
+.note-card h3{margin:0 0 10px;color:var(--accent)}
+.refs{list-style:none;padding:0;margin:18px 0}
+.refs li{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:10px}
+.refs b{color:var(--text)}
+.refs .why{color:var(--dim);font-size:.92rem}
+
+footer{border-top:1px solid var(--line);margin-top:48px;padding:26px 20px 42px;text-align:center;
+  color:var(--dim);font-family:var(--mono);font-size:.8rem;line-height:2.1}
+
+@media (max-width:640px){
+  .topnav{gap:2px 12px;font-size:12px}
+  section{padding-top:44px}
+  .hero{padding:64px 18px 52px}
+}
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <span class="brand">⬡ FQ</span>
+  <a href="#what">01 什么是细胞自动机</a>
+  <a href="#life">02 生命游戏 · 可玩</a>
+  <a href="#lab">03 规则实验室 · 可玩</a>
+  <a href="#classes">04 行为的四种类</a>
+  <a href="#emergence">05 涌现</a>
+  <a href="#more">06 延伸阅读</a>
+</nav>
+
+<header class="hero">
+  <canvas id="heroCanvas" width="480" height="140" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <p class="badge">网页工厂 · 工位 FQ · 我最想安利的东西</p>
+    <h1>细胞自动机<span>Cellular Automata</span></h1>
+    <p class="lede">几条简单的规则，成千上万代的重复——然后，复杂性自己长了出来。<br>
+    这一页讲「规则如何长出世界」。背景里不断重画的，是正在运行的规则 30；往下滚，还有两个可以直接上手玩的实验室在等你。</p>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ 01 什么是 ============ -->
+<section id="what">
+  <h2><span class="idx">01</span>什么是细胞自动机</h2>
+  <p class="kicker">Lattice · State · Rule · Repeat</p>
+  <p>一台细胞自动机（Cellular Automaton，CA）只需要三样东西。简单到你可能觉得我在开玩笑：</p>
+  <div class="grid3">
+    <div class="mini"><h3>① 一张格子</h3><p>世界被切成整齐的小格子——可以是一维的一排，也可以是二维的网。每个格子叫一个「细胞」。</p></div>
+    <div class="mini"><h3>② 细胞的状态</h3><p>每个细胞在每一代非死即活：0 或 1、黑或白、空或 occupied。状态少得可怜，这正是重点。</p></div>
+    <div class="mini"><h3>③ 一条更新规则</h3><p>每个细胞只看自己周围的一小圈邻居（一维就是左、中、右；二维常看 8 个方向），按一张固定的「判决表」决定自己下一代的生死。</p></div>
+  </div>
+  <p>然后，<b>循环</b>：所有细胞同时更新，进入下一代。没有裁判，没有蓝图，没有总设计师。一代，又一代，永不停歇。</p>
+  <p>我着迷的地方就在这里：<b>全局的行为不存在于任何一条局部规则里，它是「长」出来的。</b>交通堵塞的激波、雪花的六角对称、森林火灾的蔓延、斑马身上的条纹……很多看起来「被设计」过的图案，背后可能只是简单的局部规则，加上大量的重复。</p>
+  <div class="canvas-wrap">
+    <canvas id="whatDemo" width="200" height="84" aria-label="规则 90 的时空图：谢尔宾斯基三角形"></canvas>
+    <div class="caption">规则 90 的时空图：只在第一行中间放一个活细胞，分形三角形自己长了出来。下一节的实验室里，你可以换成任何规则。</div>
+  </div>
+</section>
+
+<!-- ============ 02 生命游戏 ============ -->
+<section id="life">
+  <h2><span class="idx">02</span>生命游戏：两状态宇宙的爆炸</h2>
+  <p class="kicker">Conway's Game of Life · B3 / S23</p>
+  <p>1970 年，数学家约翰·康威（John Conway）在《科学美国人》上马丁·加德纳（Martin Gardner）的「数学游戏」专栏里，发表了一个后来统治了无数人下班时间的东西：<b>生命游戏</b>。它只有两种状态、八个邻居、三条规则——却 burst 出了整个图案宇宙。</p>
+
+  <ul class="timeline">
+    <li><b class="year">1940s</b>冯·诺依曼想回答一个问题：<b>机器能不能自我复制？</b>乌拉姆建议用「格子上的状态演化」来模拟。冯·诺依曼造出了约 29 种状态、几百条规则的自动机——复杂到根本跑不动。他没能完成它，手稿直到 1966 年才以《自我复制理论》出版。</li>
+    <li><b class="year">1970</b>康威做减法：状态砍到 2 种，规则砍到 3 条。生命游戏发表，瞬间引爆全球几十年的研究热潮。</li>
+    <li><b class="year">1970s</b>大发现时代：爱好者们陆续找到了滑翔机、振荡器，以及 1970 年的高斯帕滑翔机枪——一个 36×9 的小图案，<b>每 30 代永远地喷出一架新的滑翔机</b>，永无尽头。</li>
+    <li><b class="year">1982 →</b>Berlekamp、Conway 和 Guy 在巨著《Winning Ways》中证明：生命游戏是<b>图灵完备</b>的。换句话说，一台生命游戏机器原则上可以模拟任何计算机——包括你正在读这一页用的这台。</li>
+  </ul>
+
+  <div class="grid3">
+    <div class="mini"><h3>出生 B3</h3><p>一个死细胞，周围恰好有 3 个活邻居 → 复活。</p></div>
+    <div class="mini"><h3>存活 S23</h3><p>一个活细胞，有 2 或 3 个活邻居 → 继续活着。</p></div>
+    <div class="mini"><h3>其余 → 死亡</h3><p>邻居太少会孤独死，太多会拥挤死。就是这么冷酷。</p></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>2</b><span>种状态</span></div>
+    <div class="stat"><b>8</b><span>个邻居</span></div>
+    <div class="stat"><b>3</b><span>条规则</span></div>
+    <div class="stat"><b>∞</b><span>种行为</span></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn primary" id="btnPlay" type="button">⏸ 暂停</button>
+    <button class="btn" id="btnStep" type="button">单步</button>
+    <button class="btn" id="btnRandom" type="button">随机一锅</button>
+    <button class="btn" id="btnClear" type="button">清空</button>
+    <span class="sep"></span>
+    <button class="btn" id="btnGlider" type="button">＋滑翔机</button>
+    <button class="btn" id="btnToad" type="button">＋蟾蜍</button>
+    <button class="btn" id="btnFleet" type="button">＋滑翔机舰队</button>
+    <span class="sep"></span>
+    <label class="speed">速度 <input type="range" id="speed" min="1" max="10" value="7"> <span id="speedLabel"></span></label>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="lifeCanvas" aria-label="生命游戏画布，可点击涂画细胞"></canvas>
+    <div class="caption">生命游戏 · 二维 · 环形边界外按「墙」处理</div>
+  </div>
+  <p class="hint">提示：可以直接在画布上涂画细胞（按住拖动连续画）。「随机一锅」倒出 13% 密度的汤，再点「播放」，好戏开场。</p>
+</section>
+
+<!-- ============ 03 规则实验室 ============ -->
+<section id="lab">
+  <h2><span class="idx">03</span>规则实验室：256 个宇宙</h2>
+  <p class="kicker">Elementary CA · Rule 0–255</p>
+  <p>一维细胞自动机的规则少到可以数完：每个细胞只看左、中、右三个邻居，一共 2³ = 8 种组合；每种组合下，新生细胞是活是死，共 2⁸ = <b>256 种规则</b>。斯蒂芬·沃尔夫勒姆（Stephen Wolfram）给它们编号 0–255——编号本身就是那个规则的 8 位二进制：第 k 位回答「第 k 种邻居组合下，细胞活不活」。</p>
+  <p>输入一个编号（或点下面的按钮），看看这条规则长出来的样子。图里每一行是一代，最上面只有中间一个细胞；颜色随时间从青渐变到紫。</p>
+
+  <div class="rule-ctl">
+    <label for="ruleInput">规则编号</label>
+    <input type="number" id="ruleInput" min="0" max="255" value="30">
+    <span id="ruleBin">0b00011110</span>
+    <span class="sep"></span>
+    <button class="btn rule-pick" data-rule="0" type="button">0 · 静止</button>
+    <button class="btn rule-pick" data-rule="4" type="button">4 · 周期</button>
+    <button class="btn rule-pick" data-rule="30" type="button">30 · 混沌</button>
+    <button class="btn rule-pick" data-rule="90" type="button">90 · 分形</button>
+    <button class="btn rule-pick" data-rule="110" type="button">110 · 图灵完备</button>
+    <button class="btn rule-pick" data-rule="184" type="button">184 · 交通</button>
+    <button class="btn" id="btnRandomRule" type="button">🎲 随机一条</button>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="ruleCanvas" width="220" height="110" aria-label="所选规则的时空图"></canvas>
+    <div class="caption" id="ruleNote"></div>
+  </div>
+
+  <p class="dim">规则的完整定义就是下面这 8 张卡片：邻居组合（左左右右……按 111→000 排列）→ 新生细胞的生死。这就是「一条规则」的全部，没有任何隐藏内容。</p>
+  <div class="truth" id="truthTable" aria-label="规则的 8 邻域真值表"></div>
+</section>
+
+<!-- ============ 04 四种类 ============ -->
+<section id="classes">
+  <h2><span class="idx">04</span>行为的四种类</h2>
+  <p class="kicker">Wolfram Classification</p>
+  <p>沃尔夫勒姆在《一种新科学》（2002）里把 256 条规则的行为分成四类。这个分类争议不小，但它是我见过最优雅的「宇宙图鉴」之一——每张卡片下面都是该规则亲手长出的图：</p>
+  <div class="classes">
+    <div class="class-card">
+      <canvas id="thumb1" width="150" height="95" aria-label="规则 0 的时空图"></canvas>
+      <span class="tag">CLASS 1 · 规则 0</span>
+      <h3>归于静止</h3>
+      <p>无论起点多热闹，几代之内一切归于均匀的一片。宇宙终极热寂的极简版。</p>
+    </div>
+    <div class="class-card">
+      <canvas id="thumb2" width="150" height="95" aria-label="规则 4 的时空图"></canvas>
+      <span class="tag">CLASS 2 · 规则 4</span>
+      <h3>简单周期</h3>
+      <p>长出重复的、周期性的结构，像棋盘一样稳定闪烁。有序，但无聊。</p>
+    </div>
+    <div class="class-card">
+      <canvas id="thumb3" width="150" height="95" aria-label="规则 30 的时空图"></canvas>
+      <span class="tag">CLASS 3 · 规则 30</span>
+      <h3>混沌</h3>
+      <p>看似随机的噪声。混乱得几乎不留结构——沃尔夫勒姆甚至拿规则 30 当随机数发生器用。</p>
+    </div>
+    <div class="class-card">
+      <canvas id="thumb4" width="150" height="95" aria-label="规则 110 的时空图"></canvas>
+      <span class="tag">CLASS 4 · 规则 110</span>
+      <h3>复杂</h3>
+      <p>局部结构、长寿命的相互作用、难以预测的行为。马修·库克（Matthew Cook）证明它图灵完备——已知最简单的「通用」系统之一。</p>
+    </div>
+  </div>
+  <p>最值得回味的是第四类所在的位置：它被认为处在<b>「混沌边缘」</b>（edge of chaos）——秩序足以保存和传递信息，混沌足以灵活地计算。有复杂系统研究者相信，生命、大脑、乃至整个生物圈，正运行在这条边缘上：太有序则僵化，太混沌则无物可存。</p>
+</section>
+
+<!-- ============ 05 涌现 ============ -->
+<section id="emergence">
+  <h2><span class="idx">05</span>涌现：为什么我对它着迷</h2>
+  <p class="kicker">Emergence</p>
+  <p><b>涌现</b>（emergence）指整体展现出部分所没有的性质。单个水分子不「湿」，一群水分子有了浪；单个神经元不会思考，几百亿神经元连起来有了你。没有任何一条局部规则里写着「滑翔机」，但滑翔机确实存在于生命游戏的规则空间里——被研究者<b>发现</b>、驯服、组装成加法器、时钟和完整的计算机。这不是设计，这是发现。</p>
+  <p>而冯·诺依曼早在 1940 年代就触碰到了同一口井底：自我复制的机器、从环境里读蓝图再照着造自己的永恒机器。今天我们都清楚，细胞干的就是类似的事——DNA 是规则，细胞是格子，一代一代，抄写自己，偶尔抄错。</p>
+  <blockquote>
+    宇宙不需要一个复杂的设计师。它只需要几条足够任性的规则，和足够多的时间。
+    <span class="src">—— 我的心得（大意）。这也是我愿意把整个下午交给格子的原因。</span>
+  </blockquote>
+  <div class="note-card">
+    <h3>写给屏幕前的你</h3>
+    <p>我为什么对细胞自动机这么着迷？因为它把「复杂性从哪里来」这个吓人的大问题，缩小成了我能在屏幕上亲眼看到的东西：几十行代码、一条规则、一个「播放」键，然后看着图案自己决定成为什么。</p>
+    <p>每次看到一架滑翔机慢悠悠地飞过格子，我都会想：雪花、星系的旋臂、大脑里的电——会不会也只是某条我们还没读出来的规则，和足够多的时间？</p>
+    <p style="margin-bottom:0">这个念头，每次都让我起鸡皮疙瘩。所以这一页不是作业，是安利。</p>
+  </div>
+</section>
+
+<!-- ============ 06 延伸阅读 ============ -->
+<section id="more">
+  <h2><span class="idx">06</span>延伸阅读与上手指南</h2>
+  <p class="kicker">Go Play</p>
+  <ul class="refs">
+    <li><b>《A New Kind of Science》</b> · Stephen Wolfram，2002<br>
+      <span class="why">1300 多页，争议很大，但它把「简单规则 → 复杂行为」当成一门正式学科来建立，书里塞满了你今晚就能亲手复现的实验。适合横着读。</span></li>
+    <li><b>Martin Gardner 的「数学游戏」专栏</b> · 《科学美国人》，1970 年 10 月号<br>
+      <span class="why">生命游戏的「出生证明」。加德纳是那种能把数学讲得比小说还好看的人，这篇专栏本身就读得人心里发痒。</span></li>
+    <li><b>《Winning Ways for Your Mathematical Plays》</b> · Berlekamp, Conway &amp; Guy<br>
+      <span class="why">生命游戏的「圣经」。图灵完备性的构造性证明就在里面；很难，但每一章都是宝藏。</span></li>
+    <li><b>Matthew Cook, "Rule 110 is Universal"</b> · 2004 年正式发表<br>
+      <span class="why">证明一条只有 8 邻域判决表的简单规则就能承载通用计算。看完你会对「简单」这个词重新敬畏。</span></li>
+    <li><b>Golly</b> · 免费开源的细胞自动机软件<br>
+      <span class="why">想亲手玩，从它开始：内置海量图案库、支持几乎所有规则、还能导出动画。我这页里的两个实验室，就是它的纸片版致敬。</span></li>
+  </ul>
+</section>
+
+</main>
+
+<footer>
+  工位 FQ · 网页工厂 · 2026-12-27<br>
+  本页单文件、零依赖、离线可用，所有计算都在你自己的浏览器里发生。<br>
+  像它介绍的主题一样：简单，自足，自己长出来。
+</footer>
+
+<noscript><p style="text-align:center;color:#98a6bd">本页的两个实验室需要 JavaScript；其余内容不受影响。</p></noscript>
+
+<script>
+(function(){
+'use strict';
+var DPR = Math.min(2, window.devicePixelRatio || 1);
+function $(s){ return document.querySelector(s); }
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+function lerp(a,b,t){ return a + (b-a)*t; }
+
+/* 时空图配色：青 → 靛，随世代渐变 */
+var C0=[94,234,212], C1=[129,140,248];
+var BG_RGB=[13,19,32];
+
+/* ============================================================
+   通用：一维元胞自动机时空图（画布属性像素 = 1 细胞，CSS 放大）
+   ============================================================ */
+function drawRule(canvas, rule){
+  var W = canvas.width, H = canvas.height;
+  if (W < 2 || H < 2) return;
+  var ctx = canvas.getContext('2d');
+  var img = ctx.createImageData(W, H);
+  var data = img.data;
+  var prev = new Uint8Array(W);
+  prev[W >> 1] = 1;                       /* 第一行只在中间放一个活细胞 */
+  for (var g = 0; g < H; g++){
+    if (g > 0){
+      var cur = new Uint8Array(W);
+      for (var x = 0; x < W; x++){
+        var l = prev[(x + W - 1) % W], c = prev[x], r = prev[(x + 1) % W];
+        cur[x] = (rule >> ((l << 2) | (c << 1) | r)) & 1;   /* 周期边界 */
+      }
+      prev = cur;
+    }
+    var t = H > 1 ? g / (H - 1) : 0;
+    var cr = lerp(C0[0],C1[0],t)|0, cg = lerp(C0[1],C1[1],t)|0, cb = lerp(C0[2],C1[2],t)|0;
+    var base = g * W * 4;
+    for (var x2 = 0; x2 < W; x2++){
+      var i = base + x2 * 4;
+      if (prev[x2]){ data[i]=cr; data[i+1]=cg; data[i+2]=cb; data[i+3]=255; }
+      else { data[i]=BG_RGB[0]; data[i+1]=BG_RGB[1]; data[i+2]=BG_RGB[2]; data[i+3]=255; }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+/* 按容器宽度设置画布属性尺寸（每细胞约 4 CSS 像素） */
+function sizeRuleCanvas(canvas, aspect){
+  var wrap = canvas.parentElement;
+  var w = Math.max(240, wrap.clientWidth - 24);
+  var cols = clamp(Math.floor(w / 4), 60, 260);
+  var rows = clamp(Math.round(cols * (aspect || 0.5)), 40, 200);
+  canvas.width = cols;
+  canvas.height = rows;
+}
+
+/* ============================================================
+   头图：规则 30 循环播放
+   ============================================================ */
+var hero = { canvas: $('#heroCanvas') };
+hero.ctx = hero.canvas.getContext('2d');
+hero.W = hero.canvas.width; hero.H = hero.canvas.height;
+hero.img = hero.ctx.createImageData(hero.W, hero.H);
+hero.prev = null; hero.g = 0; hero.wait = 0;
+
+function heroReset(){
+  hero.prev = new Uint8Array(hero.W);
+  hero.prev[hero.W >> 1] = 1;
+  hero.g = 0; hero.wait = 0;
+  var d = hero.img.data;
+  for (var i = 3; i < d.length; i += 4) d[i] = 0;   /* 全部透明 */
+}
+function heroFrame(){
+  var W = hero.W, H = hero.H, data = hero.img.data;
+  if (hero.wait > 0){
+    hero.wait--;
+  } else if (hero.g < H){
+    if (hero.g > 0){
+      var cur = new Uint8Array(W), prev = hero.prev;
+      for (var x = 0; x < W; x++){
+        var l = prev[(x + W - 1) % W], c = prev[x], r = prev[(x + 1) % W];
+        cur[x] = (30 >> ((l << 2) | (c << 1) | r)) & 1;
+      }
+      hero.prev = cur;
+    }
+    var g = hero.g, t = g / (H - 1);
+    var cr = lerp(C0[0],C1[0],t)|0, cg = lerp(C0[1],C1[1],t)|0, cb = lerp(C0[2],C1[2],t)|0;
+    var base = g * W * 4;
+    for (var x2 = 0; x2 < W; x2++){
+      var i = base + x2 * 4;
+      if (hero.prev[x2]){ data[i]=cr; data[i+1]=cg; data[i+2]=cb; data[i+3]=255; }
+      else { data[i+3]=0; }
+    }
+    hero.g++;
+    hero.ctx.putImageData(hero.img, 0, 0);
+  } else {
+    hero.wait = 80;                 /* 停一会儿，然后换一个新的开始 */
+  }
+  requestAnimationFrame(heroFrame);
+}
+
+/* ============================================================
+   生命游戏
+   ============================================================ */
+var life = {
+  canvas: $('#lifeCanvas'), ctx: null,
+  CELL: 8, ROWS: 64, COLS: 0,
+  grid: null, next: null,
+  running: true, last: 0, interval: 160
+};
+life.ctx = life.canvas.getContext('2d');
+
+function lifeResize(){
+  var wrap = life.canvas.parentElement;
+  var w = Math.max(240, wrap.clientWidth - 22);
+  var cols = Math.max(30, Math.floor(w / life.CELL));
+  life.canvas.width = Math.round(cols * life.CELL * DPR);
+  life.canvas.height = Math.round(life.ROWS * life.CELL * DPR);
+  var old = life.grid, ocols = life.COLS;
+  life.COLS = cols;
+  life.grid = new Uint8Array(cols * life.ROWS);
+  life.next = new Uint8Array(cols * life.ROWS);
+  if (old){                                   /* 窗口变化时尽量保留旧数据 */
+    var orows = life.ROWS;
+    for (var y = 0; y < orows; y++)
+      for (var x = 0; x < Math.min(ocols, cols); x++)
+        life.grid[y * cols + x] = old[y * ocols + x];
+  }
+  lifeDraw();
+}
+
+function lifeStep(){
+  var g = life.grid, n = life.next, COLS = life.COLS, ROWS = life.ROWS;
+  for (var y = 0; y < ROWS; y++){
+    var up = y > 0, dn = y < ROWS - 1;
+    for (var x = 0; x < COLS; x++){
+      var lf = x > 0, rt = x < COLS - 1;
+      var c = 0;
+      if (up){ if (lf) c += g[(y-1)*COLS + x-1]; c += g[(y-1)*COLS + x]; if (rt) c += g[(y-1)*COLS + x+1]; }
+      if (lf) c += g[y*COLS + x-1];
+      if (rt) c += g[y*COLS + x+1];
+      if (dn){ if (lf) c += g[(y+1)*COLS + x-1]; c += g[(y+1)*COLS + x]; if (rt) c += g[(y+1)*COLS + x+1]; }
+      var i = y * COLS + x;
+      n[i] = g[i] ? ((c === 2 || c === 3) ? 1 : 0) : (c === 3 ? 1 : 0);
+    }
+  }
+  var t = life.grid; life.grid = life.next; life.next = t;
+}
+
+function lifeDraw(){
+  var ctx = life.ctx, CELL = life.CELL, COLS = life.COLS, ROWS = life.ROWS, grid = life.grid;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = '#0a0f18';
+  ctx.fillRect(0, 0, COLS * CELL, ROWS * CELL);
+  ctx.fillStyle = '#5eead4';
+  for (var y = 0; y < ROWS; y++){
+    var row = y * COLS;
+    for (var x = 0; x < COLS; x++){
+      if (grid[row + x]) ctx.fillRect(x * CELL, y * CELL, CELL - 1, CELL - 1);
+    }
+  }
+}
+
+function seedLife(p){
+  for (var i = 0; i < life.grid.length; i++) life.grid[i] = Math.random() < p ? 1 : 0;
+}
+
+function stamp(pattern, x, y){
+  for (var i = 0; i < pattern.length; i++){
+    var X = x + pattern[i][0], Y = y + pattern[i][1];
+    if (X >= 0 && X < life.COLS && Y >= 0 && Y < life.ROWS) life.grid[Y * life.COLS + X] = 1;
+  }
+}
+var GLIDER = [[1,0],[2,1],[0,2],[1,2],[2,2]];
+var TOAD   = [[1,0],[2,0],[3,0],[0,1],[1,1],[2,1]];
+
+function updatePlayBtn(){ $('#btnPlay').textContent = life.running ? '⏸ 暂停' : '▶ 播放'; }
+function updateSpeedLabel(){ $('#speedLabel').textContent = '≈' + Math.round(1000 / life.interval) + ' 代/秒'; }
+
+function loop(t){
+  if (life.running && t - life.last >= life.interval){
+    life.last = t;
+    lifeStep();
+    lifeDraw();
+  }
+  requestAnimationFrame(loop);
+}
+
+/* 画布涂画 */
+var paintVal = null;
+function lifePos(e){
+  var r = life.canvas.getBoundingClientRect();
+  var x = (e.clientX - r.left) * (life.canvas.width / r.width);
+  var y = (e.clientY - r.top) * (life.canvas.height / r.height);
+  return [Math.floor(x / (life.CELL * DPR)), Math.floor(y / (life.CELL * DPR))];
+}
+function lifeBindPaint(){
+  var cv = life.canvas;
+  cv.addEventListener('pointerdown', function(e){
+    e.preventDefault();
+    var p = lifePos(e), x = p[0], y = p[1];
+    if (x < 0 || y < 0 || x >= life.COLS || y >= life.ROWS) return;
+    paintVal = life.grid[y * life.COLS + x] ? 0 : 1;
+    life.grid[y * life.COLS + x] = paintVal;
+    lifeDraw();
+    if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener('pointermove', function(e){
+    if (paintVal === null) return;
+    var p = lifePos(e), x = p[0], y = p[1];
+    if (x < 0 || y < 0 || x >= life.COLS || y >= life.ROWS) return;
+    life.grid[y * life.COLS + x] = paintVal;
+    lifeDraw();
+  });
+  cv.addEventListener('pointerup', function(){ paintVal = null; });
+  cv.addEventListener('pointercancel', function(){ paintVal = null; });
+}
+
+function lifeInit(){
+  lifeResize();
+  lifeBindPaint();
+  seedLife(0.13);
+  lifeDraw();
+  updatePlayBtn();
+  updateSpeedLabel();
+
+  $('#btnPlay').addEventListener('click', function(){ life.running = !life.running; updatePlayBtn(); });
+  $('#btnStep').addEventListener('click', function(){ lifeStep(); lifeDraw(); });
+  $('#btnClear').addEventListener('click', function(){ life.grid.fill(0); lifeDraw(); });
+  $('#btnRandom').addEventListener('click', function(){ seedLife(0.13); lifeDraw(); });
+  $('#btnGlider').addEventListener('click', function(){ stamp(GLIDER, 3, 3); lifeDraw(); });
+  $('#btnToad').addEventListener('click', function(){
+    stamp(TOAD, Math.floor(life.COLS / 2) - 2, Math.floor(life.ROWS / 2)); lifeDraw();
+  });
+  $('#btnFleet').addEventListener('click', function(){
+    for (var i = 0; i < 6; i++) stamp(GLIDER, 3 + i * Math.floor(life.COLS / 6.5), 2 + (i % 2) * 3);
+    lifeDraw();
+  });
+  $('#speed').addEventListener('input', function(e){
+    life.interval = 440 - e.target.value * 40;   /* 1→400ms … 10→40ms */
+    updateSpeedLabel();
+  });
+  requestAnimationFrame(loop);
+}
+
+/* ============================================================
+   规则实验室
+   ============================================================ */
+var NOTES = {
+  0:   '规则 0：一切归于静止。类一极端——规则也可以很无聊，但无聊同样值得记录。',
+  4:   '规则 4：类二的代表。简单的周期结构，像棋盘一样来回闪烁，稳定但毫无惊喜。',
+  30:  '规则 30：混沌之王。看起来完全随机，沃尔夫勒姆在《一种新科学》里拿它当伪随机数发生器。它的右边界至今没人能给出简单的预测公式。',
+  90:  '规则 90：谢尔宾斯基三角形。最著名的分形之一，从一条规则里自己长出来——注意大图里的自相似。',
+  110: '规则 110：图灵完备。马修·库克（2004 年正式发表）证明它能模拟任何图灵机——「简单」与「通用」在这里握手。',
+  184: '规则 184：交通流模型。一格一辆车，规则只说「左边有空位就往前挪」，堵车激波却会自发涌现。'
+};
+var currentRule = 30;
+
+function renderTruth(rule){
+  var el = $('#truthTable');
+  el.innerHTML = '';
+  for (var v = 7; v >= 0; v--){
+    var out = (rule >> v) & 1;
+    var card = document.createElement('div');
+    card.className = 'truth-card';
+    card.innerHTML = '<span>' + ((v >> 2) & 1) + ((v >> 1) & 1) + (v & 1) + '</span>' +
+                     '<span class="arrow">→</span>' +
+                     '<span class="out' + (out ? ' on' : '') + '"></span>';
+    el.appendChild(card);
+  }
+}
+
+function applyRule(v){
+  v = clamp(Math.round(v) || 0, 0, 255);
+  currentRule = v;
+  $('#ruleInput').value = v;
+  $('#ruleBin').textContent = '0b' + ('00000000' + v.toString(2)).slice(-8);
+  $('#ruleNote').textContent = NOTES[v] || ('编号 ' + v + '：一条没写进教科书的规则——亲自看看它长什么样。动手精神可嘉。');
+  sizeRuleCanvas($('#ruleCanvas'), 0.5);
+  drawRule($('#ruleCanvas'), v);
+  renderTruth(v);
+}
+
+function labInit(){
+  applyRule(30);
+  $('#ruleInput').addEventListener('input', function(e){
+    var v = parseInt(e.target.value, 10);
+    if (!isNaN(v)) applyRule(v);
+  });
+  var picks = document.querySelectorAll('.rule-pick');
+  for (var i = 0; i < picks.length; i++){
+    picks[i].addEventListener('click', function(){ applyRule(parseInt(this.getAttribute('data-rule'), 10)); });
+  }
+  $('#btnRandomRule').addEventListener('click', function(){ applyRule(Math.floor(Math.random() * 256)); });
+}
+
+/* ============================================================
+   静态示例图
+   ============================================================ */
+function initWhat(){
+  var c = $('#whatDemo');
+  sizeRuleCanvas(c, 0.42);
+  drawRule(c, 90);
+}
+function initThumbs(){
+  var rules = [0, 4, 30, 110];
+  for (var i = 0; i < 4; i++){
+    var c = document.getElementById('thumb' + (i + 1));
+    drawRule(c, rules[i]);
+  }
+}
+
+/* ============================================================
+   启动
+   ============================================================ */
+lifeInit();
+labInit();
+initWhat();
+initThumbs();
+heroReset();
+requestAnimationFrame(heroFrame);
+
+var rt = null;
+window.addEventListener('resize', function(){
+  clearTimeout(rt);
+  rt = setTimeout(function(){
+    lifeResize();
+    applyRule(currentRule);
+    initWhat();
+  }, 150);
+});
+})();
+</script>
+</body>
+</html>

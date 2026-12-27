@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0e16">
+<meta name="description" content="图灵的斑点——从艾伦·图灵 1952 年的论文《形态发生的化学基础》出发，讲反应—扩散如何制造斑点、条纹与珊瑚，并附一个可以亲手玩的 Gray–Scott 模拟器。">
+<title>图灵的斑点 · 为什么花纹会存在</title>
+<style>
+:root{
+  --bg:#0a0e16;
+  --bg2:#0e1320;
+  --panel:#121826;
+  --ink:#e9e4d6;
+  --ink-soft:#d6d0bf;
+  --dim:#a7adbd;
+  --gold:#d9a441;
+  --teal:#6fd3c7;
+  --line:rgba(233,228,214,.14);
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",Georgia,"Times New Roman",serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;color:var(--ink);
+  font:16px/1.9 "Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(1100px 700px at 88% -10%, rgba(111,211,199,.055), transparent 60%),
+    radial-gradient(900px 650px at -10% 108%, rgba(217,164,65,.05), transparent 60%),
+    var(--bg);
+}
+h1,h2,h3,.serif{font-family:var(--serif)}
+a{color:var(--teal)}
+::selection{background:rgba(217,164,65,.35)}
+
+/* ---------- 导航 ---------- */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  display:flex;align-items:center;gap:1.3rem;
+  padding:.6rem 1.2rem;
+  background:rgba(10,14,22,.74);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+  font-size:.85rem;
+}
+nav .logo{font-family:var(--serif);color:var(--gold);letter-spacing:.18em;margin-right:auto;white-space:nowrap}
+nav .links{display:flex;gap:1.2rem}
+nav a{color:var(--dim);text-decoration:none;letter-spacing:.08em}
+nav a:hover{color:var(--ink)}
+@media(max-width:680px){nav .links{display:none}}
+
+/* ---------- 首屏 ---------- */
+.hero{position:relative;min-height:100svh;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+#hero-canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
+.hero::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(10,14,22,.05) 0%, rgba(10,14,22,.62) 68%, rgba(10,14,22,.92) 100%),
+    linear-gradient(to bottom, rgba(10,14,22,.35), rgba(10,14,22,.15) 45%, var(--bg) 99%);
+}
+.hero-inner{position:relative;z-index:2;padding:5.5rem 1.5rem 3rem;max-width:860px}
+.kicker{color:var(--gold);letter-spacing:.35em;font-size:.8rem;margin:0 0 1.4rem;text-transform:uppercase}
+.hero h1{
+  font-size:clamp(2.9rem,10vw,6.2rem);
+  letter-spacing:.14em;margin:.1em 0 .35em;font-weight:700;
+  text-shadow:0 6px 48px rgba(0,0,0,.75);
+}
+.lede{color:var(--ink-soft);font-size:1.06rem;max-width:40em;margin:0 auto;line-height:2}
+.lede b{color:var(--gold);font-weight:600}
+.meta-line{color:var(--dim);font-size:.82rem;letter-spacing:.15em;margin-top:1.6rem}
+.cta{
+  display:inline-block;margin-top:2.2rem;color:var(--gold);
+  border:1px solid rgba(217,164,65,.55);border-radius:999px;
+  padding:.55rem 1.6rem;text-decoration:none;letter-spacing:.2em;font-size:.9rem;
+  transition:.25s;
+}
+.cta:hover{background:rgba(217,164,65,.14);border-color:var(--gold)}
+
+/* ---------- 正文 ---------- */
+main{max-width:780px;margin:0 auto;padding:0 1.4rem 3rem}
+section{padding:4.6rem 0 1.2rem;scroll-margin-top:3.6rem}
+.sec-head{position:relative;margin-bottom:2.4rem}
+.sec-head::before{
+  content:attr(data-no);position:absolute;right:-.3rem;top:-2.4rem;
+  font-family:var(--serif);font-size:7.5rem;line-height:1;
+  color:rgba(233,228,214,.05);pointer-events:none;user-select:none;
+}
+.sec-no{
+  display:inline-flex;width:2.7rem;height:2.7rem;border:1px solid var(--gold);
+  color:var(--gold);border-radius:50%;align-items:center;justify-content:center;
+  font-family:var(--serif);font-size:1.25rem;margin-bottom:1rem;
+}
+.sec-head h2{font-size:clamp(1.65rem,4.5vw,2.35rem);letter-spacing:.08em;margin:.15em 0 .3em}
+.sec-sub{color:var(--gold);font-size:.85rem;letter-spacing:.28em;margin:0}
+.prose p{margin:0 0 1.25em;color:var(--ink-soft)}
+.prose b{color:var(--ink);font-weight:600}
+.hl{color:var(--gold)}
+.tl{color:var(--teal)}
+.prose em{font-style:normal;border-bottom:1px dashed rgba(217,164,65,.5)}
+
+blockquote{
+  margin:2.2rem 0;padding:1.1rem 1.5rem;
+  border-left:3px solid var(--gold);border-radius:0 10px 10px 0;
+  background:linear-gradient(90deg, rgba(217,164,65,.09), transparent 75%);
+  font-family:var(--serif);font-size:1.08rem;color:#ece6d4;line-height:2;
+}
+blockquote .src{display:block;margin-top:.7rem;font-family:inherit;font-size:.8rem;color:var(--dim);letter-spacing:.12em}
+
+/* 方程 */
+.eq{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:1.7rem 1rem;margin:1.8rem 0;text-align:center;
+  font-family:"Times New Roman",Georgia,serif;font-size:1.3rem;color:var(--ink);
+  overflow-x:auto;
+}
+.eq>div{white-space:nowrap}
+.eq .frac{display:inline-block;vertical-align:middle;text-align:center;margin:0 .25em;line-height:1.25}
+.eq .frac span{display:block;padding:0 .4em}
+.eq .frac span:first-child{border-bottom:1.5px solid var(--ink)}
+.eq sub,.eq sup{font-size:.62em}
+.legend{list-style:none;padding:0;margin:1.2rem 0 0;display:grid;gap:.55rem;font-size:.92rem;color:var(--dim)}
+.legend b{font-family:var(--serif);color:var(--teal);font-size:1.05em;margin-right:.35em}
+.legend .gk{color:var(--gold)}
+
+/* 时间线 */
+.timeline{
+  display:flex;list-style:none;margin:2rem 0;padding:.4rem 0;
+  overflow-x:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  scrollbar-width:thin;
+}
+.timeline li{min-width:128px;flex:1 0 auto;padding:.9rem 1rem .9rem .9rem;border-left:1px solid var(--line)}
+.timeline li:first-child{border-left:none;padding-left:0}
+.timeline b{display:block;color:var(--gold);font-family:var(--serif);font-size:1.1rem;letter-spacing:.05em}
+.timeline span{display:block;margin-top:.35rem;font-size:.8rem;color:var(--dim);line-height:1.65}
+
+/* 卡片 */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:1rem;margin:2rem 0}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:1.25rem 1.25rem 1.05rem;transition:transform .25s ease,border-color .25s ease;
+}
+.card:hover{transform:translateY(-4px);border-color:rgba(217,164,65,.55)}
+.card-ico{font-size:1.7rem;line-height:1}
+.card h3{margin:.6rem 0 .45rem;font-size:1.06rem;letter-spacing:.06em}
+.card p{margin:0;font-size:.89rem;color:var(--dim);line-height:1.8}
+
+/* 模拟器 */
+.sim-wrap{
+  background:var(--bg2);border:1px solid var(--line);border-radius:18px;
+  padding:1.3rem 1.1rem 1.5rem;margin:2.2rem 0;text-align:center;
+}
+#sim{
+  width:min(100%,540px);aspect-ratio:1/1;display:block;margin:0 auto;
+  border-radius:12px;border:1px solid var(--line);
+  background:#0a0e16;cursor:crosshair;touch-action:none;
+}
+.sim-hint{font-size:.83rem;color:var(--dim);margin:.9rem 0 1.1rem;letter-spacing:.03em}
+.presets{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin-bottom:1.15rem}
+.presets button,.sim-btns button{
+  background:transparent;border:1px solid var(--line);color:var(--dim);
+  padding:.42rem 1.05rem;border-radius:999px;cursor:pointer;
+  font-size:.88rem;font-family:inherit;letter-spacing:.06em;transition:.2s;
+}
+.presets button:hover,.sim-btns button:hover{border-color:var(--gold);color:var(--ink)}
+.presets button.on{background:var(--gold);border-color:var(--gold);color:#171104;font-weight:600}
+.sliders{display:grid;gap:.75rem;max-width:480px;margin:0 auto 1.2rem;text-align:left}
+.sliders label{display:grid;grid-template-columns:8.2em 1fr 4.4em;align-items:center;gap:.8rem;font-size:.85rem;color:var(--dim)}
+.sliders output{text-align:right;color:var(--teal);font-variant-numeric:tabular-nums;font-size:.85rem}
+input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer}
+.sim-btns{display:flex;gap:.6rem;justify-content:center}
+.sim-note{font-size:.78rem;color:var(--dim);margin-top:1.1rem;line-height:1.8}
+
+/* 页脚 */
+footer{border-top:1px solid var(--line);margin-top:3.5rem;padding:2.6rem 1.4rem 3.2rem;max-width:780px;margin-inline:auto;color:var(--dim);font-size:.86rem}
+footer h3{color:var(--ink);font-size:1.02rem;letter-spacing:.1em;margin:0 0 .8rem}
+footer ol{padding-left:1.3rem;line-height:2;margin:0 0 1.6rem}
+footer li{margin-bottom:.3rem}
+footer .sig{letter-spacing:.12em;color:var(--gold);font-family:var(--serif)}
+footer .parting{color:var(--ink-soft);font-family:var(--serif);font-size:.98rem;margin-top:1.4rem}
+
+/* 入场动画 */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
+.reveal.on{opacity:1;transform:none}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none;transition:none}
+  .card{transition:none}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="logo">图灵的斑点</span>
+  <span class="links">
+    <a href="#s1">壹 · 问题</a>
+    <a href="#s2">贰 · 方程</a>
+    <a href="#s3">叁 · 模拟器</a>
+    <a href="#s4">肆 · 自然界</a>
+    <a href="#s5">伍 · 后来</a>
+  </span>
+</nav>
+
+<header class="hero">
+  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <p class="kicker">网页工厂 · GQ 工位 · 自选主题</p>
+    <h1>图灵的斑点</h1>
+    <p class="lede">
+      1952 年，艾伦·图灵发表了《形态发生的化学基础》。这篇论文想回答一个所有人都习以为常、
+      却几乎没人认真解释过的问题：<b>为什么花纹会存在？</b>为什么豹子有斑点、斑马有条纹、
+      贝壳有螺纹——而它们明明来自同一张「图纸」？
+    </p>
+    <p class="meta-line">全文约 3000 字 · 附一个可以亲手玩的反应—扩散模拟器 · 无外部依赖</p>
+    <a class="cta" href="#s1">往下读 ↓</a>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ 壹 ============ -->
+<section id="s1">
+  <div class="sec-head reveal" data-no="壹">
+    <span class="sec-no">壹</span>
+    <h2>一个孩子的问题</h2>
+    <p class="sec-sub">1952 · 一篇当时被冷落的论文</p>
+  </div>
+  <div class="prose reveal">
+    <p>
+      生物学里有个古老得令人不安的问题，叫<b>形态发生</b>（morphogenesis）：
+      一个几乎完全均匀的受精卵，是怎么长成有头有尾、眼睛长在前面不长在后面、
+      斑点恰好长在恰好位置的地方的？中间的每一步，细胞都没有说明书，
+      它们怎么知道该往哪长？
+    </p>
+    <p>
+      答案来自一个出人意料的人。艾伦·图灵——计算机科学之父、二战中破译德国
+      Enigma 密码的人、「图灵测试」的提出者——在生命最后几年几乎全部献给了生物学。
+      1952 年，他在《皇家学会哲学汇刊 B》上发表了那篇著名的论文：
+      <em>《形态发生的化学基础》</em>（The Chemical Basis of Morphogenesis）。
+    </p>
+    <p>
+      论文的核心想法今天听来近乎天真，却极为深刻：<b>生命不需要「知道」自己长成什么样。</b>
+      形状可以从两种普通物质的相互作用里自己「长」出来——它们一边发生化学反应，
+      一边互相扩散渗透。今天我们把这类机制叫作<span class="tl">反应—扩散系统</span>，
+      而图灵真正做的事情，是给「世界为什么不是均匀的」这个老问题一个数学答案。
+    </p>
+    <blockquote>
+      扩散，通常被认为是「抹平一切」的力量——墨水滴进水里，只会自己散开。<br>
+      图灵却证明了相反的可能：<b>只要两种物质扩散速度不同，扩散本身就能制造秩序。</b>
+      <span class="src">—— 本页想让你记住的唯一一句话</span>
+    </blockquote>
+    <p>
+      论文之外，还有些让人心软的细节。在他的生物学笔记里，图灵认真计算过向日葵种子盘的
+      螺旋排列与斐波那契数列之间的关系——他似乎相信，生命最深的秘密和最简单的数字是相通的。
+      他还研究过叶序、贝壳的盘旋，以及为什么同一种植物的叶子会绕着茎按固定角度旋转。
+    </p>
+    <p>
+      遗憾是：这篇论文在当时几乎没有引起反响。生物学家嫌它太数学，数学家嫌它太生物。
+      图灵本人没有等到它被平反的那一天——那要等到半个多世纪以后，而且是以一种
+      他大概不会喜欢的方式（详见<a href="#s5">第伍章</a>）。
+    </p>
+  </div>
+</section>
+
+<!-- ============ 贰 ============ -->
+<section id="s2">
+  <div class="sec-head reveal" data-no="贰">
+    <span class="sec-no">贰</span>
+    <h2>两个方程</h2>
+    <p class="sec-sub">扩散驱动的失稳 · GRAY–SCOTT 模型</p>
+  </div>
+  <div class="prose reveal">
+    <p>
+      图灵 1952 年给出的方程比较抽象。今天最常用的版本，是 Paul Gray 与 Stephen Scott
+      在 1980 年代初期提出的 <span class="hl">Gray–Scott 模型</span>——它本来是为了描述一类真实的化学反应，
+      后来成了「图灵图案」家族里最出名、也最容易在电脑上跑起来的一员。它只有两个方程：
+    </p>
+    <div class="eq" role="img" aria-label="反应扩散方程组：A 对时间的变化率等于 D_A 乘 A 的拉普拉斯算符，减 A 乘 B 的平方，加 f 乘（1 减 A）；B 的方程为 D_B 乘 B 的拉普拉斯，加 A 乘 B 的平方，减（f 加 k）乘 B">
+      <div><span class="frac"><span>∂A</span><span>∂t</span></span>&nbsp;=&nbsp;D<sub>A</sub>∇<sup>2</sup>A &minus; A·B<sup>2</sup> + f&thinsp;(1 &minus; A)</div>
+      <div style="margin-top:1em"><span class="frac"><span>∂B</span><span>∂t</span></span>&nbsp;=&nbsp;D<sub>B</sub>∇<sup>2</sup>B + A·B<sup>2</sup> &minus; (f + k)&thinsp;B</div>
+    </div>
+    <ul class="legend reveal">
+      <li><b>A</b> 原料（扮演「抑制剂」）：从外界以速率 <span class="gk">f</span> 持续补充；扩散得<b>快</b>。</li>
+      <li><b>B</b> 产物（扮演「激活剂」）：自我复制——A + B → 2B，吃掉一个 A 就复制出一个自己；同时又以速率 <span class="gk">k</span> 消失；扩散得<b>慢</b>。</li>
+      <li><b>f / k</b> 两个旋钮：反应扩散世界里全部的「个性」都在这两个数里。</li>
+    </ul>
+    <p style="margin-top:1.4rem">
+      读一遍机制：<b>B 越多，B 长得越快</b>（自我催化，局部的放大）；但 B 每复制一次就吃掉一个 A，
+      而 A 扩散得快，于是 B 聚集的地方四周的 A 被迅速吃空，<b>远处的 B 就长不起来</b>（远程的抑制）。
+      一近一远、一快一慢、一放大一抑制——原本完美的均匀状态自己崩掉了。
+      这就是著名的<span class="hl">「扩散驱动的失稳」</span>：帮助均匀的东西，反而打破了均匀。
+    </p>
+    <p>
+      最惊人的是后面的事：<b>图案长什么样，几乎完全由 f 和 k 决定。</b>
+      稍微拧一拧这两个旋钮，同一组方程就能长出斑点、条纹、迷宫、波浪，或者像活珊瑚一样分叉生长。
+      1993 年，J. E. Pearson 在《Science》上把这些参数组合画成了一张「相图」：
+      横轴 f、纵轴 k，每一个区域对应一种图案类型——一张由两个数字统领的地图。
+    </p>
+    <p>
+      接下来，这两个旋钮交给你。
+    </p>
+  </div>
+</section>
+
+<!-- ============ 叁 ============ -->
+<section id="s3">
+  <div class="sec-head reveal" data-no="叁">
+    <span class="sec-no">叁</span>
+    <h2>自己动手长一个图案</h2>
+    <p class="sec-sub">GRAY–SCOTT 实时模拟器 · 260×260 网格</p>
+  </div>
+  <div class="prose reveal">
+    <p>
+      下面的画布正在实时求解上面那两个方程：每一帧迭代若干次，把每个格子里 B 的浓度染成颜色。
+      你可以——
+    </p>
+    <p>
+      按<b>预设</b>在珊瑚、分裂、游斑、迷宫、孔洞、波带之间切换；拖 <span class="hl">f</span>
+      （原料供给）和 <span class="hl">k</span>（产物移除）两根滑块微调「配方」，看图案在相图里搬家；
+      用鼠标（或手指）在画布上<b>按住拖动</b>，等于亲手投放一小撮 B 物质，看它入侵、定殖、把周围的均匀态顶开；
+      玩累了就按暂停。
+    </p>
+  </div>
+
+  <div class="sim-wrap reveal">
+    <canvas id="sim" width="520" height="520" role="img" aria-label="Gray-Scott 反应扩散模拟器：随时间演化的斑点与条纹图案"></canvas>
+    <p class="sim-hint">🖱 在画布上按住拖动 = 投放「B 物质」 · 图案由方程自己长出来</p>
+
+    <div class="presets" id="presets">
+      <button type="button" data-p="coral" class="on">珊瑚</button>
+      <button type="button" data-p="mitosis">分裂</button>
+      <button type="button" data-p="spots">游斑</button>
+      <button type="button" data-p="maze">迷宫</button>
+      <button type="button" data-p="holes">孔洞</button>
+      <button type="button" data-p="waves">波带</button>
+    </div>
+
+    <div class="sliders">
+      <label>f（原料供给）
+        <input type="range" id="ctl-f" min="0.010" max="0.080" step="0.0001" value="0.0545">
+        <output id="out-f">0.0545</output>
+      </label>
+      <label>k（产物移除）
+        <input type="range" id="ctl-k" min="0.040" max="0.067" step="0.0001" value="0.0620">
+        <output id="out-k">0.0620</output>
+      </label>
+      <label>迭代速度
+        <input type="range" id="ctl-spd" min="1" max="20" step="1" value="10">
+        <output id="out-spd">10</output>
+      </label>
+    </div>
+
+    <div class="sim-btns">
+      <button type="button" id="btn-pause">⏸ 暂停</button>
+      <button type="button" id="btn-reset">↺ 重新接种</button>
+    </div>
+
+    <noscript><p class="sim-hint">这个模拟器需要 JavaScript 才能运行；上方的文字部分仍然可读。</p></noscript>
+    <p class="sim-note">
+      模型为二维离散网格（260×260，周期性边界），为了流畅做了简化，但定性行为与真实反应—扩散一致。
+      小实验：把 f 慢慢调高、k 慢慢调低，斑点会先变大、再融合、再穿孔——Pearson 相图上的旅程，几分钟就能走完一遍。
+    </p>
+  </div>
+</section>
+
+<!-- ============ 肆 ============ -->
+<section id="s4">
+  <div class="sec-head reveal" data-no="肆">
+    <span class="sec-no">肆</span>
+    <h2>大自然早就在用这套方程</h2>
+    <p class="sec-sub">从豹纹到培养皿</p>
+  </div>
+  <div class="prose reveal">
+    <p>一旦你戴上图灵的眼镜看自然，就再也摘不下来了。这些都不是比喻，是有论文、有照片、有实验的：</p>
+  </div>
+  <div class="cards">
+    <article class="card reveal">
+      <span class="card-ico">🐆</span>
+      <h3>豹与斑马</h3>
+      <p>同一套「化学」，不同的参数：B 聚成点，就是豹斑；B 铺成带，就是斑马纹。为什么近亲长得这么不一样？答案可能只是几个旋钮拧在了相图的不同位置。</p>
+    </article>
+    <article class="card reveal">
+      <span class="card-ico">🐟</span>
+      <h3>斑马鱼</h3>
+      <p>斑马鱼体侧的黑色条纹是发育生物学里最经典的反应—扩散案例之一：色素细胞在胚胎里自发组装出条纹，连条纹断裂后都能重新长回来。</p>
+    </article>
+    <article class="card reveal">
+      <span class="card-ico">🐚</span>
+      <h3>芋螺的贝壳</h3>
+      <p>芋螺（Conus）壳面上的色带与斑点，是教科书级的反应—扩散图案：色素沿着一道随壳生长而推进的「化学前沿」沉积。只改参数，同一个模型就能复现出成千上万种壳纹。</p>
+    </article>
+    <article class="card reveal">
+      <span class="card-ico">🪸</span>
+      <h3>珊瑚</h3>
+      <p>珊瑚表面的瘤状、条状、迷宫状花纹，同样符合这类方程的预测——研究者用反应—扩散模型复现并分类珊瑚图案，参数决定了长成哪一种。</p>
+    </article>
+    <article class="card reveal">
+      <span class="card-ico">🦠</span>
+      <h3>黏菌</h3>
+      <p>断粮时，单独生活的盘基网柄菌会集体聚集成「蛞蝓」，再立起子实体。过程中，cAMP 化学波在虫群里以螺旋波的形式传播——显微镜下直接可见的、可激发介质的图灵动力学。</p>
+    </article>
+    <article class="card reveal">
+      <span class="card-ico">🧪</span>
+      <h3>B–Z 反应</h3>
+      <p>一只烧杯，无色溶液突然开始「呼吸」：整体周期性地变蓝、变红，还会出现同心圆环与螺旋波。这是 1950 年代 Belousov 发现的真实化学振荡——培养皿里离「活的图灵图案」最近的东西。</p>
+    </article>
+  </div>
+  <div class="prose reveal">
+    <p>
+      这个故事最颠覆的地方在于：<b>自然界不需要为每一种图案发明一套新公式。</b>
+      斑点、条纹、迷宫、波浪，都来自同一套机制，只是旋钮位置不同。
+      复杂不是来自复杂，而是来自<span class="hl">几条简单规则 + 一点噪声 + 时间</span>。
+      这句话后来长成了整个「复杂系统」科学的地基——而它的起点，是图灵那篇没人搭理的论文。
+    </p>
+  </div>
+</section>
+
+<!-- ============ 伍 ============ -->
+<section id="s5">
+  <div class="sec-head reveal" data-no="伍">
+    <span class="sec-no">伍</span>
+    <h2>写论文的人，和他没等到的平反</h2>
+    <p class="sec-sub">1912 – 1954 · 以及之后</p>
+  </div>
+  <div class="prose reveal">
+    <p>
+      回到人。图灵的人生剧本足够拍三部电影：1936 年，他提出「通用机器」的概念——今天每台电脑的祖先；
+      二战期间，他在布莱切利园主导破译德国 Enigma 密码，历史学家一般认为这让战争缩短了约两年；
+      1950 年，他发表《计算机器与智能》，提出「模仿游戏」——也就是后来的<b>图灵测试</b>。
+    </p>
+    <p>
+      也正是在最后几年，他转向生物学：研究胚胎如何发育，计算向日葵的螺旋，
+      并写下了那篇《形态发生的化学基础》。他大概是真的相信，
+      生命最深处的问题，和可计算性一样，都是数学问题。
+    </p>
+    <p>
+      代价来得很快。1952 年，他因「严重猥亵罪」被判有罪，被强行注射雌激素做「化学阉割」；
+      1954 年夏天他去世，官方判定为自杀，床边那只咬了一口的苹果，至今仍是各种传闻的素材。
+      这件事的平反拖了几十年：2009 年，首相布朗代表英国政府正式道歉；2013 年，王室赦免；
+      2017 年生效的「图灵法案」自动赦免了历史上所有同类罪名。
+    </p>
+    <p>
+      而那篇论文呢？它终于等到了自己最硬核的一次正名：<b>2014 年，《Science》</b>刊出了一项研究，
+      证明鸡和小鼠胚胎的手指（脚趾）数目与间距，确实由一套图灵式的反应—扩散机制控制——
+      研究者操纵 BMP、Sox9、Wnt 等信号分子的浓度，就能让胚胎长出多余的手指，或让手指并在一起。
+      这是「图灵图案」等待了六十多年之后，最直接的实验证据之一。
+    </p>
+    <ol class="timeline reveal">
+      <li><b>1912</b><span>出生于伦敦</span></li>
+      <li><b>1936</b><span>《论可计算数》：通用机器的概念</span></li>
+      <li><b>1940s</b><span>布莱切利园，破译 Enigma</span></li>
+      <li><b>1950</b><span>《计算机器与智能》：图灵测试</span></li>
+      <li><b>1952</b><span>形态发生论文发表；同年被判罪</span></li>
+      <li><b>1954</b><span>去世，年仅 41 岁</span></li>
+      <li><b>2009</b><span>英国政府正式道歉</span></li>
+      <li><b>2013</b><span>王室赦免</span></li>
+      <li><b>2014</b><span>肢体发育的图灵机制登上《Science》</span></li>
+    </ol>
+    <p>
+      图灵没能看到这些。但我常想，如果他能看到，他大概不会说「我早说过」，
+      而是会拿起笔，把模拟器里的 f 往右挪那么一点点，然后看着新的图案长出来——
+      <b>对他来说，那才是重点：规则很简单，世界永远有新花样。</b>
+    </p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <h3>参考文献与延伸阅读</h3>
+  <ol>
+    <li>Turing, A. M. (1952). The Chemical Basis of Morphogenesis. <i>Philosophical Transactions of the Royal Society B</i>, 237(641), 37–72.</li>
+    <li>Pearson, J. E. (1993). Complex patterns in a simple system. <i>Science</i>, 261(5118), 189–192.</li>
+    <li>Gray, P. &amp; Scott, S. K. (1980s 系列论文)：Gray–Scott 模型的原始出处，描述等温连续搅拌釜中的自催化反应。</li>
+    <li>Raspopovic et al. (2014). Digit patterning as a Turing-type reaction–diffusion process. <i>Science</i>.</li>
+    <li>Alcántara &amp; Monk (2004): Dictyostelium 聚集过程中 cAMP 螺旋波的观测，<i>PNAS</i>。</li>
+    <li>Murray, J. D. <i>Mathematical Biology</i>（ especially 反应—扩散方程一章）——想认真深挖时的标准教材。</li>
+  </ol>
+  <p>本页所有图案均由页内 JavaScript 实时模拟（Gray–Scott 模型），未使用任何图片素材；HTML / CSS / JS 全部内联，离线可开。</p>
+  <p class="parting">如果你愿意把这一页发给某个问过「为什么豹子有斑点」的人，那就更好了。</p>
+  <p class="sig">网页工厂 · GQ 工位 出品 · 2026</p>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= Gray–Scott 引擎 ================= */
+
+  var LUT_STOPS = [
+    [0.00,  10,  14,  22],
+    [0.28,  15,  42,  64],
+    [0.52,  22,  92, 106],
+    [0.72,  74, 170, 168],
+    [0.88, 176, 226, 214],
+    [1.00, 250, 246, 228]
+  ];
+
+  function buildLut() {
+    var lut = new Uint8Array(256 * 3);
+    for (var i = 0; i < 256; i++) {
+      var t = i / 255, s = 0;
+      while (s < LUT_STOPS.length - 2 && t > LUT_STOPS[s + 1][0]) s++;
+      var a = LUT_STOPS[s], b = LUT_STOPS[s + 1];
+      var u = (t - a[0]) / (b[0] - a[0]);
+      if (u < 0) u = 0; if (u > 1) u = 1;
+      lut[i * 3]     = a[1] + (b[1] - a[1]) * u;
+      lut[i * 3 + 1] = a[2] + (b[2] - a[2]) * u;
+      lut[i * 3 + 2] = a[3] + (b[3] - a[3]) * u;
+    }
+    return lut;
+  }
+  var LUT = buildLut();
+
+  function GrayScott(canvas, opts) {
+    opts = opts || {};
+    this.cv = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.N = opts.N || 260;
+    this.off = document.createElement('canvas');
+    this.off.width = this.off.height = this.N;
+    this.octx = this.off.getContext('2d');
+    this.img = this.octx.createImageData(this.N, this.N);
+    var n = this.N * this.N;
+    this.a = new Float32Array(n);
+    this.b = new Float32Array(n);
+    this.a2 = new Float32Array(n);
+    this.b2 = new Float32Array(n);
+    this.Da = 1.0;
+    this.Db = 0.5;
+    this.f = opts.f != null ? opts.f : 0.0545;
+    this.k = opts.k != null ? opts.k : 0.062;
+    this.paused = false;
+    this.substeps = opts.substeps || 10;
+    this.seed();
+  }
+
+  GrayScott.prototype.seed = function () {
+    var N = this.N, a = this.a, b = this.b, i;
+    a.fill(1); b.fill(0);
+    var blobs = 16;
+    for (var c = 0; c < blobs; c++) {
+      var cx = Math.random() * N, cy = Math.random() * N;
+      var r = 3 + Math.random() * 7, r2 = r * r;
+      for (var y = -r; y <= r; y++) {
+        for (var x = -r; x <= r; x++) {
+          if (x * x + y * y > r2) continue;
+          var px = ((Math.floor(cx + x) % N) + N) % N;
+          var py = ((Math.floor(cy + y) % N) + N) % N;
+          var idx = py * N + px;
+          b[idx] = 1; a[idx] = 0.4;
+        }
+      }
+    }
+    for (i = 0; i < N * N; i += 7) {
+      if (b[i] < 0.08) b[i] = Math.random() * 0.08;
+    }
+  };
+
+  GrayScott.prototype.paint = function (gx, gy, rad) {
+    var N = this.N, a = this.a, b = this.b;
+    for (var y = -rad; y <= rad; y++) {
+      for (var x = -rad; x <= rad; x++) {
+        if (x * x + y * y > rad * rad) continue;
+        var px = ((Math.floor(gx + x) % N) + N) % N;
+        var py = ((Math.floor(gy + y) % N) + N) % N;
+        var idx = py * N + px;
+        b[idx] = 1; a[idx] = 0.35;
+      }
+    }
+  };
+
+  GrayScott.prototype.step = function () {
+    var N = this.N, a = this.a, b = this.b, a2 = this.a2, b2 = this.b2;
+    var Da = this.Da, Db = this.Db, f = this.f, k = this.k;
+    for (var y = 0; y < N; y++) {
+      var ym = (y === 0) ? N - 1 : y - 1;
+      var yp = (y === N - 1) ? 0 : y + 1;
+      var rm = ym * N, rp = yp * N, r = y * N;
+      for (var x = 0; x < N; x++) {
+        var xm = (x === 0) ? N - 1 : x - 1;
+        var xp = (x === N - 1) ? 0 : x + 1;
+        var i = r + x;
+        var A = a[i], B = b[i];
+        var lapA = 0.2 * (a[r + xm] + a[r + xp] + a[rm + x] + a[rp + x])
+                 + 0.05 * (a[rm + xm] + a[rm + xp] + a[rp + xm] + a[rp + xp]) - A;
+        var lapB = 0.2 * (b[r + xm] + b[r + xp] + b[rm + x] + b[rp + x])
+                 + 0.05 * (b[rm + xm] + b[rm + xp] + b[rp + xm] + b[rp + xp]) - B;
+        var abb = A * B * B;
+        var nA = A + (Da * lapA - abb + f * (1 - A));
+        var nB = B + (Db * lapB + abb - (f + k) * B);
+        a2[i] = nA < 0 ? 0 : (nA > 1 ? 1 : nA);
+        b2[i] = nB < 0 ? 0 : (nB > 1 ? 1 : nB);
+      }
+    }
+    var t = this.a; this.a = this.a2; this.a2 = t;
+    t = this.b; this.b = this.b2; this.b2 = t;
+  };
+
+  GrayScott.prototype.render = function () {
+    var N = this.N, b = this.b, d = this.img.data;
+    var p = 0, i, v, j;
+    for (i = 0; i < N * N; i++) {
+      v = b[i] * 2.4;
+      if (v > 1) v = 1;
+      j = (v * 255) | 0;
+      d[p]     = LUT[j * 3];
+      d[p + 1] = LUT[j * 3 + 1];
+      d[p + 2] = LUT[j * 3 + 2];
+      d[p + 3] = 255;
+      p += 4;
+    }
+    this.octx.putImageData(this.img, 0, 0);
+    this.ctx.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in this.ctx) this.ctx.imageSmoothingQuality = 'high';
+    this.ctx.drawImage(this.off, 0, 0, this.cv.width, this.cv.height);
+  };
+
+  GrayScott.prototype.tick = function () {
+    if (!this.paused) {
+      for (var s = 0; s < this.substeps; s++) this.step();
+    }
+    this.render();
+  };
+
+  /* ================= 首屏背景 ================= */
+
+  var heroCv = document.getElementById('hero-canvas');
+  var hero = new GrayScott(heroCv, { N: 180, substeps: 5, f: 0.0545, k: 0.062 });
+
+  function sizeHero() {
+    heroCv.width = Math.min(1500, Math.max(320, window.innerWidth));
+    heroCv.height = Math.min(1500, Math.max(320, window.innerHeight));
+  }
+  sizeHero();
+  window.addEventListener('resize', sizeHero);
+
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    hero.paused = true; /* 只渲染一帧静态图案 */
+  }
+
+  /* ================= 主模拟器 ================= */
+
+  var PRESETS = {
+    coral:   { f: 0.0545, k: 0.0620 },
+    mitosis: { f: 0.0367, k: 0.0649 },
+    spots:   { f: 0.0140, k: 0.0540 },
+    maze:    { f: 0.0290, k: 0.0570 },
+    holes:   { f: 0.0390, k: 0.0580 },
+    waves:   { f: 0.0220, k: 0.0510 }
+  };
+
+  var sim = new GrayScott(document.getElementById('sim'), { N: 260, substeps: 10 });
+
+  var fSl = document.getElementById('ctl-f');
+  var kSl = document.getElementById('ctl-k');
+  var spdSl = document.getElementById('ctl-spd');
+  var fOut = document.getElementById('out-f');
+  var kOut = document.getElementById('out-k');
+  var spdOut = document.getElementById('out-spd');
+  var pauseBtn = document.getElementById('btn-pause');
+  var resetBtn = document.getElementById('btn-reset');
+  var presetBtns = document.querySelectorAll('#presets button');
+
+  function clearPresetHighlight() {
+    for (var i = 0; i < presetBtns.length; i++) presetBtns[i].classList.remove('on');
+  }
+
+  Array.prototype.forEach.call(presetBtns, function (btn) {
+    btn.addEventListener('click', function () {
+      clearPresetHighlight();
+      btn.classList.add('on');
+      var p = PRESETS[btn.getAttribute('data-p')];
+      sim.f = p.f; sim.k = p.k;
+      fSl.value = p.f; kSl.value = p.k;
+      fOut.textContent = p.f.toFixed(4);
+      kOut.textContent = p.k.toFixed(4);
+      sim.seed();
+    });
+  });
+
+  fSl.addEventListener('input', function () {
+    sim.f = parseFloat(fSl.value);
+    fOut.textContent = sim.f.toFixed(4);
+    clearPresetHighlight();
+  });
+  kSl.addEventListener('input', function () {
+    sim.k = parseFloat(kSl.value);
+    kOut.textContent = sim.k.toFixed(4);
+    clearPresetHighlight();
+  });
+  spdSl.addEventListener('input', function () {
+    sim.substeps = parseInt(spdSl.value, 10);
+    spdOut.textContent = spdSl.value;
+  });
+
+  pauseBtn.addEventListener('click', function () {
+    sim.paused = !sim.paused;
+    pauseBtn.textContent = sim.paused ? '▶ 继续' : '⏸ 暂停';
+  });
+  resetBtn.addEventListener('click', function () { sim.seed(); });
+
+  /* 画布上投放 B 物质 */
+  var simCv = document.getElementById('sim');
+  var painting = false;
+
+  function gridPos(e) {
+    var rect = simCv.getBoundingClientRect();
+    return [
+      (e.clientX - rect.left) / rect.width * sim.N,
+      (e.clientY - rect.top) / rect.height * sim.N
+    ];
+  }
+  simCv.addEventListener('pointerdown', function (e) {
+    painting = true;
+    if (simCv.setPointerCapture) {
+      try { simCv.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    var g = gridPos(e);
+    sim.paint(g[0], g[1], 9);
+    e.preventDefault();
+  });
+  simCv.addEventListener('pointermove', function (e) {
+    if (!painting) return;
+    var g = gridPos(e);
+    sim.paint(g[0], g[1], 6);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) {
+    simCv.addEventListener(t, function () { painting = false; });
+  });
+
+  /* ================= 主循环 ================= */
+
+  function loop() {
+    hero.tick();
+    sim.tick();
+    window.requestAnimationFrame(loop);
+  }
+  window.requestAnimationFrame(loop);
+
+  /* ================= 入场动画 ================= */
+
+  var revealEls = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          en.target.classList.add('on');
+          io.unobserve(en.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    Array.prototype.forEach.call(revealEls, function (el) { io.observe(el); });
+  } else {
+    Array.prototype.forEach.call(revealEls, function (el) { el.classList.add('on'); });
+  }
+})();
+</script>
+</body>
+</html>

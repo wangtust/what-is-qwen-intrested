@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<!--
+  混沌之形 · The Shape of Chaos
+  网页工厂 FX 工位出品：一个关于洛伦兹吸引子与蝴蝶效应的单文件互动网页。
+  所有轨迹由浏览器实时用四阶龙格–库塔法（RK4）积分生成，无随机数、无外部依赖。
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="洛伦兹吸引子与蝴蝶效应：1963 年的一次舍入失误，如何改变人类对天气与命运的理解。附可动手旋转、调参、放飞双轨迹的混沌实验室。">
+<title>混沌之形 · 洛伦兹吸引子</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🦋</text></svg>">
+<style>
+  :root{
+    --bg:#06090f;
+    --bg2:#0a1120;
+    --panel:rgba(13,21,38,.72);
+    --line:#1d2a44;
+    --ink:#e9eef8;
+    --ink-soft:#c6d0e2;
+    --muted:#8fa0ba;
+    --cyan:#3fd6e8;
+    --violet:#a78bfa;
+    --pink:#f472b6;
+    --amber:#fbbf24;
+    --serif:"Noto Serif SC","Songti SC","STSong","SimSun",Georgia,"Times New Roman",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    --mono:"SF Mono","Cascadia Code","JetBrains Mono",Menlo,Consolas,"Courier New",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:
+      radial-gradient(1100px 700px at 85% -10%, #101c36 0%, transparent 60%),
+      radial-gradient(900px 600px at -10% 35%, #0c1730 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:17px;
+    line-height:1.9;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:rgba(63,214,232,.35)}
+  a{color:var(--cyan)}
+
+  /* ---------- 导航 ---------- */
+  nav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(6,9,15,.66);
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-inner{
+    max-width:1040px;margin:0 auto;padding:12px 22px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+  }
+  .brand{display:flex;align-items:baseline;gap:10px;text-decoration:none;color:var(--ink)}
+  .brand b{font-family:var(--serif);font-size:18px;letter-spacing:.12em}
+  .brand span{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.18em}
+  .nav-links{display:flex;gap:20px;overflow-x:auto;white-space:nowrap}
+  .nav-links a{color:var(--muted);text-decoration:none;font-size:14px;letter-spacing:.08em;transition:color .2s}
+  .nav-links a:hover{color:var(--cyan)}
+
+  /* ---------- 首屏 ---------- */
+  header.hero{
+    position:relative;height:100vh;height:100svh;min-height:620px;
+    overflow:hidden;display:grid;place-items:center;
+  }
+  header.hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  header.hero canvas:active{cursor:grabbing}
+  .hero-veil{
+    position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(180deg, rgba(6,9,15,.30) 0%, rgba(6,9,15,0) 26%, rgba(6,9,15,.42) 74%, var(--bg) 100%);
+  }
+  .hero-inner{position:relative;z-index:2;text-align:center;padding:0 24px;pointer-events:none;animation:rise 1.2s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+  .kicker{
+    font-family:var(--mono);font-size:12px;letter-spacing:.42em;color:var(--cyan);
+    text-transform:uppercase;margin-bottom:22px;
+  }
+  h1{
+    font-family:var(--serif);font-weight:700;
+    font-size:clamp(58px,13vw,132px);
+    letter-spacing:.10em;line-height:1.12;
+    background:linear-gradient(92deg,#7dd3fc 0%,#c4b5fd 48%,#f9a8d4 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 26px rgba(124,92,240,.25));
+  }
+  .hero-en{font-family:var(--mono);font-size:12px;letter-spacing:.5em;color:var(--muted);margin-top:14px}
+  .hero-sub{color:var(--ink-soft);font-size:clamp(15px,2.2vw,19px);max-width:36em;margin:26px auto 0}
+  .hero-chips{display:flex;gap:10px;justify-content:center;margin-top:30px;flex-wrap:wrap}
+  .chip{
+    font-family:var(--mono);font-size:12.5px;color:var(--ink-soft);
+    border:1px solid var(--line);border-radius:999px;padding:5px 14px;
+    background:rgba(10,17,32,.55);
+  }
+  .chip i{font-style:normal;margin-right:6px}
+  .chip .c-sigma{color:var(--cyan)} .chip .c-rho{color:var(--pink)} .chip .c-beta{color:var(--amber)}
+  .scroll-hint{
+    position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:2;
+    color:var(--muted);font-size:12.5px;letter-spacing:.3em;text-align:center;pointer-events:none;
+  }
+  .scroll-hint b{display:block;font-size:18px;animation:bob 1.8s ease-in-out infinite;margin-top:4px}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
+
+  /* ---------- 正文 ---------- */
+  main{position:relative;z-index:1}
+  section{max-width:940px;margin:0 auto;padding:92px 24px 12px;scroll-margin-top:76px}
+  .sec-tag{font-family:var(--mono);font-size:12px;letter-spacing:.34em;color:var(--cyan);margin-bottom:14px}
+  h2{font-family:var(--serif);font-size:clamp(30px,5vw,44px);letter-spacing:.06em;margin-bottom:26px;line-height:1.3}
+  .prose p{color:var(--ink-soft);max-width:44em;margin-bottom:1.15em}
+  .prose strong{color:var(--ink)}
+  .prose em{color:var(--cyan);font-style:normal}
+  blockquote{
+    margin:34px 0;padding:6px 0 6px 22px;border-left:3px solid var(--cyan);
+    font-family:var(--serif);font-size:1.18em;color:#dfe7f5;max-width:40em;line-height:2;
+  }
+  blockquote cite{display:block;font-family:var(--sans);font-style:normal;font-size:13px;color:var(--muted);margin-top:10px}
+
+  .eqs{
+    background:linear-gradient(180deg,#0e1729,#0a111f);
+    border:1px solid var(--line);border-radius:18px;
+    padding:30px 20px;margin:30px 0;
+    font-family:var(--mono);text-align:center;
+    font-size:clamp(16px,2.7vw,21px);line-height:2.5;color:var(--ink);
+    overflow-x:auto;
+  }
+  .eqs .d{color:var(--muted)}
+  .s-sigma{color:var(--cyan)} .s-rho{color:var(--pink)} .s-beta{color:var(--amber)}
+  .formula{
+    font-family:var(--mono);font-size:14.5px;color:var(--ink-soft);
+    background:rgba(13,21,38,.6);border:1px dashed #2a3b60;border-radius:12px;
+    padding:14px 18px;margin:18px 0;overflow-x:auto;white-space:nowrap;
+  }
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:26px 0}
+  .card{
+    background:linear-gradient(180deg,#0e1729,#0a111f);
+    border:1px solid var(--line);border-radius:16px;padding:20px 22px;
+    transition:border-color .25s, transform .25s;
+  }
+  .card:hover{border-color:#31507e;transform:translateY(-3px)}
+  .card h3{font-size:16.5px;margin-bottom:8px;letter-spacing:.04em}
+  .card h3 .sym{font-family:var(--mono);margin-right:8px}
+  .card p{font-size:14.5px;color:var(--muted);line-height:1.85}
+  .card .big{font-family:var(--mono);font-size:22px;color:var(--ink);margin-bottom:6px}
+
+  /* ---------- 实验室 ---------- */
+  .lab{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:22px;align-items:start;margin-top:8px}
+  @media (max-width:900px){.lab{grid-template-columns:1fr}}
+  .stage{
+    position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;
+    background:radial-gradient(120% 90% at 50% 0%, #0a1226 0%, #05080f 70%);
+    aspect-ratio:4/3.4;
+  }
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  .stage canvas:active{cursor:grabbing}
+  .stage-hint{
+    position:absolute;left:14px;bottom:12px;z-index:2;pointer-events:none;
+    font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:rgba(143,160,186,.75);
+  }
+  .panel{
+    background:var(--panel);border:1px solid var(--line);border-radius:18px;
+    padding:22px;display:flex;flex-direction:column;gap:15px;
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  }
+  .ctrl-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+  .ctrl-head label{font-size:14px;color:var(--ink-soft);letter-spacing:.04em}
+  .ctrl-head output{font-family:var(--mono);font-size:13px;color:var(--ink);min-width:52px;text-align:right}
+  input[type=range]{width:100%;height:22px;background:transparent}
+  .r-sigma{accent-color:var(--cyan)} .r-rho{accent-color:var(--pink)}
+  .r-beta{accent-color:var(--amber)} .r-speed{accent-color:var(--violet)}
+  .switch{display:flex;align-items:center;gap:10px;font-size:14.5px;color:var(--ink-soft);cursor:pointer;user-select:none}
+  .switch input{position:absolute;opacity:0;width:0}
+  .switch .track{width:42px;height:23px;border-radius:99px;background:#16233c;border:1px solid #2a3b60;position:relative;transition:.2s;flex:none}
+  .switch .track::after{content:'';position:absolute;left:2px;top:2px;width:17px;height:17px;border-radius:50%;background:#8fa0ba;transition:.2s}
+  .switch input:checked + .track{background:linear-gradient(90deg,#0e7490,#6d28d9);border-color:transparent}
+  .switch input:checked + .track::after{left:21px;background:#fff}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{
+    background:#122036;border:1px solid #27406b;color:var(--ink);
+    padding:9px 16px;border-radius:10px;cursor:pointer;font-size:14px;
+    font-family:var(--sans);letter-spacing:.05em;transition:.2s;
+  }
+  .btn:hover{border-color:#3d5f96;background:#182a47}
+  .btn.primary{background:linear-gradient(90deg,#0891b2,#6d28d9);border:none;color:#fff}
+  .btn.primary:hover{filter:brightness(1.15)}
+  .meter{height:8px;background:#0b1322;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+  .meter i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--cyan),var(--pink));transition:width .18s linear}
+  .readout{font-family:var(--mono);font-size:12.5px;color:var(--muted);line-height:1.7;word-break:break-all}
+  .readout b{color:var(--ink);font-weight:500}
+  .regime{font-size:13.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:13px;line-height:1.8}
+  .hintline{font-size:13px;color:var(--muted)}
+
+  /* ---------- 延伸 ---------- */
+  .fact{
+    border:1px dashed #2a3b60;border-radius:14px;padding:16px 20px;margin:14px 0;
+    background:rgba(20,30,55,.35);font-size:14.5px;color:var(--ink-soft);
+  }
+  .fact b{color:var(--amber);font-weight:600;margin-right:8px}
+  .chips{margin-top:20px}
+  .chips a{
+    display:inline-block;padding:6px 14px;border:1px solid var(--line);border-radius:999px;
+    color:var(--muted);text-decoration:none;font-size:13px;margin:0 8px 10px 0;transition:.2s;
+  }
+  .chips a:hover{color:var(--cyan);border-color:var(--cyan)}
+  ul.books{list-style:none;margin:10px 0}
+  ul.books li{margin-bottom:14px;color:var(--ink-soft);max-width:46em}
+  ul.books b{color:var(--ink)}
+  ul.books span{color:var(--muted);font-size:14.5px}
+
+  footer{
+    border-top:1px solid var(--line);margin-top:90px;
+    padding:36px 24px 64px;text-align:center;
+    color:var(--muted);font-size:13px;line-height:2.1;
+  }
+  footer .mono{font-family:var(--mono);font-size:11.5px;letter-spacing:.2em}
+  noscript p{max-width:940px;margin:20px auto;padding:0 24px;color:var(--amber)}
+</style>
+</head>
+<body id="top">
+
+<nav>
+  <div class="nav-inner">
+    <a class="brand" href="#top"><b>混沌之形</b><span>LORENZ · 1963 · FX</span></a>
+    <div class="nav-links">
+      <a href="#story">故事</a>
+      <a href="#math">方程</a>
+      <a href="#lab">实验室</a>
+      <a href="#impact">意义</a>
+      <a href="#more">延伸</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <canvas id="heroCanvas" aria-label="洛伦兹吸引子的实时三维动画，可拖动旋转"></canvas>
+  <div class="hero-veil"></div>
+  <div class="hero-inner">
+    <p class="kicker">一封写给混沌的情书</p>
+    <h1>混沌之形</h1>
+    <p class="hero-en">THE SHAPE OF CHAOS</p>
+    <p class="hero-sub">洛伦兹吸引子：在完全确定的方程里，藏着完全不可预测的未来。<br>没有随机数，没有巧合——只有「差之毫厘，谬以千里」。</p>
+    <div class="hero-chips">
+      <span class="chip"><i class="c-sigma">σ</i>= 10</span>
+      <span class="chip"><i class="c-rho">ρ</i> = 28</span>
+      <span class="chip"><i class="c-beta">β</i> = 8/3</span>
+      <span class="chip">MIT · 1963</span>
+    </div>
+  </div>
+  <div class="scroll-hint">向下滚动 · 回到 1963 年的那个下午<b>↓</b></div>
+</header>
+
+<main>
+
+<!-- ================= 01 故事 ================= -->
+<section id="story">
+  <p class="sec-tag">01 / 一个失误</p>
+  <h2>打印机上的三位小数，<br>掀翻了整个经典物理的世界观</h2>
+  <div class="prose">
+    <p>1963 年，麻省理工学院的气象学家<em>爱德华·诺顿·洛伦兹</em>（Edward N. Lorenz）正在做一件今天看来再朴素不过的事：用一台 Royal McBee LGP-30 计算机，求解一组描述大气对流的方程，模拟天气如何演变。这台老机器的记忆体是一个旋转的铁鼓，算一次乘法都要花上不少时间。</p>
+    <p>为了把方程解得动，他狠心给模型「砍枝去叶」：从最初的 13 个方程砍到 12 个，最后只留下 <strong>3 个</strong>。就是这 3 个方程，后来改变了人类对自身处境的认识。</p>
+    <p>有一天，洛伦兹想把同一段模拟从中间接着跑下去。计算机的打印纸上的数字被四舍五入到了三位小数——<strong>0.506</strong>；而机器内部存着完整的 <strong>0.506127</strong>。他懒得较真，照着纸面敲进了 0.506。</p>
+    <p>就是这个连千分之一都不到的改动，让「天气」走上了一条与前一次完全不同的轨道。<strong>没有 bug，没有随机数，方程是完全确定的</strong>——输入只差了小数点后第三位，结果却天差地别。</p>
+    <p>洛伦兹由此意识到：天气系统对初始条件的误差极端敏感。任何测量都不可避免地带着微小误差——哪怕在今天，动用最好的卫星也做不到百分之百精确——而这些误差会随时间<strong>指数放大</strong>。于是，「精确预报两年后的天气」在原理上就成了不可能，不是因为仪器不够好，而是因为世界本身不允许。</p>
+    <p>1963 年，他在《大气科学杂志》（Journal of the Atmospheric Sciences）发表论文《确定性的非周期流》（<em>Deterministic Nonperiodic Flow</em>）。当时几乎无人理会。九年后，1972 年，他在美国科学促进会（AAAS）年会上做了一场著名的演讲，题目是：</p>
+    <blockquote>
+      「可预报性：巴西的一只蝴蝶扇动翅膀，<br>会不会在德克萨斯州引起一场龙卷风？」
+      <cite>—— 1972 年，AAAS 年会演讲标题。今天人们嘴边挂着的「蝴蝶效应」，就出自这里；后来他干脆直接用《蝴蝶效应》做演讲的名字。</cite>
+    </blockquote>
+    <p>拉普拉斯曾设想：如果有一个智者知道宇宙所有粒子此刻的位置与动量，它就能推算出过去与未来的全部。混沌给了这个「拉普拉斯妖」一个温柔的否决——<strong>不是宇宙不许你算，而是你永远称不出足够准的初始条件。</strong></p>
+  </div>
+</section>
+
+<!-- ================= 02 方程 ================= -->
+<section id="math">
+  <p class="sec-tag">02 / 三个方程</p>
+  <h2>混沌的全部秘密，只有三行</h2>
+  <div class="prose">
+    <p>洛伦兹推导这组方程，是为了描述一种最普通的物理现象：一层流体从下面被加热，热气泡往上涌、冷空气往下沉，形成对流。他把流体力学方程做傅里叶展开、狠心截断，只剩下这三个变量——<em>x</em> 和 <em>y</em> 描述对流的强度与方向，<em>z</em> 描述上下温差。然后，奇迹发生了：</p>
+  </div>
+  <div class="eqs">
+    <div><span class="d">dx/dt</span> = <span class="s-sigma">σ</span> (y − x)</div>
+    <div><span class="d">dy/dt</span> = x(<span class="s-rho">ρ</span> − z) − y</div>
+    <div><span class="d">dz/dt</span> = xy − <span class="s-beta">β</span>z</div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h3><span class="sym s-sigma">σ</span>普朗特数</h3>
+      <p>流体的黏性输运与热输运之比。σ 越大，流体越「黏」，速度场越难跟上温度场。经典值取 <strong>10</strong>（对水之类的流体是合理量级）。</p>
+    </div>
+    <div class="card">
+      <h3><span class="sym s-rho">ρ</span>瑞利数</h3>
+      <p>驱动对流的温差强度——整个系统的「油门」。ρ 小于某个临界值时，对流是一片死水或平稳的规则环流；ρ 越大，系统越「上头」，直至混沌。经典值取 <strong>28</strong>。</p>
+    </div>
+    <div class="card">
+      <h3><span class="sym s-beta">β</span>长宽比</h3>
+      <p>对流层几何形状的参数，经典值 <strong>8/3 ≈ 2.67</strong>。它决定了系统「折叠」的程度——混沌需要拉伸与折叠同时在场。</p>
+    </div>
+  </div>
+  <div class="prose">
+    <p>这组方程有两个著名的「不动点」（系统可以永远静止不动的位置）：</p>
+    <div class="formula">C± = ( ±√(β(ρ−1)) , ±√(β(ρ−1)) , ρ−1 )</div>
+    <p>当 <span class="s-rho">ρ</span> 越过临界值 <span class="formula" style="display:inline-block;margin:0 6px;padding:2px 10px">ρ_H = σ(σ+β+3) / (σ−β−1)</span> （取 σ=10、β=8/3 时约 <strong>24.74</strong>），这两个不动点双双失稳。轨迹不再停留在任何一点上，而是<strong>绕着两个不动点螺旋、跳跃、永无止境却从不重复</strong>——在相空间里画出一只永远扇动翅膀的蝴蝶。</p>
+    <p>更神奇的是这只蝴蝶的「骨架」：用一张平面去切它，切口呈现出康托集式的层叠结构；它的分形维数约为 <strong>2.06</strong>——比一张纸「多」出一点点，这正是「奇怪吸引子」（strange attractor）得名的原因。</p>
+  </div>
+</section>
+
+<!-- ================= 03 实验室 ================= -->
+<section id="lab">
+  <p class="sec-tag">03 / 实验室</p>
+  <h2>亲手喂它一组参数</h2>
+  <div class="prose">
+    <p>下面这台「混沌发生器」是<strong>真的</strong>：每一帧都在用四阶龙格–库塔法实时积分那三个方程，改变滑杆，轨迹会当场重构。拖动画面可以旋转视角，滚轮缩放。注意——画面里没有任何随机数，每条线都是同一个确定性方程在五千多个时刻的位置连线。</p>
+  </div>
+  <div class="lab">
+    <div class="stage">
+      <canvas id="labCanvas" aria-label="可交互的洛伦兹吸引子：拖动旋转，滚轮缩放"></canvas>
+      <div class="stage-hint">拖动旋转 · 滚轮缩放 · RK4 实时积分</div>
+    </div>
+    <div class="panel">
+      <div class="ctrl">
+        <div class="ctrl-head"><label for="sigma">σ · 普朗特数</label><output id="sigmaV">10.0</output></div>
+        <input type="range" id="sigma" class="r-sigma" min="0" max="25" step="0.1" value="10">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><label for="rho">ρ · 瑞利数（油门）</label><output id="rhoV">28.0</output></div>
+        <input type="range" id="rho" class="r-rho" min="0" max="50" step="0.1" value="28">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><label for="beta">β · 长宽比（默认 8/3）</label><output id="betaV">2.67</output></div>
+        <input type="range" id="beta" class="r-beta" min="0.5" max="5" step="0.01" value="2.67">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><label for="speed">模拟速度</label><output id="speedV">14</output></div>
+        <input type="range" id="speed" class="r-speed" min="2" max="40" step="1" value="14">
+      </div>
+      <label class="switch"><input type="checkbox" id="chkFixed" checked><span class="track"></span>显示不动点 C₊ / C₋</label>
+      <label class="switch"><input type="checkbox" id="chkButterfly"><span class="track"></span>蝴蝶效应模式（放飞两条轨迹）</label>
+      <div class="btnrow">
+        <button class="btn primary" id="btnReseed">重新放飞</button>
+        <button class="btn" id="btnRandom">随机起点</button>
+      </div>
+      <p class="hintline" id="butterflyHint">打开开关，同时放飞两条初始只差 0.001 的轨迹。</p>
+      <div class="meter"><i id="distBar"></i></div>
+      <div class="readout" id="distVal">距离 ——</div>
+      <div class="readout" id="tVal">t = 0.0</div>
+      <div class="readout" id="stateVal">(x, y, z)</div>
+      <p class="regime" id="regime"></p>
+    </div>
+  </div>
+  <div class="prose" style="margin-top:22px">
+    <p>几个值得动手试试的玩法：把 <span class="s-rho">ρ</span> 慢慢调到 24 以下，看轨迹如何安静地熄火、停在一个点上；再调回 28，看它重新「发疯」。试试 <span class="s-sigma">σ</span> 很大或很小的极端情形。最推荐的，是打开蝴蝶效应，盯着距离条——两条轨迹起初形影不离，大约在某个时刻（取决于参数，通常几秒到十几秒）彻底分道扬镳，此后再也没有重合的迹象。<strong>这就是 1963 年那个下午，洛伦兹在打印机前看到的东西。</strong></p>
+  </div>
+</section>
+
+<!-- ================= 04 意义 ================= -->
+<section id="impact">
+  <p class="sec-tag">04 / 为什么你该在乎</p>
+  <h2>混沌不在远方，它在日常的每一处</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>🌪️ 天气预报</h3>
+      <p>大气是教科书级的混沌系统。确定性预报的实用上限大约只有<strong>两周</strong>——再往后，气象台只能给你概率，不能给你剧本。每一次「明天有雨」，都是对无穷初值误差的妥协。</p>
+    </div>
+    <div class="card">
+      <h3>🌀 湍流</h3>
+      <p>水龙头里的水声、机翼尾迹的抖动、咖啡杯里的漩涡——湍流是混沌在流体里的日常形态，至今没有完整的解析理论，被认为是经典物理最后的未解之谜之一。</p>
+    </div>
+    <div class="card">
+      <h3>🫀 心脏</h3>
+      <p>心室颤动是一种混沌式的失序：心肌的电活动看似混乱却并非无规。除颤器的一记电击，本质上是用一次「恰当的扰动」把心脏从混沌推回规则的节律。</p>
+    </div>
+    <div class="card">
+      <h3>🐇 种群与生态</h3>
+      <p>简单的种群增长模型，只要繁殖力稍微调大一点，就会从稳定走向两年周期、四年周期……然后一头扎进混沌震荡。生态治理的困难，有一半要算在混沌头上。</p>
+    </div>
+    <div class="card">
+      <h3>🪐 三体问题</h3>
+      <p>太阳、地球、月球的引力纠缠同样没有通用解析解。庞加莱在 1899 年就证明：确定性方程完全可以意味着不可积、不可预测。洛伦兹只是让这件事有了血有肉的形状。</p>
+    </div>
+    <div class="card">
+      <h3>🎲 随机与密码</h3>
+      <p>反过来用，混沌又是资源：确定却不可预测的轨道，被用来生成伪随机数、设计保密通信——「确定」与「不可预测」在这里握手言和。</p>
+    </div>
+  </div>
+  <div class="prose">
+    <p>但我想说的是更深处的一点：混沌并没有把随机性请进物理世界——世界依然是确定的，只是「确定」不再等于「可预报」。这或许是对自由意志最温和的一种致敬：<strong>未来不是被写死的剧本，而是一个对初始误差永远开放的活的系统。</strong></p>
+  </div>
+</section>
+
+<!-- ================= 05 延伸 ================= -->
+<section id="more">
+  <p class="sec-tag">05 / 延伸</p>
+  <h2>如果你想走得更远</h2>
+  <div class="prose">
+    <ul class="books">
+      <li><b>詹姆斯·格雷克《混沌：开创新科学》</b><br><span>写于 1987 年的混沌运动「第一纪元」目击记，洛伦兹的故事就在第一章。文学性的科普巅峰，中文译本也极好读。</span></li>
+      <li><b>史蒂夫·斯托加茨《非线性动力学与混沌》</b><br><span>想动手推导？这是最好的入口。对数学要求友好，从分叉到奇怪吸引子一路讲透，洛伦兹系统贯穿全书。</span></li>
+      <li><b>米歇尔·沃尔德罗普《复杂》</b><br><span>把视野从混沌扩展到整个复杂性科学：涌现、自组织、圣塔菲研究所。适合接着往下读。</span></li>
+    </ul>
+    <div class="fact"><b>冷知识 ①</b>经济学里著名的「洛伦兹曲线」（衡量收入不平等）出自另一位洛伦兹——美国经济学家马克斯·O·洛伦兹，1907 年提出，和气象学家爱德华毫无关系。查文献时小心重名。</div>
+    <div class="fact"><b>冷知识 ②</b>「混沌」这个词在科学语义里的普及，很大程度上要归功于格雷克 1987 年那本同名畅销书；而「周期三意味着混沌」这句著名的数学定论，来自李天岩与詹姆斯·约克 1975 年的论文。</div>
+    <div class="fact"><b>冷知识 ③</b>上世纪 80 年代，物理学家郝柏林等人把混沌与复杂性研究系统地介绍进中国，曾在学界掀起过一股不小的热潮——你小时候听说的「混沌」，说不定就是这波余温。</div>
+    <div class="fact"><b>冷知识 ④</b>洛伦兹本人安静、勤恳、生活简朴，是典型的学院派科学家，很难把「颠覆者」三个字和他联系起来。颠覆一个世界观，有时候只需要一次懒得抄数字。</div>
+    <div class="chips">
+      <a href="https://en.wikipedia.org/wiki/Lorenz_system" target="_blank" rel="noopener">Wikipedia · Lorenz system</a>
+      <a href="https://en.wikipedia.org/wiki/Butterfly_effect" target="_blank" rel="noopener">Wikipedia · Butterfly effect</a>
+      <a href="https://en.wikipedia.org/wiki/Edward_Norton_Lorenz" target="_blank" rel="noopener">Wikipedia · Edward N. Lorenz</a>
+      <a href="https://en.wikipedia.org/wiki/Strange_attractor" target="_blank" rel="noopener">Wikipedia · Strange attractor</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>本页所有轨迹由浏览器实时积分（RK4，dt = 0.0055），无随机数、无外部依赖、无构建产物。</p>
+  <p>「混沌：当现在决定未来，但粗略的现在并不能大致决定未来。」—— 献给爱德华·诺顿·洛伦兹（1917–2008）</p>
+  <p class="mono">网页工厂 · FX 工位 · 手工制造 · 2026</p>
+</footer>
+
+<noscript><p>本页的蝴蝶需要 JavaScript 才能扇动翅膀——请开启后刷新。</p></noscript>
+
+<script>
+(() => {
+  'use strict';
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const $ = (id) => document.getElementById(id);
+
+  /* ---------------- 洛伦兹系统：导数与 RK4 ---------------- */
+  function deriv(s, p) {
+    return [
+      p.sigma * (s[1] - s[0]),
+      s[0] * (p.rho - s[2]) - s[1],
+      s[0] * s[1] - p.beta * s[2]
+    ];
+  }
+  function rk4(s, p, dt) {
+    const k1 = deriv(s, p);
+    const s2 = [s[0] + dt / 2 * k1[0], s[1] + dt / 2 * k1[1], s[2] + dt / 2 * k1[2]];
+    const k2 = deriv(s2, p);
+    const s3 = [s[0] + dt / 2 * k2[0], s[1] + dt / 2 * k2[1], s[2] + dt / 2 * k2[2]];
+    const k3 = deriv(s3, p);
+    const s4 = [s[0] + dt * k3[0], s[1] + dt * k3[1], s[2] + dt * k3[2]];
+    const k4 = deriv(s4, p);
+    return [
+      s[0] + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]),
+      s[1] + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]),
+      s[2] + dt / 6 * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2])
+    ];
+  }
+
+  /* ---------------- 场景：积分 + 投影 + 绘制 ---------------- */
+  class Scene {
+    constructor(canvas, opt) {
+      opt = opt || {};
+      this.cv = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.p = { sigma: 10, rho: 28, beta: 8 / 3 };
+      if (opt.p) Object.assign(this.p, opt.p);
+      this.maxPts = opt.maxPts || 5200;
+      this.dt = 0.0055;
+      this.stepsPerFrame = opt.steps || 12;
+      this.theta = opt.theta != null ? opt.theta : 0.7;
+      this.phi = opt.phi != null ? opt.phi : 0.45;
+      this.zoom = 1;
+      this.autoRotate = opt.autoRotate !== false;
+      this.reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+      this.showFixed = !!opt.showFixed;
+      this.ghost = null;
+      this.butterfly = false;
+      this.dirty = false;
+      this.w = 0; this.h = 0; this.dpr = 1;
+      this.reseed([1, 1, 1.05]);
+      this.resize();
+      if (window.ResizeObserver) {
+        new ResizeObserver(() => this.resize()).observe(canvas);
+      }
+      window.addEventListener('resize', () => this.resize());
+      this.bindPointer();
+      if (this.reduced) { this.prefill(); this.render(); }
+    }
+
+    resize() {
+      const parent = this.cv.parentElement;
+      if (!parent) return;
+      const w = parent.clientWidth, h = parent.clientHeight;
+      if (!w || !h) return;
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.w = w; this.h = h;
+      this.cv.width = Math.round(w * this.dpr);
+      this.cv.height = Math.round(h * this.dpr);
+      this.dirty = true;
+    }
+
+    bindPointer() {
+      const cv = this.cv;
+      let drag = false, lx = 0, ly = 0;
+      cv.addEventListener('pointerdown', (e) => {
+        drag = true; lx = e.clientX; ly = e.clientY;
+        if (cv.setPointerCapture) { try { cv.setPointerCapture(e.pointerId); } catch (err) {} }
+      });
+      cv.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const dx = e.clientX - lx, dy = e.clientY - ly;
+        lx = e.clientX; ly = e.clientY;
+        this.theta += dx * 0.005;
+        this.phi = clamp(this.phi + dy * 0.004, 0.05, 1.45);
+        this.dirty = true;
+      });
+      const end = () => { drag = false; };
+      cv.addEventListener('pointerup', end);
+      cv.addEventListener('pointercancel', end);
+      cv.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        this.zoom = clamp(this.zoom * Math.exp(-e.deltaY * 0.0012), 0.45, 2.6);
+        this.dirty = true;
+      }, { passive: false });
+    }
+
+    reseed(state) {
+      this.state = state.slice();
+      this.pts = [];
+      this.t = 0;
+      if (this.ghost) {
+        this.ghost.state = [state[0] + 0.001, state[1], state[2]];
+        this.ghost.pts = [];
+      }
+    }
+
+    setButterfly(on) {
+      this.butterfly = on;
+      if (on) {
+        if (!this.ghost) {
+          this.ghost = {
+            state: [this.state[0] + 0.001, this.state[1], this.state[2]],
+            pts: []
+          };
+          if (this.reduced) this.prefillGhost();
+        }
+      } else {
+        this.ghost = null;
+      }
+    }
+
+    prefillGhost() {
+      const g = this.ghost;
+      if (!g) return;
+      for (let i = 0; i < this.maxPts; i++) {
+        g.state = rk4(g.state, this.p, this.dt);
+        g.pts.push(g.state[0], g.state[1], g.state[2]);
+      }
+    }
+
+    prefill() {
+      for (let i = 0; i < this.maxPts; i++) {
+        this.state = rk4(this.state, this.p, this.dt);
+        this.t += this.dt;
+        this.pts.push(this.state[0], this.state[1], this.state[2]);
+      }
+      if (this.ghost) this.prefillGhost();
+    }
+
+    refreshStatic() {
+      this.pts = [];
+      if (this.ghost) this.ghost.pts = [];
+      this.t = 0;
+      this.prefill();
+      this.render();
+    }
+
+    advance() {
+      const n = this.stepsPerFrame;
+      const cap = this.maxPts * 3;
+      for (let i = 0; i < n; i++) {
+        this.state = rk4(this.state, this.p, this.dt);
+        this.t += this.dt;
+        this.pts.push(this.state[0], this.state[1], this.state[2]);
+        if (this.ghost) {
+          this.ghost.state = rk4(this.ghost.state, this.p, this.dt);
+          this.ghost.pts.push(this.ghost.state[0], this.ghost.state[1], this.ghost.state[2]);
+        }
+      }
+      if (this.pts.length > cap) this.pts.splice(0, this.pts.length - cap);
+      if (this.ghost && this.ghost.pts.length > cap) {
+        this.ghost.pts.splice(0, this.ghost.pts.length - cap);
+      }
+    }
+
+    distance() {
+      if (!this.ghost) return 0;
+      const a = this.state, b = this.ghost.state;
+      return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    }
+
+    render() {
+      const ctx = this.ctx, w = this.w, h = this.h;
+      if (!w || !h) return;
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      if (this.autoRotate && !this.reduced) this.theta += 0.0016;
+
+      const cz = 20;
+      const scale = (Math.min(w, h) / 58) * this.zoom;
+      const ct = Math.cos(this.theta), st = Math.sin(this.theta);
+      const cp = Math.cos(this.phi), sp = Math.sin(this.phi);
+      const cx = w / 2, cy = h / 2, F = 2400;
+
+      const proj = (x, y, z) => {
+        const Y0 = y, Z0 = z - cz;
+        const xr = x * ct - Y0 * st;
+        const yr = x * st + Y0 * ct;
+        const up = yr * sp + Z0 * cp;
+        const depth = yr * cp - Z0 * sp;
+        const per = F / (F + depth * scale);
+        return [cx + xr * scale * per, cy - up * scale * per];
+      };
+
+      const drawTrail = (pts, colorFn, width) => {
+        const n = (pts.length / 3) | 0;
+        if (n < 2) return;
+        const batch = 20;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.globalCompositeOperation = 'lighter';
+        let prev = proj(pts[0], pts[1], pts[2]);
+        for (let s0 = 1; s0 < n; s0 += batch) {
+          const e = Math.min(s0 + batch - 1, n - 1);
+          ctx.beginPath();
+          ctx.moveTo(prev[0], prev[1]);
+          for (let j = s0; j <= e; j++) {
+            const q = proj(pts[j * 3], pts[j * 3 + 1], pts[j * 3 + 2]);
+            ctx.lineTo(q[0], q[1]);
+            prev = q;
+          }
+          const midZ = pts[((s0 + e) >> 1) * 3 + 2];
+          const rec = s0 / n;
+          ctx.strokeStyle = colorFn(clamp(midZ / 50, 0, 1), rec);
+          ctx.stroke();
+        }
+        ctx.globalCompositeOperation = 'source-over';
+      };
+
+      const mainColor = (zn, rec) =>
+        'hsla(' + (192 + zn * 88) + ', 85%, ' + (56 + rec * 12) + '%, ' + (0.08 + 0.85 * Math.pow(rec, 1.7)) + ')';
+      const ghostColor = (zn, rec) =>
+        'hsla(36, 95%, 62%, ' + (0.10 + 0.85 * Math.pow(rec, 1.4)) + ')';
+
+      drawTrail(this.pts, mainColor, 1.6);
+      if (this.ghost) drawTrail(this.ghost.pts, ghostColor, 1.5);
+
+      /* 不动点标记 */
+      if (this.showFixed) {
+        const mark = (x, y, z, label) => {
+          const q = proj(x, y, z);
+          ctx.strokeStyle = 'rgba(233,238,248,.85)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(q[0], q[1], 3.4, 0, TAU); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(q[0] - 7, q[1]); ctx.lineTo(q[0] + 7, q[1]);
+          ctx.moveTo(q[0], q[1] - 7); ctx.lineTo(q[0], q[1] + 7);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(233,238,248,.8)';
+          ctx.font = '11px Menlo, Consolas, monospace';
+          ctx.fillText(label, q[0] + 9, q[1] - 8);
+        };
+        if (this.p.rho > 1) {
+          const fx = Math.sqrt(this.p.beta * (this.p.rho - 1));
+          mark(fx, fx, this.p.rho - 1, 'C+');
+          mark(-fx, -fx, this.p.rho - 1, 'C-');
+        } else {
+          mark(0, 0, 0, 'O');
+        }
+      }
+
+      /* 轨迹端点的辉光 */
+      const glow = (s3, hue) => {
+        const q = proj(s3[0], s3[1], s3[2]);
+        const g = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], 12);
+        g.addColorStop(0, 'rgba(255,255,255,.95)');
+        g.addColorStop(0.3, 'hsla(' + hue + ', 90%, 68%, .8)');
+        g.addColorStop(1, 'hsla(' + hue + ', 90%, 68%, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(q[0], q[1], 12, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(q[0], q[1], 2, 0, TAU); ctx.fill();
+      };
+      glow(this.state, 200);
+      if (this.ghost) glow(this.ghost.state, 36);
+    }
+  }
+
+  /* ---------------- 实例化两个场景 ---------------- */
+  const heroScene = new Scene($('heroCanvas'), { steps: 11, maxPts: 5600, phi: 0.42, theta: 0.7 });
+  const labScene = new Scene($('labCanvas'), { steps: 14, maxPts: 5600, phi: 0.5, theta: 2.4, showFixed: true });
+
+  /* ---------------- 控件绑定 ---------------- */
+  const elSigma = $('sigma'), elRho = $('rho'), elBeta = $('beta'), elSpeed = $('speed');
+  const outSigma = $('sigmaV'), outRho = $('rhoV'), outBeta = $('betaV'), outSpeed = $('speedV');
+  const regimeEl = $('regime');
+
+  function rhoCritical(sigma, beta) {
+    if (sigma <= beta + 1) return null;
+    return sigma * (sigma + beta + 3) / (sigma - beta - 1);
+  }
+
+  function refreshRegime() {
+    const sigma = parseFloat(elSigma.value);
+    const rho = parseFloat(elRho.value);
+    const beta = parseFloat(elBeta.value);
+    let txt;
+    if (rho <= 1) {
+      txt = '当前状态：ρ ≤ 1，只有原点一个不动点，且它是稳定的——所有轨迹最终都会安静地停在那里，混沌熄火。';
+    } else {
+      const rc = rhoCritical(sigma, beta);
+      if (rc == null) {
+        txt = '当前状态：σ ≤ β + 1，分岔结构更复杂（存在滞回）：静止与打转两种命运可以共存，系统有「记忆」。';
+      } else if (rho < rc) {
+        txt = '当前状态：1 < ρ < ρ_H ≈ ' + rc.toFixed(2) + '。两个不动点 C₊、C₋ 稳定，轨迹最终会被「吸」到其中一个上静止。把 ρ 再调大一点试试。';
+      } else {
+        txt = '当前状态：ρ ≥ ρ_H ≈ ' + rc.toFixed(2) + '。C₊、C₋ 失稳，轨迹绕着它们永不停歇地打转、跳跃，从不重复——这就是混沌。';
+      }
+    }
+    regimeEl.textContent = txt;
+  }
+
+  function onParams() {
+    labScene.p.sigma = parseFloat(elSigma.value);
+    labScene.p.rho = parseFloat(elRho.value);
+    labScene.p.beta = parseFloat(elBeta.value);
+    outSigma.textContent = labScene.p.sigma.toFixed(1);
+    outRho.textContent = labScene.p.rho.toFixed(1);
+    outBeta.textContent = labScene.p.beta.toFixed(2);
+    refreshRegime();
+    if (labScene.reduced) labScene.refreshStatic();
+  }
+  elSigma.addEventListener('input', onParams);
+  elRho.addEventListener('input', onParams);
+  elBeta.addEventListener('input', onParams);
+  elSpeed.addEventListener('input', () => {
+    labScene.stepsPerFrame = parseInt(elSpeed.value, 10);
+    outSpeed.textContent = elSpeed.value;
+  });
+
+  $('chkFixed').addEventListener('change', (e) => {
+    labScene.showFixed = e.target.checked;
+    if (labScene.reduced) labScene.render();
+  });
+
+  const chkButterfly = $('chkButterfly');
+  const butterflyHint = $('butterflyHint');
+  chkButterfly.addEventListener('change', (e) => {
+    const on = e.target.checked;
+    labScene.setButterfly(on);
+    butterflyHint.textContent = on
+      ? '已放飞：琥珀色那条与主轨迹的起点只差 0.001。盯着距离条，看它们多久彻底分家。'
+      : '打开开关，同时放飞两条初始只差 0.001 的轨迹。';
+    if (labScene.reduced) labScene.render();
+  });
+
+  $('btnReseed').addEventListener('click', () => {
+    labScene.reseed([1, 1, 1.05]);
+    if (labScene.reduced) labScene.refreshStatic();
+  });
+  $('btnRandom').addEventListener('click', () => {
+    const r = () => Math.random() * 2 - 1;
+    labScene.reseed([r() * 14, r() * 14, 2 + Math.random() * 45]);
+    if (labScene.reduced) labScene.refreshStatic();
+  });
+
+  /* ---------------- HUD ---------------- */
+  const distBar = $('distBar'), distVal = $('distVal'), tVal = $('tVal'), stateVal = $('stateVal');
+  function updateHUD() {
+    const s = labScene;
+    tVal.textContent = 't = ' + s.t.toFixed(1);
+    const st = s.state;
+    stateVal.textContent = '(x, y, z) = (' + st[0].toFixed(2) + ', ' + st[1].toFixed(2) + ', ' + st[2].toFixed(2) + ')';
+    if (s.ghost) {
+      const d = s.distance();
+      const pct = clamp((Math.log10(Math.max(d, 1e-4)) + 3) / 4, 0, 1) * 100;
+      distBar.style.width = pct.toFixed(1) + '%';
+      let label;
+      if (d < 10) {
+        label = '距离 ' + (d < 0.01 ? d.toExponential(1) : d.toFixed(3)) + '（初始只差 0.001）';
+      } else {
+        label = '距离 ' + d.toFixed(1) + ' —— 已完全分家，再无重合的迹象';
+      }
+      distVal.textContent = label;
+    } else {
+      distBar.style.width = '0%';
+      distVal.textContent = '距离 ——（开启蝴蝶效应后可见）';
+    }
+  }
+
+  /* ---------------- 主循环 ---------------- */
+  let frame = 0;
+  function loop() {
+    frame++;
+    if (!heroScene.reduced) { heroScene.advance(); heroScene.render(); }
+    else if (heroScene.dirty) { heroScene.render(); heroScene.dirty = false; }
+    if (!labScene.reduced) { labScene.advance(); labScene.render(); }
+    else if (labScene.dirty) { labScene.render(); labScene.dirty = false; }
+    if (frame % 6 === 0) updateHUD();
+    requestAnimationFrame(loop);
+  }
+  refreshRegime();
+  updateHUD();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

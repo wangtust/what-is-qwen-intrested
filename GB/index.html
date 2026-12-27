@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="深海：一次从海面到一万零九百零七米的纸上下潜。光照带、暮光带、午夜带、深渊带、超深渊带——写给同样对黑暗着迷的你。">
+<meta name="theme-color" content="#02060c">
+<title>深海：向下 10,907 米的邀请</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌊</text></svg>">
+<style>
+:root{
+  --ink:#dff3ff;
+  --dim:#8fb4c9;
+  --accent:#4fd8eb;
+  --accent2:#9b7bff;
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --mono:ui-monospace,"SF Mono",Consolas,"Courier New",monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:#02060c;
+  color:var(--ink);
+  font-family:var(--sans);
+  line-height:1.85;
+  overflow-x:hidden;
+}
+::selection{background:var(--accent);color:#04222e}
+
+/* ---------- 海洋雪（前景粒子层） ---------- */
+#snow{position:fixed;inset:0;z-index:30;pointer-events:none}
+
+/* ---------- 顶栏 ---------- */
+.site{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:14px 30px;
+  background:linear-gradient(180deg,rgba(2,8,15,.88),rgba(2,8,15,0));
+}
+.brand{
+  font-family:var(--serif);font-size:19px;letter-spacing:.4em;text-indent:.4em;
+  color:#eaf7ff;text-decoration:none;
+}
+.site nav a{
+  color:#9fc6da;text-decoration:none;margin-left:22px;
+  font-size:13px;letter-spacing:.14em;transition:color .25s;
+}
+.site nav a:hover{color:var(--accent)}
+@media(max-width:820px){.site nav{display:none}}
+
+/* ---------- 左侧深度计 ---------- */
+#gauge{
+  position:fixed;left:24px;top:50%;transform:translateY(-50%);
+  z-index:40;display:flex;flex-direction:column;align-items:center;gap:12px;
+}
+.g-head{text-align:center;line-height:1.4}
+#depthVal{display:block;font-family:var(--mono);font-size:13px;color:#7fe3f2;white-space:nowrap}
+#zoneName{display:block;font-size:11px;color:var(--dim);letter-spacing:.2em;margin-top:3px}
+.g-rail{
+  position:relative;width:2px;height:46vh;border-radius:2px;
+  background:linear-gradient(180deg,#4fd8eb 0%,rgba(79,216,235,.5) 55%,rgba(79,216,235,.06) 100%);
+}
+.g-mark{
+  position:absolute;left:50%;top:0;transform:translate(-50%,-50%);
+  width:12px;height:12px;border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 12px var(--accent),0 0 32px rgba(79,216,235,.55);
+}
+.g-tick{
+  position:absolute;left:10px;transform:translateY(-50%);
+  font-family:var(--mono);font-size:10px;color:#54798c;white-space:nowrap;
+}
+@media(max-width:980px){#gauge{display:none}}
+
+/* ---------- 首屏 ---------- */
+.hero{
+  min-height:100vh;min-height:100svh;position:relative;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  text-align:center;padding:120px 24px 90px;
+  background:linear-gradient(180deg,#0d5c8c 0%,#0a4570 46%,#063054 100%);
+}
+.hero .kicker{font-size:12px;letter-spacing:.52em;text-indent:.52em;color:#9fd8ef;margin-bottom:30px}
+.hero h1{
+  font-family:var(--serif);font-weight:600;
+  font-size:clamp(64px,15vw,150px);letter-spacing:.22em;text-indent:.22em;
+  color:#f2fbff;text-shadow:0 0 70px rgba(79,216,235,.4);
+}
+.hero .en{letter-spacing:.85em;text-indent:.85em;color:#bfe3f2;margin-top:12px;font-size:13px}
+.hero .sub{max-width:580px;margin:36px auto 0;color:#d3ecf7;font-size:17px}
+.hero .stats{display:flex;gap:44px;margin-top:48px;flex-wrap:wrap;justify-content:center}
+.stat b{display:block;font-family:var(--serif);font-size:27px;color:#fff;font-weight:600}
+.stat span{font-size:12px;color:#9cc9de;letter-spacing:.08em}
+.hero .hint{margin-top:60px;color:#8fc3d8;font-size:12.5px;letter-spacing:.22em}
+.hero .dive-link{
+  display:inline-block;margin-top:20px;color:#eaf9ff;text-decoration:none;
+  font-size:14px;letter-spacing:.3em;text-indent:.3em;
+  border:1px solid rgba(159,216,239,.45);border-radius:999px;padding:10px 26px;
+  transition:all .3s;
+}
+.hero .dive-link:hover{border-color:var(--accent);color:var(--accent);box-shadow:0 0 24px rgba(79,216,235,.25)}
+.arrow{margin-top:26px;color:#9fd8ef;font-size:20px;animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0);opacity:.9}50%{transform:translateY(11px);opacity:.45}}
+
+/* ---------- 五个深度带 ---------- */
+.zone{padding:15vh 26px;position:relative}
+.zone-inner{max-width:820px;margin:0 auto}
+.zone-tag{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+.zone-num{font-family:var(--mono);font-size:13px;color:var(--accent);letter-spacing:.3em}
+.zone h2{font-family:var(--serif);font-weight:600;font-size:clamp(34px,6vw,54px);color:#f0faff;text-shadow:0 0 40px rgba(79,216,235,.18)}
+.zone .latin{font-style:italic;color:var(--dim);font-size:15px}
+.depth-badge{
+  display:inline-block;margin-top:16px;padding:6px 16px;
+  border:1px solid rgba(79,216,235,.35);border-radius:999px;
+  color:#a8e6f2;font-size:13px;letter-spacing:.15em;font-family:var(--mono);
+}
+.zone-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:36px 0 8px}
+.zone-stats div{
+  background:rgba(4,16,27,.55);border:1px solid rgba(120,180,210,.14);
+  border-radius:12px;padding:14px 16px;
+}
+.zone-stats b{display:block;font-size:11.5px;color:var(--accent);letter-spacing:.22em;margin-bottom:6px;font-weight:600}
+.zone-stats span{font-size:13.5px;color:#cfe4ef;line-height:1.6;display:block}
+.zone p{color:#c9dfeb;font-size:16.5px;margin-top:24px}
+.zone .note{
+  border-left:2px solid rgba(79,216,235,.55);padding:6px 0 6px 20px;
+  color:#a9cfe0;font-size:15px;margin-top:30px;
+}
+@media(max-width:760px){.zone-stats{grid-template-columns:repeat(2,1fr)}}
+
+#dive{background:linear-gradient(180deg,#063054 0%,#083d63 100%)}
+#zone-1{background:linear-gradient(180deg,#083d63 0%,#052640 100%)}
+#zone-2{background:linear-gradient(180deg,#052640 0%,#031627 100%)}
+#zone-3{background:linear-gradient(180deg,#031627 0%,#020b16 100%)}
+#zone-4{background:linear-gradient(180deg,#020b16 0%,#000208 100%)}
+
+/* ---------- 通用章节 ---------- */
+.section{padding:14vh 26px;background:#010609;position:relative}
+.section.alt{background:#020810}
+.sec-head{max-width:860px;margin:0 auto}
+.sec-head .k{color:var(--accent);letter-spacing:.42em;font-size:12px;font-family:var(--mono)}
+.sec-head h2{font-family:var(--serif);font-weight:600;font-size:clamp(30px,5vw,44px);margin-top:12px;color:#f0faff}
+.sec-head p{color:var(--dim);margin-top:16px;font-size:16px;max-width:720px}
+
+/* ---------- 生物卡片 ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:18px;max-width:1080px;margin:48px auto 0}
+.card{
+  background:linear-gradient(180deg,rgba(13,32,48,.92),rgba(6,16,26,.92));
+  border:1px solid rgba(120,180,210,.14);border-radius:16px;padding:26px 24px;
+  transition:transform .35s,border-color .35s,box-shadow .35s;
+}
+.card:hover{
+  transform:translateY(-6px);border-color:rgba(79,216,235,.45);
+  box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 0 1px rgba(79,216,235,.12);
+}
+.card .orb{
+  width:52px;height:52px;border-radius:50%;margin-bottom:16px;
+  display:flex;align-items:center;justify-content:center;font-size:24px;
+  background:radial-gradient(circle at 35% 30%,rgba(79,216,235,.35),rgba(10,30,45,.9));
+  border:1px solid rgba(79,216,235,.3);
+}
+.card h3{font-family:var(--serif);font-weight:600;font-size:20px;color:#eef9ff}
+.card .sci{font-size:12.5px;color:var(--dim);font-style:italic;margin:4px 0 12px}
+.card p{font-size:14.5px;color:#bcd7e4}
+.card .depth-tag{
+  display:inline-block;margin-top:16px;font-size:11.5px;color:#7fd4e6;
+  border:1px solid rgba(79,216,235,.3);border-radius:999px;padding:3px 12px;
+  letter-spacing:.08em;font-family:var(--mono);
+}
+
+/* ---------- 热液喷口 ---------- */
+.vent-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:44px;max-width:1000px;margin:44px auto 0;align-items:start}
+.vent-grid p{color:#c9dfeb;font-size:16.5px;margin-top:20px}
+.spec{
+  background:rgba(8,20,30,.72);border:1px solid rgba(120,180,210,.16);
+  border-radius:16px;padding:26px;
+}
+.spec h3{font-family:var(--serif);font-size:18px;color:#eaf9ff;margin-bottom:10px}
+.spec ul{list-style:none}
+.spec li{
+  display:flex;justify-content:space-between;gap:14px;
+  padding:11px 0;border-bottom:1px dashed rgba(120,180,210,.16);
+  font-size:13.5px;color:#cfe4ef;
+}
+.spec li:last-child{border-bottom:none}
+.spec li b{color:#8fe3f0;font-weight:600;white-space:nowrap}
+@media(max-width:860px){.vent-grid{grid-template-columns:1fr}}
+
+/* ---------- 压力计算器 ---------- */
+.calc-box{
+  max-width:730px;margin:46px auto 0;
+  background:rgba(6,18,28,.82);border:1px solid rgba(79,216,235,.25);
+  border-radius:20px;padding:36px 34px;
+  box-shadow:0 0 60px rgba(79,216,235,.06) inset;
+}
+.calc-row{display:flex;gap:16px;align-items:center;margin-top:8px}
+input[type=range]{flex:1;accent-color:var(--accent);height:4px;cursor:pointer}
+.calc-num{
+  width:110px;background:#04121e;border:1px solid rgba(120,180,210,.3);
+  border-radius:10px;color:#eaf9ff;font-family:var(--mono);font-size:15px;
+  padding:9px 12px;text-align:right;
+}
+.calc-num:focus{outline:none;border-color:var(--accent)}
+.calc-label{font-size:13px;color:var(--dim);letter-spacing:.15em}
+.presets{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.presets button{
+  background:transparent;border:1px solid rgba(120,180,210,.3);color:#a9d4e4;
+  padding:6px 15px;border-radius:999px;cursor:pointer;font-size:13px;
+  font-family:var(--sans);transition:all .25s;
+}
+.presets button:hover{border-color:var(--accent);color:var(--accent)}
+.outputs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:30px}
+.outputs div{background:rgba(10,26,40,.85);border-radius:12px;padding:18px 10px;text-align:center}
+.outputs b{display:block;font-family:var(--serif);font-size:23px;color:#eaf9ff;font-weight:600}
+.outputs span{font-size:12px;color:var(--dim);letter-spacing:.06em}
+.quote-line{margin-top:24px;color:#8fe3f0;font-size:15px;text-align:center;min-height:1.8em}
+.calc-note{margin-top:14px;font-size:12px;color:#5f7f92;text-align:center}
+@media(max-width:600px){.outputs{grid-template-columns:1fr}}
+
+/* ---------- 数据速览 ---------- */
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:16px;max-width:1040px;margin:48px auto 0}
+.fact{
+  border:1px solid rgba(120,180,210,.14);border-radius:14px;
+  padding:24px 22px;background:rgba(5,14,22,.72);
+  transition:border-color .3s,transform .3s;
+}
+.fact:hover{border-color:rgba(79,216,235,.4);transform:translateY(-4px)}
+.fact b{font-family:var(--serif);font-size:29px;color:#7fe3f2;display:block;font-weight:600;line-height:1.3}
+.fact span{font-size:13.5px;color:#b8d4e2;display:block;margin-top:10px}
+
+/* ---------- 尾声 ---------- */
+.coda{
+  padding:17vh 26px 11vh;text-align:center;
+  background:radial-gradient(ellipse at 50% 0%,#04121e 0%,#000205 70%);
+}
+.coda h2{font-family:var(--serif);font-weight:600;font-size:clamp(28px,4.5vw,40px);color:#f0faff}
+.coda p{max-width:640px;margin:24px auto 0;color:#c3dbe8;font-size:16.5px}
+.coda .sign{margin-top:44px;color:#5f8ba1;font-size:13.5px;letter-spacing:.15em}
+
+footer{
+  padding:56px 26px 90px;text-align:center;
+  color:#56788c;font-size:12.5px;background:#000205;line-height:2;
+}
+footer a{color:#7fb6cc;text-decoration:none}
+footer a:hover{color:var(--accent)}
+
+/* ---------- 入场动画 ---------- */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .9s ease,transform .9s ease}
+.reveal.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none;transition:none}
+  .arrow{animation:none}
+}
+</style>
+</head>
+<body>
+
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<header class="site">
+  <a class="brand" href="#top">深海</a>
+  <nav>
+    <a href="#dive">下潜</a>
+    <a href="#life">生物</a>
+    <a href="#vents">热液</a>
+    <a href="#pressure">压力</a>
+    <a href="#data">数字</a>
+  </nav>
+</header>
+
+<aside id="gauge" aria-hidden="true">
+  <div class="g-head">
+    <span id="depthVal">-0 m</span>
+    <span id="zoneName">海面</span>
+  </div>
+  <div class="g-rail">
+    <div class="g-mark" id="gaugeMark"></div>
+    <span class="g-tick" style="top:0%">0</span>
+    <span class="g-tick" style="top:18.3%">2k</span>
+    <span class="g-tick" style="top:36.7%">4k</span>
+    <span class="g-tick" style="top:55.0%">6k</span>
+    <span class="g-tick" style="top:73.3%">8k</span>
+    <span class="g-tick" style="top:100%">10.9k</span>
+  </div>
+</aside>
+
+<main>
+
+  <!-- ============ 首屏 ============ -->
+  <section class="hero" id="top">
+    <div class="kicker">SCROLL TO DESCEND · 一次手动下潜</div>
+    <h1>深海</h1>
+    <div class="en">THE DEEP</div>
+    <p class="sub">它覆盖了地球七成的表面，却直到今天，仍是我们这颗行星上被了解得最少的一片。这一页想带你潜一万米——从有光的地方，一直潜到没有光的地方。</p>
+    <div class="stats">
+      <div class="stat"><b>10,907 m</b><span>已知最深海域 · 挑战者深底</span></div>
+      <div class="stat"><b>71%</b><span>地球表面被海洋覆盖</span></div>
+      <div class="stat"><b>约 80%</b><span>海底仍未经高分辨率测绘</span></div>
+    </div>
+    <div class="hint">小提示：点击页面任意处，可以制造一小簇生物荧光</div>
+    <a class="dive-link" href="#dive">开始下潜 ↓</a>
+    <div class="arrow">▼</div>
+  </section>
+
+  <!-- ============ 01 阳光带 ============ -->
+  <section class="zone" id="dive" data-zone="0">
+    <div class="zone-inner reveal" id="zone-0-inner">
+      <div class="zone-tag">
+        <span class="zone-num">01</span>
+        <h2>阳光带</h2>
+        <span class="latin">Epipelagic · 日光所及之处</span>
+      </div>
+      <span class="depth-badge">0 – 200 m</span>
+      <div class="zone-stats">
+        <div><b>光照</b><span>全部可见光均可到达</span></div>
+        <div><b>水温</b><span>约 0 – 30 °C（随纬度）</span></div>
+        <div><b>压力</b><span>1 – 21 个大气压</span></div>
+        <div><b>身份</b><span>光合作用的舞台，海洋食物的起点</span></div>
+      </div>
+      <p>这是海洋最薄的一层皮肤：平均不到两百米，只占整个海洋体积的百分之几。但正是这一层，供养了地球上几乎所有我们熟悉的热闹——珊瑚礁、渔场、台风的水汽，以及人类关于海洋的全部浪漫想象。</p>
+      <p>这里生活着数量多到难以计数的浮游植物。它们小得必须在显微镜下才能看清，却完成了地球大约一半的光合作用。换句话说：你呼吸的每两口空气里，就有一口来自这片薄薄的水层。真正的主角故事，发生在光够不到的地方。</p>
+    </div>
+  </section>
+
+  <!-- ============ 02 暮光带 ============ -->
+  <section class="zone" id="zone-1">
+    <div class="zone-inner reveal">
+      <div class="zone-tag">
+        <span class="zone-num">02</span>
+        <h2>暮光带</h2>
+        <span class="latin">Mesopelagic · 最后的光</span>
+      </div>
+      <span class="depth-badge">200 – 1,000 m</span>
+      <div class="zone-stats">
+        <div><b>光照</b><span>仅剩微弱的蓝色，红光最先消失</span></div>
+        <div><b>水温</b><span>约 4 – 20 °C</span></div>
+        <div><b>压力</b><span>21 – 101 个大气压</span></div>
+        <div><b>身份</b><span>生物发光成为主光源</span></div>
+      </div>
+      <p>蓝光最后离开这里。再往下，颜色一种种熄灭，到五百米时只剩最深的那种蓝——以及生命自己制造的光。据估计，这一层里绝大多数动物都会发光：用来打招呼、求偶、诱捕，或者干脆把自己照得和上方透下来的天光一样亮，让下方的猎手看不见自己的剪影。这种骗术叫「反照明」，是暮光带最普遍的隐身术。</p>
+      <p>每天黄昏，数以亿吨计的灯笼鱼、鱿鱼和磷虾从六七百米的黑暗里集体上浮，到海面吃掉一大顿浮游植物，天亮前又退回深处。这是地球上最大规模的动物迁徙——它不挑季节，它每天都发生。上世纪四十年代，声呐操作员一度以为自己发现了「假海底」：船底总有一层随昼夜起伏的神秘回波。后来才明白，那是一层鱼。</p>
+    </div>
+  </section>
+
+  <!-- ============ 03 午夜带 ============ -->
+  <section class="zone" id="zone-2">
+    <div class="zone-inner reveal">
+      <div class="zone-tag">
+        <span class="zone-num">03</span>
+        <h2>午夜带</h2>
+        <span class="latin">Bathypelagic · 永夜</span>
+      </div>
+      <span class="depth-badge">1,000 – 4,000 m</span>
+      <div class="zone-stats">
+        <div><b>光照</b><span>零。唯一的光来自生命本身</span></div>
+        <div><b>水温</b><span>约 4 °C</span></div>
+        <div><b>压力</b><span>101 – 400 个大气压</span></div>
+        <div><b>身份</b><span>鮟鱇的猎场，抹香鲸的食堂</span></div>
+      </div>
+      <p>一千米以下，阳光从未到访。这片黑暗不是比喻，而是字面意义上的、持续了数十亿年的黑暗。没有季节，没有植物，没有方向——只有偶尔划过的冷光：一串、一点、一团幽蓝。如果关掉潜水器的灯，你会体验到比任何噩梦都彻底的黑。</p>
+      <p>抹香鲸是这里的顶级猎手。它能屏息潜到两千米深处，在完全的黑暗里猎杀鱿鱼，皮肤上至今留着巨型鱿鱼吸盘留下的圆形疤痕。而说到黑暗中的执念，不能不提鮟鱇：额头上那根「钓竿」其实是一根变形的背鳍，末端的灯笼里住着发光细菌——灯不是自己的，是种出来的。更极端的是求偶：体型小得多的雄鱼一旦咬住雌鱼，便与之血管相连、渐渐融合，最终只剩一副精巢，挂在伴侣身上，成为永夜里随叫随到的后代保险。在几乎遇不到彼此的黑暗里，每一次相遇都值得孤注一掷。</p>
+    </div>
+  </section>
+
+  <!-- ============ 04 深渊带 ============ -->
+  <section class="zone" id="zone-3">
+    <div class="zone-inner reveal">
+      <div class="zone-tag">
+        <span class="zone-num">04</span>
+        <h2>深渊带</h2>
+        <span class="latin">Abyssopelagic · 无底之地</span>
+      </div>
+      <span class="depth-badge">4,000 – 6,000 m</span>
+      <div class="zone-stats">
+        <div><b>光照</b><span>无</span></div>
+        <div><b>水温</b><span>约 2 – 3 °C</span></div>
+        <div><b>压力</b><span>400 – 600 个大气压</span></div>
+        <div><b>身份</b><span>深渊平原：地球上最广袤平坦的地貌</span></div>
+      </div>
+      <p>「Abyss」来自希腊语的「无底」。深渊平原铺满软软的「深海雪」——那是上层世界沉降下来的有机碎屑，一片雪花要从阳光层漂落数周才能抵达这里。深海雪中断的日子，饥饿会在这里以周为单位计算。</p>
+      <p>泰坦尼克号就长眠在这一层的边缘：3,800 米。1985 年，罗伯特·巴拉德才在彻底的黑暗中找到它，如今它的残骸已经成了特定生物群落的家园。而更激动人心的发现发生在 1977 年：加拉帕戈斯裂谷的深渊里，「阿尔文」号深潜器的灯光照亮了成片的管虫与螃蟹——围绕喷口繁盛的生命，完全不依赖阳光。那件事推翻了我们的教科书。</p>
+      <div class="note">深渊平原上还散落着其貌不扬的土豆状石头——多金属结核。它们每一百万年只生长几毫米，是深海采矿争论的焦点：我们还没有认识它们，就可能永远失去它们。</div>
+    </div>
+  </section>
+
+  <!-- ============ 05 超深渊带 ============ -->
+  <section class="zone" id="zone-4">
+    <div class="zone-inner reveal">
+      <div class="zone-tag">
+        <span class="zone-num">05</span>
+        <h2>超深渊带</h2>
+        <span class="latin">Hadal · 哈迪斯的领地</span>
+      </div>
+      <span class="depth-badge">6,000 – 10,907 m</span>
+      <div class="zone-stats">
+        <div><b>光照</b><span>无</span></div>
+        <div><b>水温</b><span>约 2 – 4 °C</span></div>
+        <div><b>压力</b><span>600 – 1,100+ 个大气压</span></div>
+        <div><b>身份</b><span>只存在于海沟，地球最深的伤疤</span></div>
+      </div>
+      <p>名字来自希腊冥界之神哈迪斯。超过六千米的深渊只存在于海沟——板块俯冲时留下的狭长深疤，几乎全部位于西太平洋。这里是地球上最接近「另一个世界」的地方：压力超过一千个大气压，是海平面的千倍以上。</p>
+      <p>1960 年，雅克·皮卡尔和唐·沃尔什乘「的里雅斯特」号首次坐底挑战者深底，在海底只停留了约二十分钟，皮卡尔声称看到了一条「比目鱼」——人类第一次触及这个深度，此后近半个世纪才又有人来。2012 年，导演詹姆斯·卡梅隆完成单人下潜；2020 年，中国「奋斗者」号坐底 10,907 米，并在此后多次往返。</p>
+      <p>这里也有生命，而且出人意料地繁盛。深渊狮子鱼在 8,178 米处游弋，是迄今记录到最深的鱼——再往下，压力会瓦解稳定蛋白质的分子，那大概就是脊椎动物的天花板。2019 年，科学家在这里捕获的一只狮子鱼胃里发现了微塑料。我们还没有抵达每一个地方，但我们的痕迹先到了一步。</p>
+      <div class="note">把珠穆朗玛峰整个搬进挑战者深底，它的峰顶距离海面，仍有两公里多。</div>
+    </div>
+  </section>
+
+  <!-- ============ 生物图鉴 ============ -->
+  <section class="section" id="life">
+    <div class="sec-head reveal">
+      <div class="k">RESIDENTS OF THE DARK</div>
+      <h2>黑暗的住民</h2>
+      <p>它们中的大多数，人类只见过几次、甚至只见过一次。每一张「证件照」都来自一次昂贵的下潜。</p>
+    </div>
+    <div class="grid">
+      <div class="card reveal">
+        <div class="orb">🎣</div>
+        <h3>深海鮟鱇</h3>
+        <div class="sci">Melanocetus johnsonii</div>
+        <p>头顶一盏灯，灯里是发光细菌。雄性体型只有雌性的几十分之一，一生只做一件事：找到她，咬住，融合，最终成为她身上随叫随到的附属器官。</p>
+        <span class="depth-tag">1,000 – 2,500 m</span>
+      </div>
+      <div class="card reveal">
+        <div class="orb">🐙</div>
+        <h3>小飞象章鱼</h3>
+        <div class="sci">Grimpoteuthis spp.</div>
+        <p>用两柄像耳朵的鳍「扇」着游泳，是已知生活最深的章鱼，目击记录接近七千米。不产漂浮的卵，而是把小章鱼直接孵在触手之间——在食物稀缺的深渊，这是最负责的育儿方式。</p>
+        <span class="depth-tag">3,000 – 7,000 m</span>
+      </div>
+      <div class="card reveal">
+        <div class="orb">🫧</div>
+        <h3>大鳍后肛鱼</h3>
+        <div class="sci">Macropinna microstoma</div>
+        <p>头顶是透明的「玻璃罩」，两只管状绿眼在罩内转动，时刻锁定猎物剪影。直到 2004 年，人类才第一次透过镜头看清它透明头罩下的真容。</p>
+        <span class="depth-tag">600 – 800 m</span>
+      </div>
+      <div class="card reveal">
+        <div class="orb">🪱</div>
+        <h3>巨型管虫</h3>
+        <div class="sci">Riftia pachyptila</div>
+        <p>没有嘴，没有肛门，没有消化道——体内住着数十亿共生细菌，把喷口的硫化氢变成糖。鲜红的羽冠里装着特殊的血红蛋白，同时搬运氧气与硫化氢。热液喷口上的活体烟囱，可长过两米。</p>
+        <span class="depth-tag">约 2,500 m · 喷口</span>
+      </div>
+      <div class="card reveal">
+        <div class="orb">🦀</div>
+        <h3>雪人蟹</h3>
+        <div class="sci">Kiwa hirsuta</div>
+        <p>双螯长满金色刚毛，像一对毛茸茸的刷子。它不会打猎，而是把刚毛伸进喷口的细菌「农田」里抖动施肥，再送进嘴里。2005 年才被发现的新物种——深海总是这样：我们以为的尽头，只是别人的家门口。</p>
+        <span class="depth-tag">约 2,200 m · 喷口</span>
+      </div>
+      <div class="card reveal">
+        <div class="orb">🐟</div>
+        <h3>深渊狮子鱼</h3>
+        <div class="sci">Pseudoliparis sp.</div>
+        <p>2017 年在马里亚纳海沟 8,178 米处被拍到，是迄今记录到最深的鱼。身体半透明、没有鳞片，像一片会游动的纸巾。再深一点，压力就会瓦解它体内的蛋白质——八千二百米左右，可能是脊椎动物的极限。</p>
+        <span class="depth-tag">6,000 – 8,200 m</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 热液喷口 ============ -->
+  <section class="section alt" id="vents">
+    <div class="sec-head reveal">
+      <div class="k">CHEMOSYNTHESIS</div>
+      <h2>不靠太阳的生命</h2>
+    </div>
+    <div class="vent-grid">
+      <div class="reveal">
+        <p>1977 年之前，科学界的共识是：生命最终要追溯到太阳。光合作用是食物网的发动机，这条铁律统治了教科书。直到「阿尔文」号深潜器在加拉帕戈斯裂谷约两千五百米深处，把灯光对准了一群冒着热泉的管虫。</p>
+        <p>那里的能量不来自太阳，而来自地球内部：海水渗入洋壳被地幔加热，溶走铁、锰与硫化氢，再从喷口以「黑烟」的形式喷涌而出。化能合成细菌把硫化氢变成有机物，管虫、贝类、螃蟹围绕它们繁盛——一整座繁荣的城市，没有一缕阳光。</p>
+        <p>这个发现后果深远：生命也许从来不需要阳光；地球生命起源的地方，可能就是这样的深海热液喷口；而太阳系里那些冰壳之下的海洋——木卫二、土卫二——突然变得可以想象了。我们是在自己星球的黑暗里，找到寻找外星生命的线索的。</p>
+      </div>
+      <div class="spec reveal">
+        <h3>「黑烟囱」档案</h3>
+        <ul>
+          <li><span>喷口流体温度</span><b>最高约 400 °C</b></li>
+          <li><span>为何不沸腾</span><b>数百个大气压之下，水要约 300 °C 才沸腾</b></li>
+          <li><span>能量来源</span><b>硫化氢等化学能（化能合成）</b></li>
+          <li><span>管虫身长</span><b>可超过 2 米</b></li>
+          <li><span>生态系统发现</span><b>1977 · 加拉帕戈斯裂谷 · 阿尔文号</b></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 压力计算器 ============ -->
+  <section class="section" id="pressure">
+    <div class="sec-head reveal">
+      <div class="k">PRESSURE</div>
+      <h2>每下潜十米，多一个大气压</h2>
+      <p>数字没有体感，所以下面这台粗笨的计算器是为你造的。拖动滑块，亲自感受一下。</p>
+    </div>
+    <div class="calc-box reveal">
+      <div class="calc-label">当前深度（米）</div>
+      <div class="calc-row">
+        <input type="range" id="calcRange" min="0" max="11000" step="10" value="3800" aria-label="深度滑块">
+        <input type="number" class="calc-num" id="calcNum" min="0" max="11000" step="10" value="3800" aria-label="深度数值">
+      </div>
+      <div class="presets">
+        <button type="button" data-preset="0">海面</button>
+        <button type="button" data-preset="200">阳光带底</button>
+        <button type="button" data-preset="1000">暮光带底</button>
+        <button type="button" data-preset="3800">泰坦尼克号</button>
+        <button type="button" data-preset="10907">挑战者深底</button>
+      </div>
+      <div class="outputs">
+        <div><b id="outP">—</b><span>压强（大气压）</span></div>
+        <div><b id="outA">—</b><span>每平方厘米承受</span></div>
+        <div><b id="outB">—</b><span>每平方米承受</span></div>
+      </div>
+      <div class="quote-line" id="outQuote"></div>
+      <div class="calc-note">粗略估算：按每 10 米水深增加 1 个大气压、1 大气压 ≈ 1.03 公斤/平方厘米计。</div>
+    </div>
+  </section>
+
+  <!-- ============ 数据速览 ============ -->
+  <section class="section alt" id="data">
+    <div class="sec-head reveal">
+      <div class="k">BY THE NUMBERS</div>
+      <h2>关于深海的一些数字</h2>
+    </div>
+    <div class="facts">
+      <div class="fact reveal"><b>71%</b><span>地球表面被海洋覆盖——而我们的航海图，远不如火星地图精细。</span></div>
+      <div class="fact reveal"><b>90%+</b><span>全球变暖产生的多余热量，被海洋默默吸收。深海替我们扛下了气候债。</span></div>
+      <div class="fact reveal"><b>约 24 万</b><span>已被科学描述的海洋物种。尚未命名的，可能还有数十万。</span></div>
+      <div class="fact reveal"><b>每天</b><span>地球上最大规模的动物迁徙上演一次：无数动物夜晚上浮觅食，天亮前退回深渊。</span></div>
+      <div class="fact reveal"><b>3,800 m</b><span>泰坦尼克号的长眠深度。1985 年才被人类在黑暗中找到。</span></div>
+      <div class="fact reveal"><b>10,907 m</b><span>2020 年，中国「奋斗者」号载人潜水器坐底挑战者深底的深度。</span></div>
+      <div class="fact reveal"><b>1977</b><span>人类在加拉帕戈斯裂谷发现不依赖阳光的生命群落，教科书随之改写。</span></div>
+      <div class="fact reveal"><b>微塑料</b><span>已抵达万米深渊——科学家在马里亚纳海沟狮子鱼的胃里发现了它。</span></div>
+    </div>
+  </section>
+
+  <!-- ============ 尾声 ============ -->
+  <section class="coda">
+    <div class="reveal">
+      <h2>为什么我对一片又冷、又黑、能把钢铁捏皱的地方着迷？</h2>
+      <p>因为它提醒我：地球远没有被「勘探完毕」。我们向几亿公里外的火星峡谷发射探测器，却对自家海底的山脉一知半解；我们数得清银河系里一部分恒星的更替，却数不清身边海里有多少物种从未被命名。</p>
+      <p>深海占地球生存空间（按体积计）的绝大部分。它是这颗行星上最大的生物圈候选者，是气候的调节器，是记忆的仓库，也是最后的未知。每一次下潜都是一次提醒：地球比我们想象的更大、更古老、更沉默。</p>
+      <p>如果这些文字让你的心跳快了半拍，那么恭喜你——深海刚刚拽住你的脚腕，把你往下拉了一点点。这正是它擅长的。</p>
+      <div class="sign">潜下去，慢一点。上面的一切都会等你。 —— 来自网页工厂 GB 工位，一个对着声呐图发呆的人</div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  数据来源：NOAA Ocean Exploration · 伍兹霍尔海洋研究所（WHOI） · Schmidt Ocean Institute · Nippon Foundation–GEBCO Seabed 2030 等公开资料。<br>
+  所有数字均为约数——误差归大海。 · 本页为单文件手工打造，无模板，无外包。<br>
+  <a href="#top">回到海面 ↑</a>
+</footer>
+
+<script>
+(function(){
+  var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- 海洋雪 + 生物荧光 ---------- */
+  var cv = document.getElementById('snow');
+  var ctx = cv.getContext('2d');
+  var W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+  function resize(){
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * DPR; cv.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function newFlake(anywhere){
+    return {
+      x: Math.random() * W,
+      y: anywhere ? Math.random() * H : -6,
+      r: 0.6 + Math.random() * 1.6,
+      v: 6 + Math.random() * 18,
+      p: Math.random() * Math.PI * 2,
+      a: 0.12 + Math.random() * 0.45
+    };
+  }
+  var snow = [];
+  for (var i = 0; i < 90; i++) snow.push(newFlake(true));
+  var pulses = [];
+
+  function addPulse(x, y){
+    pulses.push({
+      x: x, y: y, r: 2, max: 26 + Math.random() * 54,
+      life: 1, hue: 175 + Math.random() * 85
+    });
+  }
+  function burst(x, y){
+    var n = 10 + Math.floor(Math.random() * 8);
+    for (var i = 0; i < n; i++){
+      var a = Math.random() * Math.PI * 2;
+      var d = Math.random() * 34;
+      pulses.push({
+        x: x + Math.cos(a) * d * 0.4,
+        y: y + Math.sin(a) * d * 0.4,
+        r: 1, max: 18 + Math.random() * 56,
+        life: 1, hue: 170 + Math.random() * 105,
+        vx: Math.cos(a) * (0.3 + Math.random()),
+        vy: Math.sin(a) * (0.3 + Math.random())
+      });
+    }
+  }
+  document.addEventListener('pointerdown', function(e){
+    if (e.target && e.target.closest && e.target.closest('a,button,input,label')) return;
+    burst(e.clientX, e.clientY);
+  });
+
+  var last = performance.now();
+  function tick(now){
+    var dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    ctx.clearRect(0, 0, W, H);
+
+    for (var i = 0; i < snow.length; i++){
+      var f = snow[i];
+      f.p += dt * 0.6;
+      f.y += f.v * dt;
+      f.x += Math.sin(f.p) * 0.15;
+      if (f.y > H + 6) snow[i] = newFlake(false);
+      ctx.globalAlpha = f.a;
+      ctx.fillStyle = '#bfe9ff';
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, 7);
+      ctx.fill();
+    }
+
+    for (var j = pulses.length - 1; j >= 0; j--){
+      var p = pulses[j];
+      p.life -= dt * 0.9;
+      if (p.vx){ p.x += p.vx; p.y += p.vy; }
+      p.r += (p.max - p.r) * dt * 2.2;
+      if (p.life <= 0){ pulses.splice(j, 1); continue; }
+      var al = Math.max(p.life, 0);
+      var g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+      g.addColorStop(0, 'hsla(' + p.hue + ',100%,75%,' + (0.55 * al) + ')');
+      g.addColorStop(1, 'hsla(' + p.hue + ',100%,60%,0)');
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, 7);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    if (Math.random() < dt * 0.8) addPulse(Math.random() * W, Math.random() * H);
+    requestAnimationFrame(tick);
+  }
+
+  if (reduced){
+    for (var k = 0; k < snow.length; k++){
+      var s = snow[k];
+      ctx.globalAlpha = s.a;
+      ctx.fillStyle = '#bfe9ff';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, 7);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else {
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------- 深度计 ---------- */
+  var depthEl = document.getElementById('depthVal');
+  var zoneEl = document.getElementById('zoneName');
+  var markEl = document.getElementById('gaugeMark');
+  var MAXD = 10907;
+  var zoneDefs = [
+    [200, '阳光带'], [1000, '暮光带'], [4000, '午夜带'],
+    [6000, '深渊带'], [Infinity, '超深渊带']
+  ];
+  var start = 0, end = 1;
+  function measure(){
+    var z0 = document.getElementById('zone-0-inner');
+    var z4 = document.getElementById('zone-4');
+    if (!z0 || !z4) return;
+    start = z0.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.5;
+    end = z4.getBoundingClientRect().top + window.scrollY + z4.offsetHeight - window.innerHeight * 0.5;
+    if (end <= start) end = start + 1;
+  }
+  function onScroll(){
+    var t = (window.scrollY - start) / (end - start);
+    t = Math.max(0, Math.min(1, t));
+    var d = Math.round(t * MAXD);
+    depthEl.textContent = '-' + d.toLocaleString('en-US') + ' m';
+    for (var i = 0; i < zoneDefs.length; i++){
+      if (d <= zoneDefs[i][0]){ zoneEl.textContent = d === 0 && t === 0 ? '海面' : zoneDefs[i][1]; break; }
+    }
+    markEl.style.top = (t * 100) + '%';
+  }
+  var ticking = false;
+  window.addEventListener('scroll', function(){
+    if (!ticking){
+      ticking = true;
+      requestAnimationFrame(function(){ onScroll(); ticking = false; });
+    }
+  }, { passive: true });
+  window.addEventListener('resize', function(){ measure(); onScroll(); });
+  window.addEventListener('load', function(){ measure(); onScroll(); });
+  measure(); onScroll();
+
+  /* ---------- 入场动画 ---------- */
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+  } else {
+    document.querySelectorAll('.reveal').forEach(function(el){ el.classList.add('in'); });
+  }
+
+  /* ---------- 压力计算器 ---------- */
+  var rng = document.getElementById('calcRange');
+  var num = document.getElementById('calcNum');
+  var outP = document.getElementById('outP');
+  var outA = document.getElementById('outA');
+  var outB = document.getElementById('outB');
+  var outQ = document.getElementById('outQuote');
+
+  function fmt(n){ return n.toLocaleString('en-US'); }
+
+  function update(){
+    var d = +rng.value;
+    num.value = d;
+    var atm = 1 + d / 10;
+    var kgcm = atm * 1.0332;
+    outP.textContent = fmt(Math.round(atm)) + ' atm';
+    outA.textContent = fmt(Math.round(kgcm)) + ' kg';
+    outB.textContent = fmt(Math.round(kgcm * 10)) + ' 吨';
+    var q;
+    if (d === 0){
+      q = '海平面：这就是你此刻正承受着、却完全感觉不到的一切。';
+    } else if (kgcm < 3){
+      q = '≈ 一只猫的重量，压在你的指甲盖上。';
+    } else if (kgcm < 25){
+      q = '≈ 一只大型犬稳稳站在你的指甲盖上。';
+    } else if (kgcm < 80){
+      q = '≈ 一个小学生整只站在你的指甲盖上。';
+    } else if (kgcm < 500){
+      q = '≈ 一头成年牛四脚并立，站在你的指甲盖上。';
+    } else {
+      q = '≈ 一辆小汽车压在你的指甲盖上——挑战者深底正是如此。';
+    }
+    outQ.textContent = q;
+  }
+  rng.addEventListener('input', update);
+  num.addEventListener('input', function(){
+    var v = Math.max(0, Math.min(11000, +num.value || 0));
+    rng.value = v;
+    update();
+  });
+  document.querySelectorAll('[data-preset]').forEach(function(b){
+    b.addEventListener('click', function(){
+      rng.value = b.getAttribute('data-preset');
+      update();
+    });
+  });
+  update();
+})();
+</script>
+</body>
+</html>

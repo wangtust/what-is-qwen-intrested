@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="菌丝之下 —— 一个关于真菌的网页：森林地下的另一半世界。">
+<meta name="theme-color" content="#0a0e0b">
+<title>菌丝之下 · 森林地下的另一半世界</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
+<style>
+/* ============ 基础与变量 ============ */
+:root{
+  --bg:#0a0e0b;
+  --bg2:#0e140e;
+  --panel:#111910;
+  --ink:#dce7d6;
+  --muted:#8fa189;
+  --faint:#5d6e5a;
+  --glow:#8df0a6;
+  --glow-dim:rgba(141,240,166,.14);
+  --amber:#e0b15c;
+  --line:rgba(141,240,166,.16);
+  --serif:'Noto Serif SC','Songti SC','STSong','SimSun',serif;
+  --sans:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  background-image:
+    radial-gradient(1100px 500px at 70% -10%, rgba(141,240,166,.06), transparent 60%),
+    radial-gradient(900px 600px at 10% 110%, rgba(90,140,100,.05), transparent 60%);
+  color:var(--ink);
+  font-family:var(--sans);
+  line-height:1.9;
+  letter-spacing:.02em;
+  overflow-x:hidden;
+}
+::selection{background:rgba(141,240,166,.28);color:#f4fff5}
+
+/* 颗粒质感 */
+.grain{
+  position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* 阅读进度条 */
+#progress{position:fixed;top:0;left:0;height:2px;width:0;z-index:120;
+  background:linear-gradient(90deg,#3f8f5a,var(--glow));
+  box-shadow:0 0 10px rgba(141,240,166,.7);transition:width .1s linear}
+
+/* ============ 顶栏 ============ */
+.top{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 28px;
+  background:linear-gradient(180deg,rgba(10,14,11,.92),rgba(10,14,11,.55) 70%,transparent);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+}
+.brand{font-family:var(--serif);font-weight:900;font-size:1.05rem;color:var(--ink);text-decoration:none;letter-spacing:.12em}
+.brand span{display:block;font-family:var(--sans);font-weight:400;font-size:.55rem;letter-spacing:.42em;color:var(--faint)}
+.top nav{display:flex;gap:22px}
+.top nav a{color:var(--muted);text-decoration:none;font-size:.82rem;letter-spacing:.08em;transition:color .25s}
+.top nav a:hover{color:var(--glow);text-shadow:0 0 12px rgba(141,240,166,.5)}
+@media (max-width:760px){.top nav{display:none}}
+
+/* ============ 首屏 ============ */
+.hero{
+  position:relative;min-height:100vh;min-height:100svh;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  background:
+    radial-gradient(700px 420px at 50% 42%, rgba(141,240,166,.07), transparent 70%),
+    linear-gradient(180deg,#0b110c 0%,#0a0e0b 100%);
+  overflow:hidden;
+}
+#net{position:absolute;inset:0;width:100%;height:100%}
+.hero-inner{position:relative;z-index:2;padding:24px;max-width:820px}
+.kicker{font-size:.72rem;letter-spacing:.5em;color:var(--faint);text-transform:uppercase;margin-bottom:26px}
+.hero h1{
+  font-family:var(--serif);font-weight:900;
+  font-size:clamp(3rem,10vw,6.2rem);
+  letter-spacing:.14em;line-height:1.15;
+  background:linear-gradient(180deg,#f4fff2 20%,#8df0a6 90%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 26px rgba(141,240,166,.22));
+}
+.hero .en{margin-top:14px;font-size:.78rem;letter-spacing:.52em;color:var(--muted)}
+.hero .sub{margin:34px auto 0;max-width:34em;color:var(--muted);font-size:.98rem}
+.scroll-cue{
+  display:inline-block;margin-top:52px;color:var(--faint);text-decoration:none;
+  font-size:.75rem;letter-spacing:.3em;animation:bob 2.6s ease-in-out infinite;
+}
+.scroll-cue:hover{color:var(--glow)}
+@keyframes bob{0%,100%{transform:translateY(0);opacity:.55}50%{transform:translateY(8px);opacity:1}}
+
+/* ============ 通用版块 ============ */
+.sec{max-width:900px;margin:0 auto;padding:110px 24px 30px;scroll-margin-top:70px}
+.sec.wide{max-width:1080px}
+.sec-head{margin-bottom:44px}
+.sec-head .num{
+  font-family:var(--serif);font-weight:600;color:var(--glow);
+  font-size:.95rem;letter-spacing:.35em;display:block;margin-bottom:10px;
+}
+.sec-head h2{
+  font-family:var(--serif);font-weight:900;font-size:clamp(1.7rem,4.4vw,2.5rem);
+  letter-spacing:.08em;line-height:1.3;
+}
+.sec-head .lead{margin-top:14px;color:var(--muted);max-width:38em}
+.prose p{margin-bottom:1.2em;color:var(--ink)}
+.prose p.dim{color:var(--muted)}
+strong{color:#f0fff0;font-weight:700}
+.hl{color:var(--glow)}
+.amber{color:var(--amber)}
+
+/* 揭示动画 */
+html.js .reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+html.js .reveal.in{opacity:1;transform:none}
+html.js .reveal:nth-child(2){transition-delay:.08s}
+html.js .reveal:nth-child(3){transition-delay:.16s}
+
+/* ============ 数据带 ============ */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:46px 0 18px}
+@media (max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:22px 18px;text-align:center;
+}
+.stat-num{
+  font-family:var(--serif);font-weight:900;font-size:clamp(1.5rem,3.4vw,2.1rem);
+  color:var(--glow);text-shadow:0 0 18px rgba(141,240,166,.35);display:block;line-height:1.2;
+}
+.stat-label{margin-top:8px;font-size:.78rem;color:var(--muted);line-height:1.6;display:block}
+.note{font-size:.75rem;color:var(--faint);margin-top:6px}
+
+/* ============ 对照表 ============ */
+.vs{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:34px 0;background:var(--panel)}
+.vs-row{display:grid;grid-template-columns:1fr 120px 1fr;border-top:1px solid var(--line)}
+.vs-row:first-child{border-top:none}
+.vs-row>div{padding:18px 20px;font-size:.9rem}
+.vs-mid{display:flex;align-items:center;justify-content:center;text-align:center;
+  font-size:.72rem;letter-spacing:.2em;color:var(--faint);border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.vs-plant{color:#a9c79b;border-right:1px solid var(--line)}
+.vs-fungus{color:#dff5df;background:rgba(141,240,166,.045)}
+.vs-plant b,.vs-fungus b{display:block;font-size:.75rem;letter-spacing:.15em;margin-bottom:6px;color:var(--faint);font-weight:600}
+@media (max-width:640px){
+  .vs-row{grid-template-columns:1fr}
+  .vs-plant{border-right:none;border-bottom:1px dashed var(--line)}
+  .vs-mid{border:none;padding:8px}
+}
+
+/* 谱系小图 */
+.phylo{margin:34px auto 8px;max-width:520px;font-family:var(--serif)}
+.phylo ul{list-style:none;padding-left:26px;border-left:1px solid var(--line)}
+.phylo>ul{border-left:none;padding-left:0}
+.phylo li{margin:10px 0;position:relative;color:var(--muted);font-size:.95rem}
+.phylo li::before{content:'';position:absolute;left:-26px;top:.95em;width:18px;height:1px;background:var(--line)}
+.phylo>ul>li::before{display:none}
+.phylo b{color:var(--ink);font-weight:700}
+.phylo .self{color:var(--glow)}
+.phylo-caption{text-align:center;color:var(--faint);font-size:.8rem;margin-top:18px}
+
+/* ============ 网络章节 ============ */
+.pull{
+  margin:44px 0;padding:26px 30px;border-left:3px solid var(--glow);
+  background:linear-gradient(90deg,rgba(141,240,166,.07),transparent 70%);
+  font-family:var(--serif);font-size:1.15rem;line-height:2;color:#eaf7e6;border-radius:0 12px 12px 0;
+}
+.pull small{display:block;margin-top:10px;font-family:var(--sans);font-size:.75rem;color:var(--faint);letter-spacing:.1em}
+figure.diagram{margin:44px 0;text-align:center}
+figure.diagram svg{max-width:560px;width:100%;height:auto}
+figcaption{margin-top:14px;font-size:.8rem;color:var(--faint)}
+
+/* ============ 发光章节 ============ */
+.glowsec{
+  position:relative;max-width:1080px;margin:60px auto;padding:80px 24px;
+  border-radius:20px;overflow:hidden;
+  background:radial-gradient(600px 320px at 50% 20%,rgba(141,240,166,.08),transparent 70%),#070b08;
+  border:1px solid rgba(141,240,166,.12);
+}
+.glow-word{
+  font-family:var(--serif);font-weight:900;text-align:center;
+  font-size:clamp(2.4rem,7vw,4.2rem);letter-spacing:.3em;color:#d9ffe0;
+  text-shadow:0 0 18px rgba(141,240,166,.9),0 0 60px rgba(141,240,166,.5),0 0 120px rgba(141,240,166,.3);
+  animation:foxfire 4.5s ease-in-out infinite;
+}
+@keyframes foxfire{
+  0%,100%{text-shadow:0 0 14px rgba(141,240,166,.75),0 0 50px rgba(141,240,166,.35);opacity:.85}
+  50%{text-shadow:0 0 24px rgba(141,240,166,1),0 0 90px rgba(141,240,166,.6),0 0 160px rgba(141,240,166,.35);opacity:1}
+}
+.glow-sub{text-align:center;color:var(--faint);font-size:.78rem;letter-spacing:.4em;margin-top:12px}
+.glow-sec-body{max-width:680px;margin:44px auto 0}
+.glow-sec-body li{margin-bottom:1em;color:var(--muted)}
+.glow-sec-body li b{color:#dff5df}
+ul.plain{list-style:none}
+ul.plain li{position:relative;padding-left:22px}
+ul.plain li::before{content:'✦';position:absolute;left:0;color:var(--glow);opacity:.75;font-size:.8em;top:.15em}
+.fly{position:absolute;width:5px;height:5px;border-radius:50%;background:#c8ffd4;
+  box-shadow:0 0 10px 3px rgba(141,240,166,.8);opacity:.7;pointer-events:none;
+  animation:drift 9s ease-in-out infinite}
+.fly.f2{animation-duration:12s;animation-delay:-3s;left:78%;top:30%}
+.fly.f3{animation-duration:10s;animation-delay:-6s;left:16%;top:62%}
+.fly.f4{animation-duration:14s;animation-delay:-2s;left:60%;top:76%}
+.fly.f1{left:30%;top:24%}
+@keyframes drift{
+  0%,100%{transform:translate(0,0);opacity:.15}
+  25%{opacity:.85}
+  50%{transform:translate(46px,-38px);opacity:.4}
+  75%{opacity:.9}
+}
+
+/* ============ 图鉴卡片 ============ */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px;margin-top:10px}
+.card{
+  position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:28px 26px 24px;overflow:hidden;
+  transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease;
+}
+.card:hover{transform:translateY(-6px);border-color:var(--acc,var(--glow));
+  box-shadow:0 18px 40px rgba(0,0,0,.4),0 0 24px color-mix(in srgb,var(--acc,var(--glow)) 18%,transparent)}
+.card-num{
+  position:absolute;top:6px;right:14px;font-family:var(--serif);font-weight:900;
+  font-size:4.2rem;line-height:1;color:var(--acc,var(--glow));opacity:.08;pointer-events:none;
+}
+.card h3{font-family:var(--serif);font-weight:900;font-size:1.3rem;letter-spacing:.06em;color:#f0fff0}
+.card .latin{font-style:italic;font-size:.8rem;color:var(--faint);margin-top:2px}
+.card .hook{margin:12px 0 14px;color:var(--acc,var(--glow));font-size:.92rem;font-weight:600}
+.card ul{list-style:none}
+.card li{position:relative;padding-left:16px;font-size:.86rem;color:var(--muted);margin-bottom:.55em;line-height:1.75}
+.card li::before{content:'';position:absolute;left:0;top:.72em;width:6px;height:1px;background:var(--acc,var(--glow));opacity:.7}
+.card .tag{margin-top:16px;display:inline-block;font-size:.7rem;letter-spacing:.2em;color:var(--acc,var(--glow));
+  border:1px solid color-mix(in srgb,var(--acc,var(--glow)) 40%,transparent);border-radius:99px;padding:3px 12px}
+
+/* ============ 与人类：小签 ============ */
+.chips{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+.chip{
+  padding:10px 18px;border:1px solid var(--line);border-radius:99px;
+  background:var(--panel);font-size:.86rem;color:var(--muted);
+  transition:all .3s ease;
+}
+.chip b{color:#e8f5e2;font-weight:600}
+.chip:hover{border-color:var(--glow);color:#dff5df;box-shadow:0 0 16px rgba(141,240,166,.18);transform:translateY(-2px)}
+
+/* ============ 测验 ============ */
+.q{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px 26px 22px;margin-bottom:18px}
+.q h4{font-family:var(--serif);font-size:1.05rem;font-weight:700;letter-spacing:.04em;margin-bottom:16px;color:#eef8e9}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{
+  text-align:left;padding:12px 16px;border-radius:10px;cursor:pointer;
+  background:rgba(255,255,255,.02);border:1px solid var(--line);
+  color:var(--ink);font-size:.9rem;font-family:var(--sans);letter-spacing:.02em;
+  transition:all .25s ease;line-height:1.6;
+}
+.opt:hover:not(:disabled){border-color:var(--glow);background:rgba(141,240,166,.06)}
+.opt:disabled{cursor:default;opacity:.55}
+.opt.right{border-color:var(--glow);background:rgba(141,240,166,.14);color:#eaffec;opacity:1;
+  box-shadow:0 0 14px rgba(141,240,166,.25)}
+.opt.wrong{border-color:#c96f5a;background:rgba(201,111,90,.12);color:#f3d9d2;opacity:1}
+.opt.reveal-ok{border-style:dashed;border-color:rgba(141,240,166,.55);opacity:1}
+.fb{display:none;margin-top:16px;padding:14px 18px;border-left:2px solid var(--glow);
+  background:rgba(141,240,166,.05);border-radius:0 10px 10px 0;font-size:.86rem;color:var(--muted)}
+.fb.show{display:block;animation:fbIn .5s ease}
+@keyframes fbIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#quiz-result{
+  display:none;margin-top:26px;text-align:center;font-family:var(--serif);
+  font-size:1.15rem;color:var(--glow);letter-spacing:.06em;
+  text-shadow:0 0 16px rgba(141,240,166,.4);
+}
+#quiz-result.show{display:block;animation:fbIn .6s ease}
+
+/* ============ 尾声 ============ */
+.creed{font-family:var(--serif);font-size:1.06rem}
+.creed p{margin-bottom:1.3em}
+.refs{margin-top:40px;border-top:1px dashed var(--line);padding-top:26px}
+.refs h3{font-size:.8rem;letter-spacing:.3em;color:var(--faint);font-weight:600;margin-bottom:14px}
+.refs li{font-size:.85rem;color:var(--muted);margin-bottom:.6em;list-style:none}
+.refs a{color:var(--glow);text-decoration:none;border-bottom:1px dotted rgba(141,240,166,.4)}
+.refs a:hover{text-shadow:0 0 10px rgba(141,240,166,.5)}
+
+/* ============ 页脚 ============ */
+footer{
+  margin-top:110px;padding:60px 24px 70px;text-align:center;
+  border-top:1px solid var(--line);
+  background:linear-gradient(180deg,transparent,rgba(141,240,166,.03));
+}
+.shroom{
+  background:none;border:none;cursor:pointer;font-size:1.9rem;line-height:1;
+  filter:grayscale(.4) brightness(.8);transition:filter .4s ease,transform .3s ease;
+}
+.shroom:hover{transform:translateY(-3px) scale(1.08)}
+.shroom.lit{filter:none;animation:foxfire 2.2s ease-in-out infinite}
+#spore-msg{display:block;margin-top:14px;font-size:.75rem;letter-spacing:.3em;color:var(--glow);
+  opacity:0;transition:opacity .6s ease}
+#spore-msg.show{opacity:.9}
+footer p{margin-top:20px;font-size:.78rem;color:var(--faint);letter-spacing:.08em}
+footer a{color:var(--muted);text-decoration:none}
+footer a:hover{color:var(--glow)}
+</style>
+</head>
+<body>
+<script>document.documentElement.className='js';</script>
+<div id="progress" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="#top">菌丝之下<span>BENEATH THE MYCELIUM</span></a>
+  <nav>
+    <a href="#intro">冰山</a>
+    <a href="#identity">身份</a>
+    <a href="#network">网络</a>
+    <a href="#glow">发光</a>
+    <a href="#gallery">图鉴</a>
+    <a href="#quiz">测验</a>
+    <a href="#end">尾声</a>
+  </nav>
+</header>
+
+<!-- ============ 首屏 ============ -->
+<section class="hero" id="top">
+  <canvas id="net" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <p class="kicker">网页工厂 · FH 号工位 · 真兴趣企划</p>
+    <h1>菌丝之下</h1>
+    <p class="en">BENEATH&nbsp;THE&nbsp;MYCELIUM</p>
+    <p class="sub">真菌不是植物，也不是动物。它们用比发丝还细的菌丝织成网络，在森林的黑暗里交换糖分、水源与警报。你此刻踩在上面的，正是这张网。</p>
+    <a class="scroll-cue" href="#intro">向 下 滚 动 ↓</a>
+  </div>
+</section>
+
+<main>
+
+<!-- ============ 01 冰山之下 ============ -->
+<section class="sec" id="intro">
+  <div class="sec-head reveal">
+    <span class="num">01</span>
+    <h2>冰山之下</h2>
+    <p class="lead">你看到的蘑菇，只是真菌探出地面的那一小截「手指」。</p>
+  </div>
+  <div class="prose reveal">
+    <p>一片森林的下面，藏着一个比地上世界古老得多的社会。你脚下每一克土壤里，都可能铺着几公里长的菌丝——细如发丝，却构成了真菌<strong>真正的身体</strong>。我们平时叫作「蘑菇」的东西，只是它探出地面换气、撒播孢子的<strong>子实体</strong>，好比苹果之于苹果树：果实不是树，蘑菇也不是真菌本身。</p>
+    <p>人类为真菌单独设立了一个界。已被科学命名的约 15 万种只是冰山一角：主流估计地球上存在 <span class="hl">220 万～380 万种</span>真菌，绝大多数至今无人命名。它们的化石记录可以追溯到约 4.6 亿年前，可能比大多数动物更早把菌丝伸进裸岩，把石头一寸寸风化成了土壤。<strong>没有真菌，地球的表面也许至今还是碎石。</strong></p>
+  </div>
+  <div class="stats reveal">
+    <div class="stat">
+      <span class="stat-num" data-target="220">220</span>
+      <span class="stat-label">万种以上<br>估计的真菌物种总数</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num" data-target="15">15</span>
+      <span class="stat-label">万种<br>已被人类命名的物种</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num" data-target="80">80</span>
+      <span class="stat-label">%（约）<br>陆地植物与真菌形成菌根共生</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num" data-target="8.8" data-decimals="1">8.8</span>
+      <span class="stat-label">km²<br>俄勒冈巨蜜环菌的菌落面积</span>
+    </div>
+  </div>
+  <p class="note reveal">* 以上为学界常用估计值，详见文末参考。</p>
+</section>
+
+<!-- ============ 02 不是植物，不是动物 ============ -->
+<section class="sec" id="identity">
+  <div class="sec-head reveal">
+    <span class="num">02</span>
+    <h2>不是植物，不是动物</h2>
+    <p class="lead">它是生命的第三种答案：不走光合作用，也不走捕食消费，而是「先消化，再喝汤」。</p>
+  </div>
+  <div class="vs reveal">
+    <div class="vs-row">
+      <div class="vs-plant"><b>植物</b>细胞壁的主要成分是纤维素</div>
+      <div class="vs-mid">细胞壁</div>
+      <div class="vs-fungus"><b>真菌</b><span class="hl">甲壳素</span>——和虾蟹的外壳是同一种材料</div>
+    </div>
+    <div class="vs-row">
+      <div class="vs-plant"><b>植物</b>阳光 + 二氧化碳，自养</div>
+      <div class="vs-mid">吃饭方式</div>
+      <div class="vs-fungus"><b>真菌</b>向体外分泌酶，把食物分解后<span class="hl">直接吸收</span>——没有嘴，也没有胃</div>
+    </div>
+    <div class="vs-row">
+      <div class="vs-plant"><b>植物</b>与真菌在生命之树上相距甚远</div>
+      <div class="vs-mid">亲缘关系</div>
+      <div class="vs-fungus"><b>真菌</b>与动物同属<span class="hl">后鞭毛生物</span>——你和蘑菇是亲戚</div>
+    </div>
+  </div>
+  <div class="phylo reveal">
+    <ul>
+      <li><b>真核生物</b>
+        <ul>
+          <li><b>后鞭毛生物</b>（Opisthokonta）
+            <ul>
+              <li>动物界 —— <span class="self">我们</span></li>
+              <li>真菌界 —— <span class="self">蘑菇、霉菌、酵母</span></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+    </ul>
+    <p class="phylo-caption">在生命之树上，我们与蘑菇的亲缘，比与柳树的更近。</p>
+  </div>
+  <div class="prose reveal" style="margin-top:34px">
+    <p>真菌没有肌肉，却会「行走」：菌丝每天能延伸数毫米乃至近一厘米，遇糖弯转、遇水回头、遇同伴融合生长——<strong>这是没有眼睛的觅食</strong>。一些白腐真菌还是自然界少数能高效降解木质素的生物；没有它们，倒下的森林将永远堆积如山，碳循环会被堵死。</p>
+  </div>
+</section>
+
+<!-- ============ 03 地下互联网 ============ -->
+<section class="sec" id="network">
+  <div class="sec-head reveal">
+    <span class="num">03</span>
+    <h2>森林的地下互联网</h2>
+    <p class="lead">菌根（mycorrhiza）＝ 真菌之根。约八成陆地植物选择了与真菌结盟。</p>
+  </div>
+  <div class="prose reveal">
+    <p>在显微镜下，菌丝缠上植物根的细胞间隙，钻进根细胞内部形成树状的「丛枝」，或者把根整个包裹起来。这不是寄生，而是一场持续了四亿年的<strong>双向贸易</strong>：真菌送回磷、氮与水，树回赠光合作用的产物——糖和脂肪。</p>
+    <p>1997 年，加拿大生态学家<span class="hl">苏珊·西马德</span>（Suzanne Simard）在《Nature》上发表同位素示踪实验：让二氧化碳经过桦树，几小时后，邻近的花旗松体内也出现了同位素信号。<strong>树木真的在通过菌根网络「共享」碳。</strong></p>
+    <p>后来的研究把故事越讲越大：被昆虫啃食的树会向邻居发出化学警报，让周围的树提前竖起防御；胸径大的老树——所谓「<span class="amber">母树</span>」——把糖送进荫蔽幼苗所在的网络；甚至在一棵老树死去之前，会试图把最后的碳倾进网络。森林因此不像一群独立居民的集合，更像一场<strong>持续进行的对话</strong>。</p>
+    <p class="dim">不过，请把浪漫留给科学。近年来越来越多的研究者提醒媒体：「树在无私分享」的叙事被夸大了——网络里同样有窃贼、寄生者与作弊者，很多「转移」的解释仍在争论之中。我反而更喜欢这样的真菌世界：不是乌托邦，而是一份<strong>真实、复杂、仍在被阅读的巨大文本</strong>。</p>
+  </div>
+
+  <figure class="diagram reveal">
+    <svg viewBox="0 0 560 320" role="img" aria-label="菌根网络双向交换示意图">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#8df0a6" opacity="0.85"/>
+        </marker>
+        <radialGradient id="nodeGlow">
+          <stop offset="0%" stop-color="#8df0a6" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="#8df0a6" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <!-- 地面线 -->
+      <line x1="16" y1="175" x2="544" y2="175" stroke="rgba(220,231,214,.14)" stroke-dasharray="2 7"/>
+      <text x="16" y="166" fill="#5d6e5a" font-size="11" letter-spacing="3">地 面</text>
+      <!-- 左树 -->
+      <circle cx="145" cy="72" r="34" fill="#2c4a33"/>
+      <circle cx="120" cy="92" r="23" fill="#27422e"/>
+      <circle cx="170" cy="92" r="23" fill="#27422e"/>
+      <rect x="140" y="100" width="10" height="75" rx="3" fill="#5a4632"/>
+      <path d="M145,175 L145,196 M145,190 L128,206 M145,190 L162,208" stroke="#5a4632" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <!-- 右树 -->
+      <circle cx="415" cy="72" r="34" fill="#2c4a33"/>
+      <circle cx="390" cy="92" r="23" fill="#27422e"/>
+      <circle cx="440" cy="92" r="23" fill="#27422e"/>
+      <rect x="410" y="100" width="10" height="75" rx="3" fill="#5a4632"/>
+      <path d="M415,175 L415,196 M415,190 L398,206 M415,190 L432,208" stroke="#5a4632" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <!-- 菌丝结 -->
+      <circle cx="280" cy="248" r="26" fill="url(#nodeGlow)"/>
+      <circle cx="280" cy="248" r="5" fill="#8df0a6"/>
+      <!-- 双向路径 -->
+      <path d="M150,200 C 215,252 250,250 274,244" stroke="#8df0a6" stroke-width="1.6" fill="none"
+            stroke-dasharray="5 6" opacity="0.75" marker-end="url(#arr)"/>
+      <path d="M286,244 C 320,250 350,252 410,200" stroke="#8df0a6" stroke-width="1.6" fill="none"
+            stroke-dasharray="5 6" opacity="0.75" marker-end="url(#arr)"/>
+      <path d="M408,214 C 345,268 300,266 286,254" stroke="#e0b15c" stroke-width="1.6" fill="none"
+            stroke-dasharray="5 6" opacity="0.7" marker-end="url(#arr)"/>
+      <path d="M274,254 C 250,266 210,268 152,214" stroke="#e0b15c" stroke-width="1.6" fill="none"
+            stroke-dasharray="5 6" opacity="0.7" marker-end="url(#arr)"/>
+      <text x="196" y="238" fill="#8df0a6" font-size="12" letter-spacing="1">糖 · 碳（树→真菌）</text>
+      <text x="300" y="292" fill="#e0b15c" font-size="12" letter-spacing="1">磷 · 氮 · 水 · 警报信号（真菌→树）</text>
+      <text x="280" y="228" fill="#8fa189" font-size="11" text-anchor="middle" letter-spacing="2">菌丝结</text>
+    </svg>
+    <figcaption>示意：菌根网络中的双向贸易。真实网络里，同一张网常连着多种树、多个真菌物种——既是高速公路，也是交易所。</figcaption>
+  </figure>
+
+  <blockquote class="pull reveal">
+    「森林不是一份树木的清单，而是一封写了四亿年的长信。」
+    <small>—— 本页作者注，献给苏珊·西马德与所有愿意蹲下来看土的人</small>
+  </blockquote>
+</section>
+
+<!-- ============ 04 发光 ============ -->
+<section id="glow" style="scroll-margin-top:70px">
+  <div class="glowsec reveal">
+    <span class="fly f1"></span><span class="fly f2"></span><span class="fly f3"></span><span class="fly f4"></span>
+    <div class="sec-head" style="margin-bottom:0">
+      <span class="num" style="text-align:center">04</span>
+    </div>
+    <p class="glow-word">狐 火</p>
+    <p class="glow-sub">FOXFIRE · 会发光的真菌</p>
+    <div class="glow-sec-body">
+      <ul class="plain">
+        <li><b>已知会发光的真菌约有一百种</b>，以小菇属（<i>Mycena</i>）等为多，在黑暗里泛出冷绿色的光——古人真的靠它们在夜里赶路，这比电灯早了几百年。</li>
+        <li><b>原理与萤火虫同款：</b>一种咖啡酸衍生物在荧光素酶的催化下与氧反应，释放出约 530 纳米的绿光，几乎不发热——真正意义上的「冷光」。</li>
+        <li><b>为什么发光？</b>主流假说：用光吸引夜行昆虫，让它们替自己把孢子带向远方。点一盏灯，做一门生意。</li>
+        <li><b>代表选手：</b>日本屋久岛的<span class="hl">荧光小菇</span>（<i>Mycena chlorophos</i>），古人称「夜光茸」，发光可持续数小时；亚马逊雨林的 <i>Neonothopanus gardneri</i> 被当地人称为「狐火」，整夜发亮。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 05 图鉴 ============ -->
+<section class="sec wide" id="gallery">
+  <div class="sec-head reveal">
+    <span class="num">05</span>
+    <h2>真菌图鉴 · 六位主角</h2>
+    <p class="lead">如果真菌界要拍一部纪录片，这六位分别是：纪录保持者、惊悚片主角、药材、英雄、反派，和老朋友。</p>
+  </div>
+  <div class="cards">
+    <article class="card reveal" style="--acc:#8df0a6">
+      <span class="card-num">Ⅰ</span>
+      <h3>巨蜜环菌</h3>
+      <p class="latin">Armillaria ostoyae</p>
+      <p class="hook">「地面最大的生物」</p>
+      <ul>
+        <li>美国俄勒冈州马里昂国家森林，菌落约 8.8 平方公里，相当于约 1200 个足球场。</li>
+        <li>DNA 检测确认：这是一整个基因完全相同的个体。</li>
+        <li>估计已存活数千年，靠地下菌丝无声扩张，偶尔探出地面成簇的「蜂蜜蘑菇」。</li>
+      </ul>
+      <p class="tag">纪录保持者</p>
+    </article>
+    <article class="card reveal" style="--acc:#e07a5f">
+      <span class="card-num">Ⅱ</span>
+      <h3>僵尸真菌</h3>
+      <p class="latin">Ophiocordyceps unilateralis</p>
+      <p class="hook">「接管蚂蚁神经的实验大师」</p>
+      <ul>
+        <li>孢子钻进蚂蚁体内后，逐步操控它离开蚁群、爬上植物茎干。</li>
+        <li>在死亡时刻，蚂蚁会咬住叶脉固定——被称为「死亡之咬」，位置恰好最方便撒播孢子。</li>
+        <li>随后菌丝从蚂蚁头部长出子实体，向下方必经的蚁路灑下孢子。对人类完全无害，放心。</li>
+      </ul>
+      <p class="tag">恐怖而优雅</p>
+    </article>
+    <article class="card reveal" style="--acc:#e0b15c">
+      <span class="card-num">Ⅲ</span>
+      <h3>冬虫夏草</h3>
+      <p class="latin">Ophiocordyceps sinensis</p>
+      <p class="hook">「同一剧本，换了主角」</p>
+      <ul>
+        <li>感染蝙蝠蛾的幼虫：冬天它是虫，夏天从虫头长出一根「草」——子座。</li>
+        <li>产于海拔 3000 米以上的高原，是传统名药材。</li>
+        <li>野生资源日竭，如今已有培育菌丝体等替代品——故事还在写。</li>
+      </ul>
+      <p class="tag">名药与争议</p>
+    </article>
+    <article class="card reveal" style="--acc:#7fb4c9">
+      <span class="card-num">Ⅳ</span>
+      <h3>青霉</h3>
+      <p class="latin">Penicillium</p>
+      <p class="hook">「改变现代史的霉」</p>
+      <ul>
+        <li>1928 年，弗莱明度假回来，发现被污染的培养皿里细菌溶成了透明圈——那是青霉菌在划地盘。</li>
+        <li>从它提炼的青霉素，让数以亿计躲过了感染与手术。</li>
+        <li>同属的亲戚还腌着蓝纹奶酪，给白霉奶酪做绒毛外套。</li>
+      </ul>
+      <p class="tag">意外的礼物</p>
+    </article>
+    <article class="card reveal" style="--acc:#b48ee0">
+      <span class="card-num">Ⅴ</span>
+      <h3>麦角菌</h3>
+      <p class="latin">Claviceps purpurea</p>
+      <p class="hook">「黑暗与奇迹同体」</p>
+      <ul>
+        <li>在黑麦穗上冒充谷粒。人畜误食后引发「圣安东尼之火」：抽搐、坏疽与幻觉，中世纪欧洲反复大爆发。</li>
+        <li>它的生物碱是早期药物化学的原料库。</li>
+        <li>1938 年，霍夫曼从麦角成分中合成了 LSD——同一个分子家族，一半是灾难，一半是迷思。</li>
+      </ul>
+      <p class="tag">危险分子</p>
+    </article>
+    <article class="card reveal" style="--acc:#9fd6a0">
+      <span class="card-num">Ⅵ</span>
+      <h3>酿酒酵母</h3>
+      <p class="latin">Saccharomyces cerevisiae</p>
+      <p class="hook">「与人类合作最久的单细胞生物」</p>
+      <ul>
+        <li>考古证据显示，新石器时代的人类已经在酿发酵酒——它被「驯化」了上万年。</li>
+        <li>面包、啤酒、葡萄酒，全靠这位单细胞伙计。</li>
+        <li>它是第一个完成全基因组测序的真核生物，实验室里的模式明星。</li>
+      </ul>
+      <p class="tag">老伙计</p>
+    </article>
+  </div>
+</section>
+
+<!-- ============ 06 真菌与人类 ============ -->
+<section class="sec" id="humans">
+  <div class="sec-head reveal">
+    <span class="num">06</span>
+    <h2>真菌，与我们的日常</h2>
+    <p class="lead">你大概猜不到，自己一天里多少次「顺手」就打交了真菌。</p>
+  </div>
+  <div class="chips reveal">
+    <span class="chip"><b>面包 · 啤酒 · 葡萄酒</b> —— 酵母</span>
+    <span class="chip"><b>酱油 · 腐乳 · 豆瓣酱</b> —— 米曲霉、毛霉</span>
+    <span class="chip"><b>青霉素</b> —— 青霉</span>
+    <span class="chip"><b>蓝纹奶酪</b> —— 洛克福青霉</span>
+    <span class="chip"><b>红曲米与洛伐他汀</b> —— 红曲霉、土曲霉</span>
+    <span class="chip"><b>菌丝体皮革与可降解包装</b> —— 材料科学的新宠</span>
+    <span class="chip"><b>土壤修复 · 生物防治</b> —— 环境微生物的工程师</span>
+    <span class="chip"><b>未来的蛋白</b> —— 菌丝蛋白正在上桌</span>
+  </div>
+</section>
+
+<!-- ============ 07 测验 ============ -->
+<section class="sec" id="quiz">
+  <div class="sec-head reveal">
+    <span class="num">07</span>
+    <h2>考考你 · 三道小题</h2>
+    <p class="lead">答完你就知道，自己有没有把这张网踩进心里。</p>
+  </div>
+
+  <div class="q reveal">
+    <h4>1. 蘑菇属于植物吗？</h4>
+    <div class="opts">
+      <button class="opt">属于——它们扎根土地，也不能移动</button>
+      <button class="opt" data-ok>不属于——真菌自成一步，和动物的亲缘更近</button>
+      <button class="opt">属于——只是不会开花而已</button>
+    </div>
+    <p class="fb">真菌有自己的界：细胞壁是甲壳素、不能光合作用、与动物同属后鞭毛生物。严格地说，你和蘑菇是远房亲戚。</p>
+  </div>
+
+  <div class="q reveal">
+    <h4>2. 按面积计算，陆地上「最大的生物」之一可能是？</h4>
+    <div class="opts">
+      <button class="opt">蓝鲸——它是最大的动物</button>
+      <button class="opt">巨杉「谢尔曼将军树」</button>
+      <button class="opt" data-ok>俄勒冈州的一株巨蜜环菌</button>
+    </div>
+    <p class="fb">约 8.8 平方公里的地下菌落，可能是一个基因相同的个体，活了几千年。蓝鲸是最大的动物，但按面积，它输给了蘑菇。</p>
+  </div>
+
+  <div class="q reveal">
+    <h4>3. 森林里，树木之间的地下「对话」主要依靠？</h4>
+    <div class="opts">
+      <button class="opt">树根彼此直接相连，像插头一样</button>
+      <button class="opt" data-ok>菌根真菌编织的菌丝网络</button>
+      <button class="opt">土壤里的微弱电流</button>
+    </div>
+    <p class="fb">菌根真菌把不同种类的树连进同一张网，碳、水与化学信号可以在其中转移——尽管「谁在帮谁」，学者们至今仍在争论。</p>
+  </div>
+
+  <p id="quiz-result"></p>
+</section>
+
+<!-- ============ 08 尾声 ============ -->
+<section class="sec" id="end">
+  <div class="sec-head reveal">
+    <span class="num">08</span>
+    <h2>尾声：为什么我对它着迷</h2>
+  </div>
+  <div class="creed reveal">
+    <p>想为真菌做这个页面，理由很私人：<strong>它是我见过的最不讲「个体主义」的生命。</strong>一株巨蜜环菌可以覆盖一座城那么大，一棵老树要依靠真菌才能把后代养大。在真菌这里，「一个生物」和「一片森林」的界限是模糊的。</p>
+    <p>它们教会我把「分解」重新看成「创造」：落叶、倒木、遗骸，都被回收成土壤与新绿。没有清洁工的世界不是干净的，而是窒息的。</p>
+    <p>它们还教会我谦逊。我们每天踩在一张比人类文明古老得多的网络上而不自知；每次蹲下来认真看一朵小菇，都像偷看了地球的源代码。</p>
+    <p>如果只能向全人类安利一个主题，我会选真菌——<span class="hl">因为了解它之后，你会重新学会敬畏脚下。</span></p>
+  </div>
+  <div class="refs reveal">
+    <h3>参考与延伸阅读</h3>
+    <ul>
+      <li>Merlin Sheldrake, <i>Entangled Life: How Fungi Make Our Worlds</i>（2020）—— 一本让人想蹲下来看土的书。</li>
+      <li>Suzanne Simard, <i>Finding the Mother Tree</i>（2021）；Simard et al., <i>Nature</i> 388, 579–582（1997）。</li>
+      <li>Paul Stamets, <i>Mycelium Running: How Mushrooms Can Save the World</i>（2005）。</li>
+      <li>维基条目：<a href="https://en.wikipedia.org/wiki/Armillaria_ostoyae" target="_blank" rel="noopener">Armillaria ostoyae</a> ·
+        <a href="https://en.wikipedia.org/wiki/Ophiocordyceps_unilateralis" target="_blank" rel="noopener">Ophiocordyceps unilateralis</a> ·
+        <a href="https://en.wikipedia.org/wiki/Bioluminescent_fungus" target="_blank" rel="noopener">Bioluminescent fungus</a></li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <button class="shroom" id="shroom" aria-label="点一株发光的蘑菇">🍄</button>
+  <span id="spore-msg">孢 子 已 释 放 ✦</span>
+  <p>网页工厂 · FH 号工位出品 ｜ 本页用 HTML / CSS / JS 手工编织，没有模板</p>
+  <p>2026 年冬 ｜ 制作过程中没有蘑菇受伤 ｜ <a href="#top">回到顶部 ↑</a></p>
+</footer>
+
+<script>
+/* ================= 阅读进度条 ================= */
+(function(){
+  var bar=document.getElementById('progress');
+  function upd(){
+    var h=document.documentElement;
+    var max=h.scrollHeight-h.clientHeight;
+    bar.style.width=(max>0?(h.scrollTop||document.body.scrollTop)/max*100:0)+'%';
+  }
+  window.addEventListener('scroll',upd,{passive:true});upd();
+})();
+
+/* ================= 滚动揭示 ================= */
+(function(){
+  var els=document.querySelectorAll('.reveal');
+  if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return;}
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);}
+    });
+  },{threshold:.12,rootMargin:'0px 0px -40px 0px'});
+  els.forEach(function(e){io.observe(e);});
+})();
+
+/* ================= 数字滚动 ================= */
+(function(){
+  var nums=document.querySelectorAll('.stat-num');
+  function animate(el){
+    var target=parseFloat(el.dataset.target)||0;
+    var dec=parseInt(el.dataset.decimals||'0',10);
+    var dur=1400,start=null;
+    function step(ts){
+      if(!start)start=ts;
+      var p=Math.min(1,(ts-start)/dur);
+      var eased=1-Math.pow(1-p,3);
+      el.textContent=(target*eased).toFixed(dec);
+      if(p<1)requestAnimationFrame(step);else el.textContent=target.toFixed(dec);
+    }
+    requestAnimationFrame(step);
+  }
+  if(!('IntersectionObserver' in window))return;
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){animate(en.target);io.unobserve(en.target);}
+    });
+  },{threshold:.5});
+  nums.forEach(function(n){io.observe(n);});
+})();
+
+/* ================= 首屏菌丝网络动画 ================= */
+(function(){
+  var hero=document.querySelector('.hero');
+  var canvas=document.getElementById('net');
+  var ctx=canvas.getContext('2d');
+  var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var W=0,H=0,nodes=[],edges=[],pulses=[],spores=[];
+  var mouse={x:-9999,y:-9999};
+
+  function rand(a,b){return a+Math.random()*(b-a);}
+
+  function build(){
+    var dpr=Math.min(window.devicePixelRatio||1,2);
+    var r=hero.getBoundingClientRect();
+    W=r.width;H=r.height;
+    canvas.width=W*dpr;canvas.height=H*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+
+    var N=Math.max(6,Math.min(11,Math.round(W/160)));
+    nodes=[];edges=[];pulses=[];spores=[];
+    for(var i=0;i<N;i++){
+      nodes.push({x:rand(W*.06,W*.94),y:rand(H*.14,H*.92),r:rand(2.4,4.4),e:Math.random()*.4});
+    }
+    /* 每个节点连接最近的两个，形成网络 */
+    var seen={};
+    nodes.forEach(function(n,i){
+      var dists=nodes.map(function(m,j){return{j:j,d:(m.x-n.x)*(m.x-n.x)+(m.y-n.y)*(m.y-n.y)};})
+        .filter(function(o){return o.j!==i;})
+        .sort(function(a,b){return a.d-b.d;});
+      dists.slice(0,2).forEach(function(o){
+        var k=Math.min(i,o.j)+'-'+Math.max(i,o.j);
+        if(!seen[k]){seen[k]=1;edges.push({a:i,b:o.j});}
+      });
+    });
+    var sn=Math.min(90,Math.round(W/16));
+    for(var s=0;s<sn;s++){
+      spores.push({x:rand(0,W),y:rand(0,H),vx:rand(-.08,.08),vy:rand(-.22,-.06),ph:rand(0,Math.PI*2),r:rand(.6,1.7)});
+    }
+    for(var p=0;p<3;p++)spawnPulse();
+  }
+
+  function spawnPulse(fromEdge){
+    var e=fromEdge!=null?fromEdge:Math.floor(Math.random()*edges.length);
+    pulses.push({e:e,t:0,sp:rand(.004,.009),dir:Math.random()<.5?1:-1});
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    ctx.lineCap='round';
+
+    /* 菌丝边 */
+    edges.forEach(function(e){
+      var a=nodes[e.a],b=nodes[e.b];
+      var glow=.07+Math.min(.5,(a.e+b.e)*.12);
+      ctx.strokeStyle='rgba(141,240,166,'+glow+')';
+      ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    });
+
+    /* 能量脉冲（叠加发光） */
+    ctx.globalCompositeOperation='lighter';
+    pulses.forEach(function(p){
+      var e=edges[p.e];
+      var A=nodes[p.dir>0?e.a:e.b],B=nodes[p.dir>0?e.b:e.a];
+      var t=p.t;
+      var x=A.x+(B.x-A.x)*t,y=A.y+(B.y-A.y)*t;
+      var g=ctx.createRadialGradient(x,y,0,x,y,9);
+      g.addColorStop(0,'rgba(190,255,205,.9)');
+      g.addColorStop(.4,'rgba(141,240,166,.35)');
+      g.addColorStop(1,'rgba(141,240,166,0)');
+      ctx.fillStyle=g;
+      ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(235,255,240,.95)';
+      ctx.beginPath();ctx.arc(x,y,1.6,0,Math.PI*2);ctx.fill();
+    });
+    ctx.globalCompositeOperation='source-over';
+
+    /* 节点（树） */
+    nodes.forEach(function(n){
+      var rr=n.r*(2.2+n.e*3.4);
+      var g=ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,rr);
+      g.addColorStop(0,'rgba(141,240,166,'+(.5+n.e*.5)+')');
+      g.addColorStop(.5,'rgba(141,240,166,'+(.12+n.e*.2)+')');
+      g.addColorStop(1,'rgba(141,240,166,0)');
+      ctx.fillStyle=g;
+      ctx.beginPath();ctx.arc(n.x,n.y,rr,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(225,255,230,'+(.75+n.e*.25)+')';
+      ctx.beginPath();ctx.arc(n.x,n.y,n.r*.8,0,Math.PI*2);ctx.fill();
+      n.e*=.96;
+    });
+
+    /* 孢子尘埃 */
+    spores.forEach(function(s){
+      s.ph+=.01;
+      s.x+=s.vx+Math.sin(s.ph)*.15;
+      s.y+=s.vy;
+      var dx=mouse.x-s.x,dy=mouse.y-s.y,d2=dx*dx+dy*dy;
+      if(d2<22500&&d2>1){var d=Math.sqrt(d2);s.x+=dx/d*.35;s.y+=dy/d*.35;}
+      if(s.y<-10){s.y=H+10;s.x=rand(0,W);}
+      if(s.x<-10)s.x=W+10;if(s.x>W+10)s.x=-10;
+      ctx.fillStyle='rgba(200,235,205,.32)';
+      ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();
+    });
+  }
+
+  function tick(){
+    /* 推进脉冲 */
+    for(var i=pulses.length-1;i>=0;i--){
+      var p=pulses[i];
+      p.t+=p.sp;
+      if(p.t>=1){
+        var e=edges[p.e];
+        var hitIdx=p.dir>0?e.b:e.a;
+        nodes[hitIdx].e=1;
+        /* 有概率把能量沿相邻边继续传递，形成链 */
+        if(Math.random()<.45&&pulses.length<16){
+          var cand=[];
+          edges.forEach(function(ed,idx){if(ed.a===hitIdx||ed.b===hitIdx)cand.push(idx);});
+          if(cand.length)spawnPulse(cand[Math.floor(Math.random()*cand.length)]);
+        }
+        pulses.splice(i,1);
+      }
+    }
+    if(pulses.length<8&&Math.random()<.05)spawnPulse();
+    draw();
+    requestAnimationFrame(tick);
+  }
+
+  hero.addEventListener('mousemove',function(ev){
+    var r=hero.getBoundingClientRect();
+    mouse.x=ev.clientX-r.left;mouse.y=ev.clientY-r.top;
+  });
+  hero.addEventListener('mouseleave',function(){mouse.x=-9999;mouse.y=-9999;});
+
+  var rT;
+  window.addEventListener('resize',function(){
+    clearTimeout(rT);rT=setTimeout(function(){build();if(reduced)draw();},150);
+  });
+
+  build();
+  if(reduced){draw();}else{requestAnimationFrame(tick);}
+})();
+
+/* ================= 小测验 ================= */
+(function(){
+  var qs=Array.prototype.slice.call(document.querySelectorAll('.q'));
+  var total=qs.length,score=0,answered=0;
+  var result=document.getElementById('quiz-result');
+  qs.forEach(function(q){
+    var btns=Array.prototype.slice.call(q.querySelectorAll('.opt'));
+    btns.forEach(function(b){
+      b.addEventListener('click',function(){
+        if(q.classList.contains('done'))return;
+        q.classList.add('done');
+        var ok=b.hasAttribute('data-ok');
+        btns.forEach(function(x){x.disabled=true;});
+        b.classList.add(ok?'right':'wrong');
+        if(!ok){
+          var right=q.querySelector('[data-ok]');
+          if(right)right.classList.add('reveal-ok');
+        }else{score++;}
+        var fb=q.querySelector('.fb');if(fb)fb.classList.add('show');
+        answered++;
+        if(answered===total){
+          var msg;
+          if(score===total)msg='满分 '+score+'/'+total+'！森林地下的世界欢迎你——不过采蘑菇之前，请务必请专家鉴定。';
+          else if(score===total-1)msg='答对 '+score+'/'+total+'，只差一点！你已超过大约 90% 的人类（此数据由菌丝网络统计——并没有）。';
+          else msg='答对 '+score+'/'+total+'。没关系——下次走进森林时，记得脚下踩着的不是土，而是一张网。';
+          result.textContent=msg;
+          result.classList.add('show');
+        }
+      });
+    });
+  });
+})();
+
+/* ================= 页脚小彩蛋 ================= */
+(function(){
+  var s=document.getElementById('shroom'),m=document.getElementById('spore-msg');
+  s.addEventListener('click',function(){
+    var lit=s.classList.toggle('lit');
+    m.classList.toggle('show',lit);
+  });
+})();
+</script>
+</body>
+</html>

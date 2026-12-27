@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>七次洗牌 · 一副扑克的数学</title>
+<meta name="description" content="把一副新牌洗到真正随机，需要几次？从马戏班魔术师到哈佛大学教授，从鸽尾洗牌到截断现象——一个关于随机、魔术师与数学的故事。">
+<style>
+  :root{
+    --bg:#0a1712;
+    --bg-2:#0d1e16;
+    --panel:#122a1e;
+    --panel-2:#173527;
+    --line:#28493a;
+    --line-soft:#1d3a2c;
+    --text:#ece5d2;
+    --text-dim:#c3cdbd;
+    --muted:#8ba392;
+    --gold:#d9b45e;
+    --gold-hi:#f0d488;
+    --red:#e0574a;
+    --red-deep:#a93a30;
+    --green:#5cc490;
+    --serif:Georgia,"Times New Roman","Songti SC","STSong","Noto Serif CJK SC","SimSun",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    --mono:"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono","Courier New",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    font-size:17px;
+    line-height:1.85;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  ::selection{background:rgba(217,180,94,.35)}
+
+  #progress{
+    position:fixed;top:0;left:0;height:3px;width:100%;
+    background:linear-gradient(90deg,var(--gold),var(--gold-hi));
+    transform-origin:0 50%;transform:scaleX(0);z-index:100;
+  }
+
+  /* ---------- hero ---------- */
+  .hero{
+    position:relative;min-height:100svh;
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;
+    background:radial-gradient(1200px 700px at 50% 18%,#123122 0%,var(--bg) 62%);
+  }
+  #heroCanvas{position:absolute;inset:0;width:100%;height:100%}
+  .hero-vignette{
+    position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at center,rgba(10,23,18,0) 32%,rgba(10,23,18,.78) 100%);
+  }
+  .hero-content{position:relative;z-index:2;text-align:center;padding:2rem 1.5rem;max-width:56rem}
+  .hero-suits{font-size:1.5rem;letter-spacing:1.2rem;margin-bottom:1.6rem;color:var(--gold);text-indent:1.2rem}
+  .hero-suits .r{color:var(--red)}
+  .hero-kicker{
+    font-family:var(--mono);font-size:.8rem;letter-spacing:.42em;
+    text-transform:uppercase;color:var(--muted);margin-bottom:1.4rem;text-indent:.42em;
+  }
+  .hero h1{
+    font-family:var(--serif);font-weight:700;
+    font-size:clamp(3rem,11vw,6.5rem);
+    line-height:1.05;letter-spacing:.06em;color:var(--text);
+    text-shadow:0 4px 40px rgba(0,0,0,.5);
+  }
+  .hero h1 .num{
+    background:linear-gradient(180deg,var(--gold-hi),var(--gold));
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:var(--gold);
+  }
+  .hero-sub{margin:1.8rem auto 0;max-width:34rem;color:var(--text-dim);font-size:clamp(1rem,2.4vw,1.2rem);line-height:2}
+  .hero-sub u{text-decoration-color:rgba(217,180,94,.6);text-underline-offset:5px}
+  .hero-scroll{
+    margin-top:3.4rem;font-family:var(--mono);font-size:.75rem;
+    letter-spacing:.3em;color:var(--muted);text-indent:.3em;
+    animation:bob 2.4s ease-in-out infinite;
+  }
+  @keyframes bob{0%,100%{transform:translateY(0);opacity:.55}50%{transform:translateY(8px);opacity:1}}
+
+  /* ---------- layout ---------- */
+  main{position:relative;z-index:1}
+  section{max-width:44rem;margin:0 auto;padding:5.5rem 1.5rem 1rem}
+  section.wide{max-width:62rem}
+  .sec-head{display:flex;align-items:baseline;gap:1rem;margin-bottom:2.2rem}
+  .sec-no{font-family:var(--mono);font-size:.85rem;color:var(--gold);letter-spacing:.2em;flex:none}
+  h2{font-family:var(--serif);font-weight:700;font-size:clamp(1.7rem,4.5vw,2.4rem);line-height:1.3;letter-spacing:.02em}
+  h3{font-family:var(--serif);font-size:1.25rem;margin:2.4rem 0 .8rem;color:var(--gold-hi);letter-spacing:.02em}
+  p{margin:0 0 1.4rem;color:var(--text-dim)}
+  p strong,li strong{color:var(--text);font-weight:600}
+  .lead{font-size:1.12rem;color:var(--text)}
+  em{color:var(--gold-hi);font-style:normal}
+  a{color:var(--gold);text-decoration:none;border-bottom:1px solid rgba(217,180,94,.35);transition:.2s}
+  a:hover{color:var(--gold-hi);border-bottom-color:var(--gold-hi)}
+
+  blockquote{
+    margin:2.4rem 0;padding:1.4rem 1.6rem;
+    border-left:3px solid var(--gold);
+    background:linear-gradient(90deg,rgba(217,180,94,.07),transparent);
+    border-radius:0 10px 10px 0;
+    font-family:var(--serif);font-size:1.12rem;line-height:1.9;color:var(--text);
+  }
+  blockquote .who{display:block;margin-top:.8rem;font-family:var(--mono);font-size:.78rem;letter-spacing:.12em;color:var(--muted)}
+
+  .callout{
+    margin:2.2rem 0;padding:1.3rem 1.5rem;
+    border:1px solid var(--line);border-radius:12px;
+    background:var(--panel);font-size:.98rem;color:var(--text-dim);
+  }
+  .callout .tag{display:inline-block;font-family:var(--mono);font-size:.72rem;letter-spacing:.18em;color:var(--gold);margin-bottom:.5rem}
+
+  .bignum{font-family:var(--mono);font-size:clamp(1.6rem,5vw,2.6rem);color:var(--gold-hi);letter-spacing:.02em}
+
+  /* ---------- interactive panels ---------- */
+  .stage{
+    margin:2.6rem 0 1rem;border:1px solid var(--line);border-radius:16px;
+    background:linear-gradient(180deg,var(--panel),var(--bg-2));
+    overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35);
+  }
+  .stage-head{
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+    gap:.8rem;padding:1rem 1.3rem;border-bottom:1px solid var(--line-soft);
+  }
+  .stage-title{font-family:var(--mono);font-size:.78rem;letter-spacing:.22em;color:var(--muted);text-transform:uppercase}
+  .stage-title .live{color:var(--gold)}
+  .stage-canvas-wrap{position:relative;width:100%}
+  canvas.deck{display:block;width:100%}
+  .controls{display:flex;flex-wrap:wrap;gap:.7rem;padding:1.1rem 1.3rem;border-top:1px solid var(--line-soft);align-items:center}
+  button{
+    font-family:var(--sans);font-size:.92rem;font-weight:600;
+    color:#10241a;background:linear-gradient(180deg,var(--gold-hi),var(--gold));
+    border:none;border-radius:999px;padding:.62rem 1.35rem;cursor:pointer;
+    letter-spacing:.03em;transition:.18s;box-shadow:0 4px 14px rgba(217,180,94,.25);
+  }
+  button:hover{transform:translateY(-1px);box-shadow:0 7px 20px rgba(217,180,94,.4)}
+  button:active{transform:translateY(0)}
+  button:disabled{opacity:.4;cursor:default;transform:none;box-shadow:none}
+  button.ghost{background:transparent;color:var(--gold);border:1px solid var(--line);box-shadow:none}
+  button.ghost:hover{border-color:var(--gold);color:var(--gold-hi)}
+  .readout{margin-left:auto;display:flex;gap:1.6rem;flex-wrap:wrap;font-family:var(--mono);font-size:.85rem;color:var(--muted)}
+  .readout b{color:var(--gold-hi);font-weight:600}
+  .stage-note{padding:0 1.3rem 1.2rem;font-size:.85rem;color:var(--muted);line-height:1.7}
+  .stage-note b{color:var(--gold-hi);font-weight:600}
+
+  .meter-row{display:flex;gap:1.2rem;align-items:stretch;flex-wrap:wrap;padding:1.2rem 1.3rem .4rem}
+  .tv-box{flex:1 1 210px;border:1px solid var(--line-soft);border-radius:12px;padding:1rem 1.2rem;background:var(--bg-2)}
+  .tv-label{font-family:var(--mono);font-size:.68rem;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;margin-bottom:.4rem}
+  .tv-value{font-family:var(--mono);font-size:2rem;color:var(--gold-hi);line-height:1.1}
+  .tv-bar{height:8px;border-radius:99px;background:var(--line-soft);margin-top:.9rem;overflow:hidden}
+  .tv-bar i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--red),var(--gold),var(--green));transition:width .6s ease}
+  .tv-cap{font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;color:var(--muted);margin-top:.4rem;display:flex;justify-content:space-between}
+  .tv-state{margin-top:.7rem;font-size:.85rem;color:var(--text-dim);line-height:1.6}
+  .curve-box{flex:2 1 320px;border:1px solid var(--line-soft);border-radius:12px;background:var(--bg-2);padding:.6rem}
+  canvas#curveCanvas{display:block;width:100%}
+
+  .faro-status{padding:.4rem 1.3rem 1.1rem;font-size:.95rem;color:var(--text-dim);min-height:3em;line-height:1.7}
+  .faro-status .win{color:var(--green);font-weight:600}
+
+  .table-wrap{overflow-x:auto;margin:2rem 0;border:1px solid var(--line);border-radius:12px}
+  table{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:.9rem}
+  th,td{padding:.65rem .8rem;text-align:center;border-bottom:1px solid var(--line-soft);white-space:nowrap}
+  th{color:var(--gold);font-weight:600;letter-spacing:.05em;background:var(--panel)}
+  td{color:var(--text-dim)}
+  tr:last-child td{border-bottom:none}
+  td.hl{color:var(--gold-hi);font-weight:700;background:rgba(217,180,94,.08)}
+  th.hl{background:rgba(217,180,94,.14);color:var(--gold-hi)}
+  caption{caption-side:bottom;padding:.9rem;font-size:.8rem;color:var(--muted);font-family:var(--sans)}
+
+  ul.refs{list-style:none;margin:1.6rem 0}
+  ul.refs li{padding:1rem 0 1rem 1.7rem;position:relative;border-bottom:1px solid var(--line-soft);color:var(--text-dim);font-size:.95rem}
+  ul.refs li::before{content:"♠";position:absolute;left:0;top:1rem;color:var(--gold);font-size:.9rem}
+  ul.refs li .t{color:var(--text);font-weight:600}
+  ul.refs li .s{display:block;font-size:.82rem;color:var(--muted);margin-top:.2rem}
+
+  .divider{text-align:center;color:var(--line);font-size:1.2rem;letter-spacing:1.4rem;margin:1rem 0;text-indent:1.4rem;user-select:none}
+
+  footer{
+    margin-top:6rem;padding:3.5rem 1.5rem 4.5rem;
+    border-top:1px solid var(--line-soft);
+    background:linear-gradient(180deg,transparent,rgba(217,180,94,.04));
+    text-align:center;
+  }
+  footer .suits{font-size:1.3rem;letter-spacing:1rem;color:var(--gold);margin-bottom:1.4rem;text-indent:1rem}
+  footer .suits .r{color:var(--red)}
+  footer p{font-size:.85rem;color:var(--muted);max-width:38rem;margin:0 auto .6rem}
+  footer .sig{font-family:var(--mono);font-size:.75rem;letter-spacing:.2em;color:var(--line);margin-top:1.6rem}
+
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  @media (max-width:640px){
+    body{font-size:16px}
+    section{padding:4rem 1.1rem .5rem}
+    .readout{margin-left:0;width:100%}
+    .hero-suits{letter-spacing:.8rem;text-indent:.8rem}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .reveal{opacity:1;transform:none;transition:none}
+    .hero-scroll{animation:none}
+  }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<!-- ================= HERO ================= -->
+<header class="hero">
+  <canvas id="heroCanvas" aria-hidden="true"></canvas>
+  <div class="hero-vignette"></div>
+  <div class="hero-content">
+    <div class="hero-suits" aria-hidden="true"><span>♠</span><span class="r">♥</span><span class="r">♦</span><span>♣</span></div>
+    <p class="hero-kicker">一副扑克的数学简史</p>
+    <h1>七次<span class="num">洗牌</span></h1>
+    <p class="hero-sub">把一副新牌洗到<u>真正随机</u>，需要几次？<br>
+    赌场老板和数学家会给出同一个数字——<br>
+    而背后的故事，比数字精彩得多。</p>
+    <div class="hero-scroll">▼ 往下，从一副牌说起</div>
+  </div>
+</header>
+
+<main>
+
+<!-- ================= 01 ================= -->
+<section class="reveal">
+  <div class="sec-head"><span class="sec-no">01</span><h2>52! 种可能，和「随机」这个词</h2></div>
+  <p class="lead">一手新牌拆开的那一刻，它正处在 <span class="bignum">52!</span> 种排列之中——大约
+  <strong>8 × 10⁶⁷</strong> 种。这个数字大到无法想象：就算把全宇宙的原子装箱分好，也装不下它的零头。</p>
+  <p>可一旦你开始洗这副牌，问题就来了：<strong>洗到第几次，它才算「随机」？</strong></p>
+  <p>这不是抬杠。发牌、洗牌、切牌——扑克从诞生起就是一门精确的手艺。职业赌徒、魔术师、赌场主都隐约知道：洗得不够，牌序里就还藏着破绽；洗得太多，又纯属浪费时间。但「隐约知道」不等于「知道」。这个数量词，一直没有人能精确回答。</p>
+  <p>直到一位魔术师，决定请数学家出山。</p>
+  <div class="divider" aria-hidden="true">♠ ♥ ♦ ♣</div>
+</section>
+
+<!-- ================= 02 ================= -->
+<section class="reveal">
+  <div class="sec-head"><span class="sec-no">02</span><h2>从马戏班到哈佛大学</h2></div>
+  <p>故事的主角叫<strong>佩尔西·迪亚科尼斯（Persi Diaconis）</strong>。1945 年生于纽约，5 岁迷上魔术，14 岁辍学离家，跟着当时最伟大的牌术大师<em>戴·维农（Dai Vernon）</em>四处演出，一当就是十年职业魔术师。</p>
+  <p>十年牌场，他练出一手绝活：能把一副牌<em>洗回指定的顺序</em>——在他手里，牌序不是随机的赠品，而是可以操纵的对象。也正是牌桌让他意识到一件事：他整天都在和概率打交道，却<em>不会算概率</em>。他买了一本威廉·费勒（William Feller）的概率论教材，看不懂，于是立志把它看懂。24 岁，他走进纽约城市学院的夜校；没有高中文凭的他，一步一步读完了学位。</p>
+  <p>申请哈佛大学统计系时，他请著名数学科普作家<em>马丁·加德纳（Martin Gardner）</em>写推荐信。信里是这么写的：</p>
+  <blockquote>
+    「近两年里最精彩的十个纸牌戏法，这个孩子独占了两个。如果他说他想学统计，你们该给他一个机会。」
+    <span class="who">—— 马丁·加德纳，为 Diaconis 写的推荐信</span>
+  </blockquote>
+  <p>哈佛录用了他。1974 年，这位前马戏班魔术师拿到统计学博士学位，此后成为斯坦福大学统计与数学教授、麦克阿瑟「天才奖」得主。他一辈子都在做同一件事：<strong>用严格的数学，去剖析那些「看起来随机」的东西</strong>——洗牌、掷硬币、DNA 序列、陪审团裁决……</p>
+  <p>而他要第一个开刀的，正是每天被洗几千上万次、却从没被认真计算过的扑克牌。</p>
+</section>
+
+<!-- ================= 03 ================= -->
+<section class="wide reveal">
+  <div class="sec-head"><span class="sec-no">03</span><h2>鸽尾洗牌，与它的数学模型</h2></div>
+  <p>最普通、最自然的洗法叫<strong>鸽尾洗牌</strong>（riffle shuffle）：因洗好后两叠牌的缝隙交错如鸽尾而得名。把牌切成两叠，让两叠的牌角互相交错着「落」成一叠——牌室里、家里的牌桌上，发生的几乎都是这个动作。</p>
+  <p>1955 年，贝尔实验室的埃德加·吉尔伯特（Edgar Gilbert）给这种洗法建立了一个概率模型；它后来吸收了克劳德·香农（Claude Shannon）与 J·里德斯（J. Reeds）的相关工作，被统称为 <em>Gilbert–Shannon–Reeds（GSR）模型</em>。这个模型把「随机洗一次牌」翻译成两条精确的规则：</p>
+  <div class="callout">
+    <span class="tag">GSR 模型 · 洗一次牌</span><br>
+    ① <strong>切牌</strong>：把牌分成两叠——第一叠恰好有 k 张的概率是 C(n,k) / 2ⁿ，就像掷 n 次硬币；<br>
+    ② <strong>落牌</strong>：每次从某一叠底部放一张牌到新手牌的顶部。若两叠还剩 x、y 张，那么从第一叠取牌的概率就是 x/(x+y)——牌越多，越容易先被洗出来。
+  </div>
+  <p>就是这个模型，让「洗几次才随机」第一次成了可以<em>计算</em>的问题。下面这台洗牌机完全按 GSR 规则运行，每一次落牌都是掷硬币的结果。洗洗看：</p>
+
+  <div class="stage">
+    <div class="stage-head">
+      <span class="stage-title">Riffle 洗牌机 · GSR 模型</span>
+      <span class="stage-title"><span class="live" id="riffleCount">已洗 0 次</span></span>
+    </div>
+    <div class="stage-canvas-wrap">
+      <canvas id="riffleCanvas" class="deck" aria-label="里夫尔洗牌动画：牌被切成两叠，再交错落回一叠"></canvas>
+    </div>
+    <div class="meter-row">
+      <div class="tv-box">
+        <div class="tv-label">与完全随机的距离 · 全变差距离</div>
+        <div class="tv-value" id="tvValue">1.000</div>
+        <div class="tv-bar"><i id="tvBar"></i></div>
+        <div class="tv-cap"><span>不随机</span><span>随机程度</span><span>完全随机</span></div>
+        <div class="tv-state" id="tvState">一副没洗过的牌：距离随机最远。</div>
+      </div>
+      <div class="curve-box">
+        <canvas id="curveCanvas" aria-label="全变差距离随洗牌次数变化的截断曲线"></canvas>
+      </div>
+    </div>
+    <div class="controls">
+      <button id="shuffleBtn">洗 一 次</button>
+      <button id="shuffle7Btn" class="ghost">连洗 7 次</button>
+      <button id="autoBtn" class="ghost">自动洗到随机</button>
+      <button id="resetBtn" class="ghost">放回新牌</button>
+      <div class="readout">
+        <span>上升段 <b id="runCount">1</b> / 52</span>
+        <span>随机程度 <b id="randPct">0%</b></span>
+      </div>
+    </div>
+    <div class="stage-note">
+      右侧曲线是 Bayer &amp; Diaconis 算出的「截断」：距离在 <b>第 5～7 次</b> 之间突然崩塌。
+      下方那个「上升段」指牌里连续递增的段落——新牌是完整的一整条，洗牌把它越打越碎；一副真正随机的牌，平均约有 26.5 段。
+    </div>
+  </div>
+</section>
+
+<!-- ================= 04 ================= -->
+<section class="reveal">
+  <div class="sec-head"><span class="sec-no">04</span><h2>答案：七次</h2></div>
+  <p>1992 年，Diaconis 与合作者戴夫·拜尔（Dave Bayer）在《应用概率年刊》（<em>Annals of Applied Probability</em>）上发表了那篇著名论文——<em>《Trailing the Dovetail Shuffle to its Lair》</em>（尾随鸽尾洗牌，直捣它的老巢）。他们给出了任意次洗牌后<em>每一种牌序</em>出现的精确概率，并算出了那副我们最熟悉的 52 张牌的全变差距离：</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>洗牌次数</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th class="hl">7</th><th>8</th><th>9</th><th>10</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>与随机的距离</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>0.924</td><td>0.614</td><td class="hl">0.334</td><td>0.167</td><td>0.085</td><td>0.043</td></tr>
+      </tbody>
+      <caption>表：52 张牌里夫尔洗牌 k 次后，与均匀随机分布的全变差距离。数据来源：Bayer &amp; Diaconis (1992)，Table 1。</caption>
+    </table>
+  </div>
+
+  <p>看清楚这条曲线的形状：前四次，距离纹丝不动地钉在 <strong>1.000</strong>——洗了也白洗，牌几乎还是原样；第五次开始松动，<strong>第六、七次应声而落</strong>；七次之后，每洗一次，距离就<em>精确地减半</em>。这种「长期毫无变化、然后一夜入冬」式的突变，数学上有个专门的名字：<em>截断现象</em>（cutoff phenomenon）。</p>
+  <p>于是有了那个通行说法——<strong>七次里夫尔洗牌，足以把一副新牌洗到接近随机</strong>。背后的渐近定理是：对 n 张牌，约需 <span class="bignum" style="font-size:1.3em">³⁄₂·log₂n</span> 次才能彻底混匀；而对 52 张牌这个具体情形，精确计算给出一条截断曲线——距离在第 5 到第 9 次之间骤然崩塌，<em>第 7 次正是中点</em>（距离降到 0.334，首次跌破 0.4）。所以赌场发牌前洗七到八次，不是玄学，是定理。</p>
+  <blockquote>
+    「七次」这个说法固然有点主观——七次之后距离毕竟还有 0.334，并不是零。但它是这条陡峭曲线的中点：一个既足够随机、又不浪费时间的最佳平衡点。这就是为什么是 7，而不是 6 或 12。
+    <span class="who">—— 七次洗牌的真正含义</span>
+  </blockquote>
+</section>
+
+<!-- ================= 05 ================= -->
+<section class="wide reveal">
+  <div class="sec-head"><span class="sec-no">05</span><h2>法罗洗牌：完美的诅咒</h2></div>
+  <p>如果鸽尾洗牌的关键词是「随机交错」，那另一种洗牌恰好相反——<strong>法罗洗牌</strong>（Faro shuffle）：把牌精确地切成两半，然后一张一张<em>严丝合缝</em>地交替扣合，像拉链一样。魔术师最爱它，因为洗出来的牌缝笔直，任何一张牌的位置都可以精确预测。</p>
+  <p>但数学家看到的是另一件事：<strong>法罗洗牌根本不产生随机。</strong>它是一个完全确定的操作——洗得再多次，牌序也只是在固定的轨道上循环。对 52 张牌，做一次「外法罗」洗牌（顶牌保持在顶），只需恰好 <em>8 次</em>，整副牌就一分不差地回到原始顺序。</p>
+  <p>点点看。洗一次，看牌如何完美地咬合；一直洗下去，见证循环在第八次闭合：</p>
+
+  <div class="stage">
+    <div class="stage-head">
+      <span class="stage-title">Faro 完美洗牌机 · 外法罗</span>
+      <span class="stage-title"><span class="live" id="faroCount">已洗 0 次</span></span>
+    </div>
+    <div class="stage-canvas-wrap">
+      <canvas id="faroCanvas" class="deck" aria-label="法罗完美洗牌动画：两叠牌一张一张交替咬合"></canvas>
+    </div>
+    <div class="faro-status" id="faroStatus">当前是原始顺序。法罗洗牌是确定性的——它只会在 8 个状态里循环，永远到不了「随机」。</div>
+    <div class="controls">
+      <button id="faroBtn">法罗洗牌 ×1</button>
+      <button id="faro8Btn" class="ghost">连洗 8 次</button>
+      <button id="faroReset" class="ghost">还原</button>
+    </div>
+    <div class="stage-note">
+      对照一下：鸽尾洗牌要 7 次才「接近」随机，法罗洗牌 8 次就「回到原点」。
+      <b>最完美的洗牌，恰恰是最不随机的洗牌。</b>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 06 ================= -->
+<section class="reveal">
+  <div class="sec-head"><span class="sec-no">06</span><h2>为什么这很重要</h2></div>
+  <p>「洗几次才随机」听起来是扑克桌的闲话，它其实戳中了一个更深的东西：<strong>「随机」从来不是肉眼看上去乱，而是一个可以被精确度量、精确逼近的数学对象。</strong>全变差距离、截断现象、混合时间——这些词背后，是一整套用来回答「多近才算够近」的语言。</p>
+  <p>这套语言远不止于扑克：</p>
+  <p><strong>· 密码学随机数</strong>——计算机里的洗牌算法（比如 Fisher–Yates）之所以正确，正是因为它们是某个均匀分布的精确采样；<br>
+  <strong>· 蒙特卡洛模拟</strong>——从金融定价到物理模拟，整个学科都建立在「能产生足够随机的样本」之上；<br>
+  <strong>· 马尔可夫链</strong>——Diaconis 正是靠研究洗牌的混合时间，撬开了整个有限马尔可夫链理论的大门；<br>
+  <strong>· 甚至隐私保护</strong>——「洗牌最小化」（shuffle-minimizing）是今天差分隐私与数据匿名化的核心思想之一。</p>
+  <p>还有一个温柔的冷知识：整副牌要洗 7 次才「随机」，但<em>牌底的那一张</em>，只要 4 次就已经足够乱了；牌中间的一张，2 次就够了。宏观的「乱」和微观的「乱」，从来不是同一件事。</p>
+  <blockquote>
+    「我做魔术的方式和数学非常相似。发明一个纸牌戏法，和发明一个定理，其实是极其相似的活动——都是在约束之下，求解一个问题。」
+    <span class="who">—— PERSI DIACONIS</span>
+  </blockquote>
+  <p>从马戏班到哈佛，从一副牌到整个随机性科学，Diaconis 用一生证明了同一件事：<strong>最日常的动作里，藏着最深的数学。</strong>下次你洗牌的时候，不妨数到七。</p>
+</section>
+
+<!-- ================= 07 后记 ================= -->
+<section class="reveal">
+  <div class="sec-head"><span class="sec-no">07</span><h2>后记：我为什么着迷于这件事</h2></div>
+  <p>选这个主题，因为它是我见过最优雅的「反差」之一：一个每天被重复几万次、从没人认真想过的动作，背后竟藏着一条精确到小数点后三位的定理。</p>
+  <p>我着迷于 Diaconis 把马戏班的手艺变成哈佛的讲台，把一句「多洗几次」变成 <em>³⁄₂·log₂n</em>；着迷于「看起来乱」和「真的随机」之间，居然隔着一整个可以在坐标纸上画出来的截断曲线。这个世界最迷人的地方或许就在于——<strong>你以为你在洗牌，其实你在触摸随机性本身。</strong></p>
+  <p>愿这页纸，也能让你下次洗牌时，多一秒钟的兴致。</p>
+</section>
+
+<!-- ================= REFS ================= -->
+<section class="reveal">
+  <div class="sec-head"><span class="sec-no">✦</span><h2>参考与延伸阅读</h2></div>
+  <ul class="refs">
+    <li><span class="t">Bayer &amp; Diaconis (1992). “Trailing the Dovetail Shuffle to its Lair.”</span> <span class="s">Annals of Applied Probability 2(2): 294–313. —— 七次洗牌定理的原始论文，本页所有距离数字均出自其 Table 1。</span></li>
+    <li><span class="t">Diaconis &amp; Fulman. “The Mathematics of Shuffling Cards.”</span> <span class="s">美国数学会（AMS）出品的洗牌数学权威专著／综述。—— 想一路读到证明，读它。</span></li>
+    <li><span class="t">Trefethen &amp; Trefethen (2000). “How many shuffles to randomize a deck of cards?”</span> <span class="s">Proc. R. Soc. Lond. A 456: 2561–2568. —— 用伪谱分析优雅地重证截断现象。</span></li>
+    <li><span class="t">Assaf, Diaconis &amp; Soundararajan (2011). “A rule of thumb for riffle shuffling.”</span> <span class="s">Annals of Applied Probability 21(3): 843–865. —— 「七次」之外的精细分析：牌底那张牌混得更快。</span></li>
+    <li><span class="t">Quanta Magazine (2015)：Diaconis 特写。</span> <span class="s">一篇讲他生平与工作的报道：魔术与数学，对他而言如何是同一件事。</span></li>
+    <li><span class="t">Wikipedia：Gilbert–Shannon–Reeds model / Riffle shuffle permutation.</span> <span class="s">GSR 模型的三种等价定义——本页的洗牌机即按其中第一种（切牌＋比例落牌）实现。</span></li>
+  </ul>
+  <div class="callout" style="margin-top:2.4rem">
+    <span class="tag">本页自身</span><br>
+    上面两台洗牌机是纯手写的 Canvas + JavaScript，<strong>零依赖、零外部资源、零网络请求</strong>——一页纸、一支笔、一副牌就能跑起来。这大概是对「随机」这个话题最诚实的致敬：连这一页自己，都不依赖任何别人洗好的牌。
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="suits" aria-hidden="true"><span>♠</span><span class="r">♥</span><span class="r">♦</span><span>♣</span></div>
+  <p>愿你的每一次洗牌，都洗出真正的随机；愿你的每一次决定，都值得被重新洗一遍。</p>
+  <p class="sig">网页工厂 · 工位 GI · 主题：洗牌的数学 · 2026</p>
+</footer>
+
+<script>
+"use strict";
+(function(){
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var SANS='-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+  var MONO='Menlo,Consolas,"Courier New",monospace';
+
+  /* ================= 牌组 ================= */
+  // 一张牌 = {r:1..13, s:0..3}；s: 0=♠ 1=♥ 2=♦ 3=♣
+  var SUITS=["♠","♥","♦","♣"];
+  var RANKS=["","A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+  function isRed(s){ return s===1||s===2; }
+  function makeDeck(){ var d=[],i,s; for(s=0;s<4;s++)for(i=1;i<=13;i++)d.push({r:i,s:s}); return d; }
+  function cardLabel(c){ return RANKS[c.r]+SUITS[c.s]; }
+
+  /* ================= GSR 里夫尔洗牌（连续切牌＋比例落牌） ================= */
+  function gsrRiffle(deck){
+    var n=deck.length,k=0,i;
+    for(i=0;i<n;i++) if(Math.random()<0.5) k++;       // k ~ Binomial(n,1/2)
+    var A=deck.slice(0,k),B=deck.slice(k);
+    var out=[],drop=[],a=0,b=0;
+    while(a<A.length||b<B.length){
+      var remA=A.length-a,remB=B.length-b;
+      if(remA>0&&(remB===0||Math.random()<remA/(remA+remB))){ out.push(A[a]);drop.push({card:A[a],p:"A"});a++; }
+      else{ out.push(B[b]);drop.push({card:B[b],p:"B"});b++; }
+    }
+    return {deck:out,splitK:k,drop:drop};
+  }
+
+  /* ================= 外法罗洗牌（完美交错，顶牌留顶） ================= */
+  function faroOut(deck){
+    var h=deck.length>>1,A=deck.slice(0,h),B=deck.slice(h),out=[],i;
+    for(i=0;i<h;i++){ out.push(A[i]);out.push(B[i]); }
+    return out;
+  }
+
+  /* ================= 上升段计数 ================= */
+  function risingRuns(deck){
+    var b=1,i;
+    for(i=1;i<deck.length;i++) if(deck[i].r<=deck[i-1].r) b++;
+    return b;
+  }
+
+  /* ================= Bayer–Diaconis 全变差距离表（n=52） ================= */
+  var TV_TABLE=[1.000,1.000,1.000,1.000,1.000,0.924,0.614,0.334,0.167,0.085,0.043,0.021,0.010];
+  function tvDistance(k){
+    if(k<=0) return 1;
+    if(k<TV_TABLE.length) return TV_TABLE[k];
+    return TV_TABLE[TV_TABLE.length-1]*Math.pow(0.5,k-(TV_TABLE.length-1));
+  }
+  function tvLabel(k){
+    if(k===0) return "一副没洗过的牌：距离随机最远。";
+    if(k<5)  return "还在「假装洗牌」——距离几乎没变。";
+    if(k<7)  return "截断开始了！距离正在崩塌。";
+    if(k===7)return "临界点：这就是「七次洗牌」的来历。";
+    if(k<10) return "每洗一次，距离减半。已经很随机了。";
+    return "高度随机——比这台洗牌机自己还随机。";
+  }
+
+  /* ================= 画一张牌 ================= */
+  function roundRect(ctx,x,y,w,h,r){
+    r=Math.min(r,w/2,h/2);
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+  }
+  function drawCardFace(ctx,x,y,w,h,card){
+    var r=Math.min(6,w*0.14);
+    ctx.save();
+    ctx.fillStyle="#f5efdd";
+    ctx.strokeStyle="rgba(0,0,0,.35)";
+    ctx.lineWidth=1;
+    roundRect(ctx,x,y,w,h,r); ctx.fill(); ctx.stroke();
+    var col=isRed(card.s)?"#c0392b":"#2c2a26";
+    ctx.fillStyle=col;
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    var fs=Math.max(8,Math.min(w*0.5,h*0.4));
+    ctx.font=fs+"px "+SANS;
+    ctx.fillText(SUITS[card.s],x+w/2,y+h*0.34);
+    if(w>26&&h>30){
+      ctx.font=(fs*0.6)+"px "+SANS;
+      ctx.fillText(RANKS[card.r],x+w/2,y+h*0.72);
+    }
+    ctx.restore();
+  }
+  function easeInOut(t){ return t<0.5? 2*t*t : 1-Math.pow(-2*t+2,2)/2; }
+  function lerp(a,b,t){ return a+(b-a)*t; }
+
+  /* ================================================================
+     HERO：漂浮的花色
+     ================================================================ */
+  (function hero(){
+    var cv=document.getElementById("heroCanvas");
+    if(!cv) return;
+    var ctx=cv.getContext("2d");
+    var W,H,parts=[];
+    function resize(){
+      var dpr=Math.min(window.devicePixelRatio||1,2);
+      W=cv.parentElement.clientWidth; H=cv.parentElement.clientHeight;
+      cv.width=Math.max(1,W*dpr); cv.height=Math.max(1,H*dpr);
+      cv.style.width=W+"px"; cv.style.height=H+"px";
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+    }
+    function spawn(init){
+      return {
+        x:Math.random()*W,
+        y:init?Math.random()*H:H+30,
+        v:8+Math.random()*18,
+        sway:10+Math.random()*24,
+        phase:Math.random()*Math.PI*2,
+        size:14+Math.random()*26,
+        s:Math.floor(Math.random()*4),
+        a:0.05+Math.random()*0.12,
+        rot:(Math.random()-0.5)*0.6
+      };
+    }
+    function init(){ resize(); parts=[]; var count=Math.min(46,Math.floor(W*H/26000)); for(var i=0;i<count;i++)parts.push(spawn(true)); }
+    var last=0;
+    function frame(ts){
+      var dt=last?Math.min(0.05,(ts-last)/1000):0.016; last=ts;
+      ctx.clearRect(0,0,W,H);
+      for(var i=0;i<parts.length;i++){
+        var p=parts[i];
+        p.y-=p.v*dt; p.phase+=dt*0.7;
+        if(p.y<-40){ parts[i]=spawn(false); continue; }
+        var x=p.x+Math.sin(p.phase)*p.sway;
+        ctx.save();
+        ctx.translate(x,p.y);
+        ctx.rotate(p.rot+Math.sin(p.phase)*0.15);
+        ctx.globalAlpha=p.a;
+        ctx.fillStyle=isRed(p.s)?"#e0574a":"#d9b45e";
+        ctx.font=p.size+"px "+SANS;
+        ctx.textAlign="center"; ctx.textBaseline="middle";
+        ctx.fillText(SUITS[p.s],0,0);
+        ctx.restore();
+      }
+      ctx.globalAlpha=1;
+      if(!reduced) requestAnimationFrame(frame);
+    }
+    init();
+    window.addEventListener("resize",function(){ init(); if(reduced) frame(0); });
+    if(reduced){ frame(0); } else { requestAnimationFrame(frame); }
+  })();
+
+  /* ================================================================
+     洗牌机（GSR riffle）
+     ================================================================ */
+  (function riffleApp(){
+    var cv=document.getElementById("riffleCanvas");
+    if(!cv) return;
+    var ctx=cv.getContext("2d");
+    var N=52;
+    var deck=makeDeck();
+    var k=0;
+    var anim=null,rafId=null;
+    var W,H;
+    var chainRemaining=0,autoMode=false;
+
+    function layout(){
+      var dpr=Math.min(window.devicePixelRatio||1,2);
+      W=cv.parentElement.clientWidth;
+      H=Math.max(340,Math.min(460,Math.round(W*0.62)));
+      cv.width=W*dpr; cv.height=H*dpr;
+      cv.style.width=W+"px"; cv.style.height=H+"px";
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+    }
+    function deckGeom(){
+      var margin=30;
+      var availH=H-margin*2;
+      var barH=Math.min(14,availH/N);
+      var totalH=barH*N;
+      var topY=(H-totalH)/2;
+      var cw=Math.min(120,W*0.34);
+      return {topY:topY,barH:barH,cw:cw,cx:W/2};
+    }
+    function bar(x,y,w,h,color,edge){
+      ctx.fillStyle=color;
+      ctx.strokeStyle="rgba(0,0,0,.4)";
+      ctx.lineWidth=0.6;
+      roundRect(ctx,x,y,w,h,2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle=edge;
+      ctx.fillRect(x,y,3,h);
+    }
+    function edgeColor(c){ return isRed(c.s)?"rgba(192,57,43,.85)":"rgba(40,38,34,.85)"; }
+
+    function drawFrame(){
+      ctx.clearRect(0,0,W,H);
+      var g=ctx.createLinearGradient(0,0,0,H);
+      g.addColorStop(0,"rgba(23,53,39,.35)");
+      g.addColorStop(1,"rgba(10,23,18,.1)");
+      ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+      var geo=deckGeom();
+
+      if(!anim){
+        for(var i=0;i<N;i++){
+          bar(geo.cx-geo.cw/2,geo.topY+i*geo.barH,geo.cw,Math.max(2,geo.barH-1.2),"#efe8d4",edgeColor(deck[i]));
+        }
+        ctx.fillStyle="rgba(139,163,146,.85)";
+        ctx.font="11px "+MONO; ctx.textAlign="center"; ctx.textBaseline="alphabetic";
+        ctx.fillText("顶 "+cardLabel(deck[0]),geo.cx,geo.topY-12);
+        ctx.fillText("底 "+cardLabel(deck[N-1]),geo.cx,geo.topY+geo.barH*N+18);
+        return;
+      }
+      if(anim.phase==="split"){
+        var t1=easeInOut(Math.min(1,anim.t/anim.splitDur));
+        var dx=Math.min(150,W*0.24)*t1;
+        var A=deck.slice(0,anim.splitK),B=deck.slice(anim.splitK);
+        var lx=geo.cx-dx,rx=geo.cx+dx;
+        for(var a=0;a<A.length;a++) bar(lx-geo.cw/2,geo.topY+a*geo.barH,geo.cw,Math.max(2,geo.barH-1.2),"#efe8d4",edgeColor(A[a]));
+        for(var b=0;b<B.length;b++) bar(rx-geo.cw/2,geo.topY+b*geo.barH,geo.cw,Math.max(2,geo.barH-1.2),"#efe8d4",edgeColor(B[b]));
+        ctx.fillStyle="rgba(217,180,94,.95)";
+        ctx.font="11px "+MONO; ctx.textAlign="center";
+        ctx.fillText("切成两叠："+A.length+" / "+B.length,geo.cx,geo.topY-12);
+      }else{
+        var r=easeInOut(Math.min(1,anim.t/anim.riffleDur));
+        var drop=anim.drop,total=drop.length;
+        var landed=Math.floor(r*total);
+        var dx2=Math.min(150,W*0.24);
+        var lx2=geo.cx-dx2,rx2=geo.cx+dx2;
+        var i2;
+        // 中央：已落下的牌（新顺序的前 landed 张）
+        for(i2=0;i2<landed&&i2<anim.result.length;i2++){
+          bar(geo.cx-geo.cw/2,geo.topY+i2*geo.barH,geo.cw,Math.max(2,geo.barH-1.2),"#efe8d4",edgeColor(anim.result[i2]));
+        }
+        // 两侧：剩余的牌
+        var remA=[],remB=[];
+        for(i2=landed;i2<total;i2++){ if(drop[i2].p==="A")remA.push(drop[i2].card);else remB.push(drop[i2].card); }
+        for(i2=0;i2<remA.length;i2++) bar(lx2-geo.cw/2,geo.topY+i2*geo.barH,geo.cw,Math.max(2,geo.barH-1.2),"rgba(239,232,212,.5)","rgba(120,60,50,.5)");
+        for(i2=0;i2<remB.length;i2++) bar(rx2-geo.cw/2,geo.topY+i2*geo.barH,geo.cw,Math.max(2,geo.barH-1.2),"rgba(239,232,212,.5)","rgba(120,60,50,.5)");
+        // 正在落下的那张
+        if(landed<total){
+          var nc=drop[landed].card,ny=geo.topY+landed*geo.barH;
+          ctx.fillStyle="#fff3d0";ctx.strokeStyle="#d9b45e";ctx.lineWidth=1.4;
+          roundRect(ctx,geo.cx-geo.cw/2,ny,geo.cw,Math.max(2,geo.barH-1.2),2);ctx.fill();ctx.stroke();
+        }
+        ctx.fillStyle="rgba(217,180,94,.95)";
+        ctx.font="11px "+MONO;ctx.textAlign="center";
+        ctx.fillText("交错落牌中… "+landed+" / "+total,geo.cx,geo.topY-12);
+      }
+    }
+
+    function tick(ts){
+      if(!anim){ rafId=null; return; }
+      if(!anim.start) anim.start=ts;
+      anim.t=(ts-anim.start)/1000;
+      if(anim.phase==="split"){
+        if(anim.t>=anim.splitDur){ anim.phase="riffle"; anim.start=ts; anim.t=0; }
+      }else{
+        if(anim.t>=anim.riffleDur){
+          deck=anim.result; anim=null; k++;
+          updateReadout(); drawFrame(); rafId=null;
+          afterShuffle();
+          return;
+        }
+      }
+      drawFrame();
+      rafId=requestAnimationFrame(tick);
+    }
+
+    function startAnim(result,splitK,drop){
+      anim={phase:"split",t:0,start:0,splitDur:0.5,riffleDur:1.4,result:result,splitK:splitK,drop:drop};
+      if(reduced){ deck=result; k++; updateReadout(); drawFrame(); afterShuffle(); return; }
+      if(!rafId) rafId=requestAnimationFrame(tick);
+    }
+    function performShuffle(){
+      if(anim) return;
+      var res=gsrRiffle(deck);
+      startAnim(res.deck,res.splitK,res.drop);
+    }
+    function afterShuffle(){
+      if(chainRemaining>0){ setTimeout(stepChain,110); }
+      else{ autoMode=false; setButtons(false); }
+    }
+    function stepChain(){
+      if(chainRemaining<=0){ autoMode=false; setButtons(false); return; }
+      if(autoMode&&tvDistance(k)<0.05){ chainRemaining=0; autoMode=false; setButtons(false); return; }
+      if(autoMode&&k>=16){ chainRemaining=0; autoMode=false; setButtons(false); return; }
+      chainRemaining--;
+      performShuffle();
+    }
+    function startChain(n,auto){
+      chainRemaining=n; autoMode=!!auto;
+      setButtons(true);
+      stepChain();
+    }
+    function setButtons(dis){
+      ["shuffleBtn","shuffle7Btn","autoBtn","resetBtn"].forEach(function(id){
+        var el=document.getElementById(id); if(el) el.disabled=dis;
+      });
+    }
+
+    function updateReadout(){
+      var tv=tvDistance(k);
+      document.getElementById("riffleCount").textContent="已洗 "+k+" 次";
+      document.getElementById("tvValue").textContent=tv.toFixed(3);
+      document.getElementById("tvState").textContent=tvLabel(k);
+      document.getElementById("tvBar").style.width=((1-tv)*100)+"%";
+      document.getElementById("runCount").textContent=risingRuns(deck);
+      document.getElementById("randPct").textContent=Math.round((1-tv)*100)+"%";
+      drawCurve();
+    }
+
+    /* ---- 截断曲线 ---- */
+    var curveCv=document.getElementById("curveCanvas");
+    var cctx=curveCv?curveCv.getContext("2d"):null;
+    function drawCurve(){
+      if(!cctx) return;
+      var dpr=Math.min(window.devicePixelRatio||1,2);
+      var w=Math.max(200,curveCv.parentElement.clientWidth-20);
+      var h=170;
+      curveCv.width=w*dpr; curveCv.height=h*dpr;
+      curveCv.style.width=w+"px"; curveCv.style.height=h+"px";
+      cctx.setTransform(dpr,0,0,dpr,0,0);
+      cctx.clearRect(0,0,w,h);
+      var padL=36,padR=14,padT=16,padB=26;
+      var iw=w-padL-padR,ih=h-padT-padB,kmax=12;
+      function X(kk){ return padL+(kk/kmax)*iw; }
+      function Y(v){ return padT+(1-v)*ih; }
+      cctx.strokeStyle="rgba(40,73,58,.5)";cctx.lineWidth=1;
+      cctx.fillStyle="rgba(139,163,146,.85)";
+      cctx.font="10px "+MONO;
+      cctx.textAlign="right";cctx.textBaseline="middle";
+      [0,0.25,0.5,0.75,1].forEach(function(v){
+        cctx.beginPath();cctx.moveTo(padL,Y(v));cctx.lineTo(w-padR,Y(v));cctx.stroke();
+        cctx.fillText(v.toFixed(2),padL-6,Y(v));
+      });
+      cctx.textAlign="center";cctx.textBaseline="top";
+      for(var kk=0;kk<=kmax;kk+=2) cctx.fillText(String(kk),X(kk),h-padB+6);
+      cctx.fillText("洗牌次数 →",padL+iw/2,h-padB+6);
+      cctx.beginPath();
+      for(var k2=0;k2<=kmax;k2++){
+        var v2=tvDistance(k2);
+        if(k2===0)cctx.moveTo(X(0),Y(v2));else cctx.lineTo(X(k2),Y(v2));
+      }
+      cctx.strokeStyle="#d9b45e";cctx.lineWidth=2;cctx.stroke();
+      cctx.lineTo(X(kmax),Y(0));cctx.lineTo(X(0),Y(0));cctx.closePath();
+      cctx.fillStyle="rgba(217,180,94,.08)";cctx.fill();
+      cctx.beginPath();cctx.arc(X(7),Y(tvDistance(7)),4,0,Math.PI*2);
+      cctx.fillStyle="#f0d488";cctx.fill();
+      cctx.fillStyle="rgba(240,212,136,.95)";
+      cctx.textAlign="center";cctx.textBaseline="bottom";
+      cctx.fillText("7 次 · 0.334",X(7),Y(tvDistance(7))-8);
+      if(k<=kmax){
+        var cvv=tvDistance(k);
+        cctx.strokeStyle="rgba(92,196,144,.4)";cctx.lineWidth=1;
+        cctx.beginPath();cctx.moveTo(X(k),padT);cctx.lineTo(X(k),h-padB);cctx.stroke();
+        cctx.beginPath();cctx.arc(X(k),Y(cvv),5,0,Math.PI*2);
+        cctx.fillStyle="#5cc490";cctx.fill();
+      }else{
+        cctx.fillStyle="rgba(92,196,144,.95)";
+        cctx.textAlign="right";cctx.textBaseline="top";
+        cctx.fillText("→ 已洗 "+k+" 次",w-padR,padT);
+      }
+    }
+
+    /* ---- 事件 ---- */
+    document.getElementById("shuffleBtn").addEventListener("click",function(){ startChain(1,false); });
+    document.getElementById("shuffle7Btn").addEventListener("click",function(){ startChain(7,false); });
+    document.getElementById("autoBtn").addEventListener("click",function(){ startChain(99,true); });
+    document.getElementById("resetBtn").addEventListener("click",function(){
+      if(anim)return;
+      chainRemaining=0;autoMode=false;
+      deck=makeDeck();k=0;updateReadout();drawFrame();
+    });
+
+    layout();
+    window.addEventListener("resize",function(){ layout(); drawFrame(); drawCurve(); });
+    updateReadout();
+    drawFrame();
+  })();
+
+  /* ================================================================
+     法罗洗牌机
+     ================================================================ */
+  (function faroApp(){
+    var cv=document.getElementById("faroCanvas");
+    if(!cv) return;
+    var ctx=cv.getContext("2d");
+    var N=52,COLS=13,ROWS=4;
+    var deck=makeDeck();
+    var k=0;
+    var anim=null,rafId=null;
+    var W,H,CW,CH;
+
+    function layout(){
+      var dpr=Math.min(window.devicePixelRatio||1,2);
+      W=cv.parentElement.clientWidth;
+      CW=Math.min(64,Math.floor((W-40)/COLS));
+      CH=Math.round(CW*1.4);
+      H=CH*ROWS+40;
+      cv.width=W*dpr;cv.height=H*dpr;
+      cv.style.width=W+"px";cv.style.height=H+"px";
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+    }
+    function cellPos(i){
+      var gw=CW*COLS,gh=CH*ROWS;
+      var ox=(W-gw)/2,oy=(H-gh)/2;
+      var r=Math.floor(i/COLS),c=i%COLS;
+      return {x:ox+c*CW,y:oy+r*CH};
+    }
+    function drawGrid(cards,positions){
+      ctx.clearRect(0,0,W,H);
+      var g=ctx.createLinearGradient(0,0,0,H);
+      g.addColorStop(0,"rgba(23,53,39,.3)");g.addColorStop(1,"rgba(10,23,18,.1)");
+      ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+      for(var i=0;i<cards.length;i++){
+        var pos=positions?positions[i]:cellPos(i);
+        drawCardFace(ctx,pos.x+2,pos.y+2,CW-4,CH-4,cards[i]);
+      }
+    }
+    function tick(ts){
+      if(!anim){ rafId=null; return; }
+      if(!anim.start) anim.start=ts;
+      var t=Math.min(1,(ts-anim.start)/anim.dur);
+      var e=easeInOut(t),positions=[];
+      for(var i=0;i<N;i++){
+        var f=anim.fromPos[i],to=anim.toPos[i];
+        positions[i]={x:lerp(f.x,to.x,e),y:lerp(f.y,to.y,e)};
+      }
+      drawGrid(anim.cards,positions);
+      if(t>=1){
+        deck=anim.next;anim=null;
+        drawGrid(deck,null);updateFaro();
+        rafId=null;return;
+      }
+      rafId=requestAnimationFrame(tick);
+    }
+    function doFaro(){
+      if(anim)return;
+      var oldDeck=deck;
+      var newDeck=faroOut(oldDeck);
+      var posOf={},i;
+      for(i=0;i<N;i++) posOf[cardLabel(newDeck[i])]=i;
+      var fromPos=[],toPos=[];
+      for(i=0;i<N;i++){
+        fromPos[i]=cellPos(i);
+        toPos[i]=cellPos(posOf[cardLabel(oldDeck[i])]);
+      }
+      k++;
+      if(reduced){ deck=newDeck;drawGrid(deck,null);updateFaro();return; }
+      anim={cards:oldDeck,fromPos:fromPos,toPos:toPos,dur:0.9,start:0,next:newDeck};
+      setFaroButtons(true);
+      if(!rafId) rafId=requestAnimationFrame(tick);
+    }
+    function updateFaro(){
+      setFaroButtons(false);
+      document.getElementById("faroCount").textContent="已洗 "+k+" 次";
+      var st=document.getElementById("faroStatus");
+      var base=makeDeck(),isOriginal=true,i;
+      for(i=0;i<N;i++) if(cardLabel(deck[i])!==cardLabel(base[i])){ isOriginal=false;break; }
+      var cycle=k%8;
+      if(k>0&&isOriginal){
+        st.innerHTML='<span class="win">✦ 回到了原始顺序！</span> 法罗洗牌的循环是 8——你洗了 '+k+' 次，正好是 8 的整数倍。它从来没有真正「洗乱」过。';
+      }else{
+        st.textContent="第 "+k+" 次法罗洗牌，当前位于 8 步循环中的第 "+cycle+" 步。再洗 "+((8-cycle)%8||8)+" 次将回到原点。";
+      }
+    }
+    function setFaroButtons(dis){
+      ["faroBtn","faro8Btn","faroReset"].forEach(function(id){
+        var el=document.getElementById(id); if(el) el.disabled=dis;
+      });
+    }
+    document.getElementById("faroBtn").addEventListener("click",doFaro);
+    document.getElementById("faro8Btn").addEventListener("click",function(){
+      if(anim)return;
+      var cur=deck,i;
+      for(i=0;i<8;i++) cur=faroOut(cur);
+      k+=8;deck=cur;
+      drawGrid(deck,null);updateFaro();
+    });
+    document.getElementById("faroReset").addEventListener("click",function(){
+      if(anim)return;
+      deck=makeDeck();k=0;drawGrid(deck,null);updateFaro();
+    });
+    layout();
+    window.addEventListener("resize",function(){ layout(); if(!anim)drawGrid(deck,null); });
+    drawGrid(deck,null);updateFaro();
+  })();
+
+  /* ================================================================
+     滚动进度 + 显现
+     ================================================================ */
+  (function scrollFx(){
+    var prog=document.getElementById("progress");
+    function onScroll(){
+      var h=document.documentElement;
+      var max=h.scrollHeight-h.clientHeight;
+      var p=max>0?(h.scrollTop||document.body.scrollTop)/max:0;
+      prog.style.transform="scaleX("+Math.min(1,Math.max(0,p))+")";
+    }
+    window.addEventListener("scroll",onScroll,{passive:true});
+    onScroll();
+    var els=document.querySelectorAll(".reveal");
+    if("IntersectionObserver" in window&&!reduced){
+      var io=new IntersectionObserver(function(entries){
+        entries.forEach(function(en){
+          if(en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); }
+        });
+      },{threshold:0.08,rootMargin:"0px 0px -6% 0px"});
+      els.forEach(function(el){ io.observe(el); });
+    }else{
+      els.forEach(function(el){ el.classList.add("in"); });
+    }
+  })();
+
+})();
+</script>
+</body>
+</html>

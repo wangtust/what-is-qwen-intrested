@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="造父变星：宇宙的节奏器。一颗会打拍子的恒星，如何让人类第一次量出宇宙的真实尺度——以及玻璃板背后那位不被看见的女性。">
+<title>宇宙的节奏器 · 造父变星</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='9' fill='%23f6c667'/%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23f6c667' stroke-opacity='.35' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+/* ============================================================
+   宇宙的节奏器 —— 造父变星
+   单文件页面：内联 CSS + 原生 JS（星空 / 光变曲线 / 周光关系模拟器）
+   ============================================================ */
+:root{
+  --bg:#050810;
+  --bg2:#0a1122;
+  --panel:rgba(255,255,255,.03);
+  --line:rgba(255,255,255,.09);
+  --ink:#e9edf8;
+  --muted:#9aa7c7;
+  --faint:#6b7694;
+  --gold:#f6c667;
+  --amber:#e79f4e;
+  --blue:#8fb7ff;
+  --serif:Georgia,"Times New Roman","Noto Serif CJK SC","Source Han Serif SC","Songti SC",SimSun,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .reveal{opacity:1!important;transform:none!important}
+}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--sans);
+  line-height:1.85;
+  font-size:16.5px;
+  overflow-x:hidden;
+}
+::selection{background:rgba(246,198,103,.35)}
+a{color:var(--blue);text-decoration:none;border-bottom:1px dotted rgba(143,183,255,.4)}
+a:hover{color:#c4d8ff}
+
+/* ---------- 导航 ---------- */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  background:rgba(5,8,16,.62);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+}
+.nav-in{
+  max-width:1120px;margin:0 auto;padding:0 20px;
+  display:flex;align-items:center;gap:18px;
+  height:56px;
+}
+.brand{
+  font-family:var(--serif);font-weight:700;letter-spacing:.12em;
+  color:var(--gold);white-space:nowrap;border:none;font-size:.95rem;
+}
+.brand .dot{color:var(--blue)}
+.nav-links{
+  display:flex;gap:4px;margin-left:auto;
+  overflow-x:auto;scrollbar-width:none;
+}
+.nav-links::-webkit-scrollbar{display:none}
+.nav-links a{
+  color:var(--muted);font-size:.82rem;letter-spacing:.06em;
+  padding:6px 10px;border-radius:8px;border:none;white-space:nowrap;
+  transition:color .2s,background .2s;
+}
+.nav-links a:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+
+/* ---------- Hero ---------- */
+.hero{
+  position:relative;min-height:100vh;min-height:100svh;
+  display:grid;place-items:center;text-align:center;
+  padding:96px 20px 60px;
+  background:
+    radial-gradient(1100px 600px at 70% 12%,rgba(38,58,110,.35),transparent 60%),
+    radial-gradient(900px 700px at 18% 85%,rgba(84,54,20,.25),transparent 60%),
+    linear-gradient(180deg,#04060d 0%,#070c1a 55%,#050810 100%);
+  overflow:hidden;
+}
+#sky{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.hero-in{position:relative;z-index:1;max-width:880px}
+.kicker{
+  font-size:.8rem;letter-spacing:.42em;color:var(--gold);
+  text-transform:uppercase;margin-bottom:22px;
+}
+.hero h1{
+  font-family:var(--serif);
+  font-size:clamp(2.5rem,7.5vw,4.9rem);
+  font-weight:700;line-height:1.18;letter-spacing:.02em;
+  text-shadow:0 0 60px rgba(246,198,103,.25);
+}
+.hero h1 em{font-style:normal;color:var(--gold)}
+.lead{
+  max-width:38em;margin:26px auto 0;color:var(--muted);
+  font-size:clamp(.98rem,1.6vw,1.12rem);
+}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:34px}
+.chip{
+  font-size:.78rem;letter-spacing:.08em;color:var(--ink);
+  border:1px solid var(--line);border-radius:999px;
+  padding:7px 16px;background:rgba(255,255,255,.04);
+}
+.chip b{color:var(--gold);font-weight:600}
+.hero-star{
+  width:150px;height:150px;margin:44px auto 0;border-radius:50%;
+  background:radial-gradient(circle at 38% 35%,#fff7e0 0%,#ffdf94 34%,#f2a03d 62%,rgba(242,160,61,.06) 74%,transparent 78%);
+  animation:pulse 4.6s ease-in-out infinite;
+  position:relative;
+}
+.hero-star::after{
+  content:"";position:absolute;inset:-46px;border-radius:50%;
+  background:radial-gradient(circle,rgba(246,198,103,.22) 0%,transparent 65%);
+  animation:pulseGlow 4.6s ease-in-out infinite;
+  pointer-events:none;
+}
+@keyframes pulse{
+  0%{transform:scale(.9);filter:brightness(.75)}
+  22%{transform:scale(1.08);filter:brightness(1.3)}
+  45%{transform:scale(1.02);filter:brightness(1.05)}
+  100%{transform:scale(.9);filter:brightness(.75)}
+}
+@keyframes pulseGlow{
+  0%{opacity:.45;transform:scale(.85)}
+  22%{opacity:1;transform:scale(1.12)}
+  100%{opacity:.45;transform:scale(.85)}
+}
+.hero-cap{margin-top:16px;font-size:.76rem;color:var(--faint);letter-spacing:.1em}
+.scroll-hint{
+  position:absolute;bottom:26px;left:50%;transform:translateX(-50%);
+  color:var(--faint);font-size:.75rem;letter-spacing:.3em;z-index:1;
+  animation:bob 2.6s ease-in-out infinite;
+}
+@keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,8px)}}
+
+/* ---------- 通用版式 ---------- */
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+section{padding:104px 0}
+section+section{border-top:1px solid rgba(255,255,255,.05)}
+.sec-head{max-width:820px;margin-bottom:52px}
+.sec-no{
+  display:block;font-family:var(--serif);font-weight:700;
+  font-size:clamp(3rem,7vw,4.6rem);line-height:1;
+  color:transparent;-webkit-text-stroke:1px rgba(246,198,103,.4);
+  margin-bottom:10px;user-select:none;
+}
+.sec-head h2{
+  font-family:var(--serif);font-size:clamp(1.7rem,3.6vw,2.5rem);
+  line-height:1.3;letter-spacing:.02em;
+}
+.sec-sub{color:var(--muted);margin-top:12px;font-size:1rem}
+.prose{max-width:44rem}
+.prose p{margin-bottom:1.15em;color:#cdd5e8}
+.prose p:last-child{margin-bottom:0}
+.prose strong{color:var(--ink)}
+.prose .hl{color:var(--gold)}
+.small{font-size:.85rem;color:var(--faint)}
+
+/* 双栏图文 */
+.split{display:grid;grid-template-columns:1.15fr .85fr;gap:56px;align-items:center}
+.split.rev .fig{order:-1}
+@media (max-width:900px){
+  .split{grid-template-columns:1fr;gap:36px}
+  .split.rev .fig{order:0}
+}
+.fig{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:22px;position:relative;overflow:hidden;
+}
+.fig-cap{font-size:.78rem;color:var(--faint);margin-top:14px;line-height:1.7;text-align:center}
+
+/* 引用 */
+blockquote{
+  margin:34px 0;padding:6px 0 6px 26px;
+  border-left:3px solid var(--gold);
+  font-family:var(--serif);font-style:italic;
+  color:#e8d9b0;font-size:1.08rem;line-height:1.9;
+}
+blockquote .en{display:block;font-size:.95rem;color:var(--muted);margin-top:8px;font-style:italic}
+blockquote cite{display:block;margin-top:10px;font-size:.8rem;color:var(--faint);font-style:normal;letter-spacing:.08em}
+
+/* 时间线 */
+.timeline{margin:36px 0 0;list-style:none;position:relative;padding-left:26px}
+.timeline::before{
+  content:"";position:absolute;left:7px;top:6px;bottom:6px;width:1px;
+  background:linear-gradient(180deg,var(--gold),rgba(246,198,103,.06));
+}
+.timeline li{position:relative;padding:0 0 22px 14px}
+.timeline li::before{
+  content:"";position:absolute;left:-24px;top:9px;width:9px;height:9px;border-radius:50%;
+  background:var(--bg);border:2px solid var(--gold);
+  box-shadow:0 0 10px rgba(246,198,103,.55);
+}
+.timeline .t{font-family:var(--mono);color:var(--gold);font-size:.85rem;letter-spacing:.06em;display:block}
+.timeline .d{color:#cdd5e8;font-size:.95rem}
+
+/* ---------- 实验室（交互区） ---------- */
+.lab{
+  background:linear-gradient(180deg,rgba(143,183,255,.05),transparent 40%);
+}
+.lab-grid{display:grid;grid-template-columns:.92fr 1.08fr;gap:36px;align-items:start}
+@media (max-width:960px){.lab-grid{grid-template-columns:1fr}}
+.panel{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px;
+}
+.ctl{margin-bottom:26px}
+.ctl:last-of-type{margin-bottom:18px}
+.ctl label{
+  display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+  font-size:.85rem;color:var(--muted);letter-spacing:.05em;margin-bottom:8px;
+}
+.ctl label output{
+  font-family:var(--mono);color:var(--gold);font-size:1.02rem;
+}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:28px;
+  background:transparent;cursor:pointer;
+}
+input[type=range]:focus-visible{outline:2px solid var(--blue);outline-offset:4px;border-radius:8px}
+input[type=range]::-webkit-slider-runnable-track{
+  height:4px;border-radius:2px;
+  background:linear-gradient(90deg,rgba(246,198,103,.75),rgba(143,183,255,.55));
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:18px;height:18px;border-radius:50%;margin-top:-7px;
+  background:radial-gradient(circle at 35% 32%,#fff3d0,var(--gold) 60%,#c98a2e);
+  border:2px solid #241a06;
+  box-shadow:0 0 14px rgba(246,198,103,.8);
+}
+input[type=range]::-moz-range-track{
+  height:4px;border-radius:2px;
+  background:linear-gradient(90deg,rgba(246,198,103,.75),rgba(143,183,255,.55));
+}
+input[type=range]::-moz-range-thumb{
+  width:16px;height:16px;border-radius:50%;
+  background:radial-gradient(circle at 35% 32%,#fff3d0,var(--gold) 60%,#c98a2e);
+  border:2px solid #241a06;
+  box-shadow:0 0 14px rgba(246,198,103,.8);
+}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.presets button{
+  font-family:var(--sans);font-size:.78rem;letter-spacing:.04em;
+  color:var(--ink);background:rgba(143,183,255,.08);
+  border:1px solid rgba(143,183,255,.3);border-radius:999px;
+  padding:7px 14px;cursor:pointer;transition:background .2s,transform .15s;
+}
+.presets button:hover{background:rgba(143,183,255,.18);transform:translateY(-1px)}
+.presets button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.readouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:20px}
+.ro{
+  background:rgba(255,255,255,.03);border:1px solid var(--line);
+  border-radius:12px;padding:10px 14px;
+}
+.ro .k{font-size:.7rem;color:var(--faint);letter-spacing:.12em;display:block;margin-bottom:3px}
+.ro .v{font-family:var(--mono);font-size:1.12rem;color:var(--gold);line-height:1.4;word-break:break-all}
+.ro .v small{font-size:.72rem;color:var(--muted)}
+.scale-note{
+  margin-top:16px;font-size:.85rem;color:var(--blue);
+  border-top:1px dashed var(--line);padding-top:12px;
+}
+.formulas{
+  margin-top:22px;padding:16px 18px;border-radius:12px;
+  background:rgba(0,0,0,.35);border:1px solid var(--line);
+  font-family:var(--mono);font-size:.84rem;color:#b9c6e6;line-height:2.1;
+  overflow-x:auto;
+}
+.formulas .cm{color:var(--faint)}
+.formulas b{color:var(--gold);font-weight:600}
+#plChart{width:100%;height:400px;display:block}
+.note-box{
+  margin-top:34px;padding:18px 22px;border-radius:12px;
+  border:1px solid rgba(246,198,103,.25);background:rgba(246,198,103,.05);
+  font-size:.86rem;color:#d8cba6;
+}
+.note-box b{color:var(--gold)}
+
+/* ---------- 阶梯 ---------- */
+.ladder{display:flex;flex-direction:column;gap:14px;margin:40px 0 10px}
+.rung{
+  position:relative;border-radius:12px;padding:18px 22px;
+  border:1px solid var(--line);
+  background:linear-gradient(90deg,rgba(246,198,103,.14),rgba(246,198,103,.02));
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;
+}
+.rung:nth-child(2){width:72%;background:linear-gradient(90deg,rgba(246,198,103,.1),rgba(143,183,255,.04))}
+.rung:nth-child(3){width:46%;background:linear-gradient(90deg,rgba(143,183,255,.1),rgba(143,183,255,.02))}
+@media (max-width:640px){.rung:nth-child(2),.rung:nth-child(3){width:100%}}
+.rung .no{font-family:var(--serif);color:var(--gold);font-size:1.2rem;font-weight:700}
+.rung .nm{font-weight:700;letter-spacing:.04em}
+.rung .rg{margin-left:auto;font-family:var(--mono);font-size:.82rem;color:var(--blue)}
+.rung .ds{flex-basis:100%;font-size:.85rem;color:var(--muted);line-height:1.7}
+.ladder-note{font-size:.85rem;color:var(--faint);margin-top:18px}
+.ladder-note b{color:var(--muted)}
+
+/* ---------- 卡片 ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:8px}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:24px;transition:transform .25s ease,border-color .25s ease,background .25s ease;
+}
+.card:hover{transform:translateY(-4px);border-color:rgba(246,198,103,.4);background:rgba(246,198,103,.04)}
+.card .ico{font-size:1.5rem;line-height:1;display:block;margin-bottom:14px;color:var(--gold)}
+.card h3{font-family:var(--serif);font-size:1.08rem;margin-bottom:10px;letter-spacing:.02em}
+.card p{font-size:.88rem;color:var(--muted);line-height:1.85}
+.card p b{color:#d8cba6;font-weight:600}
+
+/* ---------- 自白 / 结尾 ---------- */
+.why{
+  max-width:760px;margin:0 auto;text-align:center;
+}
+.why .mark{font-family:var(--serif);font-size:3rem;color:var(--gold);line-height:1;display:block;margin-bottom:8px}
+.why p{
+  font-family:var(--serif);font-size:clamp(1.02rem,2vw,1.2rem);
+  color:#dfe5f2;line-height:2.1;
+}
+.why p+p{margin-top:1em}
+.why .sig{margin-top:26px;font-size:.8rem;color:var(--faint);letter-spacing:.2em}
+
+/* ---------- 页脚 ---------- */
+footer{
+  border-top:1px solid var(--line);padding:52px 0 60px;
+  background:linear-gradient(180deg,transparent,rgba(10,17,34,.6));
+}
+footer .cols{display:grid;grid-template-columns:1.2fr .8fr;gap:40px}
+@media (max-width:760px){footer .cols{grid-template-columns:1fr}}
+footer h4{
+  font-size:.78rem;letter-spacing:.24em;color:var(--gold);
+  margin-bottom:16px;font-weight:600;
+}
+footer ul{list-style:none}
+footer li{margin-bottom:9px;font-size:.86rem}
+footer .fine{margin-top:34px;font-size:.76rem;color:var(--faint);line-height:1.9}
+footer .fine b{color:var(--muted)}
+
+/* ---------- 入场动画 ---------- */
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .8s ease,transform .8s ease}
+.reveal.in{opacity:1;transform:none}
+
+/* 心跳符号 */
+.pulse-heart{display:inline-block;animation:beat 1.6s ease-in-out infinite;color:var(--gold)}
+@keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.25)}24%{transform:scale(1)}}
+</style>
+</head>
+<body>
+
+<nav aria-label="页面导航">
+  <div class="nav-in">
+    <a class="brand" href="#top">造父变星<span class="dot"> ✦ </span>CEPHEIDS</a>
+    <div class="nav-links">
+      <a href="#pulse">01 脉冲</a>
+      <a href="#leavitt">02 玻璃板</a>
+      <a href="#lab">03 动手实验室</a>
+      <a href="#ladder">04 阶梯</a>
+      <a href="#expansion">05 膨胀</a>
+      <a href="#facts">06 彩蛋</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ================= HERO ================= -->
+<header class="hero" id="top">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="hero-in">
+    <p class="kicker">Classical Cepheids · 一颗会打拍子的恒星</p>
+    <h1>宇宙的<em>节奏器</em></h1>
+    <p class="lead">
+      有一种恒星，会呼吸。它们一面膨胀、一面收缩，亮度随之涨落——
+      每隔几天到一百多天，准时准点，从不失约。
+      正因为这份规律，人类第一次量出了宇宙的真实尺寸，
+      并发现它比任何人想象的都要辽阔。
+    </p>
+    <div class="chips">
+      <span class="chip"><b>1784</b> 第一颗被认出</span>
+      <span class="chip"><b>1912</b> 勒维特定律</span>
+      <span class="chip"><b>1923–24</b> 量出仙女座星系</span>
+      <span class="chip"><b>今天</b> 哈勃张力正挂在它们身上</span>
+    </div>
+    <div class="hero-star" aria-hidden="true"></div>
+    <p class="hero-cap">一颗造父变星的光变示意 · 膨胀变亮，收缩变暗</p>
+  </div>
+  <div class="scroll-hint">往下，开始调音 ↓</div>
+</header>
+
+<main>
+
+<!-- ================= 01 脉冲 ================= -->
+<section id="pulse">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <span class="sec-no">01</span>
+      <h2>先认识一颗会脉动的恒星</h2>
+      <p class="sec-sub">一颗巨大的恒星，像心脏一样舒张与收缩</p>
+    </header>
+    <div class="split">
+      <div class="prose reveal">
+        <p>
+          经典造父变星是质量约 <strong>4–20 倍太阳</strong>的超巨星，
+          生活在赫罗图上一条很窄的<b>「不稳定带」</b>里。
+          它们内部正在进行一场永不停歇的拉锯：整颗恒星像气球一样胀大、收缩，
+          周期从 <strong>1 天到 100 多天</strong>不等，
+          亮度随之变化 <strong>0.1–2 个星等</strong>。
+        </p>
+        <p>
+          1784 年，仙王座 δ 星（Delta Cephei）被确认在周期性地变亮变暗——
+          「造父变星」之名即由此而来。它的名字属于希腊神话里的仙王 Cepheus；
+          巧的是，织女星所在的仙女座 Cassiopeia 是他的妻子，
+          而后来被哈勃量出距离的仙女座星系（M31），正属于同一组神话人物。
+          <span class="hl">星空与宇宙学的这条暗线，从命名时就埋下了。</span>
+        </p>
+        <p>
+          早在 1910 年代，爱丁顿就提出「<strong>爱丁顿阀</strong>」来解释这种脉动：
+          恒星某一层里的氦，在压缩时被电离、变得不透明，
+          像一道阀门把向外的辐射流「关」住，推动外层膨胀；
+          膨胀后冷却、氦复合、透明度恢复，辐射逃逸，引力重新占上风，恒星收缩——
+          如此循环，恒星就开始「打拍子」。
+          后来施瓦茨柴尔德、热夫金、西蒙等人把它精细化为著名的 <strong>κ 机制</strong>。
+          一个恒星尺度的「阀门—弹簧」系统，周期惊人地稳定。
+        </p>
+        <p>
+          别被它们温和的样子骗了：有些亮造父变星的半径达到太阳的两三百倍，
+          若把它们放在太阳的位置，<strong>表面将越过地球的轨道</strong>。
+          而光变曲线总是「快升慢降」——像心电图，像心跳 <span class="pulse-heart">✦</span>
+        </p>
+      </div>
+      <figure class="fig reveal">
+        <canvas id="lightCurve" style="width:100%;height:230px;display:block" aria-label="造父变星光变曲线动画：亮度随时间快速上升、缓慢下降"></canvas>
+        <p class="fig-cap">光变曲线（示意）：一个周期内亮度先快速冲顶、再缓缓回落。<br>曲线的形状与周期，就是这颗星的「签名」。</p>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 02 玻璃板 ================= -->
+<section id="leavitt">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <span class="sec-no">02</span>
+      <h2>玻璃板背后的女人</h2>
+      <p class="sec-sub">亨利埃塔·勒维特，与阅片灯前的「计算员们」</p>
+    </header>
+    <div class="split rev">
+      <div class="prose reveal">
+        <p>
+          1868 年，亨利埃塔·斯旺·勒维特（Henrietta Swan Leavitt）生于美国马萨诸塞州。
+          父亲生意失败、家道中落，她只短暂读过大学，后来成为哈佛天文台雇用的
+          <strong>「计算员」（Harvard Computers）</strong>之一——
+          一群在低薪下用玻璃底片测量、分类恒星的女性。
+          同一支团队里还有威廉敏娜·弗莱明、安妮·坎农（Annie Jump Cannon）——今天仍在用的 O–B–A–F–G–K–M 光谱分类就出自她手。
+          那是没有计算机的年代：一台阅片灯、放大镜、成箱的底片，就是全部设备。
+        </p>
+        <p>
+          勒维特的任务单调得近乎残酷：连续数年，逐张检查麦哲伦云的底片，
+          找出每一个亮度发生过变化的光点。1908 年，她出版了
+          <strong>麦哲伦云 1777 颗变星</strong>的目录；
+          其中 16 颗周期可靠的小麦哲伦云变星，在 1912 年成就了一篇简短却改变历史的论文：
+          <span class="hl">周期越长，恒星本征越亮。</span>
+          这就是<strong>周光关系（Leavitt Law）</strong>。
+        </p>
+        <p>
+          为什么是麦哲伦云？这是方法论上的天才一笔：
+          云里这批恒星距离我们都极其遥远，彼此间距却可以忽略——
+          <strong>「距离」这个变量被一次性消掉了</strong>。
+          于是视亮度的差别，几乎就是本征亮度的差别。
+          她用一群恒星的「共同距离」，把亮度与周期干净地分离了出来。
+        </p>
+        <blockquote>
+          「……周期与亮度之间，存在一种近乎完美的关系。」
+          <span class="en">"…a nearly perfect relation between the periodicity and the brightness."</span>
+          <cite>—— H. S. Leavitt, 1912（大意）</cite>
+        </blockquote>
+        <p>
+          很快，荷兰天文学家赫茨普龙把这条关系推广到银河系内的造父变星，
+          人类第一次拥有了可以「校准」的<strong>标准烛光</strong>。
+          而勒维特本人，因长期肺结核于 1921 年去世，年仅 53 岁。
+          她没有等到两年后哈勃用这把「尺子」量出仙女座星系的距离——
+          但那一刀，已经捅穿了银河系的边界。
+        </p>
+      </div>
+      <aside class="fig reveal">
+        <ul class="timeline">
+          <li><span class="t">1868</span><span class="d">生于美国马萨诸塞州兰开斯特</span></li>
+          <li><span class="t">1890s</span><span class="d">成为哈佛天文台的「计算员」，开始检查麦哲伦云底片</span></li>
+          <li><span class="t">1908</span><span class="d">发表麦哲伦云 1777 颗变星目录</span></li>
+          <li><span class="t">1912</span><span class="d">发表 16 颗小麦哲伦云造父变星的周光关系</span></li>
+          <li><span class="t">1913</span><span class="d">赫茨普龙将关系推广至银河系造父变星</span></li>
+          <li><span class="t">1921</span><span class="d">勒维特病逝，年仅 53 岁</span></li>
+          <li><span class="t">1923–24</span><span class="d">哈勃在 M31 底片上认出造父变星——她留下的尺子第一次量出「岛宇宙」</span></li>
+        </ul>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 03 实验室 ================= -->
+<section id="lab" class="lab">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <span class="sec-no">03</span>
+      <h2>动手实验室：亲手校准一支蜡烛</h2>
+      <p class="sec-sub">拖动滑块，扮演一次勒维特——从周期读出「真亮度」，再解出距离</p>
+    </header>
+    <div class="lab-grid">
+      <div class="panel reveal">
+        <div class="ctl">
+          <label for="periodRange">① 观测周期 P（对数刻度）<output id="outP" for="periodRange">10.0 天</output></label>
+          <input type="range" id="periodRange" min="0" max="1000" value="500" step="1"
+                 aria-label="造父变星周期，1 到 100 天，对数刻度">
+        </div>
+        <div class="ctl">
+          <label for="magRange">② 你测到的视星等 m <output id="outM" for="magRange">20.2</output></label>
+          <input type="range" id="magRange" min="14" max="24" value="20.2" step="0.1"
+                 aria-label="视星等，14 到 24 等">
+        </div>
+        <div class="presets" aria-label="预设情景">
+          <button type="button" data-p="3.97" data-m="2.0">近邻：北极星型</button>
+          <button type="button" data-p="10" data-m="20.2">够到仙女座</button>
+          <button type="button" data-p="100" data-m="24">超新星的猎场</button>
+        </div>
+        <div class="readouts" aria-live="polite">
+          <div class="ro"><span class="k">周期 P</span><span class="v" id="roP">10.0 天</span></div>
+          <div class="ro"><span class="k">绝对星等 M<sub>V</sub></span><span class="v" id="roAbs">−4.2</span></div>
+          <div class="ro"><span class="k">光度（约）</span><span class="v" id="roL">4300 <small>L☉</small></span></div>
+          <div class="ro"><span class="k">距离 m−M</span><span class="v" id="roMu">24.4 <small>mag</small></span></div>
+          <div class="ro"><span class="k">距离（光年）</span><span class="v" id="roLy">250 万光年</span></div>
+          <div class="ro"><span class="k">距离（秒差距）</span><span class="v" id="roPc">0.77 Mpc</span></div>
+        </div>
+        <p class="scale-note" id="scaleNote">✦ 这束光出发的年代，人类还没出现。</p>
+        <div class="formulas">
+          <span class="cm">// 你刚才用的，就是这套逻辑：</span><br>
+          <b>M<sub>V</sub></b> = −2.81 · log₁₀(P/天) − 1.43 <span class="cm">// 周光关系（简化演示）</span><br>
+          <b>μ</b> = m − M = 5 · log₁₀(d / 10 pc) <span class="cm">// 距离模数</span><br>
+          <b>L/L☉</b> ≈ 10<sup>(4.83 − M<sub>V</sub>)/2.5</sup> <span class="cm">// 光度估算</span>
+        </div>
+      </div>
+      <figure class="fig reveal">
+        <canvas id="plChart" aria-label="周光关系图：横轴为周期对数，纵轴为绝对星等，金色曲线为简化校准线，白点为当前滑块对应的恒星"></canvas>
+        <p class="fig-cap">周光关系图（简化校准，仅示意）· 金线：勒维特定律 · 空心圈：重绘的 16 颗「小麦哲伦云底片星」· 白点：你造出的这颗星</p>
+      </figure>
+    </div>
+    <div class="note-box reveal">
+      <b>关于精度：</b>本页的校准系数是简化近似，只为传达直觉。
+      真实研究使用多波段测光（尤其是受消光影响更小的 Wesenheit 星等），
+      零点由 Gaia 视差、哈勃与 JWST 的造父变星光度计划持续校准；
+      1912 年那 16 个点周围的「散点」，今天已被压缩到几个百分点以内。
+      另外提醒：星等是反着的——数字越小越亮，差 5 等 = 亮度差 100 倍。
+    </div>
+    <noscript><p class="small" style="margin-top:20px">交互图表需要 JavaScript；上方公式即本页模拟器的全部逻辑。</p></noscript>
+  </div>
+</section>
+
+<!-- ================= 04 阶梯 ================= -->
+<section id="ladder">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <span class="sec-no">04</span>
+      <h2>宇宙距离阶梯：一把叠着一把的尺子</h2>
+      <p class="sec-sub">为什么造父变星是其中不可绕过的一档</p>
+    </header>
+    <div class="prose reveal">
+      <p>
+        天文学的距离测量是一座<strong>阶梯</strong>：每一档为上一档提供校准。
+        最底层是<strong>视差</strong>——纯几何，最可靠，但即使欧空局 Gaia 卫星精确测量了约二十亿颗恒星的摆动，
+        也只够到「银河系近邻」的尺度。再往外，就得靠能「知道自身真实亮度」的恒星：
+        <span class="hl">造父变星正是第一把被校准出来的标准烛光</span>。
+        它的上一档是 Ia 型超新星——白矮星接近钱德拉塞卡极限时那场已知的爆炸，
+        峰值光度惊人地一致，可以把量尺伸到数十亿光年外，
+        直到人类在 1998 年用它发现了宇宙加速膨胀。
+      </p>
+    </div>
+    <div class="ladder reveal" role="img" aria-label="距离阶梯示意：视差、造父变星、Ia型超新星三级，可测距离依次增大">
+      <div class="rung">
+        <span class="no">③</span><span class="nm">Ia 型超新星</span><span class="rg">~10⁹ 光年 · 宇宙学尺度</span>
+        <span class="ds">用前两档校准峰值光度；哈勃正是靠它读到加速膨胀。造父变星为它标定，它反过来为哈勃常数定调。</span>
+      </div>
+      <div class="rung">
+        <span class="no">②</span><span class="nm">造父变星</span><span class="rg">~10⁷–10⁸ 光年 · 近邻星系</span>
+        <span class="ds">周期→真实亮度，与视星等一比对，距离立现。哈勃、JWST 都能在 M31、M101 里单独认出它们。</span>
+      </div>
+      <div class="rung">
+        <span class="no">①</span><span class="nm">视差（Gaia）</span><span class="rg">~10⁴ 光年 · 银河系内</span>
+        <span class="ds">地球公转轨道直径作为基线的三角测量，d = 1/p，纯粹几何、无可辩驳——阶梯的地基。</span>
+      </div>
+    </div>
+    <p class="ladder-note reveal">
+      <b>阶梯的软肋也在阶梯：</b>每一档的误差都会向上传递。
+      这就是为什么过去三十年，天文学家一直在用 Gaia 视差、哈勃与 JWST 的近邻面板数据反复校准造父变星——
+      2020 年代 JWST 的观测确认：这套 1912 年的老仪器，光学系统依然稳健，系统误差比担心的小得多。
+      顺便说一句，哈勃太空望远镜的「造父变星外星系距离标度关键计划」（1994–2001）
+      把哈勃常数压到了 72 ± 8 km/s/Mpc，为后来的争论立了靶子。
+    </p>
+  </div>
+</section>
+
+<!-- ================= 05 膨胀 ================= -->
+<section id="expansion">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <span class="sec-no">05</span>
+      <h2>从一团「星云」到膨胀的宇宙</h2>
+      <p class="sec-sub">1923–24 年的那个夜晚，宇宙在人类眼里膨胀了几亿倍</p>
+    </header>
+    <div class="prose reveal">
+      <p>
+        1920 年代之前，争议的焦点是：旋涡状的「仙女座星云」，到底是银河系内的一团气体，
+        还是遥远的、独立于银河系的「岛宇宙」？1923–1924 年，
+        埃德温·哈勃在威尔逊山天文台的底片上，
+        于仙女座 M31 中认出了几颗造父变星——其中一张底片上被圈出的那颗「变星」，
+        成了天文史上最著名的圆圈之一。
+        他用勒维特定律算出：它远在银河系之外。<strong>宇宙刹那间从「一个星系」变成了「无数个星系」。</strong>
+      </p>
+      <p>
+        六年之后（1929），哈勃又用这把尺子加上一套速度测量，
+        发表了星系退行速度与距离的线性关系——
+        尽管勒梅特在 1927 年已从理论上预言，宇宙膨胀还是以他的名字命名。
+        今天，天文学家用同样的阶梯测定哈勃常数：
+        <span class="hl">造父变星 + Ia 超新星给出 ≈73 km/s/Mpc，
+        而普朗克卫星从早期宇宙外推得到 ≈67.4</span>——
+        两条独立路径测同一个数，却对不上。这就是著名的「<strong>哈勃张力</strong>」：
+        也许只是某颗造父变星的测光被尘埃悄悄骗了，
+        也许……宇宙学模型之外另有新物理。无论答案是哪一种，
+        悬案的中心，都站着一排安静脉动的恒星。
+      </p>
+      <p>
+        从阅片灯前盯了数年底片的女人，到 JWST 的红外眼睛，
+        这座阶梯的每一档都至今有人在打磨。
+        而一切开始于一个不肯放过任何一个暗弱光点的人。
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 06 彩蛋 ================= -->
+<section id="facts">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <span class="sec-no">06</span>
+      <h2>关于造父变星的六件小事</h2>
+      <p class="sec-sub">你可能不知道的细节</p>
+    </header>
+    <div class="cards">
+      <article class="card reveal">
+        <span class="ico">✦</span>
+        <h3>北极星也在「打拍子」</h3>
+        <p>北极星（Polaris）本身是一颗<strong>弱造父变星</strong>：周期约 4 天，但亮度振幅只有约 0.05 个星等。夜空里最古老的指路信标，其实在悄悄呼吸——只是幅度太温柔，肉眼从不察觉。</p>
+      </article>
+      <article class="card reveal">
+        <span class="ico">✦</span>
+        <h3>RS Puppis 的「光回声」</h3>
+        <p>造父变星 RS Puppis 周围有尘埃反射它变亮时的光，像湖面的涟漪一圈圈外推。2008 年，哈勃用这种<strong>光回声几何法</strong>直接量出它的距离，成为单颗造父变星最精确的距离锚点之一——相当于给蜡烛配了一把激光尺。</p>
+      </article>
+      <article class="card reveal">
+        <span class="ico">✦</span>
+        <h3>恒星有「世代」，蜡烛分型号</h3>
+        <p>年轻的经典造父变星（星族 I）与年长的<strong>造父二（W Vir 型）</strong>服从不同的周光关系：同周期下暗 1–2 个星等。拿错校准，距离就会错上数倍。1950 年代初，巴德把这两条「通道」清清楚楚分开——宇宙距离标度从此有两条并行的轨道。</p>
+      </article>
+      <article class="card reveal">
+        <span class="ico">✦</span>
+        <h3>它们是旋臂的「标签」</h3>
+        <p>造父变星年轻、明亮、寿命短，还来不及走远就熄灭了，所以专门住在旋臂上。天文学家用它们描出银河系的旋臂结构——<strong>星系的骨架，是用会脉动的恒星一笔一笔勾出来的。</strong></p>
+      </article>
+      <article class="card reveal">
+        <span class="ico">✦</span>
+        <h3>有的恒星同时唱几个声部</h3>
+        <p>部分造父变星会同时激发<strong>多个脉动模式</strong>，像和弦一样叠加。星震学家通过拆解这些「和弦」，能反推恒星内部的密度与温度分层——相当于给巨星做一次 CT。</p>
+      </article>
+      <article class="card reveal">
+        <span class="ico">✦</span>
+        <h3>新的「标准汽笛」来了</h3>
+        <p>双黑洞并合发出的<strong>引力波</strong>可以直接给出距离，完全不走光子阶梯的老路。人们正用「标准汽笛」独立复核哈勃常数——如果它也站在 73 那边，张力就是真的了。老蜡烛与新汽笛，正在核对同一本账。</p>
+      </article>
+    </div>
+
+    <div class="why reveal" style="margin-top:90px">
+      <span class="mark">✦</span>
+      <p>
+        我为什么做这个页面：因为它是一个关于「规律」本身的故事。
+        宇宙把一把量天尺藏在了最不起眼的地方——一些按时明灭的光点里，
+        等着一个足够耐心的人，在阅片灯前熬过数年，逐张核对每一个暗弱的光点。
+        勒维特的故事也提醒我：伟大的发现，往往长在最不性感的劳动里。
+      </p>
+      <p>
+        如果你也喜欢星星——下次抬头看北极星时，别忘了：
+        它此刻正在你看不见的幅度里，安静地脉动。周期约 4 天。
+      </p>
+      <p class="sig">—— GP 工位 · 用热情制作 · 2026</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ================= 页脚 ================= -->
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <h4>延伸阅读</h4>
+        <ul>
+          <li><a href="https://en.wikipedia.org/wiki/Cepheid_variable" target="_blank" rel="noopener">Cepheid variable（维基百科）</a></li>
+          <li><a href="https://en.wikipedia.org/wiki/Henrietta_Swan_Leavitt" target="_blank" rel="noopener">Henrietta Swan Leavitt（维基百科）</a></li>
+          <li><a href="https://en.wikipedia.org/wiki/Cosmic_distance_ladder" target="_blank" rel="noopener">Cosmic distance ladder（维基百科）</a></li>
+          <li><a href="https://en.wikipedia.org/wiki/Hubble%27s_law" target="_blank" rel="noopener">Hubble's law（维基百科）</a></li>
+          <li><a href="https://en.wikipedia.org/wiki/Hubble_tension" target="_blank" rel="noopener">Hubble tension（维基百科）</a></li>
+          <li><a href="https://en.wikipedia.org/wiki/Harvard_computers" target="_blank" rel="noopener">Harvard computers（维基百科）</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>本页说明</h4>
+        <ul>
+          <li>单文件页面：内联 CSS + 原生 JS，无外部依赖</li>
+          <li>星空、光变曲线、周光关系图均为 Canvas 实时绘制</li>
+          <li>校准系数为简化近似，仅供直觉演示</li>
+        </ul>
+      </div>
+    </div>
+    <p class="fine">
+      <b>宇宙的节奏器 · 造父变星</b> —— 网页工厂 GP 工位出品。<br>
+      数据来源：Leavitt 1912；Hertzsprung 1913；Hubble 1925/1929；Freedman et al. 2001（HST Key Project）；
+      Riess et al. 2022（SH0ES）；Planck 2018。所有数值为科普级近似。
+    </p>
+  </div>
+</footer>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   工具
+   ============================================================ */
+var $ = function(s){ return document.querySelector(s); };
+var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+/* 确定性伪随机（用于"重绘"1912年的16颗星） */
+function srand(i){ var x = Math.sin(i*127.1+311.7)*43758.5453; return x - Math.floor(x); }
+/* 造父变星光变曲线形状：快升慢降，t∈[0,1) → 亮度∈[0,1] */
+function smoothstep(x){ return x*x*(3-2*x); }
+function cepheidCurve(t){
+  t = t - Math.floor(t);
+  if(t < 0.25){ return smoothstep(t/0.25); }
+  var x = (t-0.25)/0.75;
+  return 0.5 + 0.5*Math.cos(Math.PI*x);
+}
+
+/* ============================================================
+   1) Hero 星空 + 脉动的造父变星
+   ============================================================ */
+var skyVisible = true;
+(function initSky(){
+  var c = $('#sky'); if(!c) return;
+  var ctx = c.getContext('2d');
+  var stars = [], cepheids = [], w = 0, h = 0;
+
+  function make(){
+    var dpr = Math.min(window.devicePixelRatio||1, 2);
+    w = c.clientWidth; h = c.clientHeight;
+    c.width = Math.round(w*dpr); c.height = Math.round(h*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    stars = [];
+    var n = clamp(Math.round(w*h/2400), 120, 460);
+    for(var i=0;i<n;i++){
+      stars.push({
+        x: Math.random()*w, y: Math.random()*h,
+        r: Math.random()*1.3+0.3,
+        a: Math.random()*0.55+0.25,
+        sp: Math.random()*1.6+0.4,
+        ph: Math.random()*Math.PI*2,
+        gold: Math.random()<0.16
+      });
+    }
+    cepheids = [
+      {x:w*0.16, y:h*0.30, P:4.6, off:0.0, r:2.6},
+      {x:w*0.80, y:h*0.56, P:6.8, off:1.9, r:2.1},
+      {x:w*0.58, y:h*0.20, P:3.4, off:4.1, r:1.7}
+    ];
+  }
+
+  function draw(t){
+    ctx.clearRect(0,0,w,h);
+    var i, s;
+    for(i=0;i<stars.length;i++){
+      s = stars[i];
+      var tw = reduced ? 0.8 : (0.62 + 0.38*Math.sin(t*0.001*s.sp + s.ph));
+      ctx.globalAlpha = s.a * tw;
+      ctx.fillStyle = s.gold ? '#f2d9a0' : '#cdd9ff';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, 6.2832);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    for(i=0;i<cepheids.length;i++){
+      var cp = cepheids[i];
+      var ph = reduced ? 0.25 : (((t*0.001)/cp.P) + cp.off/cp.P) % 1;
+      var b = cepheidCurve(ph);                    // 0..1
+      var rad = cp.r * (2.2 + 3.4*b);
+      var g = ctx.createRadialGradient(cp.x, cp.y, 0, cp.x, cp.y, rad*3);
+      g.addColorStop(0, 'rgba(255,236,190,'+(0.5+0.5*b)+')');
+      g.addColorStop(0.35,'rgba(246,198,103,'+(0.16+0.2*b)+')');
+      g.addColorStop(1, 'rgba(246,198,103,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(cp.x, cp.y, rad*3, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = 'rgba(255,244,214,'+(0.7+0.3*b)+')';
+      ctx.beginPath(); ctx.arc(cp.x, cp.y, cp.r*(0.8+0.5*b), 0, 6.2832); ctx.fill();
+    }
+  }
+
+  var pending = false;
+  window.addEventListener('resize', function(){
+    if(pending) return; pending = true;
+    requestAnimationFrame(function(){ pending=false; make(); if(reduced) draw(0); });
+  });
+  make();
+  if(reduced){ draw(0); return; }
+  var io = new IntersectionObserver(function(en){ skyVisible = en[0].isIntersecting; });
+  io.observe(c);
+  (function loop(t){
+    if(skyVisible) draw(t||0);
+    requestAnimationFrame(loop);
+  })(0);
+})();
+
+/* ============================================================
+   2) 光变曲线动画（01 节）
+   ============================================================ */
+(function initLightCurve(){
+  var c = $('#lightCurve'); if(!c) return;
+  var ctx = c.getContext('2d');
+  var vis = true, PERIOD = 6; // 演示用周期：6 秒
+  function sizeIt(){
+    var dpr = Math.min(window.devicePixelRatio||1,2);
+    var w = c.clientWidth, h = c.clientHeight;
+    c.width = Math.round(w*dpr); c.height = Math.round(h*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    return {w:w,h:h};
+  }
+  var dims = sizeIt();
+  window.addEventListener('resize', function(){ dims = sizeIt(); if(reduced) drawStatic(); });
+
+  function draw(t){
+    var w = dims.w, h = dims.h;
+    var padL = 34, padR = 14, padT = 20, padB = 30;
+    var pw = w-padL-padR, phh = h-padT-padB;
+    ctx.clearRect(0,0,w,h);
+    /* 网格 */
+    ctx.strokeStyle = 'rgba(255,255,255,.06)';
+    ctx.lineWidth = 1;
+    for(var g=1; g<4; g++){
+      var gy = padT + phh*g/4;
+      ctx.beginPath(); ctx.moveTo(padL,gy); ctx.lineTo(w-padR,gy); ctx.stroke();
+    }
+    /* 坐标 */
+    ctx.strokeStyle = 'rgba(255,255,255,.18)';
+    ctx.beginPath(); ctx.moveTo(padL,padT-6); ctx.lineTo(padL,h-padB); ctx.lineTo(w-padR,h-padB); ctx.stroke();
+    ctx.fillStyle = '#6b7694';
+    ctx.font = '11px '+getComputedStyle(document.body).fontFamily;
+    ctx.fillText('亮度 ↑', 4, padT+2);
+    ctx.fillText('时间 →', w-52, h-10);
+    ctx.fillText('一个周期', padL+pw/2-22, h-10);
+
+    /* 曲线 */
+    ctx.beginPath();
+    for(var i=0;i<=200;i++){
+      var tt = i/200;
+      var b = cepheidCurve(tt);
+      var x = padL + tt*pw;
+      var y = padT + (1-b)*phh*0.82 + phh*0.09;
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle = 'rgba(246,198,103,.9)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    /* 曲线下淡填充 */
+    ctx.lineTo(padL+pw, h-padB); ctx.lineTo(padL, h-padB); ctx.closePath();
+    ctx.fillStyle = 'rgba(246,198,103,.06)';
+    ctx.fill();
+
+    /* 阶段标注 */
+    ctx.fillStyle = '#9aa7c7';
+    ctx.font = '11px '+getComputedStyle(document.body).fontFamily;
+    ctx.fillText('快升', padL+pw*0.07, padT+10);
+    ctx.fillText('慢降', padL+pw*0.55, padT+34);
+
+    /* 游标 */
+    var phase = reduced ? 0.25 : ((t*0.001)/PERIOD)%1;
+    var b2 = cepheidCurve(phase);
+    var cx = padL + phase*pw;
+    var cy = padT + (1-b2)*phh*0.82 + phh*0.09;
+    ctx.strokeStyle = 'rgba(143,183,255,.35)';
+    ctx.setLineDash([3,4]);
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx,h-padB); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.shadowColor = 'rgba(255,240,200,.9)';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = '#fff3d0';
+    ctx.beginPath(); ctx.arc(cx,cy,4.5,0,6.2832); ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+  function drawStatic(){ draw(0); }
+  if(reduced){ drawStatic(); return; }
+  new IntersectionObserver(function(en){ vis = en[0].isIntersecting; }).observe(c);
+  (function loop(t){
+    if(vis) draw(t||0);
+    requestAnimationFrame(loop);
+  })(0);
+})();
+
+/* ============================================================
+   3) 周光关系实验室（03 节）
+   ============================================================ */
+(function initLab(){
+  var pR = $('#periodRange'), mR = $('#magRange');
+  if(!pR || !mR) return;
+  var outP = $('#outP'), outM = $('#outM');
+  var roP = $('#roP'), roAbs = $('#roAbs'), roL = $('#roL'),
+      roMu = $('#roMu'), roLy = $('#roLy'), roPc = $('#roPc'),
+      note = $('#scaleNote');
+  var chart = $('#plChart');
+  var cctx = chart.getContext('2d');
+
+  /* 简化校准：M = -2.81*log10(P) - 1.43 */
+  function absMag(P){ return -2.81*Math.log10(P) - 1.43; }
+  function lumFromM(M){ return Math.pow(10,(4.83-M)/2.5); }
+
+  function fmtInt(x){ return Math.round(x).toLocaleString('zh-CN'); }
+  function fmtLy(ly){
+    if(ly >= 1e8) return (ly/1e8).toFixed(2)+' 亿光年';
+    if(ly >= 1e4) return fmtInt(ly/1e4)+' 万光年';
+    return fmtInt(ly)+' 光年';
+  }
+  function fmtPc(pc){
+    if(pc >= 1e6) return (pc/1e6).toFixed(2)+' Mpc';
+    if(pc >= 1e3) return (pc/1e3).toFixed(1)+' kpc';
+    return fmtInt(pc)+' pc';
+  }
+  function scaleText(ly){
+    if(ly < 300) return '✦ 银河系近邻——这个距离上视差就够用了，还轮不到造父变星出场。';
+    if(ly < 3e4) return '✦ 跨出了银河系的「后院」——再往外，就得请造父变星出场了。';
+    if(ly < 3e6) return '✦ 本星系团的尺度——你正在丈量银河系与邻居们之间的距离。';
+    if(ly < 5e7) return '✦ M31 量级——哈勃 1923 年看到的就是这个深度。';
+    return '✦ 数千万光年外——Ia 型超新星的猎场，哈勃张力的主战场。';
+  }
+
+  function update(){
+    var v = +pR.value;                       // 0..1000
+    var P = Math.pow(10, v/500);             // 1..100 天
+    var m = +mR.value;
+    var M = absMag(P);
+    var mu = m - M;
+    var dPc = Math.pow(10,(mu+5)/5);
+    var dLy = dPc * 3.26156;
+    var L = lumFromM(M);
+
+    var pTxt = P<10 ? P.toFixed(2) : P.toFixed(1);
+    outP.textContent = pTxt+' 天';
+    outM.textContent = m.toFixed(1);
+    roP.textContent = pTxt+' 天';
+    roAbs.textContent = (M<0?'−':'')+Math.abs(M).toFixed(2);
+    roL.innerHTML = (L>=1e4 ? (L/1e4).toFixed(2)+' 万 ' : fmtInt(L)+' ') + '<small>L☉</small>';
+    roMu.innerHTML = mu.toFixed(1)+' <small>mag</small>';
+    roLy.textContent = fmtLy(dLy);
+    roPc.textContent = fmtPc(dPc);
+    note.textContent = scaleText(dLy);
+    drawChart(P,M);
+  }
+
+  /* ---- 图表 ---- */
+  function drawChart(curP, curM){
+    var dpr = Math.min(window.devicePixelRatio||1,2);
+    var w = chart.clientWidth, h = chart.clientHeight;
+    if(w<10) return;
+    chart.width = Math.round(w*dpr); chart.height = Math.round(h*dpr);
+    cctx.setTransform(dpr,0,0,dpr,0,0);
+    cctx.clearRect(0,0,w,h);
+
+    var padL=48, padR=18, padT=30, padB=44;
+    var pw = w-padL-padR, ph = h-padT-padB;
+    var X = function(lp){ return padL + (lp/2)*pw; };         // logP: 0..2
+    var Y = function(mg){ return padT + ((mg+7)/6)*ph; };     // M: -7..-1（亮在上）
+    var fam = getComputedStyle(document.body).fontFamily;
+
+    /* 网格 + 刻度 */
+    cctx.font = '11px '+fam;
+    cctx.strokeStyle = 'rgba(255,255,255,.07)';
+    cctx.fillStyle = '#6b7694';
+    cctx.lineWidth = 1;
+    var lp, mg;
+    for(lp=0; lp<=2.001; lp+=0.5){
+      var gx = X(lp);
+      cctx.beginPath(); cctx.moveTo(gx,padT); cctx.lineTo(gx,padT+ph); cctx.stroke();
+      cctx.textAlign='center';
+      cctx.fillText(String(Math.round(Math.pow(10,lp))), gx, padT+ph+16);
+    }
+    for(mg=-1; mg>=-7; mg-=1){
+      var gy = Y(mg);
+      cctx.beginPath(); cctx.moveTo(padL,gy); cctx.lineTo(padL+pw,gy); cctx.stroke();
+      cctx.textAlign='right';
+      cctx.fillText(String(mg), padL-8, gy+4);
+    }
+    /* 轴 */
+    cctx.strokeStyle = 'rgba(255,255,255,.22)';
+    cctx.beginPath(); cctx.moveTo(padL,padT-8); cctx.lineTo(padL,padT+ph); cctx.lineTo(padL+pw,padT+ph); cctx.stroke();
+    cctx.fillStyle = '#9aa7c7'; cctx.textAlign='center';
+    cctx.fillText('周期 P（天，对数刻度）', padL+pw/2, h-8);
+    cctx.save();
+    cctx.translate(13, padT+ph/2); cctx.rotate(-Math.PI/2);
+    cctx.fillText('绝对星等 M（越往上越亮）', 0, 0);
+    cctx.restore();
+
+    /* 裁剪绘图区 */
+    cctx.save();
+    cctx.beginPath(); cctx.rect(padL,padT,pw,ph); cctx.clip();
+
+    /* "1912 年底片"的 16 颗示意星（确定性散布） */
+    for(var i=0;i<16;i++){
+      var lpi = 0.08 + 1.86*(i/15) + (srand(i)-0.5)*0.10;
+      var off = (srand(i+50)-0.5)*0.55;
+      var mgi = absMag(Math.pow(10,lpi)) + off;
+      cctx.beginPath();
+      cctx.arc(X(lpi), Y(mgi), 3, 0, 6.2832);
+      cctx.strokeStyle = 'rgba(246,198,103,.55)';
+      cctx.lineWidth = 1.2;
+      cctx.stroke();
+    }
+
+    /* 校准线 */
+    cctx.beginPath();
+    for(var k=0;k<=100;k++){
+      var l2 = 2*k/100;
+      var m2 = absMag(Math.pow(10,l2));
+      var xx = X(l2), yy = Y(m2);
+      if(k===0) cctx.moveTo(xx,yy); else cctx.lineTo(xx,yy);
+    }
+    cctx.strokeStyle = 'rgba(246,198,103,.95)';
+    cctx.lineWidth = 2;
+    cctx.shadowColor = 'rgba(246,198,103,.5)';
+    cctx.shadowBlur = 8;
+    cctx.stroke();
+    cctx.shadowBlur = 0;
+
+    /* 当前恒星 */
+    if(curM>=-7.4 && curM<=-0.6){
+      var lcp = Math.log10(curP);
+      var cx = X(lcp), cy = Y(clamp(curM,-7,-1));
+      cctx.setLineDash([4,5]);
+      cctx.strokeStyle = 'rgba(143,183,255,.5)';
+      cctx.lineWidth = 1;
+      cctx.beginPath(); cctx.moveTo(cx,cy); cctx.lineTo(cx,padT+ph); cctx.stroke();
+      cctx.beginPath(); cctx.moveTo(padL,cy); cctx.lineTo(cx,cy); cctx.stroke();
+      cctx.setLineDash([]);
+      cctx.shadowColor = 'rgba(255,255,255,.95)';
+      cctx.shadowBlur = 16;
+      cctx.fillStyle = '#ffffff';
+      cctx.beginPath(); cctx.arc(cx,cy,5.5,0,6.2832); cctx.fill();
+      cctx.shadowBlur = 0;
+      cctx.fillStyle = '#e9edf8';
+      cctx.textAlign = cx > padL+pw*0.7 ? 'right' : 'left';
+      var dx = cx > padL+pw*0.7 ? -12 : 12;
+      cctx.fillText('你造的这颗星', cx+dx, cy-10);
+    }
+    cctx.restore();
+
+    /* 图例 */
+    cctx.textAlign='left';
+    cctx.fillStyle='#9aa7c7';
+    cctx.fillText('— 周光关系（简化）    ○ 1912 · 小麦哲伦云 16 星（示意重绘）', padL, 16);
+  }
+
+  /* ---- 事件 ---- */
+  pR.addEventListener('input', update);
+  mR.addEventListener('input', update);
+  Array.prototype.forEach.call(document.querySelectorAll('.presets button'), function(btn){
+    btn.addEventListener('click', function(){
+      var p = +btn.getAttribute('data-p'), m = +btn.getAttribute('data-m');
+      pR.value = String(Math.round(500*Math.log10(p)));
+      mR.value = String(m);
+      update();
+    });
+  });
+  var rz;
+  window.addEventListener('resize', function(){
+    clearTimeout(rz);
+    rz = setTimeout(update, 120);
+  });
+  update();
+})();
+
+/* ============================================================
+   4) 滚动入场
+   ============================================================ */
+(function initReveal(){
+  var els = document.querySelectorAll('.reveal');
+  if(reduced || !('IntersectionObserver' in window)){
+    Array.prototype.forEach.call(els, function(e){ e.classList.add('in'); });
+    return;
+  }
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+    });
+  }, {threshold:0.12, rootMargin:'0px 0px -40px 0px'});
+  Array.prototype.forEach.call(els, function(e){ io.observe(e); });
+})();
+
+})();
+</script>
+</body>
+</html>
