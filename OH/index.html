@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>打铁：一个铁匠铺的五道火候</title>
+<meta name="description" content="从陨铁到洋钉，从掌钳掌锤到打铁花——铁匠铺的微史诗。页边有一支温度计随你升降，文末有一砧，等你落锤。">
+<style>
+  :root{
+    --bg:      #171310;
+    --bg2:     #201a15;
+    --ink:     #e9ddc9;
+    --dim:     #b3a48d;
+    --faint:   #7d715f;
+    --ember:   #ff7a2f;
+    --hot:     #ffb347;
+    --gold:    #ffd166;
+    --steam:   #8fb6c9;
+    --acc:     #ff7a2f;
+    --heat:    .12;               /* 由 JS 按当前火候驱动 */
+    --fill:    3%;                /* 温度计液位 */
+    --serif: "Noto Serif CJK SC","Songti SC","STSong","SimSun",Georgia,serif;
+    --sans: "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{
+    font-family:var(--serif);
+    color:var(--ink);
+    background:
+      radial-gradient(120% 60% at 50% -10%, rgba(70,52,38,.35), transparent 60%),
+      linear-gradient(180deg, var(--bg2) 0%, var(--bg) 30%, #120e0b 100%);
+    background-attachment:fixed;
+    line-height:2.05;
+    overflow-x:hidden;
+  }
+  ::selection{ background:#7a3a12; color:#ffe9c9; }
+
+  /* ── 炉光：随火候明暗 ─────────────────────────── */
+  #forgeGlow{
+    position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:radial-gradient(90% 55% at 50% 118%, rgba(255,96,26,.5), rgba(255,150,60,.12) 55%, transparent 75%);
+    opacity:calc(var(--heat)*.9);
+    transition:opacity 1.4s ease;
+  }
+  #vignette{
+    position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:radial-gradient(130% 100% at 50% 40%, transparent 55%, rgba(0,0,0,.5));
+  }
+  main,header,footer{ position:relative; z-index:2; }
+
+  .wrap{ max-width:44rem; margin:0 auto; padding:0 1.4rem; }
+
+  /* ── 页边温度计 ───────────────────────────────── */
+  #gauge{
+    position:fixed; left:1.1rem; top:50%; transform:translateY(-50%);
+    z-index:10; width:4.6rem; text-align:center;
+    font-family:var(--sans);
+    display:flex; flex-direction:column; align-items:center; gap:.55rem;
+  }
+  #gNum{
+    font-size:2rem; font-weight:700; line-height:1; color:var(--hot);
+    font-variant-numeric:tabular-nums; letter-spacing:.02em;
+    text-shadow:0 0 18px rgba(255,150,60,.35);
+    transition:color .6s;
+  }
+  #gUnit{ font-size:.7rem; color:var(--dim); vertical-align:.5em; margin-left:.1em; }
+  #gNote{ font-size:.72rem; color:var(--dim); letter-spacing:.25em; writing-mode:horizontal-tb; }
+  .gBar{
+    width:6px; height:34vh; border-radius:3px; position:relative; overflow:hidden;
+    background:linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.04));
+    box-shadow:inset 0 0 4px rgba(0,0,0,.5);
+  }
+  #gFill{
+    position:absolute; bottom:0; left:0; width:100%; height:var(--fill);
+    background:linear-gradient(180deg, #fff3d6 0%, var(--gold) 30%, var(--ember) 70%, #8c2f1b 100%);
+    border-radius:3px;
+    transition:height 1.2s cubic-bezier(.3,.8,.3,1), width 1.2s cubic-bezier(.3,.8,.3,1);
+    box-shadow:0 0 12px rgba(255,122,47,.55);
+  }
+  .gNav{ display:flex; flex-direction:column; gap:.4rem; margin-top:.2rem; }
+  .gNav a{
+    color:var(--faint); text-decoration:none; font-size:.85rem; line-height:1;
+    padding:.28rem .3rem; border:1px solid transparent; border-radius:4px;
+    transition:color .4s, border-color .4s;
+  }
+  .gNav a.on{ color:var(--gold); border-color:rgba(255,209,102,.35); }
+
+  @media (max-width:900px){
+    #gauge{
+      left:0; right:0; top:0; bottom:auto; transform:none; width:auto;
+      flex-direction:row; justify-content:center; gap:.9rem;
+      padding:.45rem .8rem;
+      background:rgba(18,14,11,.82); backdrop-filter:blur(6px);
+      border-bottom:1px solid rgba(255,150,60,.18);
+    }
+    #gNum{ font-size:1.25rem; }
+    .gBar{ width:26vw; height:5px; }
+    #gFill{ height:100%; width:var(--fill); }
+    .gNav{ flex-direction:row; margin:0; gap:.15rem; }
+    .gNav a{ font-size:.78rem; padding:.2rem .3rem; }
+    #gNote{ display:none; }
+    body{ padding-top:2.9rem; }
+  }
+
+  /* ── 炉门（hero） ────────────────────────────── */
+  #s0{
+    min-height:96vh; display:flex; flex-direction:column;
+    justify-content:center; align-items:center; text-align:center;
+    padding:14vh 1.4rem 10vh; position:relative;
+  }
+  #s0 .kicker{
+    font-family:var(--sans); font-size:.8rem; letter-spacing:.6em;
+    color:var(--dim); margin-bottom:1.6rem; text-indent:.6em;
+  }
+  #s0 h1{
+    font-size:clamp(3.4rem,11vw,6.5rem); font-weight:900;
+    letter-spacing:.32em; text-indent:.32em; line-height:1.15;
+    color:#f3e7d0;
+    text-shadow:0 0 40px rgba(255,122,47,.25), 0 2px 0 rgba(0,0,0,.6);
+  }
+  #s0 .sub{
+    margin-top:1.1rem; font-size:clamp(1rem,2.6vw,1.25rem);
+    color:var(--dim); letter-spacing:.35em; text-indent:.35em;
+  }
+  #s0 .lead{
+    max-width:30rem; margin:2.6rem auto 0; font-size:1.02rem; color:var(--ink);
+    text-align:justify;
+  }
+  .anvilStage{ position:relative; margin-top:3.4rem; width:min(320px,72vw); }
+  .anvilStage svg{ width:100%; height:auto; display:block; }
+  .heroSparks{ position:absolute; inset:0; pointer-events:none; overflow:visible; }
+  .heroSparks i{
+    position:absolute; bottom:26%; width:4px; height:4px; border-radius:50%;
+    animation:rise linear infinite; opacity:0;
+  }
+  @keyframes rise{
+    0%{ transform:translateY(0) translateX(0); opacity:0; }
+    8%{ opacity:.95; }
+    100%{ transform:translateY(-52vh) translateX(var(--sw,10px)); opacity:0; }
+  }
+  .cue{
+    margin-top:3rem; font-family:var(--sans); font-size:.8rem;
+    color:var(--faint); letter-spacing:.3em; animation:bob 2.6s ease-in-out infinite;
+  }
+  @keyframes bob{ 0%,100%{transform:translateY(0)} 50%{transform:translateY(7px)} }
+
+  /* ── 火候章节 ─────────────────────────────────── */
+  section.fire{ padding:16vh 0 10vh; position:relative; }
+  .fireHead{ position:relative; margin-bottom:2.6rem; }
+  .kicker{
+    font-family:var(--sans); font-size:.8rem; letter-spacing:.5em;
+    color:var(--acc); margin-bottom:.7rem; transition:color .8s;
+  }
+  .fireHead h2{
+    font-size:clamp(2rem,6vw,3rem); font-weight:900; letter-spacing:.18em;
+    color:#f0e4cd; line-height:1.3;
+  }
+  .fireHead .hsub{ margin-top:.6rem; color:var(--dim); font-size:.95rem; letter-spacing:.12em; }
+  .wm{
+    position:absolute; right:-1rem; top:-3.2rem; z-index:0; pointer-events:none;
+    font-size:clamp(7rem,20vw,13rem); font-weight:900; line-height:1;
+    color:transparent; -webkit-text-stroke:1px rgba(255,140,60,.16);
+    font-variant-numeric:tabular-nums; user-select:none;
+    transition:-webkit-text-stroke-color .8s;
+  }
+  .fireHead, .fireBody{ position:relative; z-index:1; }
+  section.fire p{ margin-bottom:1.35em; text-align:justify; }
+  section.fire p b{ color:var(--gold); font-weight:700; }
+  section.fire p .cold{ color:var(--steam); }
+
+  /* 引语 */
+  .pull{
+    margin:2.4rem 0; padding:.4rem 0 .4rem 1.3rem;
+    border-left:3px solid var(--acc);
+    font-size:1.12rem; color:#f0e2c8; letter-spacing:.04em;
+  }
+
+  /* 卡片 */
+  .note{
+    margin:2rem 0; padding:1.2rem 1.4rem;
+    background:rgba(255,235,210,.045);
+    border:1px solid rgba(255,180,100,.14);
+    border-left:3px solid var(--acc);
+    border-radius:6px;
+    font-size:.95rem;
+  }
+  .note h3{
+    font-family:var(--sans); font-size:.8rem; letter-spacing:.35em;
+    color:var(--acc); margin-bottom:.8rem; font-weight:600;
+  }
+  .note ul{ list-style:none; }
+  .note li{ padding:.32rem 0; border-bottom:1px dashed rgba(255,200,140,.12); }
+  .note li:last-child{ border-bottom:none; }
+  .note .t{ color:var(--gold); margin-right:.8em; font-variant-numeric:tabular-nums; }
+
+  /* 器物谱 */
+  .tools{ display:grid; grid-template-columns:1fr 1fr; gap:.9rem; margin:2rem 0; }
+  .tool{
+    padding:1rem 1.1rem; border:1px solid rgba(255,180,100,.14);
+    border-radius:6px; background:rgba(255,235,210,.03);
+  }
+  .tool b{ display:block; color:var(--hot); font-size:1.05rem; letter-spacing:.15em; margin-bottom:.3rem; }
+  .tool span{ font-size:.88rem; color:var(--dim); line-height:1.8; }
+  @media (max-width:640px){ .tools{ grid-template-columns:1fr; } }
+
+  /* 诗 */
+  .poemBox{ margin:3rem auto; text-align:center; }
+  .poem{
+    writing-mode:vertical-rl; margin:0 auto; height:17em;
+    font-size:1.35rem; letter-spacing:.35em; color:#f3e6cb;
+    text-shadow:0 0 24px rgba(255,150,60,.18);
+  }
+  .poemAttr{ margin-top:1.4rem; font-family:var(--sans); font-size:.8rem; color:var(--dim); letter-spacing:.3em; }
+
+  /* 行话 */
+  .jargon dt{ color:var(--gold); font-size:1.06rem; letter-spacing:.1em; margin-top:1.2rem; }
+  .jargon dd{ margin:.25rem 0 0 0; color:var(--dim); font-size:.94rem; }
+
+  /* 淬火节的冷色 */
+  #s4{ --acc:var(--steam); }
+  #s4 .kicker{ color:var(--steam); }
+  #s4 .wm{ -webkit-text-stroke-color:rgba(143,182,201,.18); }
+  #s4 .note{ border-color:rgba(143,182,201,.2); border-left-color:var(--steam); }
+  #s4 .note h3{ color:var(--steam); }
+  #s4 .pull{ border-left-color:var(--steam); }
+
+  /* ── 试锤 ─────────────────────────────────────── */
+  #s6{ padding:14vh 0 12vh; text-align:center; }
+  #s6 .fireHead{ text-align:center; }
+  #s6 .wm{ left:50%; right:auto; transform:translateX(-50%); }
+  .hammerWrap{ position:relative; width:min(300px,70vw); margin:0 auto; }
+  .hammerWrap svg{ width:100%; height:auto; display:block; }
+  #hammer{
+    transform-origin:150px 26px;
+    transition:transform .12s;
+  }
+  #hammer.swing{ animation:swing .34s cubic-bezier(.4,0,.6,1); }
+  @keyframes swing{
+    0%{ transform:rotate(0deg); }
+    30%{ transform:rotate(-34deg); }
+    55%{ transform:rotate(9deg); }
+    75%{ transform:rotate(-4deg); }
+    100%{ transform:rotate(0deg); }
+  }
+  #anvilWrap.jolt{ animation:jolt .18s ease-out; }
+  @keyframes jolt{ 0%{transform:translateY(0)} 40%{transform:translateY(3px)} 100%{transform:translateY(0)} }
+  #sparkField{ position:absolute; inset:0; pointer-events:none; overflow:visible; }
+  .spk{
+    position:absolute; border-radius:50%;
+    animation:fly var(--d,600ms) cubic-bezier(.15,.55,.45,1) forwards;
+  }
+  @keyframes fly{
+    from{ transform:translate(0,0); opacity:1; }
+    to{ transform:translate(var(--dx,0),var(--dy,-80px)); opacity:0; }
+  }
+  #strikeBtn{
+    margin-top:2.2rem; cursor:pointer; border:none; background:none;
+    font-family:var(--sans); font-size:.95rem; letter-spacing:.3em;
+    color:var(--gold); padding:.9rem 2.4rem;
+    border:1px solid rgba(255,209,102,.4); border-radius:999px;
+    transition:background .3s, box-shadow .3s;
+  }
+  #strikeBtn:hover{ background:rgba(255,150,60,.12); box-shadow:0 0 24px rgba(255,122,47,.25); }
+  #strikeCount{
+    margin-top:1.6rem; font-family:var(--sans); font-size:.85rem;
+    color:var(--dim); letter-spacing:.2em;
+  }
+  #nineMsg{
+    margin-top:1.2rem; min-height:2em; font-size:1.05rem; color:var(--hot);
+    letter-spacing:.2em; opacity:0; transform:translateY(8px);
+    transition:opacity 1s, transform 1s;
+  }
+  #nineMsg.show{ opacity:1; transform:none; }
+  .soundHint{ margin-top:1rem; font-family:var(--sans); font-size:.75rem; color:var(--faint); letter-spacing:.15em; }
+
+  /* ── 页脚 ─────────────────────────────────────── */
+  footer{
+    padding:4rem 1.4rem 5rem; text-align:center;
+    font-family:var(--sans); font-size:.8rem; color:var(--faint);
+    line-height:2.2; letter-spacing:.08em;
+    border-top:1px solid rgba(255,180,100,.1);
+  }
+  footer .fin{
+    font-family:var(--serif); font-size:1.05rem; color:var(--dim);
+    letter-spacing:.4em; text-indent:.4em; margin-bottom:1.6rem;
+  }
+
+  /* ── 浮现 ─────────────────────────────────────── */
+  .rv{ opacity:0; transform:translateY(20px); transition:opacity .8s ease, transform .8s ease; }
+  .rv.in{ opacity:1; transform:none; }
+
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    .rv{ opacity:1; transform:none; transition:none; }
+    .heroSparks, .cue{ display:none; }
+    #hammer.swing, #anvilWrap.jolt{ animation:none; }
+    #gFill{ transition:none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 铁砧与炉光的共享图形 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="ironGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3129"/>
+      <stop offset="1" stop-color="#191411"/>
+    </linearGradient>
+    <radialGradient id="emberGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="rgba(255,140,50,.85)"/>
+      <stop offset="60%" stop-color="rgba(255,90,30,.25)"/>
+      <stop offset="100%" stop-color="rgba(255,90,30,0)"/>
+    </radialGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <symbol id="anvil" viewBox="0 0 220 140">
+      <!-- 砧面 -->
+      <rect x="46" y="32" width="152" height="17" rx="2.5" fill="url(#ironGrad)"/>
+      <!-- 砧角（左出之尖） -->
+      <path d="M46 32 C 18 33.5, 3 40, 9.5 48.5 L 46 49 Z" fill="url(#ironGrad)"/>
+      <!-- 束腰 -->
+      <path d="M90 49 L158 49 L147 97 L101 97 Z" fill="url(#ironGrad)"/>
+      <!-- 底座 -->
+      <path d="M72 97 L176 97 L187 120 L61 120 Z" fill="url(#ironGrad)"/>
+      <!-- 炉光映底 -->
+      <ellipse cx="124" cy="127" rx="92" ry="9" fill="url(#emberGlow)" filter="url(#soft)" opacity=".8"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div id="forgeGlow"></div>
+<div id="vignette"></div>
+
+<!-- 页边温度计 -->
+<aside id="gauge" aria-label="火候温度计">
+  <div><span id="gNum">起</span><span id="gUnit"></span></div>
+  <div id="gNote">炉门初启</div>
+  <div class="gBar" aria-hidden="true"><div id="gFill"></div></div>
+  <nav class="gNav" aria-label="五道火候">
+    <a href="#s1" data-i="s1">引</a>
+    <a href="#s2" data-i="s2">看</a>
+    <a href="#s3" data-i="s3">落</a>
+    <a href="#s4" data-i="s4">淬</a>
+    <a href="#s5" data-i="s5">余</a>
+  </nav>
+</aside>
+
+<!-- ══ 炉门 ══ -->
+<section id="s0" data-display="起" data-note="炉门初启" data-fill="3" data-heat="0.12">
+  <div class="kicker">网页工厂 · 工位 OH · 一部关于铁的小型史</div>
+  <h1>打 铁</h1>
+  <div class="sub">一个铁匠铺的五道火候</div>
+  <p class="lead">人类最早摸到的铁，是从天上掉下来的。后来，我们学会从山里把它请出来，用火问它要一个形状。这一炉，从六百度讲起，一路讲到一千五，再讲到余温。页边这支温度计，随你读到的地方升降；文末有一砧，等你落锤。</p>
+  <div class="anvilStage" aria-hidden="true">
+    <svg viewBox="0 0 220 140"><use href="#anvil"/></svg>
+    <div class="heroSparks">
+      <i style="left:38%; background:#ffb347; animation-duration:4.2s; animation-delay:0s;   --sw:14px"></i>
+      <i style="left:52%; background:#ff7a2f; animation-duration:5.1s; animation-delay:.8s;  --sw:-18px"></i>
+      <i style="left:45%; background:#ffd166; animation-duration:3.6s; animation-delay:1.7s; --sw:8px"></i>
+      <i style="left:60%; background:#ff9b3d; animation-duration:4.8s; animation-delay:2.4s; --sw:-10px"></i>
+      <i style="left:34%; background:#ffd166; animation-duration:5.6s; animation-delay:3.1s; --sw:20px"></i>
+      <i style="left:56%; background:#ff7a2f; animation-duration:4.4s; animation-delay:1.2s; --sw:-14px"></i>
+      <i style="left:48%; background:#ffb347; animation-duration:6.0s; animation-delay:2.0s; --sw:10px"></i>
+      <i style="left:42%; background:#ff9b3d; animation-duration:3.9s; animation-delay:3.6s; --sw:-8px"></i>
+    </div>
+  </div>
+  <div class="cue">↓ 从六百度开始</div>
+</section>
+
+<main>
+
+<!-- ══ 第一候 · 引火 ══ -->
+<section class="fire" id="s1" data-display="600" data-note="暗红" data-fill="22" data-heat="0.3">
+  <div class="wrap">
+    <div class="fireHead rv">
+      <div class="wm" aria-hidden="true">600</div>
+      <div class="kicker">第一候 · 暗红</div>
+      <h2>引火</h2>
+      <div class="hsub">天上的铁，与从石头里请出来的铁</div>
+    </div>
+    <div class="fireBody">
+      <p class="rv">铁在地壳里并不稀罕，难的是把它从矿石里请出来。最早同铁打交道的古人，接触的多是<b>陨铁</b>——星星掉落人间的金属。埃及图坦卡蒙墓里出土过一柄铁匕首，刃含镍高，近年有研究认为其材正是陨铁：三千多年前，法老的兵器上便带着一小块星空。中国也有早期痕迹，河北元氏一带出土过西周的铁刃铜钺，检测认为刃部是陨铁反复锻成；河南三门峡虢国墓地出的那柄<span style="color:var(--gold)">玉柄铁剑</span>（西周晚期），已是人工冶炼的块炼铁，人称"中华第一剑"。</p>
+      <p class="rv">早年的炉温化不开铁，铁矿石在炉中得成一块海绵似的<b>块炼铁</b>，满是夹渣，取出来红着趁热锻打，把渣挤出去、把铁打实——这大概就是"锻炼"二字的来处：<b>锻</b>是锤打，<b>炼</b>是火候中去杂。到了至迟春秋晚期，中国已能把铁化成液——生铁出炉，可模铸成形；这一早，一般认为比欧洲早了一千多年。</p>
+      <p class="rv">铁的脾气，全看碳。碳多了，硬而脆；碳少了，软而韧；中间那段，才叫钢。铁匠的全部工作，说白了就是在火候里给铁<b>调碳</b>——多一分则刚极易折，少一分则柔而无骨。</p>
+      <div class="note rv">
+        <h3>颜色即温度</h3>
+        <ul>
+          <li><span class="t">600°C</span>暗红 —— 铁匠眼里"可以动了"的最早信号</li>
+          <li><span class="t">800°C</span>樱红 —— 锻打的好时候</li>
+          <li><span class="t">1000°C</span>橙黄 —— 淬火前的候选色</li>
+          <li><span class="t">1300°C+</span>亮白 —— 再往前一步就要过烧</li>
+          <li><span class="t">1538°C</span>纯铁的熔点；掺了碳的生铁，一千一二百度就成汤</li>
+        </ul>
+      </div>
+      <div class="pull rv">铁匠大多不识字，却人人会读这张表——用眼睛。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 第二候 · 看火 ══ -->
+<section class="fire" id="s2" data-display="900" data-note="樱红" data-fill="45" data-heat="0.5">
+  <div class="wrap">
+    <div class="fireHead rv">
+      <div class="wm" aria-hidden="true">900</div>
+      <div class="kicker">第二候 · 樱红</div>
+      <h2>看火</h2>
+      <div class="hsub">没有温度计的年代，眼睛就是仪表</div>
+    </div>
+    <div class="fireBody">
+      <p class="rv">老铁匠看火，不看表，看色。火色一到不到、火气老不老嫩，全在一瞥之间。行里还有一门绝活叫<b>磨花识钢</b>：在砂轮上磨一磨，看火花的爆法与疏密，就能把这铁里的碳估个八九不离十。色与花，是铁匠的两件仪表。</p>
+      <p class="rv">冶金学后来给钢划出了一条著名的线：<b>七二七摄氏度</b>。钢在这个温度上下完成组织蜕变，脱胎换骨（现代术语叫相变）。铁匠看不见相变，只看得见颜色——可手艺人的手感，比教科书早到了两千年。</p>
+      <p class="rv">把生铁调成钢，古来有几条路。西汉已见<b>炒钢</b>：把生铁搅炒脱碳，成钢成熟，全凭手上火候。更有甚者，反复折叠锻打，称<b>百炼</b>——渣被打出来，碳被打匀，"百炼"是虚数，也是写实。南北朝又出<b>灌钢</b>：把熔化的生铁水浇进韧性好的熟铁里，一次定碳，效率大增。宋应星的《天工开物》里，从冶铁到成器，各有其篇——四百年前，这部书就把这条流水线记下了。</p>
+      <div class="pull rv">钢是铁的修行：火里来，锤下去，水里定。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 第三候 · 落锤 ══ -->
+<section class="fire" id="s3" data-display="1200" data-note="橙黄" data-fill="82" data-heat="0.85">
+  <div class="wrap">
+    <div class="fireHead rv">
+      <div class="wm" aria-hidden="true">1200</div>
+      <div class="kicker">第三候 · 橙黄</div>
+      <h2>落锤</h2>
+      <div class="hsub">掌钳的与掌锤的，和一座铺子的声音</div>
+    </div>
+    <div class="fireBody">
+      <p class="rv">大件活计须两个人搭伙：<b>掌钳的</b>管火与形，铁在钳上翻的方向，就是造型的方向；<b>掌锤的</b>管力与准。钳转半寸，锤落一分，两人一个眼神，号子起处锤才落。各地至今还留着叫作<b>打铁号子</b>的劳动民歌，一唱一和，就是锤的节拍器。学徒头一年多半只管一件事：拉风箱。风箱的呼吸，就是火候的呼吸——拉得匀，火才稳；火一稳，锤才有准头。</p>
+      <p class="rv">铺子里的器物谱，几乎是一部农事历：</p>
+      <div class="tools rv">
+        <div class="tool"><b>犁铧</b><span>春天的头一件活。破土全仗它张口，开春前各家各户排队等它。</span></div>
+        <div class="tool"><b>镰刀</b><span>秋天的收尾。割完一季磨一季，刃口是铁匠的口碑。</span></div>
+        <div class="tool"><b>铁锅</b><span>山东章丘的手工锻锅，号称一口锅三万六千锤。好锅是打出来的，不是铸出来的——这门技艺已列入国家级非遗。</span></div>
+        <div class="tool"><b>蹄铁</b><span>马与铁订下的契约。钉得齐整，马走千里；钉歪一寸，马疼三天。</span></div>
+        <div class="tool"><b>刀斧铲凿</b><span>铺子里的常课。谁家坏了送上门，修补也是生计。</span></div>
+        <div class="tool"><b>钉</b><span>最不起眼、也最多。后来第一个被机器钉抢了生意——这是后话。</span></div>
+      </div>
+      <p class="rv">没有广播的年代，<b>铁匠铺就是村口的电台</b>。谁家娶亲、哪条路修了桥、犁头坏没坏，都在炉边议定。走村串巷的小铁匠，一路的叮当就是广告；炉支在哪，哪就有临时的市集。行里还说：好砧声如钟——声沉是火嫩，声脆是火到，老师傅听锤音便知火候与碳分。</p>
+      <p class="rv">铺子常开在村口或十字路口，这不是偶然：铁需要出门，消息也需要出门。一炉火，把四乡八邻的人吸到一处，锤声落处，便是人间。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 第四候 · 淬火 ══ -->
+<section class="fire" id="s4" data-display="淬" data-note="骤冷入水" data-fill="10" data-heat="0.18">
+  <div class="wrap">
+    <div class="fireHead rv">
+      <div class="wm" aria-hidden="true">淬</div>
+      <div class="kicker">第四候 · 骤冷</div>
+      <h2>淬火</h2>
+      <div class="hsub">一秒钟定生死的修行</div>
+    </div>
+    <div class="fireBody">
+      <p class="rv">温度走到这里，忽然要往下走一条陡路。烧到该到的颜色，<b>淬火</b>——入水、入油，或入各家秘传的卤水。钢在水里"嗤"的一声，蒸汽腾起，硬与脆、柔与刚，就在这一蘸里定了命。行里说，一炉铁成不成，往往就看最后这一蘸。</p>
+      <p class="rv">纯刚则折，纯柔则卷。好的刀是在两者之间找平衡：<span class="cold">刃要硬，背要韧</span>。日本刀工把淬火留下的纹路当作刃上的雪线来赏；中国古剑也自有它的淬折之道。淬火之后还有<b>回火</b>，除去脆性、还钢以韧——回火的温度，照样用颜色来报：先淡黄，再棕、再紫、最后蓝，大约二百度到三百度之间，氧化膜的厚薄就是温度的读数。刀匠看一眼刃上的色，便知道这把刀将来是切纸还是削铁。</p>
+      <div class="note rv">
+        <h3>淬的险</h3>
+        <ul>
+          <li><span class="t">火候不到</span>——淬了不硬，前功尽弃</li>
+          <li><span class="t">火候过了</span>——过烧开裂，一炉作废</li>
+          <li><span class="t">介质不对</span>——刀身弯扭，甚至淬炸；老练的铁匠宁慢勿险</li>
+        </ul>
+      </div>
+      <div class="poemBox rv">
+        <div class="poem">十年磨一剑<br>霜刃未曾试<br>今日把示君<br>谁有不平事</div>
+        <div class="poemAttr">—— 贾岛 《剑客》</div>
+      </div>
+      <p class="rv">诗里的剑，是打出来的，也是等出来的。等一个不平的事，也等一个配得上它的人。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 第五候 · 余温 ══ -->
+<section class="fire" id="s5" data-display="余" data-note="回温出炉" data-fill="46" data-heat="0.55">
+  <div class="wrap">
+    <div class="fireHead rv">
+      <div class="wm" aria-hidden="true">余</div>
+      <div class="kicker">第五候 · 回温</div>
+      <h2>余温</h2>
+      <div class="hsub">洋钉来了以后，炉火并没有熄</div>
+    </div>
+    <div class="fireBody">
+      <p class="rv">变化来得很快。二十世纪初，机器制钉大批进来，人们叫它<b>"洋钉"</b>——便宜的、匀净的、不讲手艺的。村口铺子的生计被冲掉一半：铁匠改行的改行，兼业的兼业，只剩补锅、补刀、钉蹄的老手艺还支着炉子。旧时铁匠行多有供奉的祖师，各地不一；开工先祭炉，则是许多地方共同的规矩。炉子熄了又点、点了又熄，到了今天，它多半是为表演与手艺而点了。</p>
+      <p class="rv">但炉火换了地方烧。甘肃保安族的<b>腰刀</b>、云南阿昌族的<b>户撒刀</b>、浙江龙泉的剑、山东章丘的锅——这些锻制技艺，如今多已列入国家级非物质文化遗产。刀从兵器变成手艺，锅从器物变成名片。芜湖铁画更是把铁打成了一场笔墨：以铁为墨、以锤代笔，锻出山水花鸟，相传清代的汤鹏便以这一手最著。</p>
+      <p class="rv">最亮的一刻，在河南确山。<b>打铁花</b>：把铁水烧到一千五六百度，以木棒击向空中——铁水遇冷炸开，满天真如雪雨。相传它起于铁匠行会的祈福，如今是年节里最亮的一幕，已是国家级非遗；河北蔚县还有它的北方兄弟"打树花"。从祈保平安到惊天动地，中间只隔一次击打。</p>
+      <dl class="jargon rv">
+        <dt>百炼成钢</dt>
+        <dd>反复锻打、去渣提碳。后来所有关于"磨练"的比喻，都从这炉火里借的词。</dd>
+        <dt>千锤百炼</dt>
+        <dd>打铁的本色动作，引申为反复推敲诗文与意志。</dd>
+        <dt>铁杵磨成针</dt>
+        <dd>相传李白遇老媪磨铁杵，感而发愤——功夫深，铁杵磨成针。</dd>
+        <dt>打铁还需自身硬</dt>
+        <dd>打铁的人，自己先要经得起锤。</dd>
+        <dt>真金不怕火炼</dt>
+        <dd>金虽不是铁，这个道理在炉边通用。</dd>
+      </dl>
+      <div class="pull rv">铁从天上来，到人间去。中间隔着的，是一千五百度的耐心，和一双看火色的眼睛。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 试锤 ══ -->
+<section id="s6" data-display="锤" data-note="请落锤" data-fill="30" data-heat="0.35">
+  <div class="wrap">
+    <div class="fireHead rv">
+      <div class="wm" aria-hidden="true">锤</div>
+      <div class="kicker">炉边终章</div>
+      <h2>试锤</h2>
+      <div class="hsub">看了一路，手痒了没有</div>
+    </div>
+    <div class="hammerWrap rv" id="hammerWrap">
+      <svg viewBox="0 0 300 220" aria-hidden="true">
+        <!-- 锤 -->
+        <g id="hammer">
+          <rect x="144" y="18" width="12" height="76" rx="5" fill="#5a4632"/>
+          <rect x="118" y="88" width="64" height="30" rx="5" fill="url(#ironGrad)" stroke="rgba(255,170,90,.25)" stroke-width="1"/>
+        </g>
+        <!-- 砧 -->
+        <use href="#anvil" x="40" y="70" width="220" height="140"/>
+      </svg>
+      <div id="sparkField"></div>
+    </div>
+    <button id="strikeBtn" type="button">落 锤</button>
+    <div id="strikeCount" aria-live="polite">已落锤 0 下</div>
+    <div id="nineMsg"></div>
+    <div class="soundHint">（砧声是现场合成的，不是录音——建议开着声音点）</div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="fin">炉 火 不 熄</div>
+  <p>本文杂糅文献记载与民间相传：年代表数取常见说法，兼有出入；<br>拿不准处，皆以"相传""一般认为""有研究认为"标出。</p>
+  <p style="margin-top:1rem">二〇二六年十二月 · 网页工厂 · 工位 OH</p>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ── 温度计与火候切换 ─────────────────────────── */
+  var secs = Array.prototype.slice.call(document.querySelectorAll("section[data-display]"));
+  var gNum = document.getElementById("gNum"),
+      gUnit = document.getElementById("gUnit"),
+      gNote = document.getElementById("gNote"),
+      gFill = document.getElementById("gFill"),
+      navLinks = document.querySelectorAll(".gNav a");
+  var current = null;
+
+  function setActive(sec){
+    if(sec === current) return;
+    current = sec;
+    var d = sec.dataset.display;
+    gNum.textContent = d;
+    gUnit.style.display = /^\d+$/.test(d) ? "" : "none";
+    gUnit.textContent = "°C";
+    gNote.textContent = sec.dataset.note;
+    document.getElementById("gauge").style.setProperty("--fill", (sec.dataset.fill || 0) + "%");
+    document.body.style.setProperty("--heat", sec.dataset.heat || 0.2);
+    var id = sec.id;
+    navLinks.forEach(function(a){ a.classList.toggle("on", a.dataset.i === id); });
+  }
+  if("IntersectionObserver" in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if(e.isIntersecting) setActive(e.target); });
+    }, { rootMargin:"-42% 0px -42% 0px", threshold:0 });
+    secs.forEach(function(s){ io.observe(s); });
+    setActive(secs[0]);
+  }
+
+  /* ── 浮现动画 ─────────────────────────────────── */
+  var rvs = document.querySelectorAll(".rv");
+  if(!reduced && "IntersectionObserver" in window){
+    var rio = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){ e.target.classList.add("in"); rio.unobserve(e.target); }
+      });
+    }, { rootMargin:"0px 0px -8% 0px", threshold:0.08 });
+    rvs.forEach(function(el){ rio.observe(el); });
+  } else {
+    rvs.forEach(function(el){ el.classList.add("in"); });
+  }
+
+  /* ── 砧声合成 ─────────────────────────────────── */
+  var AC = null;
+  function ensureAudio(){
+    if(!AC){
+      try{ AC = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ AC = null; }
+    }
+    if(AC && AC.state === "suspended"){ AC.resume(); }
+  }
+  function playClang(){
+    if(!AC) return;
+    try{
+      var t = AC.currentTime;
+      var master = AC.createGain();
+      master.gain.setValueAtTime(0.55, t);
+      master.connect(AC.destination);
+      /* 金属泛音（非整数比，才有铁器味） */
+      var partials = [1, 2.71, 4.95, 7.31, 9.82];
+      var base = 620 * (0.97 + Math.random() * 0.06);
+      partials.forEach(function(p, i){
+        var o = AC.createOscillator();
+        o.type = "sine";
+        o.frequency.setValueAtTime(base * p, t);
+        var g = AC.createGain();
+        var amp = 0.30 / (i + 1.3);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(amp, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45 + i * 0.13);
+        o.connect(g); g.connect(master);
+        o.start(t); o.stop(t + 1.4);
+      });
+      /* 打击瞬态噪声 */
+      var len = Math.floor(AC.sampleRate * 0.07);
+      var nb = AC.createBuffer(1, len, AC.sampleRate);
+      var d = nb.getChannelData(0);
+      for(var i = 0; i < len; i++){ d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2); }
+      var ns = AC.createBufferSource(); ns.buffer = nb;
+      var bp = AC.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 3300; bp.Q.value = 0.9;
+      var ng = AC.createGain(); ng.gain.value = 0.5;
+      ns.connect(bp); bp.connect(ng); ng.connect(master);
+      ns.start(t);
+      /* 低频墩实的一下 */
+      var o2 = AC.createOscillator(); o2.type = "sine";
+      o2.frequency.setValueAtTime(165, t);
+      o2.frequency.exponentialRampToValueAtTime(68, t + 0.09);
+      var g2 = AC.createGain();
+      g2.gain.setValueAtTime(0.5, t);
+      g2.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+      o2.connect(g2); g2.connect(master);
+      o2.start(t); o2.stop(t + 0.16);
+    }catch(e){}
+  }
+
+  /* ── 火花 ─────────────────────────────────────── */
+  var field = document.getElementById("sparkField");
+  var COLORS = ["#ffd166", "#ff9b3d", "#ff6a2a", "#ffe3a3"];
+  function burst(){
+    if(reduced || !field) return;
+    var w = field.clientWidth, h = field.clientHeight;
+    var ox = w * 0.52, oy = h * 0.46; /* 砧面附近 */
+    var n = 16 + Math.floor(Math.random() * 8);
+    for(var i = 0; i < n; i++){
+      var s = document.createElement("i");
+      s.className = "spk";
+      var a = Math.PI + Math.random() * Math.PI;      /* 朝上的半球 */
+      var v = 55 + Math.random() * 130;
+      var sz = 2 + Math.random() * 3;
+      s.style.left = ox + "px";
+      s.style.top  = oy + "px";
+      s.style.width = sz + "px";
+      s.style.height = sz + "px";
+      s.style.background = COLORS[Math.floor(Math.random() * COLORS.length)];
+      s.style.setProperty("--dx", (Math.cos(a) * v) + "px");
+      s.style.setProperty("--dy", (Math.sin(a) * v - 30 - Math.random() * 70) + "px");
+      s.style.setProperty("--d", (430 + Math.random() * 470) + "ms");
+      s.addEventListener("animationend", function(){ this.remove(); });
+      field.appendChild(s);
+    }
+  }
+
+  /* ── 落锤逻辑 ─────────────────────────────────── */
+  var btn = document.getElementById("strikeBtn"),
+      hammer = document.getElementById("hammer"),
+      hammerWrap = document.getElementById("hammerWrap"),
+      countEl = document.getElementById("strikeCount"),
+      nineEl = document.getElementById("nineMsg");
+  var strikes = 0;
+  function retrigger(el, cls){
+    el.classList.remove(cls);
+    void el.offsetWidth; /* 强制重排以重启动画 */
+    el.classList.add(cls);
+  }
+  function strike(){
+    ensureAudio();
+    playClang();
+    if(!reduced){
+      retrigger(hammer, "swing");
+      retrigger(hammerWrap, "jolt");
+    }
+    burst();
+    strikes++;
+    countEl.textContent = "已落锤 " + strikes + " 下";
+    if(strikes === 9){
+      nineEl.textContent = "九锤落定，钢口已成。收炉。";
+      nineEl.classList.add("show");
+    } else if(strikes > 9 && strikes % 9 === 0){
+      nineEl.textContent = "又九锤。炉边夜话，锤声未歇。";
+      nineEl.classList.add("show");
+    }
+  }
+  btn.addEventListener("click", strike);
+})();
+</script>
+</body>
+</html>

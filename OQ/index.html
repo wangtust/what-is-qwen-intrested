@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>许愿之前 · 生日的五个程序</title>
+<style>
+  :root{
+    --bg:#171009;
+    --bg2:#221610;
+    --ink:#f2e3c8;
+    --muted:#b39b78;
+    --accent:#f0a83c;
+    --ember:#d96c3f;
+    --line:rgba(240,168,60,.25);
+    --card:rgba(255,244,222,.04);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",Georgia,serif;
+    background:
+      radial-gradient(1100px 520px at 50% -8%, rgba(240,168,60,.10), transparent 62%),
+      radial-gradient(900px 500px at 90% 110%, rgba(217,108,63,.06), transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    line-height:1.85;
+    font-size:17px;
+  }
+  ::selection{background:rgba(240,168,60,.35)}
+  .wrap{max-width:880px;margin:0 auto;padding:0 22px}
+
+  /* ---------- 顶部节目单导航 ---------- */
+  nav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(23,16,9,.82);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  nav .wrap{display:flex;flex-wrap:wrap;gap:6px;padding:9px 22px}
+  nav a{
+    color:var(--muted);text-decoration:none;font-size:13.5px;
+    border:1px solid transparent;border-radius:999px;padding:2px 12px;
+    transition:.2s;white-space:nowrap;
+  }
+  nav a:hover{color:var(--accent);border-color:var(--line)}
+
+  /* ---------- 封面 ---------- */
+  header{padding:72px 0 30px;text-align:center;position:relative}
+  .kicker{color:var(--muted);font-size:13px;letter-spacing:.35em;margin-bottom:26px}
+  h1{
+    font-size:clamp(44px,9vw,84px);font-weight:700;letter-spacing:.12em;
+    color:var(--ink);
+    text-shadow:0 0 42px rgba(240,168,60,.28);
+  }
+  .subtitle{color:var(--accent);font-size:19px;letter-spacing:.5em;margin-top:10px;text-indent:.5em}
+  .lead{
+    max-width:620px;margin:34px auto 0;color:var(--ink);
+    font-size:16.5px;text-align:justify;
+  }
+  .lead em{color:var(--accent);font-style:normal}
+
+  /* 装饰蜡烛（封面） */
+  .hero-candles{display:flex;justify-content:center;gap:34px;margin:44px 0 8px;pointer-events:none}
+
+  /* 节目单 */
+  .program{
+    max-width:520px;margin:40px auto 0;text-align:left;
+    border:1px solid var(--line);border-radius:12px;
+    background:var(--card);padding:22px 30px;
+    list-style:none;counter-reset:prog;
+  }
+  .program li{counter-increment:prog;border-bottom:1px dotted rgba(240,168,60,.18)}
+  .program li:last-child{border-bottom:none}
+  .program a{
+    display:flex;gap:14px;align-items:baseline;text-decoration:none;color:var(--ink);
+    padding:7px 0;font-size:15.5px;transition:.2s;
+  }
+  .program a:hover{color:var(--accent);transform:translateX(4px)}
+  .program a::before{
+    content:"";width:2em;flex:none;color:var(--accent);font-size:13px;
+  }
+  .program li:nth-child(1) a::before{content:"第一幕"}
+  .program li:nth-child(2) a::before{content:"第二幕"}
+  .program li:nth-child(3) a::before{content:"间奏"}
+  .program li:nth-child(4) a::before{content:"第三幕"}
+  .program li:nth-child(5) a::before{content:"第四幕"}
+  .program li:nth-child(6) a::before{content:"第五幕"}
+  .program li:nth-child(7) a::before{content:"尾声"}
+  .program .no{color:var(--accent);font-size:13px;flex:none;width:2.6em}
+
+  /* ---------- 章节 ---------- */
+  section,aside.act{padding:64px 0 10px;scroll-margin-top:64px}
+  .act-head{margin-bottom:30px}
+  .act-no{
+    display:inline-flex;align-items:center;gap:12px;
+    color:var(--accent);font-size:13.5px;letter-spacing:.4em;
+  }
+  .act-no::before,.act-no::after{content:"";height:1px;width:38px;background:var(--line)}
+  h2{font-size:clamp(26px,4.5vw,36px);margin-top:8px;letter-spacing:.06em}
+  .act-head p{color:var(--muted);margin-top:8px;font-size:15px}
+
+  p.body{margin:14px 0;text-align:justify}
+  .pull{
+    border-left:3px solid var(--ember);
+    padding:6px 0 6px 18px;margin:26px 0;
+    color:var(--ink);font-size:18px;
+  }
+  .note{color:var(--muted);font-size:14px}
+
+  /* 时间线 */
+  .tl{border-left:1px solid var(--line);margin:26px 0 10px 8px;padding-left:26px}
+  .tl-item{position:relative;margin-bottom:26px}
+  .tl-item::before{
+    content:"";position:absolute;left:-31.5px;top:10px;
+    width:9px;height:9px;border-radius:50%;
+    background:var(--accent);box-shadow:0 0 10px rgba(240,168,60,.8);
+  }
+  .tl-item .when{color:var(--accent);font-size:14px;letter-spacing:.05em}
+  .tl-item h3{font-size:17.5px;margin:2px 0 4px}
+  .tl-item p{color:var(--ink);font-size:15.5px;text-align:justify}
+
+  /* 间奏卡片 */
+  aside.interlude{
+    border:1px dashed var(--line);border-radius:12px;
+    background:linear-gradient(180deg,rgba(240,168,60,.06),rgba(240,168,60,.02));
+    padding:26px 30px;margin:40px 0 10px;
+  }
+  aside.interlude h2{font-size:22px}
+  aside.interlude .tag{color:var(--ember);font-size:13px;letter-spacing:.4em}
+
+  /* 蜡烛 */
+  .candle{
+    position:relative;width:26px;height:92px;flex:none;
+    background:linear-gradient(180deg,#f7ddb0 0%,#eab76d 70%,#d99c4e 100%);
+    border-radius:5px 5px 3px 3px;border:none;cursor:pointer;padding:0;
+    transition:transform .15s;
+  }
+  .candle:hover{transform:translateY(-3px)}
+  .candle::after{ /* 烛泪纹 */
+    content:"";position:absolute;inset:0;border-radius:inherit;
+    background:repeating-linear-gradient(180deg,transparent 0 12px,rgba(255,255,255,.14) 12px 14px);
+    pointer-events:none;
+  }
+  .candle .wick{
+    position:absolute;top:-7px;left:50%;transform:translateX(-50%);
+    width:2.5px;height:8px;background:#40301d;border-radius:2px;
+  }
+  .candle .flame{
+    position:absolute;top:-33px;left:50%;
+    width:17px;height:27px;
+    transform:translateX(-50%);
+    background:radial-gradient(circle at 50% 72%,#fff8dd 0%,#ffd166 42%,#f78c1f 72%,rgba(247,140,31,0) 100%);
+    border-radius:50% 50% 50% 50%/62% 62% 38% 38%;
+    filter:blur(.4px);
+    box-shadow:0 0 26px 6px rgba(255,176,64,.35);
+    transform-origin:50% 100%;
+    animation:flick 1.5s ease-in-out infinite alternate;
+  }
+  .candle .smoke{
+    position:absolute;top:-26px;left:50%;width:7px;height:7px;border-radius:50%;
+    background:rgba(210,200,185,.55);opacity:0;pointer-events:none;
+  }
+  @keyframes flick{
+    0%{transform:translateX(-50%) scale(1) rotate(-2deg)}
+    50%{transform:translateX(-52%) scale(1.06,0.96) rotate(2deg)}
+    100%{transform:translateX(-48%) scale(.95,1.05) rotate(-1deg)}
+  }
+  .candle.out .flame{opacity:0;animation:none;transition:opacity .25s}
+  .candle.out .smoke{animation:smoke 2s ease-out forwards}
+  @keyframes smoke{
+    0%{opacity:.75;transform:translate(-50%,0) scale(1)}
+    100%{opacity:0;transform:translate(-50%,-46px) scale(2.4)}
+  }
+  .candle-row{display:flex;justify-content:center;align-items:flex-end;gap:26px;padding:34px 10px 6px}
+
+  /* 按钮 */
+  .btn{
+    font-family:inherit;font-size:15px;letter-spacing:.08em;
+    color:var(--accent);background:transparent;
+    border:1px solid var(--accent);border-radius:999px;
+    padding:8px 22px;cursor:pointer;transition:.2s;
+  }
+  .btn:hover{background:rgba(240,168,60,.14)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .btn.solid{background:var(--accent);color:#241505;font-weight:700}
+  .btn.solid:hover{background:#ffbe55}
+  .btn-row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:18px 0}
+
+  /* 唱歌区 */
+  .song-box{
+    border:1px solid var(--line);border-radius:12px;background:var(--card);
+    padding:26px 30px;margin:26px 0;text-align:center;
+  }
+  .lyrics{font-size:19px;line-height:2.2;margin:14px 0}
+  .lyrics .blank{
+    display:inline-block;min-width:5.5em;border-bottom:2px solid var(--accent);
+    color:var(--accent);margin:0 4px;
+  }
+  .lang-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+  .lang-row span{
+    font-size:13px;color:var(--muted);border:1px solid var(--line);
+    border-radius:999px;padding:2px 12px;
+  }
+
+  /* 各地风俗卡片 */
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin:26px 0}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:16px 18px;transition:.2s;
+  }
+  .card:hover{border-color:rgba(240,168,60,.55);transform:translateY(-2px)}
+  .card h4{color:var(--accent);font-size:15.5px;margin-bottom:6px;letter-spacing:.04em}
+  .card p{font-size:14.5px;color:var(--ink);text-align:justify}
+  .card .where{color:var(--ember);font-size:12.5px;letter-spacing:.2em;display:block;margin-bottom:4px}
+
+  /* 滑块 */
+  .slider-box{
+    border:1px solid var(--line);border-radius:12px;background:var(--card);
+    padding:24px 28px;margin:30px 0;
+  }
+  input[type=range]{
+    width:100%;accent-color:var(--accent);height:28px;cursor:pointer;
+  }
+  .ticks{position:relative;height:34px;margin:2px 14px 0;font-size:12px;color:var(--muted)}
+  .ticks span{position:absolute;transform:translateX(-50%);text-align:center;white-space:nowrap}
+  .ticks span::before{content:"";display:block;width:1px;height:6px;background:var(--line);margin:0 auto 2px}
+  #ageOut{
+    margin-top:16px;min-height:64px;
+    border-left:3px solid var(--accent);padding:8px 16px;
+    background:rgba(240,168,60,.05);border-radius:0 8px 8px 0;
+  }
+  #ageOut b{color:var(--accent);font-size:18px;margin-right:10px}
+
+  /* 悖论计算器 */
+  .calc-box{
+    border:1px solid var(--line);border-radius:12px;background:var(--card);
+    padding:24px 28px;margin:26px 0;text-align:center;
+  }
+  .calc-box input[type=number]{
+    font-family:inherit;font-size:20px;width:110px;text-align:center;
+    background:#120c06;color:var(--ink);
+    border:1px solid var(--line);border-radius:8px;padding:8px;
+  }
+  .meter{height:10px;border-radius:999px;background:rgba(255,255,255,.07);margin:18px auto 8px;max-width:420px;overflow:hidden}
+  .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ember),var(--accent));transition:width .5s;border-radius:999px}
+  #pOut{font-size:16px;min-height:2em}
+  #pOut b{color:var(--accent)}
+
+  /* 尾声 */
+  #finale{text-align:center;padding-bottom:40px}
+  #wishBanner{
+    display:none;margin:26px auto 0;max-width:520px;
+    border:1px solid var(--accent);border-radius:14px;
+    background:linear-gradient(180deg,rgba(240,168,60,.14),rgba(217,108,63,.06));
+    padding:26px 30px;
+  }
+  #wishBanner.show{display:block;animation:pop .5s ease}
+  @keyframes pop{0%{transform:scale(.9);opacity:0}100%{transform:scale(1);opacity:1}}
+  #wishBanner h3{font-size:24px;color:var(--accent);letter-spacing:.15em;margin-bottom:8px}
+  .hello-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:34px 0 10px;text-align:left}
+  .hello-grid div{
+    border:1px solid var(--line);border-radius:8px;background:var(--card);
+    padding:10px 14px;font-size:15px;
+  }
+  .hello-grid small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  .ending{font-size:20px;letter-spacing:.3em;color:var(--accent);margin:44px 0 10px;text-indent:.3em}
+
+  footer{
+    border-top:1px solid var(--line);margin-top:60px;
+    padding:26px 0 40px;text-align:center;color:var(--muted);font-size:13px;
+  }
+
+  #confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:99}
+  #confetti span{position:absolute;top:-14px;border-radius:2px;animation:fall linear forwards}
+  @keyframes fall{
+    0%{transform:translateY(0) rotate(0deg);opacity:1}
+    85%{opacity:1}
+    100%{transform:translateY(105vh) rotate(680deg);opacity:0}
+  }
+
+  @media (max-width:600px){
+    body{font-size:16px}
+    .candle-row{gap:16px}
+    .candle{width:20px;height:74px}
+    .candle .flame{width:14px;height:22px;top:-27px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a href="#act1">一 · 从神的生日到你</a>
+    <a href="#act2">二 · 蛋糕、蜡烛与一口气</a>
+    <a href="#interlude">间奏 · 卡片</a>
+    <a href="#act3">三 · 一首歌的官司</a>
+    <a href="#act4">四 · 各寿各的岁</a>
+    <a href="#act5">五 · 数日子的人</a>
+    <a href="#finale">尾声 · 把灯吹灭</a>
+  </div>
+</nav>
+
+<header>
+  <div class="wrap">
+    <p class="kicker">网页工厂 · OQ 工位 · 一个关于「日子」的主题</p>
+    <h1>许愿之前</h1>
+    <p class="subtitle">生日的五个程序</p>
+    <p class="lead">
+      几乎每个地球人，都有一天是专门留给自己的。这个「节日」曾经只属于神和皇帝，
+      在中世纪几近消失，直到近现代才变成人人都有的快乐。
+      这一页是一场生日派对的<em>节目单</em>——五幕戏，一段间奏，
+      从法老的诞生讲到你手机里的提醒。请入座。
+    </p>
+
+    <div class="hero-candles" aria-hidden="true">
+      <button class="candle" tabindex="-1"><span class="wick"></span><span class="flame"></span><span class="smoke"></span></button>
+      <button class="candle" tabindex="-1"><span class="wick"></span><span class="flame"></span><span class="smoke"></span></button>
+      <button class="candle" tabindex="-1"><span class="wick"></span><span class="flame"></span><span class="smoke"></span></button>
+    </div>
+
+    <ol class="program">
+      <li><a href="#act1">从神的生日到你——生日四千年的下放史</a></li>
+      <li><a href="#act2">蛋糕、蜡烛与一口气——餐桌上的仪式</a></li>
+      <li><a href="#interlude">间奏：一张卡片的远行</a></li>
+      <li><a href="#act3">一首歌的官司——《生日快乐》的两百年</a></li>
+      <li><a href="#act4">各寿各的岁——世界各地的关卡</a></li>
+      <li><a href="#act5">数日子的人——悖论、户籍与提醒</a></li>
+      <li><a href="#finale">尾声：把灯吹灭——轮到你了</a></li>
+    </ol>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ================= 第一幕 ================= -->
+  <section id="act1">
+    <div class="act-head">
+      <span class="act-no">第一幕</span>
+      <h2>从神的生日到你</h2>
+      <p>为「我出生的那一天」设宴，曾是一件极其奢侈的事。</p>
+    </div>
+
+    <div class="tl">
+      <div class="tl-item">
+        <span class="when">上古 · 埃及与两河</span>
+        <h3>神的节日，不是人的节日</h3>
+        <p>王室与神的诞生被写进神话与王表，是城邦的庆典；但对一个普通人来说，出生的那天只是历法上普通的一天，没有人记得，也不必记得。</p>
+      </div>
+      <div class="tl-item">
+        <span class="when">古罗马</span>
+        <h3>皇帝的生日，与建筑的生日</h3>
+        <p>皇帝过生日是公共事件：祭献、宴会、民众致意，罗马人甚至崇拜每个人的「守护灵」（genius）。有意思的是，罗马人还给建筑物过「生日」——落成奉献的那一天，就叫 <i>dies natalis</i>，诞生日。</p>
+      </div>
+      <div class="tl-item">
+        <span class="when">公元一世纪 · 犹太</span>
+        <h3>最有名的一次生日宴</h3>
+        <p>《马可福音》记下了它：希律王在生日宴上设宴群臣，因舞技出众，许下重誓——要什么给什么。少女索要的请求，换来施洗者约翰的头。生日的喜庆与权力的残酷，这一夜同时上桌。</p>
+      </div>
+      <div class="tl-item">
+        <span class="when">早期基督教</span>
+        <h3>把死亡改写成出生</h3>
+        <p>早期基督徒反对庆祝生日，视之为异教的虚荣。但殉道者留下了一个优美的发明：他们把遇害的日子称为 <i>dies natalitis</i>——进入永生的生日。死亡被改写成出生，纪念死者代替了庆生。</p>
+      </div>
+      <div class="tl-item">
+        <span class="when">中世纪 · 欧洲</span>
+        <h3>平民没有生日</h3>
+        <p>生日主要属于国王与圣人。普通人家的「生日」，往往只是一两位家人模糊的记忆；孩子夭折者众，能记住出生之日，本身就是一种幸运。</p>
+      </div>
+      <div class="tl-item">
+        <span class="when">唐 · 开元十七年（729）</span>
+        <h3>千秋节：皇帝的生日，全国放假</h3>
+        <p>唐玄宗把自己的生日定为「千秋节」，休假庆祝，君臣同乐，「千秋」铭文的铜镜成为应景的礼物。清代皇帝生日称「万寿节」，有庆典戏，康乾年间还办过规模空前的「千叟宴」——把寿宴办成了国家仪式。</p>
+      </div>
+      <div class="tl-item">
+        <span class="when">十七世纪 · 英国与北美</span>
+        <h3>清教徒按下暂停键</h3>
+        <p>清教徒认为过生日是虚荣，甚至有异教嫌疑。在殖民地新英格兰，生日会一度罕见。生日的热潮，被他们硬生生按下了暂停键。</p>
+      </div>
+      <div class="tl-item">
+        <span class="when">十八—十九世纪 · 德国</span>
+        <h3>生日回到了孩子手里</h3>
+        <p>德意志地区的儿童生日庆典渐渐流行，蛋糕与蜡烛固定为仪式。随移民的船与工业化的风，这套习惯传遍欧美，再传遍世界——生日从此有了现代的形状。</p>
+      </div>
+      <div class="tl-item">
+        <span class="when">二十世纪至今</span>
+        <h3>人人有份</h3>
+        <p>生日成为地球上最普及的「个人节日」。进入数字时代，提醒来自手机，祝福来自全网；蛋糕可以预订，蜡烛可以造型，连「生日快乐」歌都有了许多语言版本。</p>
+      </div>
+    </div>
+
+    <p class="pull">一条线索看得很清楚：生日的四千年，是一场「从神到王、从殉道者到孩子、最后到每个人」的持续下放。</p>
+  </section>
+
+  <!-- ================= 第二幕 ================= -->
+  <section id="act2">
+    <div class="act-head">
+      <span class="act-no">第二幕</span>
+      <h2>蛋糕、蜡烛与一口气</h2>
+      <p>现代生日的全部道具，其实只干一件事：让火焰聚拢，然后被一口气消灭。</p>
+    </div>
+
+    <p class="body">欧洲中世纪已有小麦烤制的甜点；直到糖与精面粉变得便宜，蛋糕才真正坐上生日桌，成为主角。蛋糕是少数几种「为一个人而做」的食物——圆顶上插着火焰，像一座小小的塔。</p>
+
+    <p class="body">蜡烛的来历众说纷纭。一个流行的说法：古希腊人向月亮女神阿尔忒弥斯供奉圆饼，点上蜡烛，让饼发出月轮的光。更可靠的线索指向近代德国：人们开始在生日桌上放点着蜡烛的蛋糕，烛光象征生命之光。</p>
+
+    <p class="body">按老规矩，蜡烛要数着年龄插——一岁一根；有的传统还要多插一根「希望蜡烛」，留给即将到来的一年。所以蛋糕上的火焰，永远比实际年岁多一。多出来的那一根，是许给明天的。</p>
+
+    <p class="body">整套仪式的收梢是吹灭：闭眼、许愿、一口气。传说烛烟会把愿望带走；也有人说，那一下屏息，是向「活着」这件事本身致意。生日是一年中，一个人「一口气」吹灭最多蜡烛的日子。</p>
+
+    <p class="note">※ 冷知识：现代生日蛋糕里的「蜡烛山」是当代发明——蜡烛多到能当篝火，愿望也只好许得贪心一点。</p>
+  </section>
+
+  <!-- ================= 间奏 ================= -->
+  <aside class="interlude" id="interlude">
+    <span class="tag">间奏</span>
+    <h2>一张卡片的远行</h2>
+    <p class="body">一八四〇年，英国推行「一便士邮政」，寄信变得人人寄得起；三年后，世界第一张商业圣诞卡问世。印刷术加上便宜邮资，让「把日子寄出去」成为可能。</p>
+    <p class="body">维多利亚时代，生日贺卡跟着圣诞卡一起流行起来：印好的图案，空出的格子，一句「祝你快乐」。它的全部使命只有一件事——<b style="color:var(--accent)">证明有人记得你的日子</b>。</p>
+    <p class="note">※ 在「记得」还是稀缺品的年代，一张卡片几乎等于一次告白。</p>
+  </aside>
+
+  <!-- ================= 第三幕 ================= -->
+  <section id="act3">
+    <div class="act-head">
+      <span class="act-no">第三幕</span>
+      <h2>一首歌的官司</h2>
+      <p>世界上最著名的歌，曾经是最贵的歌。</p>
+    </div>
+
+    <p class="body">一八九三年，美国幼儿园老师希尔姐妹（Mildred 与 Patty Hill）把一首课堂歌谣收进幼儿园歌本，题为《Good Morning to All》——一本教孩子问好的教材。二十世纪初，人们把歌词换成了「Happy birthday to you……」，这首歌从课堂流向餐桌，再也收不回来。</p>
+
+    <p class="body">之后的近百年里，一家音乐版权公司坚称歌词版权在手：全世界每次唱生日歌都要交钱。它成了世界上「最贵」的歌之一——一首所有人都会、却没人敢白唱的歌。</p>
+
+    <p class="body">二〇一六年，美国一家法院作出裁决：当年的版权续展只覆盖了钢琴谱，并不覆盖歌词。这首歌正式进入公有领域。从此，生日快乐，免费。</p>
+
+    <div class="song-box">
+      <p class="note">旋律是通用的，歌词随语言换——点一下，听一遍（合成器演奏）：</p>
+      <div class="lyrics">
+        生日快乐 · 生日快乐<br>
+        亲爱的 <span class="blank">&nbsp;</span> · 生日快乐
+      </div>
+      <div class="btn-row">
+        <button class="btn solid" id="singBtn">▶ 听一遍</button>
+        <button class="btn" id="stopBtn" disabled>停止</button>
+      </div>
+      <p class="note">歌词里最妙的发明，是「亲爱的」后面那个空格——这首歌从设计之初，就是用来喊出名字的。</p>
+      <div class="lang-row">
+        <span>中文</span><span>English</span><span>日本語</span><span>한국어</span>
+        <span>Français</span><span>Español</span><span>Deutsch</span><span>Italiano</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 第四幕 ================= -->
+  <section id="act4">
+    <div class="act-head">
+      <span class="act-no">第四幕</span>
+      <h2>各寿各的岁</h2>
+      <p>不同的文明，把不同的年纪设成了关卡。</p>
+    </div>
+
+    <div class="cards">
+      <div class="card"><span class="where">中国 · 一岁</span><h4>抓周（试儿）</h4><p>把物件摆满一圈，看婴儿先抓什么，以此占卜志向。此风至迟魏晋时已见于记载，是最古老的「生日盲盒」。</p></div>
+      <div class="card"><span class="where">中国 · 诞生之初</span><h4>汤饼会与洗儿会</h4><p>为新生命摆酒庆祝。苏轼还写过一首《洗儿》：人皆养子望聪明，我被聪明误一生。惟愿孩儿愚且鲁，无灾无难到公卿。</p></div>
+      <div class="card"><span class="where">中国 · 日常</span><h4>长寿面与红蛋</h4><p>面要长，不剪断，越长越好；蛋染红，讨一个吉利。一碗面一根蛋，是最朴素的生日配置。</p></div>
+      <div class="card"><span class="where">中国 · 六十以后</span><h4>做寿，与「做九不做十」</h4><p>六十方称「做寿」。民间有「做九不做十」——九谐音「久」，所以九十九岁当整寿过。寿桃、寿幛、寿面，缺一不可。</p></div>
+      <div class="card"><span class="where">韩国</span><h4>生日的一碗海带汤</h4><p>生日当天要喝一碗海带汤（미역국）。产妇生产后喝海带汤补身；孩子用这碗汤，记住母亲的辛苦。</p></div>
+      <div class="card"><span class="where">日本 · 三岁五岁七岁</span><h4>七五三</h4><p>孩子的成长仪式，身着盛装去神社参拜，感谢健康长大。源自平安时代的宫廷风气。</p></div>
+      <div class="card"><span class="where">日本 · 六十</span><h4>还暦</h4><p>六十岁，干支一轮回到原点，象征人生「重新开始」。花甲之年，是第二次出生。</p></div>
+      <div class="card"><span class="where">拉丁美洲 · 十五岁</span><h4>Quinceañera</h4><p>盛大的十五岁成人礼：礼服、舞会、弥撒，一天之内从女孩变成「女士」。</p></div>
+      <div class="card"><span class="where">犹太传统 · 十三岁</span><h4>Bar / Bat Mitzvah</h4><p>从这天起，孩子要对自己的行为负责，被称为「诫命之子／之女」。生日在这里变成了责任的起点。</p></div>
+      <div class="card"><span class="where">西方 · 十六岁</span><h4>Sweet Sixteen</h4><p>十六岁的舞会与蛋糕，正式被当作「小大人」——青春期第一次被社会点名。</p></div>
+    </div>
+
+    <div class="slider-box">
+      <p class="note">拖动滑块，看看你的年纪，在世界各地意味着什么：</p>
+      <input type="range" id="ageRange" min="0" max="100" value="18" step="1" aria-label="年龄滑块">
+      <div class="ticks" aria-hidden="true">
+        <span style="left:1%">1岁</span>
+        <span style="left:13%">13</span>
+        <span style="left:16%">15</span>
+        <span style="left:23%">23</span>
+        <span style="left:60%">60</span>
+        <span style="left:70%">70</span>
+        <span style="left:99%">99</span>
+      </div>
+      <div id="ageOut"></div>
+    </div>
+  </section>
+
+  <!-- ================= 第五幕 ================= -->
+  <section id="act5">
+    <div class="act-head">
+      <span class="act-no">第五幕</span>
+      <h2>数日子的人</h2>
+      <p>关于生日，还有几笔账要算。</p>
+    </div>
+
+    <h3 style="margin-top:22px">一、生日悖论：二十三个人就够了</h3>
+    <p class="body">一个房间里要有多少人，才能「大概率」出现两人同一天生日？直觉说：得一百多人吧。数学说：二十三个就够——概率约 50.7%；到五十七人，超过 99%。原因是「对子」的数量按人数平方增长，而不是按人数增长。</p>
+
+    <div class="calc-box">
+      <p class="note">房间里的人数：</p>
+      <input type="number" id="ppl" min="1" max="400" value="23" aria-label="人数">
+      <p style="margin-top:14px" id="pOut"></p>
+      <div class="meter"><i id="pMeter"></i></div>
+    </div>
+
+    <h3 style="margin-top:30px">二、历史上，大多数人其实不过生日</h3>
+    <p class="body">出生多在家中，没有登记。准确的出生日，只写在族谱、玉牒、教区登记册里；平民记住的，往往是一个节气、一季收成，甚至只是「那年发过大水之后」。对绝大多数古人来说，「生日」不是日子，是一种修辞。</p>
+    <p class="body">「生日」作为一个精确到日期的概念，是识字、户籍与钟表普及之后的习惯。换句话说：先有国家与档案，后有你的生日。</p>
+
+    <h3 style="margin-top:30px">三、提醒经济：被记得，成了服务</h3>
+    <p class="body">今天，日历、平台与蛋糕店的电话替所有人记住生日。「被记得」从稀缺品变成了基础设施——这大概是历史上第一次，忘记别人的生日比记住更难。</p>
+    <p class="body">热闹的另一面，是年龄焦虑、愿望清单与「又老了一岁」的玩笑。生日越隆重，日子越像一场考核。</p>
+    <p class="pull">但最动人的，还是那一口气：灯灭了，愿望许了，人还在。</p>
+  </section>
+
+  <!-- ================= 尾声 ================= -->
+  <section id="finale">
+    <div class="act-head" style="text-align:center">
+      <span class="act-no">尾声</span>
+      <h2>把灯吹灭</h2>
+      <p>现在，轮到你了。点击任意一根蜡烛，替它吹灭；或者按「一口气吹灭」。</p>
+    </div>
+
+    <div class="candle-row" id="finalRow" aria-label="七根蜡烛">
+      <button class="candle" aria-label="吹灭蜡烛"><span class="wick"></span><span class="flame"></span><span class="smoke"></span></button>
+      <button class="candle" aria-label="吹灭蜡烛"><span class="wick"></span><span class="flame"></span><span class="smoke"></span></button>
+      <button class="candle" aria-label="吹灭蜡烛"><span class="wick"></span><span class="flame"></span><span class="smoke"></span></button>
+      <button class="candle" aria-label="吹灭蜡烛"><span class="wick"></span><span class="flame"></span><span class="smoke"></span></button>
+      <button class="candle" aria-label="吹灭蜡烛"><span class="wick"></span><span class="flame"></span><span class="smoke"></span></button>
+      <button class="candle" aria-label="吹灭蜡烛"><span class="wick"></span><span class="flame"></span><span class="smoke"></span></button>
+      <button class="candle" aria-label="吹灭蜡烛"><span class="wick"></span><span class="flame"></span><span class="smoke"></span></button>
+    </div>
+
+    <p class="note" id="candleHint">还剩 7 根。</p>
+    <div class="btn-row">
+      <button class="btn" id="blowAllBtn">一口气吹灭</button>
+      <button class="btn" id="relightBtn">重新点上</button>
+    </div>
+
+    <div id="wishBanner">
+      <h3>愿望已收到</h3>
+      <p>七根蜡烛，一口气。愿你往后的日子，记得的人多，忘记的人少。</p>
+      <p class="note">—— 生日快乐。</p>
+    </div>
+
+    <h3 style="margin-top:52px">生日快乐，用十几种语言</h3>
+    <div class="hello-grid">
+      <div>生日快乐<small>中文</small></div>
+      <div>Happy Birthday<small>English</small></div>
+      <div>おたんじょうびおめでとう<small>日本語</small></div>
+      <div>생일 축하해요<small>한국어</small></div>
+      <div>Joyeux anniversaire<small>Français</small></div>
+      <div>Feliz cumpleaños<small>Español</small></div>
+      <div>Alles Gute zum Geburtstag<small>Deutsch</small></div>
+      <div>Buon compleanno<small>Italiano</small></div>
+      <div>Feliz aniversário<small>Português</small></div>
+      <div>С днём рождения<small>Русский</small></div>
+      <div>عيد ميلاد سعيد<small>العربية</small></div>
+      <div>สุขสันต์วันเกิด<small>ไทย</small></div>
+      <div>Chúc mừng sinh nhật<small>Tiếng Việt</small></div>
+    </div>
+
+    <p class="ending">下一岁见。</p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    网页工厂 · 工位 OQ · 二〇二六年十二月二十八日 · 主题：生日——数日子的文化史
+  </div>
+</footer>
+
+<div id="confetti" aria-hidden="true"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 封面装饰蜡烛：点击也吹得动 ---------- */
+  document.querySelectorAll(".hero-candles .candle").forEach(function(c){
+    c.style.pointerEvents="auto";
+    c.addEventListener("click",function(){ c.classList.toggle("out"); });
+  });
+
+  /* ---------- 尾声蜡烛 ---------- */
+  var finalCandles = Array.prototype.slice.call(document.querySelectorAll("#finalRow .candle"));
+  var hint = document.getElementById("candleHint");
+  var banner = document.getElementById("wishBanner");
+
+  function litCount(){
+    return finalCandles.filter(function(c){return !c.classList.contains("out");}).length;
+  }
+  function update(){
+    var n = litCount();
+    hint.textContent = n===0 ? "一根都不剩了。" : "还剩 "+n+" 根。";
+    if(n===0){
+      banner.classList.add("show");
+      confetti();
+    }else{
+      banner.classList.remove("show");
+    }
+  }
+  finalCandles.forEach(function(c){
+    c.addEventListener("click",function(){
+      if(c.classList.contains("out")) return;
+      c.classList.add("out");
+      update();
+    });
+  });
+  document.getElementById("blowAllBtn").addEventListener("click",function(){
+    finalCandles.forEach(function(c,i){
+      setTimeout(function(){
+        if(!c.classList.contains("out")){ c.classList.add("out"); update(); }
+      }, i*140);
+    });
+  });
+  document.getElementById("relightBtn").addEventListener("click",function(){
+    finalCandles.forEach(function(c){ c.classList.remove("out"); });
+    banner.classList.remove("show");
+    hint.textContent = "还剩 "+finalCandles.length+" 根。";
+  });
+
+  /* ---------- 彩带 ---------- */
+  function confetti(){
+    var box = document.getElementById("confetti");
+    var colors = ["#f0a83c","#d96c3f","#f6d9a8","#8fbf7f","#7fa8d9","#e88fb0"];
+    for(var i=0;i<60;i++){
+      var s = document.createElement("span");
+      var size = 5+Math.random()*7;
+      s.style.left = (Math.random()*100)+"%";
+      s.style.width = size+"px";
+      s.style.height = (size*0.6)+"px";
+      s.style.background = colors[i%colors.length];
+      s.style.animationDuration = (2.2+Math.random()*2.2)+"s";
+      s.style.animationDelay = (Math.random()*0.9)+"s";
+      box.appendChild(s);
+      (function(el){ setTimeout(function(){ el.remove(); },5200); })(s);
+    }
+  }
+
+  /* ---------- 年龄滑块 ---------- */
+  var ageRules = [
+    {at:0,  text:"汤饼会、洗儿会：新生命的家宴。为「出生」本身干杯，这是最古老的中国式生日。"},
+    {at:1,  text:"抓周（试儿）：物件摆一圈，看你先抓什么——一千多年前的「职业测试」。"},
+    {at:3,  text:"日本的七五三开始于三岁：盛装参拜神社，感谢孩子平安长大。"},
+    {at:5,  text:"七五三的第五年：男孩的日子，神社里满是和服与糖果。"},
+    {at:7,  text:"七五三的第七年：女孩盛装出席，这是平安时代宫廷风气的遗存。"},
+    {at:13, text:"犹太的 Bar / Bat Mitzvah：从这天起你要对自己的行为负责，被称为「诫命之子」。"},
+    {at:15, text:"拉丁美洲的 quinceañera：十五岁成人礼，礼服、舞会、弥撒，一天长大。"},
+    {at:16, text:"西方的 Sweet Sixteen：舞会与蛋糕，正式被当作「小大人」。"},
+    {at:17, text:"多数文化里的「成年前一岁」：没有专属仪式，但蛋糕照样点蜡烛。"},
+    {at:18, text:"法律意义上的成年：从这天起，签字、投票、担责——生日变成了合同的起点。"},
+    {at:23, text:"生日悖论：一个房间有 23 人，两人同天生日的概率就超过一半。你的年纪正好是数学的甜点。"},
+    {at:30, text:"「三十而立」：孔夫子的关卡。蛋糕上的蜡烛，开始需要两根火柴。"},
+    {at:40, text:"「四十不惑」：蜡烛数不过来了，干脆买数字蜡烛。"},
+    {at:50, text:"「五十知天命」：知天命的年纪，开始被问「什么时候退休」。"},
+    {at:60, text:"花甲 / 还暦：干支一轮回到原点。中国做寿，日本称「还暦」——人生第二次出生。"},
+    {at:70, text:"古稀：杜甫说「人生七十古来稀」。能做寿的年纪，都是赚到。"},
+    {at:80, text:"耄耋：八十九十的整寿，寿幛从门口挂到江边。"},
+    {at:99, text:"做九不做十：九谐音「久」，九十九岁当整寿过——中国人为「长久」做的文字游戏。"},
+    {at:100,text:"期颐：人生的整百年份，大寿之极。这样的生日，全世界每年没几个。"}
+  ];
+  function nearestAge(a){
+    var best = ageRules[0];
+    for(var i=0;i<ageRules.length;i++){
+      if(Math.abs(ageRules[i].at-a) < Math.abs(best.at-a)) best = ageRules[i];
+    }
+    /* 17~22 等空档给一个默认 */
+    if(Math.abs(best.at-a)>4){
+      return {at:a,text:"这个年纪没有专属关卡——但许愿环节全球通用：闭眼，一口气，剩下的交给明天。"};
+    }
+    return best;
+  }
+  var ageRange = document.getElementById("ageRange");
+  var ageOut = document.getElementById("ageOut");
+  function updateAge(){
+    var a = parseInt(ageRange.value,10);
+    var r = nearestAge(a);
+    ageOut.innerHTML = "<b>"+a+" 岁</b>"+r.text;
+  }
+  ageRange.addEventListener("input",updateAge);
+  updateAge();
+
+  /* ---------- 生日悖论计算器 ---------- */
+  var ppl = document.getElementById("ppl");
+  var pOut = document.getElementById("pOut");
+  var pMeter = document.getElementById("pMeter");
+  function paradox(n){
+    if(n<1) return 0;
+    if(n>365) return 1;
+    var pAllDifferent = 1;
+    for(var i=0;i<n;i++){ pAllDifferent *= (365-i)/365; }
+    return 1-pAllDifferent;
+  }
+  function updateParadox(){
+    var n = parseInt(ppl.value,10);
+    if(isNaN(n)||n<1){ pOut.textContent="请输入一个正整数。"; pMeter.style.width="0"; return; }
+    var p = paradox(n);
+    var pct = (p*100);
+    var txt = pct>=99.99 ? "几乎板上钉钉" : (pct>=50 ? "超过一半了" : "还差一点");
+    pOut.innerHTML = n+" 人里，出现两人同一天生日的概率：<b>"+pct.toFixed(2)+"%</b>（"+txt+"）";
+    pMeter.style.width = Math.max(2,pct)+"%";
+  }
+  ppl.addEventListener("input",updateParadox);
+  updateParadox();
+
+  /* ---------- 生日快乐：合成器播放 ---------- */
+  var singBtn = document.getElementById("singBtn");
+  var stopBtn = document.getElementById("stopBtn");
+  var audioCtx = null, playing = false, playTimer = null;
+
+  var FREQ = {G4:392.00,A4:440.00,B4:493.88,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99};
+  var MELODY = [
+    ["G4",0.5],["G4",0.5],["A4",1],["G4",1],["C5",1],["B4",1.5],
+    ["G4",0.5],["G4",0.5],["A4",1],["G4",1],["D5",1],["C5",1.5],
+    ["G4",0.5],["G4",0.5],["G5",1],["E5",1],["C5",1],["B4",1],["A4",1.5],
+    ["F5",0.5],["F5",0.5],["E5",1],["C5",1],["D5",1],["C5",2]
+  ];
+
+  function noteOn(ctx,t,freq,dur){
+    var o = ctx.createOscillator();
+    var g = ctx.createGain();
+    var f = ctx.createBiquadFilter();
+    f.type="lowpass"; f.frequency.value=2200;
+    o.type="triangle";
+    o.frequency.value=freq;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(0.22,t+0.025);
+    g.gain.setValueAtTime(0.22,t+dur*0.6);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(f); f.connect(g); g.connect(ctx.destination);
+    o.start(t); o.stop(t+dur+0.05);
+  }
+
+  function playMelody(){
+    if(playing) return;
+    var AC = window.AudioContext||window.webkitAudioContext;
+    if(!AC){ alert("你的浏览器不支持 Web Audio。"); return; }
+    if(!audioCtx) audioCtx = new AC();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    playing = true;
+    singBtn.disabled = true; stopBtn.disabled = false;
+    singBtn.textContent = "♪ 正在播放……";
+    var beat = 0.40;
+    var t = audioCtx.currentTime + 0.08;
+    var total = 0;
+    MELODY.forEach(function(nd){
+      noteOn(audioCtx,t,FREQ[nd[0]],nd[1]*beat*0.95);
+      t += nd[1]*beat;
+      total += nd[1]*beat;
+    });
+    playTimer = setTimeout(function(){
+      playing=false;
+      singBtn.disabled=false; stopBtn.disabled=true;
+      singBtn.textContent="▶ 听一遍";
+    }, total*1000+400);
+  }
+
+  singBtn.addEventListener("click",playMelody);
+  stopBtn.addEventListener("click",function(){
+    if(audioCtx){ audioCtx.close(); audioCtx=null; }
+    playing=false;
+    if(playTimer) clearTimeout(playTimer);
+    singBtn.disabled=false; stopBtn.disabled=true;
+    singBtn.textContent="▶ 听一遍";
+  });
+
+})();
+</script>
+</body>
+</html>

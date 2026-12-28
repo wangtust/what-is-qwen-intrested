@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="集装箱七十年：从 1956 年一艘船装 58 只箱子，到今天一艘船装 24,346 只。一只最无聊的钢箱子，如何重画了世界地图。">
+<title>一只箱子搬动了世界 · 集装箱的七十年</title>
+<style>
+/* ============================================================
+   一只箱子搬动了世界 —— 集装箱的七十年
+   视觉概念：一份「装箱清单 / 舱单」
+   牛皮纸 + 货箱模板喷字 + 危险条纹 + TEU 数据
+   无外部依赖，系统字体，离线可用
+   ============================================================ */
+:root{
+  --sea:      #0b2233;   /* 夜海 */
+  --sea-2:    #123049;
+  --sea-3:    #0a1926;
+  --kraft:    #f3ecdb;   /* 牛皮纸 */
+  --paper:    #fdf9ee;   /* 舱单纸 */
+  --ink:      #22303c;   /* 墨色 */
+  --ink-soft: #4a5a68;
+  --orange:   #e8590c;   /* 货箱橙 */
+  --orange-2: #f76707;
+  --yellow:   #f2c94c;   /* 危险条纹黄 */
+  --steel:    #7d8b99;
+  --red:      #c0392b;
+  --green:    #2f9e44;
+  --line:     rgba(34,48,60,.18);
+  --mono: ui-monospace,"SF Mono","Cascadia Mono",Consolas,"Courier New",monospace;
+  --sans: "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,-apple-system,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--sans);
+  background:var(--kraft);
+  color:var(--ink);
+  line-height:1.85;
+  font-size:16.5px;
+  overflow-x:hidden;
+}
+::selection{background:var(--orange);color:#fff}
+
+/* ---------- 顶部进度条：危险条纹 ---------- */
+#progress{
+  position:fixed;top:0;left:0;height:5px;width:0%;z-index:99;
+  background:repeating-linear-gradient(-45deg,var(--yellow) 0 12px,#1d2733 12px 24px);
+  transition:width .15s linear;
+}
+
+/* ---------- 通用版式 ---------- */
+.wrap{max-width:880px;margin:0 auto;padding:0 22px}
+section{padding:72px 0 20px}
+.sec-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:26px}
+.sec-no{
+  font-family:var(--mono);font-size:.8rem;letter-spacing:.18em;
+  border:1.5px dashed var(--ink-soft);color:var(--ink-soft);
+  padding:3px 10px;white-space:nowrap;
+}
+.sec-head h2{font-size:clamp(1.5rem,4vw,2.1rem);line-height:1.3;letter-spacing:.02em}
+.card{
+  background:var(--paper);
+  border:1.5px solid var(--ink);
+  box-shadow:7px 7px 0 rgba(34,48,60,.12);
+  padding:26px 28px;
+  margin:22px 0;
+}
+.card h3{font-size:1.12rem;margin-bottom:10px;letter-spacing:.02em}
+.card p{margin:10px 0}
+.dim{color:var(--ink-soft);font-size:.92em}
+.orange{color:var(--orange)}
+.mono{font-family:var(--mono)}
+.hl{
+  background:linear-gradient(transparent 62%,rgba(242,201,76,.75) 62%);
+  padding:0 2px;font-weight:600;
+}
+.pull{
+  border-left:5px solid var(--orange);
+  padding:6px 0 6px 18px;margin:26px 0;
+  font-size:1.08rem;font-weight:600;letter-spacing:.01em;
+}
+/* 货箱模板喷字标签 */
+.stencil{
+  font-family:var(--mono);text-transform:uppercase;letter-spacing:.22em;
+  font-size:.72rem;color:var(--steel);
+}
+.hazard{
+  height:12px;margin:56px 0 0;
+  background:repeating-linear-gradient(-45deg,var(--yellow) 0 14px,#1d2733 14px 28px);
+  opacity:.85;
+}
+
+/* ---------- 页首：夜海 + 一只箱子 ---------- */
+.hero{
+  background:
+    radial-gradient(1100px 500px at 50% -10%,rgba(247,103,7,.14),transparent 60%),
+    radial-gradient(900px 600px at 90% 110%,rgba(18,48,73,.9),transparent 70%),
+    linear-gradient(180deg,var(--sea-3),var(--sea) 55%,#0e2a40);
+  color:#e9eef3;
+  padding:64px 22px 58px;
+  position:relative;
+  overflow:hidden;
+}
+.hero::after{ /* 海浪线 */
+  content:"";position:absolute;left:0;right:0;bottom:0;height:120px;pointer-events:none;
+  background:
+    repeating-linear-gradient(180deg,transparent 0 26px,rgba(233,238,243,.05) 26px 27px);
+}
+.hero .wrap{position:relative;z-index:2}
+.hero-top{
+  display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  font-family:var(--mono);font-size:.72rem;letter-spacing:.2em;color:#8fa3b5;
+  border-bottom:1px dashed rgba(143,163,181,.4);
+  padding-bottom:14px;margin-bottom:44px;text-transform:uppercase;
+}
+/* 纯 CSS 画一只集装箱 */
+.crate{
+  width:min(430px,86%);margin:0 auto 40px;position:relative;
+  filter:drop-shadow(0 18px 24px rgba(0,0,0,.45));
+}
+.crate-body{
+  position:relative;height:150px;
+  background:
+    repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 7px,rgba(255,255,255,.05) 7px 21px),
+    linear-gradient(180deg,var(--orange-2),var(--orange) 60%,#c74e0a);
+  border:2px solid #8a3a06;
+  display:flex;flex-direction:column;justify-content:center;gap:6px;
+  padding:0 26px;
+}
+.crate-body .mark{
+  font-family:var(--mono);color:rgba(20,14,8,.82);font-weight:700;
+  letter-spacing:.14em;font-size:.95rem;text-transform:uppercase;
+}
+.crate-body .mark.small{font-size:.62rem;letter-spacing:.2em;color:rgba(20,14,8,.6)}
+.casting{position:absolute;width:16px;height:16px;background:#2a2f36;border:1.5px solid #14181d}
+.casting.tl{top:-3px;left:-3px}.casting.tr{top:-3px;right:-3px}
+.casting.bl{bottom:-3px;left:-3px}.casting.br{bottom:-3px;right:-3px}
+.crate-door{ /* 箱门端视图小图 */
+  position:absolute;right:-14px;top:50%;transform:translateY(-50%);
+  width:54px;height:110px;
+  background:
+    repeating-linear-gradient(180deg,rgba(0,0,0,.18) 0 5px,transparent 5px 14px),
+    linear-gradient(180deg,#d95a10,#b34a08);
+  border:2px solid #8a3a06;
+}
+.crate-door::before,.crate-door::after{ /* 门闩杆 */
+  content:"";position:absolute;top:8px;bottom:8px;width:4px;background:#3d434b;
+}
+.crate-door::before{left:14px}.crate-door::after{right:14px}
+.hero h1{
+  text-align:center;
+  font-size:clamp(2.3rem,7.5vw,4rem);
+  line-height:1.22;letter-spacing:.06em;font-weight:800;
+  margin-bottom:18px;
+}
+.hero h1 .box-word{
+  color:var(--yellow);position:relative;display:inline-block;
+}
+.hero .sub{
+  text-align:center;color:#b7c6d2;max-width:560px;margin:0 auto 46px;
+  font-size:1.02rem;
+}
+.hero .sub b{color:#fff}
+/* 数据条 */
+.stat-strip{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:12px;max-width:760px;margin:0 auto;
+}
+.stat{
+  border:1px dashed rgba(143,163,181,.5);
+  background:rgba(10,25,38,.55);
+  padding:16px 12px 13px;text-align:center;
+}
+.stat .num{
+  font-family:var(--mono);font-weight:700;font-size:clamp(1.3rem,3.4vw,1.9rem);
+  color:var(--yellow);letter-spacing:.02em;line-height:1.2;
+}
+.stat .num small{font-size:.55em;color:#8fa3b5;font-weight:400}
+.stat .lab{font-size:.78rem;color:#9fb2c1;margin-top:6px;line-height:1.5}
+.hero-foot{
+  margin-top:46px;text-align:center;
+  font-family:var(--mono);font-size:.7rem;letter-spacing:.26em;color:#5f7488;
+  text-transform:uppercase;
+}
+
+/* ---------- 序 ---------- */
+.lede{font-size:1.14rem;line-height:2.05}
+.lede p{margin:16px 0}
+.lede .first-letter::first-letter{
+  font-size:2.6em;font-weight:800;color:var(--orange);float:left;
+  line-height:1;padding:6px 10px 0 0;
+}
+
+/* ---------- 001 数字对比条 ---------- */
+.cost-bars{margin:20px 0 6px}
+.cost-row{margin:16px 0}
+.cost-row .lab{display:flex;justify-content:space-between;font-size:.9rem;margin-bottom:6px}
+.cost-row .lab b{font-family:var(--mono)}
+.bar-track{height:26px;background:rgba(34,48,60,.08);border:1px solid var(--line);position:relative}
+.bar-fill{
+  height:100%;width:0;transition:width 1.2s cubic-bezier(.22,.8,.3,1);
+  background:repeating-linear-gradient(-45deg,var(--orange) 0 10px,#f0813a 10px 20px);
+}
+.bar-fill.blue{background:repeating-linear-gradient(-45deg,#3b6ea5 0 10px,#5488bd 10px 20px)}
+.cost-note{font-size:.85rem;color:var(--ink-soft);margin-top:10px}
+
+/* ---------- 002 时间线 ---------- */
+.timeline{list-style:none;margin:26px 0 10px;position:relative;padding-left:30px}
+.timeline::before{
+  content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;
+  background:repeating-linear-gradient(180deg,var(--ink-soft) 0 6px,transparent 6px 12px);
+}
+.timeline li{position:relative;margin:20px 0}
+.timeline li::before{
+  content:"";position:absolute;left:-27px;top:9px;width:12px;height:12px;
+  background:var(--paper);border:2.5px solid var(--orange);border-radius:50%;
+}
+.timeline .t-year{
+  font-family:var(--mono);font-weight:700;color:var(--orange);
+  font-size:.9rem;letter-spacing:.08em;display:block;margin-bottom:2px;
+}
+.timeline p{margin:2px 0}
+
+/* ---------- 003 尺寸图 ---------- */
+.dim-figure{margin:26px 0}
+.box-side{
+  position:relative;max-width:560px;margin:0 auto;
+}
+.box-face{
+  height:120px;position:relative;
+  background:
+    repeating-linear-gradient(90deg,rgba(0,0,0,.13) 0 8px,rgba(255,255,255,.06) 8px 24px),
+    linear-gradient(180deg,var(--orange-2),var(--orange) 65%,#c74e0a);
+  border:2px solid #8a3a06;
+  display:flex;align-items:center;justify-content:center;
+}
+.box-face .tag{
+  font-family:var(--mono);background:rgba(20,14,8,.75);color:var(--yellow);
+  font-size:.72rem;letter-spacing:.2em;padding:5px 12px;text-transform:uppercase;
+}
+.dim-line{
+  font-family:var(--mono);font-size:.8rem;color:var(--ink-soft);
+  display:flex;align-items:center;gap:8px;
+}
+.dim-line::before,.dim-line::after{content:"";flex:1;border-top:1.5px solid var(--steel);position:relative}
+.dim-line.bottom{margin-top:10px}
+.dim-line.bottom::before,.dim-line.bottom::after{height:8px}
+.dim-line.right{
+  position:absolute;right:-14px;top:0;bottom:0;
+  writing-mode:vertical-rl;flex-direction:row;justify-content:center;
+}
+.dim-note{
+  display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:22px;
+}
+.dim-chip{
+  font-size:.82rem;border:1px solid var(--line);background:#fff;
+  padding:6px 12px;box-shadow:3px 3px 0 rgba(34,48,60,.08);
+}
+.dim-chip b{font-family:var(--mono);color:var(--orange)}
+.corners{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:22px}
+.corners .mini{
+  border:1px dashed var(--ink-soft);padding:14px 16px;background:rgba(255,255,255,.55);
+  font-size:.9rem;
+}
+.corners .mini b{display:block;font-family:var(--mono);font-size:.78rem;letter-spacing:.14em;color:var(--orange);margin-bottom:4px;text-transform:uppercase}
+
+/* ---------- 计算器 ---------- */
+.calc{border:1.5px solid var(--ink);background:#fff;padding:22px;margin:26px 0;box-shadow:7px 7px 0 rgba(34,48,60,.12)}
+.calc h3{font-size:1rem;margin-bottom:4px}
+.calc .row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.calc input[type=number]{
+  font-family:var(--mono);font-size:1rem;padding:8px 10px;width:170px;
+  border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);
+}
+.calc input[type=range]{flex:1;min-width:180px;accent-color:var(--orange)}
+.calc-out{
+  margin-top:14px;border-top:1px dashed var(--line);padding-top:14px;
+}
+.calc-out .big{
+  font-family:var(--mono);font-size:clamp(1.5rem,4.5vw,2.2rem);font-weight:700;color:var(--orange);
+  line-height:1.2;
+}
+.calc-out .big small{font-size:.5em;color:var(--ink-soft);font-weight:400}
+.calc-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.calc-chips span{
+  font-size:.8rem;border:1px solid var(--line);background:var(--kraft);padding:4px 10px;
+  font-family:var(--mono);
+}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.presets button{
+  font-family:var(--mono);font-size:.78rem;padding:6px 12px;cursor:pointer;
+  border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);
+  box-shadow:3px 3px 0 rgba(34,48,60,.15);transition:transform .08s;
+}
+.presets button:hover{background:var(--yellow)}
+.presets button:active{transform:translate(2px,2px);box-shadow:none}
+
+/* ---------- 004 就业对比 ---------- */
+.job-bars .bar-track{height:30px}
+.job-bars .lab{font-size:.88rem}
+.port-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:20px}
+.port-fact{border:1px solid var(--line);background:#fff;padding:16px;box-shadow:4px 4px 0 rgba(34,48,60,.08)}
+.port-fact .big{font-family:var(--mono);font-size:1.5rem;font-weight:700;color:var(--sea-2)}
+.port-fact .lab{font-size:.84rem;color:var(--ink-soft);margin-top:4px;line-height:1.6}
+
+/* ---------- 005 夜海：巨轮阶梯（暗色区） ---------- */
+.dark-zone{
+  background:
+    radial-gradient(800px 400px at 80% 0%,rgba(247,103,7,.1),transparent 60%),
+    linear-gradient(180deg,var(--sea-3),var(--sea));
+  color:#dfe8ef;margin-top:70px;padding-top:70px;
+}
+.dark-zone .sec-no{border-color:#5f7488;color:#8fa3b5}
+.dark-zone .dim{color:#9fb2c1}
+.dark-zone .pull{border-left-color:var(--yellow)}
+.ladder{margin:28px 0}
+.ladder-row{
+  border:1px solid rgba(143,163,181,.35);border-bottom:none;background:rgba(10,25,38,.45);
+}
+.ladder-row:last-child{border-bottom:1px solid rgba(143,163,181,.35)}
+.ladder-btn{
+  width:100%;display:grid;grid-template-columns:120px 1fr 92px;grid-template-rows:auto auto;
+  gap:4px 14px;align-items:center;
+  padding:14px 16px;cursor:pointer;background:none;border:none;color:inherit;
+  font-family:var(--sans);text-align:left;
+}
+.ladder-btn:hover{background:rgba(247,103,7,.08)}
+.ladder-year{grid-row:1/3;font-family:var(--mono);font-size:.82rem;color:#8fa3b5;letter-spacing:.06em;align-self:center}
+.ladder-name{font-size:.95rem;font-weight:600;color:#eef3f7}
+.ladder-name small{display:block;font-weight:400;font-size:.78rem;color:#8fa3b5;margin-top:2px}
+.ladder-bar-wrap{grid-row:2;grid-column:2/4;height:16px;background:rgba(233,238,243,.08);position:relative;margin-top:4px}
+.ladder-bar{
+  height:100%;width:0;transition:width 1.3s cubic-bezier(.22,.8,.3,1);
+  background:repeating-linear-gradient(-45deg,var(--yellow) 0 8px,#e0b53a 8px 16px);
+}
+.ladder-teu{
+  grid-row:1;grid-column:3;font-family:var(--mono);font-size:.85rem;color:var(--yellow);
+  text-align:right;white-space:nowrap;
+}
+.ladder-detail{
+  max-height:0;overflow:hidden;transition:max-height .45s ease;
+  font-size:.9rem;color:#b7c6d2;
+}
+.ladder-detail .inner{padding:0 16px 16px 16px;border-top:1px dashed rgba(143,163,181,.25);margin:0 8px;padding-top:12px}
+.ladder-row.open .ladder-detail{max-height:220px}
+.ladder-row.open .ladder-btn{background:rgba(247,103,7,.1)}
+.ladder-hint{font-size:.78rem;color:#5f7488;font-family:var(--mono);letter-spacing:.1em;margin-top:8px}
+
+/* ---------- 006 B 面 ---------- */
+.story-card{
+  border:1.5px solid var(--ink);background:#fff;padding:24px 26px;margin:24px 0;
+  box-shadow:7px 7px 0 rgba(34,48,60,.12);position:relative;
+}
+.story-card .badge{
+  position:absolute;top:-14px;left:20px;background:var(--red);color:#fff;
+  font-family:var(--mono);font-size:.7rem;letter-spacing:.18em;padding:4px 12px;text-transform:uppercase;
+}
+.story-card.warn .badge{background:var(--orange)}
+.story-card h3{margin-top:4px}
+.duck-line{
+  font-family:var(--mono);font-size:.85rem;color:var(--ink-soft);
+  border-top:1px dashed var(--line);margin-top:14px;padding-top:10px;
+}
+
+/* ---------- 007 装箱清单（互动） ---------- */
+.checklist-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.check-count{
+  font-family:var(--mono);font-size:.85rem;border:1.5px solid var(--ink);
+  background:var(--yellow);padding:5px 14px;box-shadow:3px 3px 0 rgba(34,48,60,.15);
+}
+.pack-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.pack-item{
+  position:relative;border:1.5px solid var(--ink);background:#fff;
+  padding:14px 12px 12px;cursor:pointer;text-align:center;
+  transition:transform .1s;user-select:none;
+}
+.pack-item:hover{transform:translateY(-3px)}
+.pack-item .emoji{font-size:1.7rem;display:block;margin-bottom:6px;filter:saturate(1.1)}
+.pack-item .name{font-weight:700;font-size:.92rem}
+.pack-item .origin{font-size:.72rem;color:var(--ink-soft);margin-top:4px;line-height:1.5}
+.pack-item .stamp{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(253,249,238,.72);
+  opacity:0;transition:opacity .25s;pointer-events:none;
+}
+.pack-item .stamp span{
+  font-family:var(--mono);font-weight:700;color:var(--red);
+  border:3px solid var(--red);padding:4px 12px;font-size:1rem;letter-spacing:.2em;
+  transform:rotate(-12deg);background:rgba(255,255,255,.6);
+}
+.pack-item.stamped .stamp{opacity:1}
+.pack-item.stamped{border-color:var(--green)}
+.pack-final{
+  max-height:0;overflow:hidden;transition:max-height .8s ease;
+}
+.pack-final.show{max-height:400px}
+.pack-final .inner{
+  margin-top:22px;border:1.5px dashed var(--orange);background:rgba(247,103,7,.06);
+  padding:22px 24px;
+}
+.pack-final .inner p{margin:8px 0}
+.origin-note{font-size:.78rem;color:var(--ink-soft);margin-top:14px}
+
+/* ---------- 结尾 ---------- */
+.epilogue{padding:80px 0 90px;text-align:center}
+.epilogue .big-line{
+  font-size:clamp(1.3rem,4vw,1.9rem);font-weight:800;line-height:1.7;letter-spacing:.03em;
+  max-width:640px;margin:0 auto;
+}
+.epilogue .big-line em{font-style:normal;color:var(--orange)}
+.epilogue .stencil{margin-top:26px;display:block}
+
+/* ---------- 页脚 ---------- */
+footer{
+  background:var(--sea-3);color:#8fa3b5;padding:44px 22px 50px;font-size:.85rem;
+}
+footer .wrap{display:grid;gap:18px}
+footer h4{
+  font-family:var(--mono);font-size:.72rem;letter-spacing:.24em;color:#5f7488;
+  text-transform:uppercase;margin-bottom:8px;
+}
+footer ul{list-style:none}
+footer li{margin:5px 0;line-height:1.7}
+footer .end{
+  border-top:1px dashed rgba(143,163,181,.35);padding-top:18px;margin-top:8px;
+  font-family:var(--mono);font-size:.72rem;letter-spacing:.2em;color:#5f7488;
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;text-transform:uppercase;
+}
+
+/* ---------- 入场动画 ---------- */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none;transition:none}
+  .bar-fill,.ladder-bar{transition:none}
+  *{transition:none!important;animation:none!important}
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:760px){
+  .stat-strip{grid-template-columns:repeat(2,1fr)}
+  .pack-grid{grid-template-columns:repeat(2,1fr)}
+  .ladder-btn{grid-template-columns:86px 1fr 74px;gap:10px}
+  .crate-door{display:none}
+  section{padding:56px 0 16px}
+  .card{padding:20px 18px}
+}
+</style>
+</head>
+<body>
+
+<div id="progress" aria-hidden="true"></div>
+
+<!-- ================= 页首 ================= -->
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-top">
+      <span>Global Manifest · 装箱清单</span>
+      <span>No. OM-1956</span>
+      <span>Station OM · 2026-12-28</span>
+    </div>
+
+    <div class="crate" aria-hidden="true">
+      <div class="crate-body">
+        <span class="mark">OMCU 202619 5</span>
+        <span class="mark small">MAX GROSS 30,480 KG · TARE 3,750 KG</span>
+        <span class="mark small">40′ HIGH CUBE · ISO 668</span>
+        <i class="casting tl"></i><i class="casting tr"></i><i class="casting bl"></i><i class="casting br"></i>
+      </div>
+      <div class="crate-door" aria-hidden="true"></div>
+    </div>
+
+    <h1>一只箱子<br><span class="box-word">搬动</span>了世界</h1>
+    <p class="sub">集装箱的七十年：从 1956 年一艘船硬塞进 <b>58 只箱子</b>，到今天一艘船背上 <b>24,346 只</b>。它不联网、不会飞、不发光——却把整个地球重新码放了一遍。</p>
+
+    <div class="stat-strip">
+      <div class="stat">
+        <div class="num"><span class="count" data-target="58">0</span><small> 只</small></div>
+        <div class="lab">1956 年「理想 X 号」首航<br>载箱量</div>
+      </div>
+      <div class="stat">
+        <div class="num"><span class="count" data-target="24346">0</span><small> 只</small></div>
+        <div class="lab">当今最大集装箱船<br>「MSC 伊里斯号」载箱量</div>
+      </div>
+      <div class="stat">
+        <div class="num">≈<span class="count" data-target="80">0</span><small> %</small></div>
+        <div class="lab">全球贸易量<br>经海运完成（约）</div>
+      </div>
+      <div class="stat">
+        <div class="num"><span class="count" data-target="1500">0</span><small> + 只</small></div>
+        <div class="lab">每年估算落入大海的<br>集装箱</div>
+      </div>
+    </div>
+
+    <div class="hero-foot">A Box Moved the World · 向下滚动开始验货</div>
+  </div>
+</header>
+
+<main>
+
+<!-- ================= 000 序 ================= -->
+<section id="s0">
+  <div class="wrap reveal">
+    <div class="sec-head">
+      <span class="sec-no">No. 000</span>
+      <h2>序：最无聊的答案</h2>
+    </div>
+    <div class="lede">
+      <p class="first-letter">如果让你给「过去七十年改变世界的东西」排名，榜单上大概是智能手机、飞机、互联网、空调。但认真想，正确答案很可能是世界上最无聊的物体之一：<span class="hl">一只钢箱子</span>。</p>
+      <p>它没有按钮，没有屏幕，不会卖萌。它只是出现在码头上、货轮的甲板上、卡车的底盘上、吊车的钢缆下——然后，达卡的一件 T 恤、深圳的一台手机、智利的一个车厘子，才能以没人敢相信的成本出现在同一张书桌上。</p>
+      <p>这份「舱单」将带你查一查它的底细：它怎样在抱怨声中诞生，怎样把全世界几百万码头工人改写了命运，又怎样在 2021 年让全球货架一起发抖。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 001 箱子的世界之前 ================= -->
+<section id="s1">
+  <div class="wrap reveal">
+    <div class="sec-head">
+      <span class="sec-no">No. 001</span>
+      <h2>箱子之前：等不起的货</h2>
+    </div>
+
+    <div class="card">
+      <h3>散装货的世纪</h3>
+      <p>在集装箱出现之前，全世界的货都长成「一袋一袋、一箱一箱、一捆一捆」的样子——术语叫<span class="hl">散装货（break-bulk）</span>。船靠上码头，几十上百名装卸工扛着、抬着、用吊钩钩着，把茶叶、丝绸、面粉、钢管一件件搬进船腹；卸货时再来一遍。</p>
+      <p>船在海上跑得快，在港口趴得久。一艘货轮装卸要耗上一两个星期，航运界有句老话：<span class="hl">船只有开起来才赚钱，停下来就亏钱</span>。仓库里货物成山，偷窃也成风——整箱的货能在眼皮底下消失。</p>
+    </div>
+
+    <div class="card">
+      <h3>一笔账：货不值钱，搬货贵要命</h3>
+      <p>1950 年代末的纽约港，装卸一吨货的成本大约是这样一笔账：</p>
+      <div class="cost-bars" id="costBars">
+        <div class="cost-row">
+          <div class="lab"><span>纽约港 · 每吨货物的装卸费</span><b>$5.86</b></div>
+          <div class="bar-track"><div class="bar-fill" data-w="100%"></div></div>
+        </div>
+        <div class="cost-row">
+          <div class="lab"><span>跨洋海运本身 · 每吨的运费</span><b>≈ $0.16</b></div>
+          <div class="bar-track"><div class="bar-fill blue" data-w="3%"></div></div>
+        </div>
+      </div>
+      <p class="cost-note">也就是说：货主宁可把货从中国运到纽约，也不愿在纽约多停一天。瓶颈根本不在海上，在码头上。（数字为当年记载的约数）</p>
+    </div>
+
+    <div class="card">
+      <h3>一个被嘲笑的人</h3>
+      <p>北卡罗来纳州的卡车老板<span class="hl">马尔科姆·麦克莱恩（Malcom McLean）</span>想过一个再简单不过的办法：卡车跑长途，为什么不把整个挂车连车带货直接吊上船，到了目的地再开下来？</p>
+      <p>他把这个想法讲给船公司、铁路和码头工会听。得到的回应出奇一致：嘲笑、拒绝、敷衍。船公司怕改装船花钱，码头工人怕丢饭碗，卡车司机工会怕丢掉短驳生意。</p>
+      <div class="pull">麦克莱恩没有再争辩。他转身去了造船厂。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 002 理想X号 ================= -->
+<section id="s2">
+  <div class="wrap reveal">
+    <div class="sec-head">
+      <span class="sec-no">No. 002</span>
+      <h2>1956：一场 58 万美元的赌博</h2>
+    </div>
+
+    <div class="card">
+      <ul class="timeline">
+        <li>
+          <span class="t-year">1930s—1950s</span>
+          <p>麦克莱恩推着「挂车船上船」的想法撞了将近二十年南墙，没人当回事。他把心思攒了下来，也攒下了做卡车运输赚到的钱。</p>
+        </li>
+        <li>
+          <span class="t-year">1955</span>
+          <p>他买下一艘退役的油轮「<span class="hl">理想 X 号（Ideal-X）</span>」，砸下 <b class="mono">58 万美元</b> 改装：船舱里焊上导轨，甲板上架起吊车，再配上特制的铝制箱子——一座「海上的立体停车场」。</p>
+        </li>
+        <li>
+          <span class="t-year">1956.04.26</span>
+          <p>理想 X 号从纽瓦克港启航驶向休斯顿，舱里塞着 <b class="mono">58 只箱子</b>。航程平稳，到货完好，装卸成本远低于传统散货船。第一炮，响了。</p>
+        </li>
+        <li>
+          <span class="t-year">1950s 末</span>
+          <p>麦克莱恩的公司改名换姓，<span class="hl">海陆公司（Sea-Land）</span>成立，专门跑集装箱航线。船公司们开始回头找他。</p>
+        </li>
+        <li>
+          <span class="t-year">1960s 中</span>
+          <p>「全箱式（cellular）」集装箱船出现：船上不再自带吊车，完全依靠码头上的岸桥起重机垂直作业，装卸速度再上一个台阶。船、码头、卡车，从此咬合成一条流水线。</p>
+        </li>
+      </ul>
+      <p class="dim">注：理想 X 号载的是 58 只早期规格的铝箱。集装箱后来才一步步长成今天标准化的模样——下一节讲这个。</p>
+    </div>
+
+    <div class="pull">麦克莱恩没有发明集装箱。他做的是另一件事：让「用集装箱」成为全世界默认的设定。</div>
+  </div>
+</section>
+
+<!-- ================= 003 标准 ================= -->
+<section id="s3">
+  <div class="wrap reveal">
+    <div class="sec-head">
+      <span class="sec-no">No. 003</span>
+      <h2>世界上最无聊的标准</h2>
+    </div>
+
+    <div class="card">
+      <h3>一只 40 英尺箱的体型</h3>
+      <div class="dim-figure">
+        <div class="box-side">
+          <div class="box-face">
+            <span class="tag">40′ Container · 12.192 m</span>
+            <i class="casting tl"></i><i class="casting tr"></i><i class="casting bl"></i><i class="casting br"></i>
+          </div>
+          <div class="dim-line bottom"><span>长 12.192 米</span></div>
+          <div class="dim-line right"><span>高 2.591 米</span></div>
+        </div>
+        <div class="dim-note">
+          <span class="dim-chip">宽 <b>2.438 m</b>，与 20 英尺箱完全相同</span>
+          <span class="dim-chip">高比一扇标准门（2.1 m）<b>高出半米多</b></span>
+          <span class="dim-chip">内容积约 <b>67 m³</b>，装下一个小家庭的全部家当</span>
+        </div>
+      </div>
+      <p>20 英尺箱长度减半，但<span class="hl">宽度、高度、箱角完全一致</span>——这意味着它们能上同一艘船、用同一台吊具、卡进同一副卡车底盘。标准统一之后，海、陆、铁三种运输方式之间第一次出现了真正的「无缝接口」。</p>
+    </div>
+
+    <div class="card">
+      <h3>八个角，就是全部的黑科技</h3>
+      <div class="corners">
+        <div class="mini"><b>角件 Casting</b>箱主八角各铸一块带孔的钢铸件。吊具、锁具、绑扎杆全都咬合在这里——整只箱子受力只靠八个角。</div>
+        <div class="mini"><b>扭锁 Twistlock</b>把锁头插进相邻箱子的角件孔、旋转九十度，两只箱子就刚性连体。船上可以层层锁到十来层高，风浪里纹丝不动。</div>
+        <div class="mini"><b>TEU</b>20 英尺箱 = 1 个标准箱（Twenty-foot Equivalent Unit）。它是航运界的「吨」，全球运力、港口吞吐、船队规模，全都用它计数。</div>
+      </div>
+      <p style="margin-top:16px">1960 年代末起，国际标准化组织（ISO）陆续把尺寸、角件、强度写成标准（ISO 668 等）。早期还打过一场「35 英尺还是 40 英尺」的小规模标准战，最终 40 英尺成为主干，20 英尺用于支线与重货。</p>
+      <div class="pull">集装箱可能是世界上唯一一件无需自我介绍的物品：在鹿特丹、在汉堡、在蛇口，箱角说的话一模一样。</div>
+    </div>
+
+    <div class="calc" id="calc">
+      <h3>🧮 排一排：把箱子列成队</h3>
+      <p class="dim" style="font-size:.85rem">拖动滑块或输入数字，看看 N 只 40 英尺箱子首尾相接能排多长。</p>
+      <div class="row">
+        <input type="number" id="calcInput" min="100" max="32000000" step="100" value="10000" aria-label="集装箱数量">
+        <input type="range" id="calcRange" min="2" max="7.5" step="0.01" value="4" aria-label="集装箱数量（对数滑块）">
+      </div>
+      <div class="calc-out">
+        <div class="big"><span id="calcKm">121.9</span><small> 公里 · 共 <span id="calcN">10,000</span> 只箱子</small></div>
+        <div class="calc-chips">
+          <span id="calcWall">≈ 0.58% 一个长城</span>
+          <span id="calcEquator">≈ 0.30% 赤道一圈</span>
+        </div>
+      </div>
+      <div class="presets">
+        <button data-n="1000">1 千只</button>
+        <button data-n="10000">1 万只</button>
+        <button data-n="1000000">100 万只</button>
+        <button data-n="31500000">3150 万只（到月球）</button>
+      </div>
+      <p class="dim" style="font-size:.8rem;margin-top:12px">彩蛋：地月平均距离约 38.4 万公里——要排到月球，大约需要 3,150 万只 40 英尺集装箱。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 004 码头变了 ================= -->
+<section id="s4">
+  <div class="wrap reveal">
+    <div class="sec-head">
+      <span class="sec-no">No. 004</span>
+      <h2>码头上的世界改朝换代</h2>
+    </div>
+
+    <div class="card">
+      <h3>1960 年：一场把码头「买通」的交易</h3>
+      <p>箱子要上船，最先跳起来的是码头工人：机器要抢走他们的活。谈判一度剑拔弩张。</p>
+      <p>1960 年，船方、港口与码头工人工会终于达成一项历史性妥协：<span class="hl">工会接受自动化，作为交换，会员获得由「每只箱子抽约 1 美元」设立的养老与就业保障基金</span>。码头旧秩序被收编，箱子得以长驱直入。</p>
+      <p>代价写在就业统计表里——</p>
+      <div class="job-bars">
+        <div class="cost-row">
+          <div class="lab"><span>1950s · 纽约港码头工人</span><b>数万人</b></div>
+          <div class="bar-track"><div class="bar-fill" data-w="100%"></div></div>
+        </div>
+        <div class="cost-row">
+          <div class="lab"><span>1980s · 纽约港码头工人</span><b>数千人</b></div>
+          <div class="bar-track"><div class="bar-fill" data-w="12%"></div></div>
+        </div>
+      </div>
+      <p class="cost-note">岸桥起重机后来干脆搬去了新泽西——地便宜、地广，还不用和曼哈顿的街道抢空间。码头从城市中心退到了边缘。</p>
+    </div>
+
+    <div class="card">
+      <h3>工厂跟着箱子走</h3>
+      <p>当「把一只箱子吊上海船」的成本降到可以忽略不计，工厂搬到了哪里，就变成了一道纯算术题：搬到工资最低、港口最便的地方。</p>
+      <p>于是有了新加坡、釜山、深圳的崛起。全球供应链像一串箱子被缝在一起：甲国的零件坐船去乙国组装，再坐船去丙国销售。<span class="hl">世界第一次真正变成了一个车间</span>——而车间的传送带，是海。</p>
+      <div class="port-facts">
+        <div class="port-fact">
+          <div class="big">≈ 4,900 万</div>
+          <div class="lab">上海港 2023 年集装箱吞吐量（TEU），全球第一，且已连续十余年居首</div>
+        </div>
+        <div class="port-fact">
+          <div class="big">12 → 24</div>
+          <div class="lab">主流集装箱船船长从十多年前的一万余 TEU，涨到今天的两万余 TEU</div>
+        </div>
+        <div class="port-fact">
+          <div class="big">≈ 20 人</div>
+          <div class="lab">今天一艘 400 米级巨轮的船员数量——箱子替代了数千名装卸工</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 005 巨轮（暗色） ================= -->
+<section id="s5" class="dark-zone">
+  <div class="wrap reveal">
+    <div class="sec-head">
+      <span class="sec-no">No. 005</span>
+      <h2>巨轮：一座会航行的城市</h2>
+    </div>
+    <p class="dim">点击每一层，看看这条「箱子阶梯」是怎么一级级爬上去的。（条长按对数比例绘制）</p>
+
+    <div class="ladder" id="ladder">
+      <div class="ladder-row">
+        <button class="ladder-btn" aria-expanded="false">
+          <span class="ladder-year">1956</span>
+          <span class="ladder-name">理想 X 号<small>油轮改装 · 一切开始的地方</small></span>
+          <span class="ladder-teu">58 只</span>
+          <span class="ladder-bar-wrap"><span class="ladder-bar" data-w="9%"></span></span>
+        </button>
+        <div class="ladder-detail"><div class="inner">一场 58 万美元的赌博。当时全世界没有一艘船是「为箱子而生」的，连箱子该做多大都没人说得清。</div></div>
+      </div>
+      <div class="ladder-row">
+        <button class="ladder-btn" aria-expanded="false">
+          <span class="ladder-year">1980s</span>
+          <span class="ladder-name">巴拿马型集装箱船<small>第一代「主力船型」</small></span>
+          <span class="ladder-teu">≈ 3,000 只</span>
+          <span class="ladder-bar-wrap"><span class="ladder-bar" data-w="66%"></span></span>
+        </button>
+        <div class="ladder-detail"><div class="inner">船舱导轨、岸桥吊具、集卡底盘——三件套齐了。规模效应开始发力，单箱运费一降再降。</div></div>
+      </div>
+      <div class="ladder-row">
+        <button class="ladder-btn" aria-expanded="false">
+          <span class="ladder-year">1988</span>
+          <span class="ladder-name">首批 4,000 TEU 级巨轮<small>「巨轮时代」的起点</small></span>
+          <span class="ladder-teu">4,000+ 只</span>
+          <span class="ladder-bar-wrap"><span class="ladder-bar" data-w="70%"></span></span>
+        </button>
+        <div class="ladder-detail"><div class="inner">船越大，摊到每只箱子上的成本越低。航运从此进入「军备竞赛」：船厂拼长度，船公司拼船队。</div></div>
+      </div>
+      <div class="ladder-row">
+        <button class="ladder-btn" aria-expanded="false">
+          <span class="ladder-year">2013</span>
+          <span class="ladder-name">Triple-E 级<small>马士基「三重效益」：规模、能效、减排</small></span>
+          <span class="ladder-teu">18,270 只</span>
+          <span class="ladder-bar-wrap"><span class="ladder-bar" data-w="92%"></span></span>
+        </button>
+        <div class="ladder-detail"><div class="inner">船长接近 397 米，甲板面积相当于几个足球场。慢速航行的「准时制」商业模式让它成为行业标杆。</div></div>
+      </div>
+      <div class="ladder-row">
+        <button class="ladder-btn" aria-expanded="false">
+          <span class="ladder-year">2021</span>
+          <span class="ladder-name">长赐号 Ever Given<small>把苏伊士运河堵了六天的那一艘</small></span>
+          <span class="ladder-teu">≈ 2 万只</span>
+          <span class="ladder-bar-wrap"><span class="ladder-bar" data-w="93%"></span></span>
+        </button>
+        <div class="ladder-detail"><div class="inner">2021 年 3 月 23 日，它在运河里搁浅横住，全球最繁忙的航道之一断航六天，外界估算每日贸易损失以十亿美元计。</div></div>
+      </div>
+      <div class="ladder-row">
+        <button class="ladder-btn" aria-expanded="false">
+          <span class="ladder-year">2023</span>
+          <span class="ladder-name">MSC 伊里斯号<small>当今世界最大集装箱船</small></span>
+          <span class="ladder-teu">24,346 只</span>
+          <span class="ladder-bar-wrap"><span class="ladder-bar" data-w="96%"></span></span>
+        </button>
+        <div class="ladder-detail"><div class="inner">全长约 400 米，船员只有二三十人。它一艘船运的箱子，够 1956 年的理想 X 号跑四百多趟。</div></div>
+      </div>
+    </div>
+    <p class="ladder-hint">▲ 58 → 24,346：六十年，单船容量放大约 420 倍。</p>
+
+    <div class="pull" style="margin-top:34px">巨轮像海上的城市：400 米长，四个足球场首尾相连，甲板上码着两层楼高的箱子山。而指挥它穿洋过海的，只有二十几双手。</div>
+  </div>
+</section>
+
+<!-- ================= 006 B 面 ================= -->
+<section id="s6">
+  <div class="wrap reveal">
+    <div class="sec-head">
+      <span class="sec-no">No. 006</span>
+      <h2>箱子的 B 面：漂走的、空着的、堵住的</h2>
+    </div>
+
+    <div class="story-card">
+      <span class="badge">Lost · 漂走的</span>
+      <h3>每年上千只箱子落海，其中一船是玩具鸭</h3>
+      <p>航运界估计，每年有超过一千只集装箱因风浪、事故落水。大多数从此音讯全无。最著名的失踪案发生在 1992 年 1 月：一只载着 <b class="mono">28,800 只橡皮鸭</b> 的集装箱在北太平洋遭遇风暴落水。</p>
+      <p>接下来的几年，鸭子陆续登上阿拉斯加、华盛顿等地的海岸，有的甚至漂洋过海出现在别的大陆上。人们专门为它们建了追踪网站，记录「下一只鸭子会在哪里被发现」——一场严肃航运事故，变成了全球性的温柔悬念。</p>
+      <p class="duck-line">DUCKY METER · 1992—? · 28,800 只 · 在途</p>
+    </div>
+
+    <div class="story-card warn">
+      <span class="badge">Empty · 空着的</span>
+      <h3>回程往往是一张空床</h3>
+      <p>贸易不平衡让大量箱子有去无回：中国的商品装满集装箱去美国，箱子却常常空着漂回来。为了应付单向高峰，全世界造了几千万只箱子，其中相当一部分常年闲置在堆场里晒太阳——效率的背面，是巨大的冗余。</p>
+    </div>
+
+    <div class="story-card warn">
+      <span class="badge">Stuck · 堵住的</span>
+      <h3>2021：当世界同时需要箱子</h3>
+      <p>疫情放大了这条链条的脆弱。2021 年秋天，洛杉矶港与长滩港外，近百艘集装箱船抛锚排队等泊位；上海到美西一只 40 英尺柜的运价在一年里涨了十倍不止。一只船搁浅、一场风暴、一次疫情，货架上的全世界会一起打喷嚏。</p>
+      <p>2024 年红海局势又让大批船只绕道好望角，单程多走十几天，运费应声上涨。</p>
+    </div>
+
+    <div class="pull">箱子让世界变得极其高效，也让世界变得极其脆弱——它把全球绑在同一根链条上，链条上的每一环都引以为豪，也都不堪一击。</div>
+  </div>
+</section>
+
+<!-- ================= 007 装箱清单（互动） ================= -->
+<section id="s7">
+  <div class="wrap reveal">
+    <div class="sec-head">
+      <span class="sec-no">No. 007</span>
+      <h2>今日装箱清单：请逐件验货</h2>
+    </div>
+    <p>清单的最后一项不是货，是你。下面这 12 件日常物品，点一下，给它们盖章装箱——看看它们要经历怎样一场旅行，才能落到你手边。</p>
+
+    <div class="checklist-head">
+      <span class="stencil">PACKING LIST · 点击盖章</span>
+      <span class="check-count" id="checkCount">已装箱 0 / 12</span>
+    </div>
+
+    <div class="pack-grid" id="packGrid">
+      <div class="pack-item" tabindex="0" role="button" aria-pressed="false">
+        <span class="emoji">📱</span><span class="name">手机</span>
+        <span class="origin">芯片·台北设计 / 郑州组装</span>
+        <span class="stamp"><span>已装箱</span></span>
+      </div>
+      <div class="pack-item" tabindex="0" role="button" aria-pressed="false">
+        <span class="emoji">💻</span><span class="name">笔记本电脑</span>
+        <span class="origin">屏幕·首尔 / 整机·重庆</span>
+        <span class="stamp"><span>已装箱</span></span>
+      </div>
+      <div class="pack-item" tabindex="0" role="button" aria-pressed="false">
+        <span class="emoji">🎧</span><span class="name">耳机</span>
+        <span class="origin">东莞组装 / 上海出港</span>
+        <span class="stamp"><span>已装箱</span></span>
+      </div>
+      <div class="pack-item" tabindex="0" role="button" aria-pressed="false">
+        <span class="emoji">👟</span><span class="name">运动鞋</span>
+        <span class="origin">越南制造 / 新加坡中转</span>
+        <span class="stamp"><span>已装箱</span></span>
+      </div>
+      <div class="pack-item" tabindex="0" role="button" aria-pressed="false">
+        <span class="emoji">👕</span><span class="name">T 恤</span>
+        <span class="origin">棉花·印度 / 成衣·达卡</span>
+        <span class="stamp"><span>已装箱</span></span>
+      </div>
+      <div class="pack-item" tabindex="0" role="button" aria-pressed="false">
+        <span class="emoji">☕</span><span class="name">咖啡豆</span>
+        <span class="origin">种植·巴西 / 烘焙·米兰</span>
+        <span class="stamp"><span>已装箱</span></span>
+      </div>
+      <div class="pack-item" tabindex="0" role="button" aria-pressed="false">
+        <span class="emoji">🍫</span><span class="name">巧克力</span>
+        <span class="origin">可可·加纳 / 制造·比利时</span>
+        <span class="stamp"><span>已装箱</span></span>
+      </div>
+      <div class="pack-item" tabindex="0" role="button" aria-pressed="false">
+        <span class="emoji">📖</span><span class="name">图画书</span>
+        <span class="origin">纸·芬兰 / 印·首尔</span>
+        <span class="stamp"><span>已装箱</span></span>
+      </div>
+      <div class="pack-item" tabindex="0" role="button" aria-pressed="false">
+        <span class="emoji">🧸</span><span class="name">玩具熊</span>
+        <span class="origin">绒布·义乌 / 填充·聚酯纤维</span>
+        <span class="stamp"><span>已装箱</span></span>
+      </div>
+      <div class="pack-item" tabindex="0" role="button" aria-pressed="false">
+        <span class="emoji">🪥</span><span class="name">牙刷</span>
+        <span class="origin">柄·台州注塑 / 丝·瑞士制</span>
+        <span class="stamp"><span>已装箱</span></span>
+      </div>
+      <div class="pack-item" tabindex="0" role="button" aria-pressed="false">
+        <span class="emoji">💡</span><span class="name">台灯</span>
+        <span class="origin">LED·深圳 / 整灯·中山</span>
+        <span class="stamp"><span>已装箱</span></span>
+      </div>
+      <div class="pack-item" tabindex="0" role="button" aria-pressed="false">
+        <span class="emoji">☂️</span><span class="name">雨伞</span>
+        <span class="origin">布·绍兴 / 骨架·云林</span>
+        <span class="stamp"><span>已装箱</span></span>
+      </div>
+    </div>
+    <p class="origin-note">* 物品旅程为示意性路线，具体产地因品牌与批次而异——但「必经海运」这一点，几乎无一例外。</p>
+
+    <div class="pack-final" id="packFinal">
+      <div class="inner">
+        <p><b>全部装箱完毕。</b>它们出发自十几种国家，在几只不同的集装箱里相遇于同一块卡车底盘，最后一起落到你的书桌——全程往往不到两个月，摊到每件商品上的运费，低得超出你的想象。</p>
+        <p>下次经过堆场，看见一只沉默的钢箱子，可以想想它：它不发光，不发声，却替全人类扛着日常。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 尾声 ================= -->
+<div class="wrap epilogue reveal">
+  <div class="big-line">
+    箱子是世界上最无聊的物体。<br>
+    没有人为它拍照，没有人为它写诗。<br>
+    而正是这份无聊，<em>搬动了世界</em>。
+  </div>
+  <span class="stencil">— END OF MANIFEST —</span>
+</div>
+
+<div class="hazard" aria-hidden="true"></div>
+
+</main>
+
+<!-- ================= 页脚 ================= -->
+<footer>
+  <div class="wrap">
+    <div>
+      <h4>资料与依据</h4>
+      <ul>
+        <li>Marc Levinson《The Box: How the Shipping Container Made the World Smaller and the World Economy Bigger》（2006）</li>
+        <li>ISO 668 系列标准（货运集装箱分类、尺寸与额定值）</li>
+        <li>World Shipping Council 关于集装箱落海事故的统计</li>
+        <li>上海国际港务集团及各港口当局年度吞吐量公报</li>
+      </ul>
+    </div>
+    <div>
+      <h4>说明</h4>
+      <ul>
+        <li>文中成本、人数、损失等数字均为公开记载的约数，仅用于讲述量级，不作精确统计引用。</li>
+        <li>「排一排」计算器按 40 英尺箱长 12.192 米折算；长城长度取 21,196 公里，赤道周长约 40,075 公里，地月距离约 38.4 万公里。</li>
+      </ul>
+    </div>
+    <div class="end">
+      <span>一只箱子搬动了世界 · 集装箱的七十年</span>
+      <span>舱单到此为止 · 工位 OM · 2026-12-28</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- 顶部进度条 ---------- */
+  var progress = document.getElementById("progress");
+  function onScroll(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    progress.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + "%";
+  }
+  window.addEventListener("scroll", onScroll, {passive:true});
+  onScroll();
+
+  /* ---------- 入场动画 & 触发条 ---------- */
+  var revealEls = document.querySelectorAll(".reveal");
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){
+        e.target.classList.add("in");
+        io.unobserve(e.target);
+      }
+    });
+  }, {threshold:.12});
+  revealEls.forEach(function(el){ io.observe(el); });
+
+  /* 条形图：进入视口时生长 */
+  function growBars(container){
+    container.querySelectorAll(".bar-fill,.ladder-bar").forEach(function(bar){
+      bar.style.width = bar.getAttribute("data-w");
+    });
+  }
+  var barIO = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){ growBars(e.target); barIO.unobserve(e.target); }
+    });
+  }, {threshold:.3});
+  ["costBars","ladder"].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el) barIO.observe(el);
+  });
+  /* 004 的就业条也借用 cost-row 结构 */
+  var jobBars = document.querySelector(".job-bars");
+  if(jobBars){
+    var jobIO = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){ growBars(e.target); jobIO.unobserve(e.target); }
+      });
+    }, {threshold:.3});
+    jobIO.observe(jobBars);
+  }
+
+  /* ---------- 数字滚动 ---------- */
+  function animateCount(el){
+    var target = parseInt(el.getAttribute("data-target"), 10);
+    if(reduceMotion){ el.textContent = target.toLocaleString("zh-CN"); return; }
+    var dur = 1400, t0 = null;
+    function step(ts){
+      if(!t0) t0 = ts;
+      var p = Math.min((ts - t0) / dur, 1);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * eased).toLocaleString("zh-CN");
+      if(p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  var countIO = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){ animateCount(e.target); countIO.unobserve(e.target); }
+    });
+  }, {threshold:.6});
+  document.querySelectorAll(".count").forEach(function(el){ countIO.observe(el); });
+
+  /* ---------- 巨轮阶梯：手风琴 ---------- */
+  document.querySelectorAll(".ladder-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var row = btn.parentElement;
+      var open = row.classList.contains("open");
+      document.querySelectorAll(".ladder-row.open").forEach(function(r){
+        r.classList.remove("open");
+        r.querySelector(".ladder-btn").setAttribute("aria-expanded","false");
+      });
+      if(!open){
+        row.classList.add("open");
+        btn.setAttribute("aria-expanded","true");
+      }
+    });
+  });
+
+  /* ---------- 排一排计算器 ---------- */
+  var BOX_LEN = 12.192;           // 40尺箱长（米）
+  var WALL = 21196;               // 长城（公里）
+  var EQUATOR = 40075;            // 赤道（公里）
+  var input = document.getElementById("calcInput");
+  var range = document.getElementById("calcRange");
+  var outKm = document.getElementById("calcKm");
+  var outN = document.getElementById("calcN");
+  var outWall = document.getElementById("calcWall");
+  var outEquator = document.getElementById("calcEquator");
+
+  function fmt(n){ return n.toLocaleString("zh-CN"); }
+  function ratioText(ratio, unit){
+    if(ratio >= 1) return "≈ " + (ratio >= 10 ? Math.round(ratio) : ratio.toFixed(2)) + " 个" + unit;
+    if(ratio >= 0.01) return "≈ " + (ratio * 100).toFixed(2) + "% 一个" + unit;
+    return "≈ 1/" + Math.round(1/ratio).toLocaleString("zh-CN") + " 个" + unit;
+  }
+  function updateFromN(n, fromRange){
+    n = Math.max(100, Math.min(32000000, Math.round(n)));
+    if(!fromRange) input.value = n;
+    range.value = Math.log10(n);
+    var km = n * BOX_LEN / 1000;
+    outKm.textContent = km >= 100 ? fmt(Math.round(km)) : km.toFixed(1);
+    outN.textContent = fmt(n);
+    outWall.textContent = ratioText(km / WALL, "长城");
+    outEquator.textContent = ratioText(km / EQUATOR, "赤道一圈");
+  }
+  range.addEventListener("input", function(){ updateFromN(Math.pow(10, parseFloat(range.value)), true); });
+  input.addEventListener("input", function(){
+    var v = parseInt(input.value, 10);
+    if(!isNaN(v)) updateFromN(v, false);
+  });
+  document.querySelectorAll(".presets button").forEach(function(b){
+    b.addEventListener("click", function(){
+      updateFromN(parseInt(b.getAttribute("data-n"), 10), false);
+    });
+  });
+  updateFromN(10000, false);
+
+  /* ---------- 装箱清单 ---------- */
+  var grid = document.getElementById("packGrid");
+  var countEl = document.getElementById("checkCount");
+  var finalEl = document.getElementById("packFinal");
+  var total = grid.querySelectorAll(".pack-item").length;
+  function packedCount(){ return grid.querySelectorAll(".pack-item.stamped").length; }
+  function toggleItem(item){
+    item.classList.toggle("stamped");
+    item.setAttribute("aria-pressed", item.classList.contains("stamped") ? "true" : "false");
+    var n = packedCount();
+    countEl.textContent = "已装箱 " + n + " / " + total;
+    if(n === total){ finalEl.classList.add("show"); }
+    else{ finalEl.classList.remove("show"); }
+  }
+  grid.querySelectorAll(".pack-item").forEach(function(item){
+    item.addEventListener("click", function(){ toggleItem(item); });
+    item.addEventListener("keydown", function(ev){
+      if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); toggleItem(item); }
+    });
+  });
+})();
+</script>
+</body>
+</html>
