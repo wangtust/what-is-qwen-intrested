@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="空调小史：从 1902 年一间布鲁克林印刷厂里的意外发明，到把夏天从人类日程表里删掉的百年机器。">
+<title>空调：把夏天关在门外</title>
+<style>
+  :root{
+    --paper:#f7f3ec;
+    --card:#fffdf8;
+    --ink:#23211c;
+    --body:#3c382f;
+    --muted:#6e675a;
+    --hot:#c8452c;
+    --cool:#20647a;
+    --line:#dcd3c2;
+    --serif:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:var(--sans); font-size:1.02rem; line-height:1.95;
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  }
+  ::selection{background:var(--cool); color:#fff;}
+  a{color:var(--cool);}
+  a:focus-visible, input:focus-visible{outline:3px solid var(--cool); outline-offset:3px;}
+
+  /* 顶部进度条：热→冷 */
+  #bar{position:fixed; top:0; left:0; height:3px; width:0;
+    background:linear-gradient(90deg,var(--hot),#b98a4e 50%,var(--cool)); z-index:99;}
+
+  .wrap{max-width:44rem; margin:0 auto; padding:0 1.4rem;}
+
+  /* ---------- 首屏 ---------- */
+  .hero{min-height:94vh; display:flex; align-items:center; justify-content:center; text-align:center; padding:4rem 1.4rem 3rem;}
+  .hero-inner{max-width:40rem;}
+  .kicker{font-size:.78rem; letter-spacing:.28em; color:var(--muted); margin:0 0 .8rem;}
+  h1{font-family:var(--serif); font-weight:900; font-size:clamp(2.5rem,7vw,4.3rem); line-height:1.18; margin:.2rem 0 1.3rem; letter-spacing:.02em;}
+  h1 em{font-style:normal; color:var(--cool);}
+  .lead{max-width:33rem; margin:0 auto 2.4rem; color:#4a4438; font-size:1.04rem;}
+
+  .temp-read{font-family:var(--serif); font-size:3.1rem; font-weight:800; line-height:1;}
+  .temp-read .unit{font-size:1.4rem; color:var(--muted); font-weight:600; margin-left:.15rem;}
+  .temp-widget{margin:0 auto; max-width:30rem;}
+  input[type=range]{
+    -webkit-appearance:none; appearance:none; width:min(420px,86%); height:10px; border-radius:999px;
+    background:linear-gradient(90deg,#8fb6c2,#d9b98f 55%,#c8452c); margin:1.1rem 0 .2rem; cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:26px; height:26px; border-radius:50%;
+    background:var(--paper); border:3px solid var(--ink); box-shadow:0 2px 6px rgba(0,0,0,.28); cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%; background:var(--paper); border:3px solid var(--ink); cursor:pointer;
+  }
+  .temp-caption{min-height:3.2em; max-width:29rem; margin:.9rem auto 0; color:var(--muted); font-size:.96rem;}
+  .toc{display:flex; flex-wrap:wrap; gap:.5rem; justify-content:center; margin-top:2.1rem;}
+  .toc a{font-size:.84rem; color:var(--cool); text-decoration:none; border:1px solid var(--line);
+    background:var(--card); padding:.34rem .85rem; border-radius:999px;}
+  .toc a:hover{border-color:var(--cool);}
+  .scroll-hint{margin-top:2.3rem; color:var(--muted); font-size:.84rem; letter-spacing:.06em;}
+
+  /* ---------- 章节 ---------- */
+  .sec{padding:4.6rem 0; border-top:1px solid var(--line);}
+  h2{font-family:var(--serif); font-weight:800; font-size:clamp(1.55rem,4vw,2.05rem); line-height:1.35; margin:.2rem 0 1.5rem;}
+  .sec p{margin:0 0 1.1rem; color:var(--body);}
+  .sec p b{color:var(--ink);}
+  blockquote{margin:1.7rem 0; padding:.35rem 0 .35rem 1.2rem; border-left:4px solid var(--cool);
+    font-family:var(--serif); font-size:1.14rem; line-height:1.9; color:var(--ink);}
+
+  /* 档案卡 */
+  .spec{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:1.15rem 1.4rem; margin:1.8rem 0;}
+  .spec-title{margin:0 0 .7rem; font-family:var(--serif); font-weight:700; color:var(--hot); letter-spacing:.1em; font-size:.95rem;}
+  .spec ul{list-style:none; margin:0; padding:0;}
+  .spec li{display:flex; gap:.9rem; padding:.44rem 0; border-bottom:1px dashed var(--line); font-size:.94rem; color:var(--body);}
+  .spec li:last-child{border-bottom:none;}
+  .spec li span{flex:0 0 4.6em; color:var(--muted);}
+
+  /* 步骤 */
+  .steps{counter-reset:step; list-style:none; padding:0; margin:1.6rem 0;}
+  .steps li{position:relative; padding:0 0 1.15rem 2.7rem;}
+  .steps li::before{counter-increment:step; content:counter(step); position:absolute; left:0; top:.16em;
+    width:1.9rem; height:1.9rem; border-radius:50%; background:var(--ink); color:var(--paper);
+    text-align:center; line-height:1.9rem; font-weight:700; font-size:.95rem;}
+  .steps b{color:var(--ink);}
+
+  /* SVG 图 */
+  figure{margin:2rem 0;}
+  figure svg{width:100%; height:auto; display:block;}
+  figcaption{margin-top:.9rem; font-size:.9rem; color:var(--muted); text-align:center;}
+  .svglabel{font-size:12.5px; font-family:var(--sans);}
+  .dot{fill:var(--ink);}
+
+  /* 年表 */
+  .timeline{list-style:none; margin:2.2rem 0 0; padding:0 0 0 30px; position:relative;}
+  .timeline::before{content:""; position:absolute; left:8.5px; top:8px; bottom:8px; width:3px; border-radius:2px;
+    background:linear-gradient(180deg,var(--hot),#b98a4e 48%,var(--cool));}
+  .timeline li{position:relative; padding:0 0 1.7rem;}
+  .timeline li:last-child{padding-bottom:.2rem;}
+  .timeline li::before{content:""; position:absolute; left:-29px; top:.5em; width:12px; height:12px; border-radius:50%;
+    background:var(--paper); border:3px solid var(--muted);}
+  .timeline li:first-child::before{border-color:var(--hot);}
+  .timeline li:last-child::before{border-color:var(--cool);}
+  .ty{display:block; font-family:var(--serif); font-weight:700; font-size:1.05rem; letter-spacing:.02em;}
+  .timeline p{margin:.28rem 0 0; color:var(--body);}
+
+  /* 卡片 */
+  .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px; margin-top:1.9rem;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:1.05rem 1.2rem;}
+  .card h3{margin:0 0 .45rem; font-family:var(--serif); font-size:1.02rem; color:var(--cool);}
+  .card p{margin:0; font-size:.94rem; color:var(--body);}
+
+  /* 数字 */
+  .stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; margin-top:1.9rem;}
+  .stat{background:var(--card); border:1px solid var(--line); border-left:4px solid var(--hot); border-radius:0 12px 12px 0; padding:1rem 1.2rem;}
+  .stat:nth-child(2){border-left-color:#b98a4e;}
+  .stat:nth-child(3){border-left-color:var(--cool);}
+  .stat .big{font-family:var(--serif); font-size:1.65rem; font-weight:800; color:var(--hot); line-height:1.25;}
+  .stat:nth-child(2) .big{color:#9c6f35;}
+  .stat:nth-child(3) .big{color:var(--cool);}
+  .stat p{margin:.4rem 0 0; font-size:.92rem; color:var(--body);}
+
+  /* 另一种答案 */
+  .answers{list-style:none; padding:0; margin:1.7rem 0 0; counter-reset:ans;}
+  .answers li{position:relative; padding:0 0 1.35rem 2.9rem; counter-increment:ans;}
+  .answers li::before{content:counter(ans); position:absolute; left:0; top:.14em;
+    width:2rem; height:2rem; border-radius:50%; background:var(--cool); color:#fff;
+    text-align:center; line-height:2rem; font-weight:700;}
+  .answers b{color:var(--ink);}
+
+  /* 尾声 */
+  .finale{padding:5rem 0 5.5rem; border-top:1px solid var(--line); text-align:center;}
+  .finale .big-line{font-family:var(--serif); font-weight:800; font-size:clamp(1.4rem,3.6vw,1.9rem); line-height:1.7; margin:0 auto 1.6rem; max-width:26rem;}
+  .finale p{color:var(--body); max-width:33rem; margin:0 auto 1.1rem;}
+
+  footer{border-top:1px solid var(--line); padding:2.4rem 1.4rem 3.4rem; text-align:center; color:var(--muted); font-size:.84rem;}
+  footer p{margin:.3rem 0;}
+
+  /* 入场动画 */
+  .reveal{opacity:0; transform:translateY(16px); transition:opacity .7s ease, transform .7s ease;}
+  .reveal.in{opacity:1; transform:none;}
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto;}
+    .reveal{opacity:1; transform:none; transition:none;}
+    .dot{display:none;}
+  }
+  @media print{
+    .reveal{opacity:1; transform:none;}
+    #bar{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<div id="bar" aria-hidden="true"></div>
+
+<!-- ============ 首屏 ============ -->
+<header class="hero" id="hero">
+  <div class="hero-inner">
+    <p class="kicker">网页工厂 · PZ 工位 · 自选主题</p>
+    <h1>空调：把夏天<br>关在<em>门外</em></h1>
+    <p class="lead">一百二十多年前，一台为纸张「除湿」的机器，后来把夏天从人类的日程表里删掉了。它不制造冷，它搬运热；它重画了城市地图，也向未来开出一张越来越长的账单。</p>
+
+    <div class="temp-widget" role="group" aria-label="温度演示：拖动滑块改变温度">
+      <div class="temp-read"><span id="tempVal">35</span><span class="unit">°C</span></div>
+      <input type="range" id="temp" min="16" max="38" step="1" value="35" aria-label="拖动调节温度（16 到 38 摄氏度）">
+      <p class="temp-caption" id="tempCaption">蝉声聒噪，柏油路发软。在空调出现之前，这就是夏天的默认设置。</p>
+    </div>
+
+    <nav class="toc" aria-label="本页目录">
+      <a href="#s1">序章</a>
+      <a href="#s2">1902</a>
+      <a href="#s3">原理</a>
+      <a href="#s4">年表</a>
+      <a href="#s5">地图</a>
+      <a href="#s6">账单</a>
+      <a href="#s7">另一种答案</a>
+    </nav>
+    <p class="scroll-hint">↓ 往下，从 1902 年的一间印刷厂讲起</p>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ 01 序章 ============ -->
+<section class="sec" id="s1">
+  <div class="wrap">
+    <p class="kicker reveal">01 · 序章</p>
+    <h2 class="reveal">没有空调的世纪</h2>
+    <p class="reveal">在人类历史的大多数时候，夏天不是用来享受的，而是用来<b>熬</b>的。汉语里「苦夏」二字，曾是全人类共同的体验。</p>
+    <p class="reveal">地中海沿岸，城市的夏天半停摆：日头最毒的午后，商店关门，人们歇息——南欧的午歇传统与此相关；富人有能力时便躲去山地与海边，把最热的位置让给穷人。</p>
+    <p class="reveal">中国周王室设过一种专门的官，叫「凌人」，职责是冬日采冰、藏进冰监，供夏天取用；到了宋代，都市市集上已经买得到冰雪类的冷饮。在机制制冷之前，「凉」是一种要攒一整年才等得到的奢侈品。</p>
+    <p class="reveal">波斯高原上，人们修起风塔（badgir）捕捉任何一丝流动的空气，又挖出冰窖（yakhchāl），把冬天的冰省到夏天用。十九世纪的美国南方，夏天意味着疟疾与黄热病，有条件的人家入夏便北上避难，城市在暑气里空空荡荡。</p>
+    <blockquote class="reveal">那时候，是人调整自己去适应热；<br>二十世纪中叶以后，反过来——是机器调整热来适应人。<br>攻守易势，只在百年之间。</blockquote>
+    <p class="reveal">厚墙、小窗、院落、朝向、午休，全是没有空调年代的「制冷设计」。今天，在世界大多数城市，「夏天」不再是一场气候事件，而只是遥控器上的一个数字。</p>
+  </div>
+</section>
+
+<!-- ============ 02 1902 ============ -->
+<section class="sec" id="s2">
+  <div class="wrap">
+    <p class="kicker reveal">02 · 起点</p>
+    <h2 class="reveal">1902：一台为纸张发明的空调</h2>
+    <p class="reveal">1902 年 7 月，美国纽约布鲁克林，萨克斯印刷公司正为一件事头疼：每逢夏天，空气潮湿，纸张吸水膨胀、干了又收缩，印出来的墨线对不齐，颜色发花。订单延期，损失是真金白银。</p>
+    <p class="reveal">一位二十五岁的工程师<b>威利斯·开利</b>（Willis Carrier）受命解决这个问题。他的思路不是去烘纸或冻纸，而是处理整间屋子的空气：让空气穿过冷却盘管，降温、除湿，再把恒定的温湿空气送回车间。纸服帖了，墨线对齐了。</p>
+    <p class="reveal">这台被他称为「空气处理装置」的机器，被后世公认为<b>第一台现代空调</b>。开利后来创办了开利公司，终身被称作「空调之父」。最具讽刺意味的是：它先是为「东西」发明的，「为了人」是后来才想明白的事——人们渐渐意识到，对纸有用的东西，对人大概也有用。</p>
+
+    <aside class="spec reveal">
+      <p class="spec-title">档 案 · 第 一 台 现 代 空 调</p>
+      <ul>
+        <li><span>时间</span>1902 年 7 月</li>
+        <li><span>地点</span>美国纽约布鲁克林，萨克斯印刷公司</li>
+        <li><span>设计者</span>威利斯·开利（Willis Carrier），时年 25 岁</li>
+        <li><span>初衷</span>控制印刷车间的温度与湿度，保护纸张与套色</li>
+        <li><span>命名</span>开利称之为「空气处理装置」；「空气调节」（air conditioning）一词据记载约在 1906 年由纺织工程师斯图尔特·克莱默造出，原指棉纺厂里的空气温湿控制</li>
+        <li><span>前身</span>制冷循环并非开利首创：19 世纪 20 年代法拉第已液化多种气体；1840—50 年代美国医生约翰·戈里造过早期制冷机，想为黄热病病房降温，商业上失败——开利的贡献是把它变成稳定、可复制、可出售的系统</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ 03 原理 ============ -->
+<section class="sec" id="s3">
+  <div class="wrap">
+    <p class="kicker reveal">03 · 原理</p>
+    <h2 class="reveal">热量搬运工</h2>
+    <p class="reveal">先纠正一个常见的误会：空调并不「制造冷」。<b>冷不是一种东西，冷只是「热少」的名字。</b>空调做的事，是把热量从室内搬到室外——像搬运工逆着坡把货物往山上扛，所以要耗电。</p>
+
+    <ol class="steps reveal">
+      <li><b>蒸发器（室内机）</b>：低压液态制冷剂流过盘管，吸收室内空气的热量，汽化成气体——室内的空气就是这样被「吹凉」的。室内机滴出来的水，是空气里凝结出的湿气，除湿顺便完成。</li>
+      <li><b>压缩机</b>：把低压蒸汽压缩成高温高压气体。「逆坡做功」就发生在这一环，它是整机最耗电的部件。</li>
+      <li><b>冷凝器（室外机）</b>：高温制冷剂蒸汽在这里把热量放进室外空气，冷凝回液体——所以室外机吹出来的是热风。</li>
+      <li><b>膨胀阀</b>：液态制冷剂在这里压力骤降、温度大跌，回到蒸发器，开始下一轮循环。</li>
+    </ol>
+
+    <figure class="reveal" role="img" aria-label="制冷循环示意图：制冷剂在室内蒸发器吸热，经压缩机压缩升温，在室外冷凝器放热，经膨胀阀降压后返回蒸发器，循环流动。">
+      <svg viewBox="0 0 660 300" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+        <defs>
+          <marker id="mCool" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#20647a"/>
+          </marker>
+          <marker id="mHot" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#c8452c"/>
+          </marker>
+          <marker id="mInk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#23211c"/>
+          </marker>
+        </defs>
+
+        <!-- 分区标签 -->
+        <text x="50" y="104" class="svglabel" fill="#20647a" font-weight="700">室内 · 26°C</text>
+        <text x="444" y="104" class="svglabel" fill="#c8452c" font-weight="700">室外 · 36°C</text>
+
+        <!-- 分区虚线框 -->
+        <rect x="48" y="114" width="172" height="122" rx="10" fill="none" stroke="#20647a" stroke-width="1.5" stroke-dasharray="6 5" opacity=".55"/>
+        <rect x="442" y="114" width="172" height="122" rx="10" fill="none" stroke="#c8452c" stroke-width="1.5" stroke-dasharray="6 5" opacity=".55"/>
+
+        <!-- 制冷剂循环回路 -->
+        <path id="loop" d="M130 90 L530 90 L530 250 L130 250 Z" fill="none" stroke="#b3a892" stroke-width="2"/>
+
+        <!-- 蒸发器盘管（室内） -->
+        <polyline points="118,128 142,140 118,152 142,164 118,176 142,188 118,200"
+          fill="none" stroke="#20647a" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+        <!-- 冷凝器盘管（室外） -->
+        <polyline points="518,128 542,140 518,152 542,164 518,176 542,188 518,200"
+          fill="none" stroke="#c8452c" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+        <!-- 压缩机 -->
+        <circle cx="330" cy="90" r="15" fill="#f7f3ec" stroke="#23211c" stroke-width="2.5"/>
+        <text x="330" y="95" text-anchor="middle" class="svglabel" font-weight="700" fill="#23211c">压</text>
+
+        <!-- 膨胀阀（蝴蝶结） -->
+        <polygon points="316,241 330,250 316,259" fill="#f7f3ec" stroke="#23211c" stroke-width="2"/>
+        <polygon points="344,241 330,250 344,259" fill="#f7f3ec" stroke="#23211c" stroke-width="2"/>
+
+        <!-- 部件标签 -->
+        <text x="130" y="224" text-anchor="middle" class="svglabel" fill="#6e675a">蒸发器（室内机）</text>
+        <text x="530" y="224" text-anchor="middle" class="svglabel" fill="#6e675a">冷凝器（室外机）</text>
+        <text x="330" y="272" text-anchor="middle" class="svglabel" fill="#6e675a">膨胀阀</text>
+
+        <!-- 热流箭头 -->
+        <line x1="76" y1="165" x2="108" y2="165" stroke="#20647a" stroke-width="2.5" marker-end="url(#mCool)"/>
+        <text x="92" y="153" text-anchor="middle" class="svglabel" fill="#20647a">吸热</text>
+        <line x1="552" y1="165" x2="584" y2="165" stroke="#c8452c" stroke-width="2.5" marker-end="url(#mHot)"/>
+        <text x="568" y="153" text-anchor="middle" class="svglabel" fill="#c8452c">放热</text>
+        <line x1="330" y1="54" x2="330" y2="70" stroke="#23211c" stroke-width="2" marker-end="url(#mInk)"/>
+        <text x="330" y="46" text-anchor="middle" class="svglabel" fill="#23211c">耗电</text>
+
+        <!-- 制冷剂流动小球 -->
+        <circle r="5" class="dot">
+          <animateMotion dur="9s" repeatCount="indefinite" begin="0s"><mpath href="#loop" xlink:href="#loop"/></animateMotion>
+        </circle>
+        <circle r="5" class="dot">
+          <animateMotion dur="9s" repeatCount="indefinite" begin="-2.25s"><mpath href="#loop" xlink:href="#loop"/></animateMotion>
+        </circle>
+        <circle r="5" class="dot">
+          <animateMotion dur="9s" repeatCount="indefinite" begin="-4.5s"><mpath href="#loop" xlink:href="#loop"/></animateMotion>
+        </circle>
+        <circle r="5" class="dot">
+          <animateMotion dur="9s" repeatCount="indefinite" begin="-6.75s"><mpath href="#loop" xlink:href="#loop"/></animateMotion>
+        </circle>
+      </svg>
+      <figcaption>制冷剂在闭环里转圈：室内吸热 → 压缩升温 → 室外放热 → 降压复冷。图中小球即制冷剂。</figcaption>
+    </figure>
+
+    <p class="reveal">两个延伸的洞察：</p>
+    <p class="reveal"><b>其一，同一台机器可以倒着开。</b>冬季作为「热泵」运行时，它从室外空气里吸热、往室内「泵」热——室外再冷，空气里仍有热量可抽。这是热泵型空调在能源讨论里被看好的原因。</p>
+    <p class="reveal"><b>其二，空调从不消灭热，只转移热。</b>从室内搬走的每一分热量，加上压缩机做功发出的热，最终都排向室外。夏夜城市里嗡嗡的室外机声，本质上是一座座向街道排热的小锅炉——这也是城市比郊区热的原因之一。</p>
+  </div>
+</section>
+
+<!-- ============ 04 年表 ============ -->
+<section class="sec" id="s4">
+  <div class="wrap">
+    <p class="kicker reveal">04 · 年表</p>
+    <h2 class="reveal">从厂房到卧室的一百年</h2>
+    <ol class="timeline reveal">
+      <li><span class="ty">1840—50 年代</span><p>美国医生约翰·戈里在佛罗里达造出早期制冷机，想为黄热病病人降温。机器失败了，他在债务中去世；念头却留了下来。</p></li>
+      <li><span class="ty">1902</span><p>开利的「空气处理装置」在布鲁克林一家印刷厂投用，温度与湿度第一次被一并管住。</p></li>
+      <li><span class="ty">1906 前后</span><p>「空气调节」（air conditioning）一词出现（据记载）。一个行业开始有了名字。</p></li>
+      <li><span class="ty">1920—30 年代</span><p>冰箱与空调先后进入美国家庭；窗式机问世，「凉快」开始变成可以插进墙里的东西。</p></li>
+      <li><span class="ty">1940—50 年代</span><p>战后美国：廉价电力遇上郊区化，空调在南部各州迅速普及，「阳光地带」的城市开始起飞。</p></li>
+      <li><span class="ty">1950—60 年代</span><p>玻璃幕墙高楼、机场航站楼、电影院、写字楼全面空调化。「室内如春」成为现代城市的标配。</p></li>
+      <li><span class="ty">1973</span><p>石油危机倒逼出节能标准与保温技术；但空调需求长期不降反升，「凉快与能源」的悖论从此开始。</p></li>
+      <li><span class="ty">1980—2000 年代</span><p>日本、韩国、中国相继爆发；中国成为全球最大的空调生产国与消费国（据多家行业机构统计，产量约占全球七成以上）。</p></li>
+      <li><span class="ty">2003</span><p>欧洲热浪夺去数万人的性命（多数研究估计约七万例超额死亡）。空调普及率极低的欧洲付出代价；此役之后，热浪被正式视为公共健康事件。</p></li>
+      <li><span class="ty">2016</span><p>《基加利修正案》开启氢氟碳化物制冷剂（HFCs）的淘汰进程——空调行业正式被纳入气候议题。</p></li>
+      <li><span class="ty">今天</span><p>在亚洲与非洲，仍有数以亿计的人把「拥有空调」当作人生目标；「降温普及」被联合国与能源机构写进发展议程。</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 05 地图 ============ -->
+<section class="sec" id="s5">
+  <div class="wrap">
+    <p class="kicker reveal">05 · 地图</p>
+    <h2 class="reveal">空调重画了世界</h2>
+    <p class="reveal">一台机器的普及，足以改变一座城市的命运、一栈楼的造型、一个大陆的人口流向。</p>
+
+    <div class="cards">
+      <article class="card reveal">
+        <h3>城市</h3>
+        <p>菲尼克斯从「冬季养老地」长成美国增长最快的大城市之一；休斯敦、迪拜、开罗……过去夏天「不宜居」的地方，如今住着千万人。人口追着空调走，空调又反过来养活这些城市。</p>
+      </article>
+      <article class="card reveal">
+        <h3>建筑</h3>
+        <p>玻璃幕墙是空调时代的产物——此前，房子必须靠厚墙、小窗、深檐对抗暑热；此后，「密封玻璃盒子 + 机器」成为写字楼的默认范式。避暑的建筑智慧，一度被遗忘。</p>
+      </article>
+      <article class="card reveal">
+        <h3>基础设施与冷链</h3>
+        <p>机场航站楼、地铁车站、高铁车厢；超市、疫苗、生鲜电商背后是一条不断延伸的冷藏链。制冷是现代食物与物流系统的隐形冰箱。</p>
+      </article>
+      <article class="card reveal">
+        <h3>数字世界</h3>
+        <p>数据中心是互联网时代最大的「空调吞电户」——降温往往占其用电的三到四成。每一次搜索、每一条 AI 回复，都诞生在被冷却的机房里。</p>
+      </article>
+      <article class="card reveal">
+        <h3>医疗</h3>
+        <p>手术室、重症监护室、新生儿保温箱——在这里，降温不是舒适设备，而是救命设备。空调与医学史，早已互相缠绕。</p>
+      </article>
+      <article class="card reveal">
+        <h3>而它的另一面</h3>
+        <p>降温不平等：最容易被热浪击中的人（独居老人、户外劳动者、低收入家庭），往往最装不起空调。凉快，正在和供暖一样，成为公共健康公平的问题。</p>
+      </article>
+    </div>
+
+    <p class="reveal" style="margin-top:1.6rem">「避暑」这个词也被悄悄改了义：过去避暑意味着<b>迁徙</b>——去山上、去海边、去北方；现在避暑意味着去另一个有空调的室内，或者干脆不出门。夏天没有消失，只是被折叠进了墙壁。</p>
+  </div>
+</section>
+
+<!-- ============ 06 账单 ============ -->
+<section class="sec" id="s6">
+  <div class="wrap">
+    <p class="kicker reveal">06 · 账单</p>
+    <h2 class="reveal">越来越长的账单</h2>
+    <p class="reveal">把夏天关在门外，是要付钱的——不只是电费，还有环境账。</p>
+
+    <div class="stats">
+      <div class="stat reveal">
+        <div class="big">近一半</div>
+        <p>国际能源署 2018 年预测：到本世纪中叶，空调用电可能占全球新增电力需求的近一半。空调是全球增长最快的用电负荷之一。</p>
+      </div>
+      <div class="stat reveal">
+        <div class="big">正反馈</div>
+        <p>空调排热让城市更热：有研究估计，密集城区的空调废热可使局部气温再升高零点几度。越热越开、越开越热，循环往复。</p>
+      </div>
+      <div class="stat reveal">
+        <div class="big">基加利</div>
+        <p>制冷剂泄漏是强温室效应来源；电力若来自化石燃料，「降温」与「升温」便同源。2016 年《基加利修正案》为此按下淘汰键。</p>
+      </div>
+    </div>
+
+    <blockquote class="reveal">我们越是用力对抗自然，自然越是要求偿还。<br>答案从来不是「关掉空调」，而是「更聪明地凉快」。</blockquote>
+  </div>
+</section>
+
+<!-- ============ 07 另一种答案 ============ -->
+<section class="sec" id="s7">
+  <div class="wrap">
+    <p class="kicker reveal">07 · 另一种答案</p>
+    <h2 class="reveal">更聪明地凉快</h2>
+    <ol class="answers">
+      <li class="reveal"><b>好建筑先于机器。</b>朝向、遮阳、通风、热惰性——波斯的风塔、岭南的冷巷、窑洞与竹楼，传统智慧的本质都是「用结构挡热」。先让建筑凉快，机器才能省力。</li>
+      <li class="reveal"><b>先减需求，再满足需求。</b>被动式建筑、高性能保温、反射与辐射制冷材料：把「需要空调」的部分先砍掉，剩下的交给机器。</li>
+      <li class="reveal"><b>区域供冷。</b>一座冷却站服务整个片区，效率远高于千台室外机各自为战；城市的冷，也可以像集中供热一样被组织起来。</li>
+      <li class="reveal"><b>调高一度。</b>设定温度每调高一摄氏度，节省的电相当可观。中国 2007 年起就要求公共建筑夏季空调温度设置不低于 26℃。再配一台风扇——风会让人体感凉快两三度，体验几乎不打折。</li>
+      <li class="reveal"><b>重新认识「舒适」。</b>适应性舒适的研究发现：只要通风、有心理预期，人能接受的温度范围远比遥控器上的数字宽。26℃ 不是自然法则，只是上一个世纪的行业定下的默认值。</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 尾声 ============ -->
+<section class="finale" id="s8">
+  <div class="wrap">
+    <p class="big-line reveal">「夏天从一种气候，<br>变成了一个设定。」</p>
+    <p class="reveal">一百多年前，夏天意味着忍受、等待与逃离；今天，夏天意味着遥控器上的一个数字。</p>
+    <p class="reveal">这份「不热」不是自然馈赠，而是一百多年间的机器、电网与城市共同写成的。它昂贵、有效，也让我们付出意想不到的代价——而它仍是人类改造环境最彻底的发明之一。</p>
+    <p class="reveal">下一次觉得热的时候，也许可以想一想：在整个人类历史里，这其实是一种很新的奢侈。</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>网页工厂 · PZ 工位 · 2026-12-28 · 主题已登记于全局 TOPICS.md</p>
+  <p>单文件网页，无外部依赖。文中数字均为公开资料的约数，「约」「据估计」「据记载」处尤其如此。</p>
+</footer>
+
+<script>
+(function () {
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 1) 温度滑块：改变读数、文案与首屏光晕 */
+  var temp = document.getElementById('temp');
+  var readout = document.getElementById('tempVal');
+  var caption = document.getElementById('tempCaption');
+  var hero = document.getElementById('hero');
+  var COOL = [176, 205, 210], HOT = [242, 186, 128];
+
+  function lerp(a, b, t) { return Math.round(a + (b - a) * t); }
+
+  function captionFor(v) {
+    if (v >= 33) return '蝉声聒噪，柏油路发软。在空调出现之前，这就是夏天的默认设置。';
+    if (v >= 29) return '午后三点，街上几乎没有人。老一辈管这种天气叫「苦夏」。';
+    if (v >= 25) return '短袖、微风，体感刚好。这是多数空调遥控器的默认档。';
+    if (v >= 20) return '空调房。出门前，记得带一件外套。';
+    return '有点冷了。制冷过度，同样是浪费。';
+  }
+
+  function renderTemp() {
+    var v = parseFloat(temp.value);
+    var t = (v - 16) / (38 - 16);
+    readout.textContent = v;
+    caption.textContent = captionFor(v);
+    var top = 'rgb(' + lerp(COOL[0], HOT[0], t) + ',' + lerp(COOL[1], HOT[1], t) + ',' + lerp(COOL[2], HOT[2], t) + ')';
+    hero.style.background = 'radial-gradient(120% 90% at 50% 0%, ' + top + ' 0%, rgba(247,243,236,0) 62%)';
+  }
+  temp.addEventListener('input', renderTemp);
+  renderTemp();
+
+  /* 2) 顶部滚动进度条 */
+  var bar = document.getElementById('bar');
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      var h = document.documentElement;
+      var max = h.scrollHeight - h.clientHeight;
+      bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+      ticking = false;
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* 3) 滚动入场 */
+  var reveals = document.querySelectorAll('.reveal');
+  if (reduced || !('IntersectionObserver' in window)) {
+    for (var i = 0; i < reveals.length; i++) reveals[i].classList.add('in');
+  } else {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -6% 0px' });
+    for (var j = 0; j < reveals.length; j++) io.observe(reveals[j]);
+  }
+})();
+</script>
+
+</body>
+</html>

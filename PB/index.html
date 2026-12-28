@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>旋转木马：木马学飞 · 网页工厂 PB</title>
+<meta name="description" content="旋转木马（Carousel）小史：从十二世纪的「小战争」到蒸汽机房，从飞马机构到游乐场手风琴——一圈就是九百年。">
+<style>
+/* ============ 基础 ============ */
+:root{
+  --paper:#f7f0e1;
+  --paper2:#fff9ec;
+  --ink:#2c241d;
+  --muted:#7a6a58;
+  --red:#c2452d;
+  --red-deep:#a33826;
+  --teal:#22655f;
+  --teal-bright:#2f6f6a;
+  --gold:#d9a13c;
+  --gold-deep:#8a5f1e;
+  --gold-light:#e8c46a;
+  --cream:#f3e7cf;
+  --line:#e0d2b6;
+  --spin:9s;
+  --bob:1.7s;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(1200px 600px at 50% -100px, rgba(217,161,60,.10), transparent 60%),
+    radial-gradient(900px 500px at 100% 100%, rgba(34,101,95,.07), transparent 60%),
+    var(--paper);
+  color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  line-height:1.85;
+  overflow-x:hidden;
+}
+h1,h2,h3,.serif{font-family:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif}
+img,svg{vertical-align:middle}
+a{color:var(--teal)}
+.wrap{max-width:1000px;margin:0 auto;padding:0 22px}
+
+/* 条纹饰带 */
+.stripes{
+  height:16px;
+  background:repeating-linear-gradient(90deg,
+    var(--red) 0 36px, var(--cream) 36px 72px,
+    var(--teal) 72px 108px, var(--cream) 108px 144px);
+  border-bottom:2px solid var(--gold-deep);
+}
+.stripes.thin{height:8px}
+
+/* 三角旗 */
+.bunting{display:flex;justify-content:center;gap:16px;padding:0 10px;border-bottom:2px solid rgba(44,36,29,.35);overflow:hidden}
+.bunting i{width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-top:17px solid var(--red);flex:none}
+.bunting i:nth-child(3n+2){border-top-color:var(--teal)}
+.bunting i:nth-child(3n){border-top-color:var(--gold)}
+
+/* ============ 头部 ============ */
+header.hero{padding:26px 0 30px;position:relative}
+.studio{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+  font-size:12.5px;letter-spacing:.14em;color:var(--muted);
+  padding:10px 22px;max-width:1000px;margin:0 auto;
+}
+.studio b{color:var(--red);font-weight:700}
+.hero-grid{
+  max-width:1060px;margin:18px auto 0;padding:0 22px;
+  display:grid;grid-template-columns:1.05fr .95fr;gap:26px;align-items:center;
+}
+@media (max-width:880px){.hero-grid{grid-template-columns:1fr}}
+.eyebrow{
+  display:inline-block;font-size:13px;letter-spacing:.28em;color:var(--teal);
+  border:1.5px solid var(--teal);border-radius:999px;padding:3px 14px;margin-bottom:18px;
+}
+h1.title{
+  font-size:clamp(52px,9vw,96px);line-height:1.05;letter-spacing:.06em;font-weight:900;
+}
+h1.title .en{
+  display:block;font-size:clamp(13px,1.8vw,17px);letter-spacing:.52em;color:var(--gold-deep);
+  font-family:Georgia,serif;margin-top:10px;font-weight:400;
+}
+.tagline{font-size:clamp(17px,2.4vw,21px);margin-top:16px;color:var(--ink)}
+.tagline b{color:var(--red)}
+.lede{margin-top:14px;color:var(--muted);font-size:15.5px;max-width:34em}
+
+/* 闸刀控制区 */
+.controls{margin-top:26px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.lever{
+  appearance:none;border:2px solid #6e4d16;border-radius:999px;cursor:pointer;
+  background:linear-gradient(180deg,var(--gold-light),#c08a2e 70%,#a97c2a);
+  color:#3a2a08;font-weight:800;font-size:16.5px;letter-spacing:.12em;
+  padding:13px 30px;box-shadow:0 5px 0 #6e4d16, 0 10px 18px rgba(60,40,10,.25);
+  transition:transform .08s, box-shadow .08s;
+}
+.lever:active{transform:translateY(4px);box-shadow:0 1px 0 #6e4d16, 0 4px 10px rgba(60,40,10,.2)}
+.lever.pulse{animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.14)}}
+.chip{
+  appearance:none;border:1.5px solid var(--line);background:var(--paper2);color:var(--muted);
+  border-radius:999px;padding:8px 15px;font-size:13.5px;cursor:pointer;letter-spacing:.05em;
+}
+.chip.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.hint{font-size:12.5px;color:var(--muted);margin-top:12px;letter-spacing:.05em}
+.ticket{
+  margin-top:22px;display:inline-block;position:relative;
+  background:var(--paper2);border:1.5px dashed var(--gold-deep);border-radius:8px;
+  padding:9px 18px;font-size:13px;color:var(--gold-deep);letter-spacing:.18em;
+}
+.ticket::before,.ticket::after{
+  content:"";position:absolute;top:50%;width:14px;height:14px;border-radius:50%;
+  background:var(--paper);border:1.5px dashed var(--gold-deep);transform:translateY(-50%);
+}
+.ticket::before{left:-8px}.ticket::after{right:-8px}
+
+/* ============ 旋转木马装置 ============ */
+.scene-col{display:flex;flex-direction:column;align-items:center;gap:8px}
+.scene{
+  position:relative;width:min(82vw,440px);aspect-ratio:1/1.04;
+  perspective:1150px;
+}
+.pole{
+  position:absolute;left:50%;top:4%;bottom:16%;width:9px;transform:translateX(-50%);
+  background:linear-gradient(90deg,#8a5f1e,var(--gold-light) 45%,#a97c2a);
+  border-radius:5px;z-index:1;
+}
+.pole::before{ /* 顶球 */
+  content:"";position:absolute;top:-16px;left:50%;transform:translateX(-50%);
+  width:20px;height:20px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#f6dfa4,#c08a2e 70%);
+  box-shadow:0 2px 5px rgba(60,40,10,.35);
+}
+.ring{
+  position:absolute;inset:0;transform-style:preserve-3d;z-index:2;
+  animation:spin var(--spin) linear infinite;
+}
+@keyframes spin{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}
+.slot{
+  position:absolute;left:50%;top:55%;width:118px;height:118px;margin:-59px 0 0 -59px;
+  transform:rotateY(calc(var(--i)*60deg)) translateZ(var(--rz,clamp(118px,26vw,158px)));
+  transform-style:preserve-3d;
+}
+.bob{width:100%;height:100%;animation:bob var(--bob) ease-in-out infinite alternate;animation-delay:calc(var(--i)*-0.29s)}
+@keyframes bob{from{transform:translateY(-9px)}to{transform:translateY(9px)}}
+.scene.stopped .ring,.scene.stopped .bob{animation-play-state:paused}
+.horse{width:100%;height:100%;display:block;filter:drop-shadow(0 10px 8px rgba(60,40,10,.18))}
+.platform{
+  position:absolute;left:50%;bottom:3%;width:88%;height:58px;transform:translateX(-50%);
+  border-radius:50%;z-index:0;
+  background:radial-gradient(ellipse at 50% 32%,#ecd394,#bb8d36 62%,#8a621f);
+  box-shadow:0 16px 26px rgba(60,40,10,.28), inset 0 0 0 5px rgba(255,244,214,.35);
+}
+.platform::after{
+  content:"";position:absolute;left:50%;top:50%;width:64%;height:52%;
+  transform:translate(-50%,-50%);border-radius:50%;
+  border:2px dashed rgba(110,77,22,.45);
+}
+.scene-caption{font-size:12.5px;color:var(--muted);letter-spacing:.08em;text-align:center}
+
+/* ============ 章节 ============ */
+main{position:relative}
+.round{max-width:920px;margin:0 auto;padding:66px 22px 30px}
+.round-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+.round-no{
+  font-size:13px;letter-spacing:.3em;color:var(--paper);background:var(--red);
+  padding:5px 14px 5px 16px;border-radius:999px;font-weight:700;flex:none;
+}
+.round-no.teal{background:var(--teal)}
+.round-no.gold{background:var(--gold-deep)}
+h2{font-size:clamp(28px,4.4vw,40px);letter-spacing:.08em;font-weight:900}
+.round-sub{color:var(--muted);font-size:15px;margin:6px 0 30px;max-width:40em}
+.round p{margin:0 0 16px;font-size:15.5px}
+.round p b{color:var(--red-deep)}
+.round p .tealb{color:var(--teal);font-weight:700}
+.divider{display:flex;justify-content:center;align-items:center;gap:14px;padding:6px 0 0;color:var(--gold-deep)}
+.divider::before,.divider::after{content:"";height:1.5px;width:110px;background:linear-gradient(90deg,transparent,var(--gold))}
+.divider::after{background:linear-gradient(90deg,var(--gold),transparent)}
+.divider svg{width:30px;height:30px;color:var(--red)}
+
+/* 时间线 */
+.tl{border-left:3px solid var(--gold);margin:26px 0 10px 9px;padding-left:30px}
+.ev{position:relative;margin-bottom:30px}
+.ev::before{
+  content:"";position:absolute;left:-39px;top:9px;width:11px;height:11px;border-radius:50%;
+  background:var(--red);border:3px solid var(--paper);box-shadow:0 0 0 2.5px var(--gold);
+}
+.ev .yr{
+  display:inline-block;font-weight:900;color:var(--teal);font-size:19px;
+  font-family:Georgia,"Songti SC",serif;margin-right:10px;letter-spacing:.03em;
+}
+.ev .place{font-size:12.5px;color:var(--muted);letter-spacing:.12em;margin-left:2px}
+.ev p{margin:6px 0 0;font-size:15px}
+
+/* 引文 */
+.quote{
+  background:var(--paper2);border:1.5px solid var(--line);border-left:6px solid var(--red);
+  border-radius:0 12px 12px 0;padding:20px 24px;margin:26px 0;
+}
+.quote .zh{font-size:16px}
+.quote .orig{font-size:13px;color:var(--muted);font-style:italic;margin-top:10px;font-family:Georgia,serif;line-height:1.6}
+.quote .who{font-size:12.5px;color:var(--gold-deep);margin-top:10px;letter-spacing:.1em}
+
+/* 卡片墙 */
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:13px;margin:22px 0 8px}
+.card{
+  background:var(--paper2);border:1.5px solid var(--line);border-radius:12px;
+  padding:15px 17px;transition:transform .18s, box-shadow .18s;
+}
+.card:hover{transform:translateY(-3px);box-shadow:0 10px 20px rgba(60,40,10,.10)}
+.card .k{font-size:12px;letter-spacing:.18em;color:var(--muted)}
+.card .v{font-family:"Songti SC",serif;font-size:18.5px;font-weight:700;color:var(--ink);margin-top:3px}
+.card .d{font-size:13px;color:var(--muted);margin-top:7px;line-height:1.7}
+.card .v small{font-size:12.5px;color:var(--teal);font-weight:400}
+
+/* 冷知识条 */
+.factbar{
+  display:flex;gap:14px;align-items:flex-start;background:rgba(34,101,95,.08);
+  border:1.5px dashed var(--teal);border-radius:12px;padding:16px 20px;margin:26px 0;
+}
+.factbar .ic{font-size:22px;line-height:1.2}
+.factbar p{margin:0;font-size:14.5px}
+
+/* 大数字 */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin:26px 0}
+.stat{background:var(--paper2);border:1.5px solid var(--line);border-radius:12px;padding:18px 16px;text-align:center}
+.stat b{display:block;font-family:Georgia,"Songti SC",serif;font-size:36px;color:var(--red);line-height:1.15}
+.stat span{font-size:12.5px;color:var(--muted);letter-spacing:.06em;display:block;margin-top:6px;line-height:1.6}
+
+/* 纸卷音乐动画 */
+.rollwrap{margin:30px 0 8px}
+.roll{
+  height:52px;border-radius:10px;border:1.5px solid var(--gold-deep);position:relative;overflow:hidden;
+  background:
+    radial-gradient(circle 3.2px at 12px 14px, #4a3a26 98%, transparent),
+    radial-gradient(circle 3.2px at 34px 30px, #4a3a26 98%, transparent),
+    radial-gradient(circle 3.2px at 22px 41px, #4a3a26 98%, transparent),
+    radial-gradient(circle 3.2px at 48px 10px, #4a3a26 98%, transparent),
+    radial-gradient(circle 3.2px at 58px 34px, #4a3a26 98%, transparent),
+    #e9dcc0;
+  background-size:72px 52px;
+  animation:rollmove 3.6s linear infinite;
+}
+@keyframes rollmove{from{background-position:0 0}to{background-position:-72px 0}}
+.roll-label{font-size:12.5px;color:var(--muted);text-align:center;margin-top:9px;letter-spacing:.1em}
+
+/* 尾声 */
+.coda{
+  max-width:920px;margin:0 auto;padding:40px 22px 30px;
+}
+.coda-card{
+  background:linear-gradient(180deg,var(--paper2),#f4e9d2);
+  border:1.5px solid var(--gold);border-radius:16px;padding:30px 30px 26px;margin-top:14px;
+}
+.coda-card h3{font-size:20px;margin-bottom:6px;color:var(--teal)}
+.coda-card p{font-size:15px;margin:8px 0}
+.ringbtn{
+  appearance:none;margin-top:18px;cursor:pointer;border:2px solid var(--gold-deep);
+  background:radial-gradient(circle at 35% 30%,#f6dfa4,#d9a13c 65%,#b07f24);
+  color:#3a2a08;font-weight:800;font-size:15.5px;letter-spacing:.14em;
+  border-radius:999px;padding:12px 26px;box-shadow:0 4px 0 #6e4d16;
+  transition:transform .08s, box-shadow .08s;
+}
+.ringbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #6e4d16}
+.closing{
+  text-align:center;font-family:"Songti SC",serif;font-size:clamp(17px,2.6vw,21px);
+  color:var(--ink);padding:52px 22px 20px;line-height:2.1;letter-spacing:.04em;
+}
+.closing .red{color:var(--red);font-weight:700}
+
+/* 页脚 */
+footer{border-top:2px solid var(--gold-deep);margin-top:44px;background:rgba(34,101,95,.05)}
+footer .wrap{padding:34px 22px 40px}
+footer h4{font-size:14px;letter-spacing:.22em;color:var(--teal);margin-bottom:12px}
+footer ul{list-style:none;font-size:12.5px;color:var(--muted);line-height:2.05}
+footer .colophon{margin-top:20px;font-size:12px;color:var(--muted);letter-spacing:.06em;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* 提示气泡 */
+.toast{
+  position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(20px);
+  background:var(--ink);color:var(--cream);padding:12px 26px;border-radius:999px;
+  font-size:14.5px;letter-spacing:.08em;opacity:0;pointer-events:none;
+  transition:opacity .3s, transform .3s;z-index:99;box-shadow:0 10px 24px rgba(0,0,0,.3);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* 滚动显现 */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease, transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+
+@media (prefers-reduced-motion: reduce){
+  .ring,.bob,.roll{animation:none !important}
+  .reveal{opacity:1;transform:none;transition:none}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ 木马图形定义（用一次，引用六次） ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="horseSym" viewBox="0 0 140 140">
+      <!-- 尾巴 -->
+      <path d="M103 62 Q122 53 119 71 Q116 86 102 81 Q112 75 106 69 Z" fill="var(--mane,#c2452d)"/>
+      <!-- 后腿（伸展 / 蹬地） -->
+      <line x1="90" y1="80" x2="113" y2="96" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+      <line x1="84" y1="84" x2="88" y2="105" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+      <!-- 前腿（伸展 / 收拢） -->
+      <line x1="60" y1="82" x2="37" y2="101" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+      <line x1="68" y1="84" x2="57" y2="100" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+      <!-- 身体 -->
+      <ellipse cx="75" cy="70" rx="29" ry="18" transform="rotate(-7 75 70)" fill="currentColor"/>
+      <!-- 脖子 -->
+      <path d="M56 60 Q45 46 39 33 L53 28 Q60 44 70 56 Z" fill="currentColor"/>
+      <!-- 鬃毛 -->
+      <path d="M41 26 L51 32 L43 37 Z M47 33 L57 41 L48 45 Z M53 42 L63 50 L54 54 Z M59 51 L68 58 L60 61 Z" fill="var(--mane,#c2452d)"/>
+      <!-- 头 -->
+      <ellipse cx="31" cy="30" rx="14" ry="8.5" transform="rotate(-26 31 30)" fill="currentColor"/>
+      <circle cx="21" cy="35" r="4.6" fill="currentColor"/>
+      <!-- 耳朵 -->
+      <path d="M38 21 L41 10 L46 20 Z" fill="currentColor"/>
+      <path d="M31 22 L32 12 L38 21 Z" fill="currentColor"/>
+      <!-- 眼睛 -->
+      <circle cx="28" cy="28" r="2.3" fill="#2c241d"/>
+      <!-- 缰绳 -->
+      <path d="M23 30 L28 38" stroke="#caa04a" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- 马鞍 -->
+      <path d="M62 54 Q74 46 89 53 L86 63 Q74 55 65 63 Z" fill="var(--saddle,#caa04a)"/>
+      <path d="M64 60 Q74 53 86 59" stroke="#fff9ec" stroke-width="2" fill="none" opacity=".8"/>
+      <!-- 金色立杆（穿过马鞍） -->
+      <rect x="67" y="2" width="4.4" height="136" rx="2.2" fill="#caa04a"/>
+      <rect x="67" y="2" width="1.6" height="136" fill="#f6dfa4" opacity=".8"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="stripes" aria-hidden="true"></div>
+<div class="bunting" aria-hidden="true">
+  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+</div>
+
+<!-- ============ 头部：标题 + 旋转木马 ============ -->
+<header class="hero">
+  <div class="studio">
+    <span>网页工厂 · 工位 <b>PB</b> · 自选主题</span>
+    <span>2026-12-28 · 单文件 · 无外部依赖</span>
+  </div>
+
+  <div class="hero-grid">
+    <div>
+      <span class="eyebrow">一圈就是九百年</span>
+      <h1 class="title">旋转木马<span class="en">CAROUSEL · MERRY-GO-ROUND</span></h1>
+      <p class="tagline">木马学飞——一场从<b>马上比武</b>一路旋转进游乐场的梦。</p>
+      <p class="lede">
+        你现在看到的它是童话：灯光、圆环、上下起伏的马。它的祖先却在真刀真枪地练兵——
+        骑手悬在木马上练习刺杀，后来马不再需要骑手，人反而坐了上来。
+        这一页记录它是怎么转起来的：机构、工匠，还有那台一开就转的游乐场风琴。
+      </p>
+
+      <div class="controls">
+        <button class="lever pulse" id="lever" aria-pressed="false"><span>拉闸 · 开转</span></button>
+        <button class="chip" data-rate="0.55" title="慢速">慢</button>
+        <button class="chip on" data-rate="1" title="正常">常</button>
+        <button class="chip" data-rate="2" title="快速">快</button>
+        <button class="chip on" id="mute" aria-pressed="false" title="音乐开关">♪ 声音开</button>
+      </div>
+      <p class="hint">拉闸后木马开转，并奏响一段合成蒸汽乐（建议开声音；音乐为网页实时合成，非录音）。</p>
+      <div class="ticket">凭此票根 · 绕场一圈 · 概不找零</div>
+    </div>
+
+    <div class="scene-col">
+      <div class="scene stopped" id="scene" role="img" aria-label="一座旋转的六马旋转木马示意动画">
+        <div class="pole" aria-hidden="true"></div>
+        <div class="ring" id="ring">
+          <div class="slot" style="--i:0; color:#f3e7cf; --mane:#c2452d; --saddle:#caa04a">
+            <div class="bob"><svg class="horse"><use href="#horseSym"/></svg></div>
+          </div>
+          <div class="slot" style="--i:1; color:#2f6f6a; --mane:#e8c46a; --saddle:#c2452d">
+            <div class="bob"><svg class="horse"><use href="#horseSym"/></svg></div>
+          </div>
+          <div class="slot" style="--i:2; color:#c2452d; --mane:#f3e7cf; --saddle:#22655f">
+            <div class="bob"><svg class="horse"><use href="#horseSym"/></svg></div>
+          </div>
+          <div class="slot" style="--i:3; color:#e8c46a; --mane:#22655f; --saddle:#c2452d">
+            <div class="bob"><svg class="horse"><use href="#horseSym"/></svg></div>
+          </div>
+          <div class="slot" style="--i:4; color:#f3e7cf; --mane:#22655f; --saddle:#c2452d">
+            <div class="bob"><svg class="horse"><use href="#horseSym"/></svg></div>
+          </div>
+          <div class="slot" style="--i:5; color:#7a4a2f; --mane:#d9a13c; --saddle:#f3e7cf">
+            <div class="bob"><svg class="horse"><use href="#horseSym"/></svg></div>
+          </div>
+        </div>
+        <div class="platform" aria-hidden="true"></div>
+      </div>
+      <p class="scene-caption">六匹马，六十六个齿轮，永远追不上彼此。</p>
+    </div>
+  </div>
+</header>
+
+<div class="stripes thin" aria-hidden="true"></div>
+
+<main>
+
+<!-- ============ 第一圈 · 出身 ============ -->
+<section class="round" id="round1">
+  <div class="round-head reveal">
+    <span class="round-no">第一圈</span>
+    <h2>出身：一场「小战争」</h2>
+  </div>
+  <p class="round-sub reveal">旋转木马的名字，来自骑士的比武场。它的第一份工作是练兵，第二份才是陪玩。</p>
+
+  <div class="tl">
+    <div class="ev reveal">
+      <span class="yr">10 世纪</span><span class="place">阿拉伯 · 摩尔</span>
+      <p>骑手策马疾驰，用长矛去刺悬挂在杆上的圆环——<b>环术</b>（ring jousting）开始流行。这是后来一切「旋转」的预演。</p>
+    </div>
+    <div class="ev reveal">
+      <span class="yr">12 世纪</span><span class="place">阿拉伯 · 土耳其</span>
+      <p>一种骑手之间的游戏在马上民族中传开：彼此抛接一只装满香水的球，失手的人就一身香气，顶着一身香味继续练骑术。意大利人管它叫 <span class="tealb">carosello</span>——「小战争」。英语 carousel、法语 carrousel 都是它的后代。</p>
+    </div>
+    <div class="ev reveal">
+      <span class="yr">1662 年</span><span class="place">巴黎 · 杜乐丽宫</span>
+      <p>路易十四为庆祝王太子出生，在杜乐丽宫庭院办了史上最著名的一场 <span class="tealb">carrousel</span> 比武大会。那个场地沿用至今，仍叫<b>卡鲁塞尔广场</b>（Place du Carrousel）——名字比马活得久。</p>
+    </div>
+    <div class="ev reveal">
+      <span class="yr">17 世纪末</span><span class="place">欧洲</span>
+      <p>贵族练习环术总把马累得够呛，于是出现了<b>练习器</b>：没有腿的木马吊在中轴顶部的转轮上，由骡子、马或人力驱动旋转，骑手骑上去继续练刺环。转起来之后，离心力把木马甩向外侧——「<b>飞马</b>」（flying horses）由此得名。</p>
+    </div>
+    <div class="ev reveal">
+      <span class="yr">18 世纪初</span><span class="place">中欧集市</span>
+      <p>游戏从宫廷流进集市，平民也坐了上去。手艺人冬天雕木马，一家人坐着大车四处巡回演出，靠它过活——游乐场工匠的祖型，就是这么开始的。</p>
+    </div>
+    <div class="ev reveal">
+      <span class="yr">1762 年</span><span class="place">伦敦</span>
+      <p>诗作 <i>Bartleme Fair</i> 描写巴多罗买集市，唱道：<i>「The merry-go-rounds, come who rides?」</i>——这是「merry-go-round」一词已知最早的书面出场。</p>
+    </div>
+    <div class="ev reveal">
+      <span class="yr">1784 年</span><span class="place">纽约</span>
+      <p>纽约市议会通过条例，禁止早期旋转木马运营，理由是<b>不安全</b>。两百多年后，游乐场安全条例越写越厚——开篇议题从来没变过。</p>
+    </div>
+    <div class="ev reveal">
+      <span class="yr">1861 年</span><span class="place"> Bolton，英格兰</span>
+      <p>托马斯·布拉德肖（Thomas Bradshaw）的<b>蒸汽旋转木马</b>在波特市场（Pot Market）集市开张，1863 年获得专利。人类第一次用蒸汽机给童年供能。</p>
+    </div>
+  </div>
+
+  <div class="quote reveal">
+    <p class="zh">「……一座规模巨大的旋转圈，由蒸汽机驱动，转速之猛，真不知道那些大胆的骑手怎么没像炮弹一样被射出去，直接飞到下个月去。」</p>
+    <p class="orig">"…a roundabout of huge proportions, driven by a steam engine which whirled around with such impetuosity, that the wonder is the daring riders are not shot off like cannon-ball, and driven half into the middle of next month."</p>
+    <p class="who">—— 1863 年某报纸对布拉德肖蒸汽木马的描述（转引自谢菲尔德大学国家游乐场与马戏档案馆）</p>
+  </div>
+</section>
+
+<div class="divider" aria-hidden="true"><svg><use href="#horseSym"/></svg></div>
+
+<!-- ============ 第二圈 · 马的身体 ============ -->
+<section class="round" id="round2">
+  <div class="round-head reveal">
+    <span class="round-no teal">第二圈</span>
+    <h2>马的身体：一部机构史</h2>
+  </div>
+  <p class="round-sub reveal">木马会「飞」，也会「跑」——这不是修辞，是曲柄、齿轮和偏心轮的成绩。</p>
+
+  <p class="reveal">
+    19 世纪中叶出现了<b>平台式</b>旋转木马（俗称 <span class="tealb">dobbies</span>）：马不再吊着，而是固定在旋转圆台上，由小马驹或人力推着转。
+    真正的分水岭在 1880 年代：英国机械师弗雷德里克·萨维奇（Frederick Savage）在平台木马上装下
+    <b>齿轮与偏心曲柄</b>（一说机构发明权在诺里奇的罗伯特·蒂德曼 Robert Tidman），木马于是有了上下起伏的「疾驰」动作——
+    他称之为 <span class="tealb">Platform Gallopers</span>。在美国，威廉·F·曼格尔茨（William F. Mangels）改进了这套曲柄机构。
+    再往后，电动机和灯泡接管了一切，旋转木马才长成我们熟悉的模样：灯、镜、金箔，和不知疲倦的马。
+  </p>
+
+  <div class="factbar reveal">
+    <span class="ic">🧭</span>
+    <p><b>冷知识：</b>英国的 gallopers 习惯<b>顺时针</b>转，北美与欧洲大陆则普遍<b>逆时针</b>。坐上去觉得方向「不对」，不是你的错觉，是半球在作怪。</p>
+  </div>
+
+  <h3 class="reveal" style="margin:34px 0 4px;font-size:19px;letter-spacing:.1em">各地怎么叫它</h3>
+  <p class="reveal" style="color:var(--muted);font-size:13.5px">同一台机器，换条语言就换一副名字。</p>
+  <div class="wall">
+    <div class="card reveal"><div class="k">德语</div><div class="v">Karussell</div><div class="d">德语区的集市标准叫法，干脆把词源也转进了自家语言。</div></div>
+    <div class="card reveal"><div class="k">法语</div><div class="v">manège de chevaux de bois</div><div class="d">直译：木马术场。骑士气质保留到了最后。</div></div>
+    <div class="card reveal"><div class="k">英语（英国）</div><div class="v">gallopers · roundabouts</div><div class="d">galloper 意为「疾驰者」，说的就是那排上下起伏的马。</div></div>
+    <div class="card reveal"><div class="k">英语（美国）</div><div class="v">merry-go-round</div><div class="d">另有 whirligig、flying jenny、dip-twister、flying horses 等十几种俗名。</div></div>
+    <div class="card reveal"><div class="k">意大利语</div><div class="v">torneo</div><div class="d">本义即「比武大会」——绕了一圈，又回到了祖先。</div></div>
+    <div class="card reveal"><div class="k">西班牙语</div><div class="v">cabillitos · tío vivo</div><div class="d">集市上的叫法，活泼得像马掌敲在冻土上。</div></div>
+    <div class="card reveal"><div class="k">汉语</div><div class="v">旋转木马 · 木马</div><div class="d">直白到了极点：会旋转的木头马。够了，还需要什么。</div></div>
+  </div>
+
+  <h3 class="reveal" style="margin:34px 0 4px;font-size:19px;letter-spacing:.1em">造马的人</h3>
+  <div class="wall">
+    <div class="card reveal">
+      <div class="k">英格兰 · 金斯林</div><div class="v">Frederick Savage</div>
+      <div class="d">农用机械师出身，后来成为游乐场机械首席创新者：平台疾驰机、platform-slide（转速加快时木马随之外摆几度）皆出其手，1902 年目录里自称「把一切新奇的玩意儿都注册了专利」。</div>
+    </div>
+    <div class="card reveal">
+      <div class="k">美国 · 费城</div><div class="v">Dentzel 父子</div>
+      <div class="d">Gustav Dentzel 于 1860 年代创业，以写实木雕马闻名，旗下有最好的雕刻师 Daniel C. Muller 与专攻奇珍异兽的 Salvatore Cernigliaro。公司一直开到 1928 年。</div>
+    </div>
+    <div class="card reveal">
+      <div class="k">美国 · 费城</div><div class="v">Philadelphia Toboggan Co.（PTC）</div>
+      <div class="d">另一家木马大厂。其名下的 PTC #6（1905 年制）今存科罗拉多州 Kit Carson 县，1979 年列为美国国家历史遗迹，1987 年成为国家历史地标。</div>
+    </div>
+    <div class="card reveal">
+      <div class="k">美国 · 艾奥瓦</div><div class="v">William Schneider</div>
+      <div class="d">1871 年 7 月 25 日，拿到美国第一张旋转木马专利。2014 年起，全国旋转木马协会把每年 7 月 25 日定为「全国旋转木马日」。</div>
+    </div>
+  </div>
+</section>
+
+<div class="divider" aria-hidden="true"><svg><use href="#horseSym"/></svg></div>
+
+<!-- ============ 第三圈 · 音乐 ============ -->
+<section class="round" id="round3">
+  <div class="round-head reveal">
+    <span class="round-no gold">第三圈</span>
+    <h2>音乐：一开就转的琴</h2>
+  </div>
+  <p class="round-sub reveal">旋转木马的转，从来不是孤零零地转。先有曲子，后有旋转——至少已知最早的一台是这样。</p>
+
+  <div class="quote reveal">
+    <p class="zh">
+      1803 年，伦敦，发明家约翰·约瑟夫·默林（John Joseph Merlin）在「机械博物馆」里摆了一台旋转木马：
+      马「悬空浮于一杆之上」，并与一件「奏出完整协奏曲的大乐器」相连——<b>第一个音符响起，木马开始旋转，每匹马随之作出疾驰的动作</b>。
+      默林没有申请专利，工程师们纷纷前来仿制。音乐与运动的联动，从那时起就是这台机器的默认设置。
+    </p>
+    <p class="who">—— 据维基百科「Carousel」条目转述的早期记载</p>
+  </div>
+
+  <p class="reveal">
+    早年的伴奏简陋得可怜：一位鼓手、一位笛手，两人乐队。很快，德国进的<b>气驱动游乐场风琴</b>（band organ）成了标配
+    （Bruder 家族、Frati、A. Ruth und Sohn 等厂）。1892 年，尤金·德莱里斯特（Eugene DeKleist）
+    用 <b>1 美元</b>从 Armitage-Herschell 公司买到地皮，在纽约州北托纳万达办起桶风琴厂，专供美国各木马厂；
+    1908 年该厂卖给伍利策（Wurlitzer），从此「伍利策」成了木马音乐的同义词。
+  </p>
+
+  <div class="stats">
+    <div class="stat reveal"><b>255</b><span>支音管<br>Style 155「Monster」军乐队风琴<br>21 支铜管小号、10 支长号<br>每个音配 4 支短笛</span></div>
+    <div class="stat reveal"><b>510</b><span>支音管<br>Style 180，伍利策史上最大<br>1922–1930 仅造 5 台<br>存世 3 台</span></div>
+    <div class="stat reveal"><b>$1</b><span>德莱里斯特的建厂地皮价<br>（由木马厂主人折价相赠）</span></div>
+    <div class="stat reveal"><b>1803</b><span>默林的伦敦木马：<br>音乐一响，自动开转</span></div>
+  </div>
+
+  <p class="reveal">
+    它的「乐谱」是<b>打孔纸卷</b>：纸卷上的孔位就是音符，纸卷转过滚筒，军乐便倾泻而出。
+    1906 年伍利策目录夸那台「Monster」<b>「响到能盖过最大溜冰场里的冰刀声」</b>——今天，
+    幸存的原版 Style 155 纸卷只剩约 17 卷，由收藏家与修复师（如 Art Reblitz）数字化、翻录，让一个世纪前的集市重新开嗓。
+  </p>
+
+  <div class="rollwrap reveal">
+    <div class="roll" aria-hidden="true"></div>
+    <p class="roll-label">纸卷在走，孔就是音符（示意图）</p>
+  </div>
+
+  <p class="reveal">
+    在收音机普及之前，游乐场风琴是大众流行音乐最重要的出口之一：它立在园区入口，
+    既是「开门营业」的广告，也是气氛本身。许多游艺园的第一台设备不是木马，而是琴——
+    <b>先听见，才看见</b>。
+  </p>
+</section>
+
+<div class="divider" aria-hidden="true"><svg><use href="#horseSym"/></svg></div>
+
+<!-- ============ 尾声 ============ -->
+<section class="coda" id="coda">
+  <div class="round-head reveal">
+    <span class="round-no">尾声</span>
+    <h2>它今天还在转</h2>
+  </div>
+
+  <div class="coda-card reveal">
+    <h3>亚瑟王之马（King Arthur Carrousel）</h3>
+    <p>1922 年制造的 Dentzel 型木马，最初安放在多伦多 Sunnyside 公园：68 匹疾驰木马加 1 辆马车。1955 年整体迁往加利福尼亚的迪士尼乐园，至今仍在运转——世界上最有名的旋转木马之一，已经转了一百多岁。</p>
+    <h3 style="margin-top:20px">铜环传统（brass ring）</h3>
+    <p>19 世纪末起，乘马时盛行一个游戏：疾驰而过时伸手去抓马旁悬挂的<b>铜环</b>，抓到者可免费再坐一圈（或换一份奖品）。骑士们当年用长矛刺的环，如今要用一只手去捞——武器变成了运气，刺杀变成了彩头。</p>
+    <h3 style="margin-top:20px">舞台上的木马</h3>
+    <p>1945 年，理查德·罗杰斯与奥斯卡·汉默斯坦二世把匈牙利剧作家莫纳·费伦茨的悲剧《Liliom》改成音乐剧《Carousel》，插曲《If I Loved You》《You'll Never Walk Alone》传唱至今。旋转木马从此有了双重身份：游乐设施，与心碎的隐喻。</p>
+    <button class="ringbtn" id="ringBtn">🏅 试试抓铜环</button>
+  </div>
+
+  <p class="closing reveal">
+    下次路过游乐场，听见那段有点走调的圆舞曲，记得：<br>
+    那些马曾经学的是<span class="red">打仗</span>，后来学的是<span class="red">飞</span>，<br>
+    现在它们什么也不用学——只需要一圈一圈地，替你回到小时候。
+  </p>
+</section>
+
+</main>
+
+<!-- ============ 页脚 ============ -->
+<footer>
+  <div class="wrap">
+    <h4>史实来源</h4>
+    <ul>
+      <li>Wikipedia — “Carousel”（起源、环术、1662 年杜乐丽宫 carrousel、默林 1803、布拉德肖 1861、萨维奇机构、施耐德专利、英/美旋转方向、各地名称）</li>
+      <li>Smithsonian Magazine — “The Dizzy History of Carousels Begins With Knights”（2017，carosello「小战争」与早期动力）</li>
+      <li>vintagecarousels.com — “A Brief History of the Carousel”（平台式发展、Tidman 曲柄、纸卷风琴与名称流变）</li>
+      <li>Herschell Carrousel Factory Museum — “From Horses to Steam” 及词源考</li>
+      <li>美国国会图书馆 HABS 档案 — Glen Echo Park（Dentzel 公司与伍利策 165 型风琴）</li>
+      <li>Mechanical Music Digest / Art Reblitz — 伍利策 Style 155「Monster」与 Style 180 风琴档案</li>
+      <li>National Carousel Association — 经典木马普查（King Arthur Carrousel 数据）</li>
+    </ul>
+    <div class="colophon">
+      <span>本页由「网页工厂」PB 工位独立制作 · 2026-12-28</span>
+      <span>单文件 · 无外部资源 · 音乐为 Web Audio 实时合成</span>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(s){ return document.querySelector(s); };
+
+  /* ================= 旋转木马控制 ================= */
+  var scene = $('#scene'), ring = $('#ring'), lever = $('#lever'), muteBtn = $('#mute');
+  var running = false, muted = false, rate = 1;
+
+  function applyRate(r){
+    rate = r;
+    /* 用 CSS 变量改动画时长：兼容性最稳，相位略跳无碍 */
+    scene.style.setProperty('--spin', (9/r) + 's');
+    scene.style.setProperty('--bob', (1.7/r) + 's');
+  }
+
+  lever.addEventListener('click', function(){
+    running = !running;
+    scene.classList.toggle('stopped', !running);
+    lever.classList.remove('pulse');
+    lever.setAttribute('aria-pressed', String(running));
+    lever.querySelector('span').textContent = running ? '停车' : '拉闸 · 开转';
+    if (running) { startMusic(); } else { stopMusic(); }
+  });
+
+  document.querySelectorAll('.chip[data-rate]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.chip[data-rate]').forEach(function(b){ b.classList.remove('on'); });
+      btn.classList.add('on');
+      applyRate(parseFloat(btn.dataset.rate));
+    });
+  });
+
+  muteBtn.addEventListener('click', function(){
+    muted = !muted;
+    muteBtn.textContent = muted ? '♪ 声音关' : '♪ 声音开';
+    muteBtn.setAttribute('aria-pressed', String(muted));
+    muteBtn.classList.toggle('on', !muted);
+    if (master) master.gain.setTargetAtTime(muted ? 0 : 0.9, ac.currentTime, 0.05);
+  });
+
+  /* ================= 蒸汽圆舞曲（Web Audio 实时合成） ================= */
+  var ac = null, master = null, filt = null, timerId = null;
+  var playing = false, nextBarTime = 0, barIdx = 0;
+  var BPM = 126, BEAT = 60/BPM, BAR = 3*BEAT;
+
+  var SEMI = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+  function freq(name){
+    var m = name.match(/^([A-G])(#|b)?(-?\d)$/);
+    var v = 12*(parseInt(m[3],10)+1) + SEMI[m[1]];
+    if (m[2] === '#') v++; else if (m[2] === 'b') v--;
+    return 440 * Math.pow(2, (v-69)/12);
+  }
+
+  /* F 大调 3/4 小圆舞曲，8 小节循环 */
+  var MEL = [
+    [['F4',1],['A4',1],['C5',1]],
+    [['D5',1.5],['Bb4',0.5],['C5',1]],
+    [['A4',1],['F4',1],['A4',1]],
+    [['G4',2],null],
+    [['F4',1],['A4',1],['C5',1]],
+    [['Bb4',1.5],['G4',0.5],['Bb4',1]],
+    [['C5',1],['Bb4',1],['A4',1]],
+    [['G4',3]]
+  ];
+  var BASS  = ['F2','Bb2','D3','G2','F2','Bb2','C3','G2'];
+  var CHORD = [
+    ['F3','A3','C4'], ['Bb3','D4','F4'], ['F3','A3','D4'], ['G3','B3','D4'],
+    ['F3','A3','C4'], ['Bb3','D4','F4'], ['G3','C4','E4'], ['G3','B3','D4']
+  ];
+
+  function voice(f, t, dur, type, vol, vib){
+    var o1 = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain();
+    o1.type = type; o2.type = type;
+    o1.frequency.value = f; o2.frequency.value = f*1.006;
+    o1.connect(g); o2.connect(g); g.connect(filt);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t+0.02);
+    g.gain.setValueAtTime(vol, Math.max(t+0.03, t+dur-0.07));
+    g.gain.linearRampToValueAtTime(0.0001, t+dur);
+    if (vib){
+      var lfo = ac.createOscillator(), lg = ac.createGain();
+      lfo.frequency.value = 5.2; lg.gain.value = 3.5;
+      lfo.connect(lg); lg.connect(o1.frequency); lg.connect(o2.frequency);
+      lfo.start(t); lfo.stop(t+dur+0.1);
+    }
+    o1.start(t); o2.start(t);
+    o1.stop(t+dur+0.05); o2.stop(t+dur+0.05);
+  }
+
+  function playBar(i, t){
+    /* 旋律 */
+    var cursor = 0;
+    MEL[i].forEach(function(ev){
+      if (!ev) return;
+      voice(freq(ev[0]), t + cursor*BEAT, ev[1]*BEAT*0.92, 'square', 0.085, true);
+      cursor += ev[1];
+    });
+    /* 低音：每小节第一拍 */
+    voice(freq(BASS[i]), t, BEAT*0.9, 'triangle', 0.13, false);
+    /* 和弦：第二、三拍短促伴奏（oom-pah-pah） */
+    [1,2].forEach(function(b){
+      CHORD[i].forEach(function(n){
+        voice(freq(n), t + b*BEAT, BEAT*0.42, 'triangle', 0.032, false);
+      });
+    });
+  }
+
+  function tick(){
+    while (nextBarTime < ac.currentTime + 0.35){
+      playBar(barIdx % 8, nextBarTime);
+      nextBarTime += BAR;
+      barIdx++;
+    }
+  }
+
+  function startMusic(){
+    if (!ac){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ac = new AC();
+      filt = ac.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value = 3200;
+      var comp = ac.createDynamicsCompressor();
+      master = ac.createGain(); master.gain.value = muted ? 0 : 0.9;
+      filt.connect(comp); comp.connect(master); master.connect(ac.destination);
+    }
+    if (ac.state === 'suspended') ac.resume();
+    if (playing) return;
+    playing = true;
+    nextBarTime = ac.currentTime + 0.06;
+    barIdx = 0;
+    timerId = setInterval(tick, 90);
+    tick();
+  }
+
+  function stopMusic(){
+    playing = false;
+    if (timerId){ clearInterval(timerId); timerId = null; }
+  }
+
+  /* ================= 铜环彩蛋 ================= */
+  var toast = $('#toast'), toastTimer = null;
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 2600);
+  }
+  $('#ringBtn').addEventListener('click', function(){
+    showToast('🎉 叮——抓到铜环！免费再坐一圈（已为你加速）');
+    var on = scene.classList.contains('stopped');
+    if (!on){
+      applyRate(2.6);
+      setTimeout(function(){
+        var cur = document.querySelector('.chip[data-rate].on');
+        applyRate(cur ? parseFloat(cur.dataset.rate) : 1);
+      }, 2600);
+    }
+  });
+
+  /* ================= 滚动显现 ================= */
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, {threshold: 0.12});
+    document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+  } else {
+    document.querySelectorAll('.reveal').forEach(function(el){ el.classList.add('in'); });
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="极光观测手账：当太阳风撞进地球磁场。光帐图谱、 emission 光谱、两千年观测史、各地神话与今天的追光指南——一页读完地球夜空最壮观的放电。">
+<meta name="author" content="网页工厂 · 工位 PA">
+<title>当太阳风撞进地球磁场 · 极光观测手账</title>
+<style>
+/* ============================================================
+   极光观测手账 AURORA FIELD NOTES
+   冷夜蓝 · 发光帘幕 · 观测档案版式
+   ============================================================ */
+:root{
+  --bg-0:#04070f;
+  --bg-1:#070d1c;
+  --bg-2:#0b1428;
+  --panel:rgba(14,24,46,.55);
+  --panel-solid:#0e1830;
+  --line:rgba(122,156,214,.16);
+  --line-hi:rgba(122,156,214,.34);
+  --ink:#dde6f5;
+  --ink-dim:#8fa0bd;
+  --ink-faint:#5c6b88;
+  --green:#54ffb2;
+  --teal:#3ee6cf;
+  --violet:#9b7bff;
+  --rose:#ff7a8a;
+  --red:#ff6b5e;
+  --amber:#ffc46b;
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+  --mono:"SF Mono","JetBrains Mono",Consolas,"Courier New",monospace;
+  /* 由 Kp 滑块驱动 */
+  --kp:0.35;            /* 0~1 */
+  --aurora-op:calc(0.28 + var(--kp)*0.72);
+  --aurora-h:calc(38% + var(--kp)*34%);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg-0);
+  color:var(--ink);
+  font-family:var(--serif);
+  font-size:17px;
+  line-height:2.02;
+  letter-spacing:.02em;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+::selection{background:rgba(84,255,178,.25);color:#fff;}
+a{color:var(--teal);text-decoration:none;}
+
+/* ---------- 页底微光 ---------- */
+body::after{
+  content:"";position:fixed;left:0;right:0;bottom:0;height:26vh;
+  background:linear-gradient(to top,rgba(11,20,40,.9),transparent);
+  pointer-events:none;z-index:2;
+}
+
+.wrap{max-width:1020px;margin:0 auto;padding:0 1.5rem;position:relative;z-index:3;}
+
+/* ============ HERO 夜空 ============ */
+.hero{
+  position:relative;min-height:100svh;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  text-align:center;
+  background:
+    radial-gradient(1200px 500px at 50% 118%, rgba(20,40,80,.55), transparent 60%),
+    linear-gradient(180deg,#020409 0%, #050b18 55%, #081226 100%);
+}
+/* 星空（JS 注入 box-shadow） */
+#stars,#stars2{position:absolute;inset:0;pointer-events:none;}
+#stars i,#stars2 i{
+  position:absolute;width:1px;height:1px;border-radius:50%;background:transparent;
+}
+#stars{animation:twinkle 7s ease-in-out infinite alternate;}
+@keyframes twinkle{from{opacity:.75}to{opacity:1}}
+
+/* 极光帘幕：三层漂移的模糊光带 */
+.aurora{
+  position:absolute;left:-25%;right:-25%;top:0;height:var(--aurora-h);
+  pointer-events:none;transition:height 1.2s ease;
+  -webkit-mask-image:linear-gradient(180deg,#000 55%,transparent 100%);
+  mask-image:linear-gradient(180deg,#000 55%,transparent 100%);
+}
+.curtain{
+  position:absolute;inset:-20% -10%;
+  filter:blur(34px) saturate(1.15);
+  mix-blend-mode:screen;
+  opacity:var(--aurora-op);
+  will-change:transform,opacity;
+}
+.curtain.c1{
+  background:repeating-linear-gradient(96deg,
+    transparent 0px, transparent 46px,
+    rgba(84,255,178,.5) 70px, rgba(62,230,207,.28) 96px,
+    transparent 130px, transparent 210px);
+  animation:drift1 17s ease-in-out infinite alternate;
+}
+.curtain.c2{
+  background:repeating-linear-gradient(84deg,
+    transparent 0px, transparent 70px,
+    rgba(155,123,255,.34) 100px, rgba(84,255,178,.2) 128px,
+    transparent 168px, transparent 260px);
+  animation:drift2 23s ease-in-out infinite alternate;
+}
+.curtain.c3{
+  background:repeating-linear-gradient(100deg,
+    transparent 0px, transparent 90px,
+    rgba(255,107,94,.16) 120px, rgba(155,123,255,.14) 140px,
+    transparent 180px, transparent 300px);
+  animation:drift3 31s ease-in-out infinite alternate;
+}
+@keyframes drift1{
+  from{transform:translateX(-4%) skewX(-7deg) scaleY(.9);}
+  to{transform:translateX(4%) skewX(6deg) scaleY(1.15);}
+}
+@keyframes drift2{
+  from{transform:translateX(5%) skewX(5deg) scaleY(1.1);}
+  to{transform:translateX(-5%) skewX(-8deg) scaleY(.85);}
+}
+@keyframes drift3{
+  from{transform:translateX(-6%) scaleY(.8);}
+  to{transform:translateX(6%) scaleY(1.25);}
+}
+/* 地平线剪影 */
+.ridge{
+  position:absolute;left:0;right:0;bottom:0;height:16vh;z-index:2;pointer-events:none;
+  background:
+    radial-gradient(120% 90px at 18% 100%, #01030a 62%, transparent 63%),
+    radial-gradient(140% 130px at 55% 100%, #01030a 58%, transparent 59%),
+    radial-gradient(110% 70px at 86% 100%, #01030a 64%, transparent 65%),
+    linear-gradient(to top,#01030a 34%,transparent);
+}
+
+.hero-inner{position:relative;z-index:3;padding:0 1.4rem;}
+.hero .kicker{
+  font-family:var(--sans);font-size:.8rem;letter-spacing:.62em;text-indent:.62em;
+  color:var(--ink-dim);text-transform:uppercase;margin-bottom:1.6rem;
+}
+.hero h1{
+  font-size:clamp(2.1rem,6vw,4.3rem);
+  font-weight:700;letter-spacing:.12em;line-height:1.32;
+  text-shadow:0 0 42px rgba(84,255,178,.22);
+}
+.hero h1 .glow{
+  color:var(--green);
+  text-shadow:0 0 18px rgba(84,255,178,.65),0 0 60px rgba(84,255,178,.35);
+}
+.hero .sub{
+  margin-top:1.4rem;color:var(--ink-dim);font-size:1.02rem;letter-spacing:.14em;
+}
+.hero .sub em{font-style:normal;color:var(--teal);}
+
+/* Kp 滑块 */
+.kp-box{
+  margin-top:3rem;display:inline-block;text-align:left;
+  background:rgba(6,12,26,.62);border:1px solid var(--line);
+  border-radius:14px;padding:1.3rem 1.6rem 1.15rem;backdrop-filter:blur(6px);
+  min-width:min(430px,88vw);
+}
+.kp-box .kp-title{
+  font-family:var(--sans);font-size:.74rem;letter-spacing:.34em;color:var(--ink-faint);
+  display:flex;justify-content:space-between;margin-bottom:.7rem;
+}
+.kp-row{display:flex;align-items:center;gap:1rem;}
+input[type=range].kp{
+  -webkit-appearance:none;appearance:none;flex:1;height:4px;border-radius:2px;
+  background:linear-gradient(90deg,#27407a,var(--teal) 55%,var(--violet) 80%,var(--rose));
+  outline:none;cursor:pointer;
+}
+input[type=range].kp::-webkit-slider-thumb{
+  -webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+  background:#eafff5;border:2px solid var(--teal);
+  box-shadow:0 0 12px rgba(62,230,207,.8);cursor:grab;
+}
+input[type=range].kp::-moz-range-thumb{
+  width:16px;height:16px;border-radius:50%;background:#eafff5;
+  border:2px solid var(--teal);box-shadow:0 0 12px rgba(62,230,207,.8);cursor:grab;
+}
+#kpVal{
+  font-family:var(--mono);font-size:1.5rem;color:var(--green);min-width:2.4em;text-align:right;
+  text-shadow:0 0 14px rgba(84,255,178,.5);
+}
+#kpDesc{
+  margin-top:.75rem;font-size:.86rem;color:var(--ink-dim);line-height:1.75;min-height:3.4em;
+}
+#kpDesc b{color:var(--amber);font-weight:600;}
+
+.scroll-cue{
+  position:absolute;bottom:3.2vh;left:50%;transform:translateX(-50%);z-index:4;
+  font-family:var(--sans);font-size:.7rem;letter-spacing:.4em;color:var(--ink-faint);
+  animation:cue 2.6s ease-in-out infinite;
+}
+@keyframes cue{0%,100%{transform:translate(-50%,0);opacity:.5}50%{transform:translate(-50%,9px);opacity:1}}
+
+/* ============ 章节骨架 ============ */
+section.chapter{padding:6.5rem 0 5.5rem;position:relative;}
+section.chapter + section.chapter{border-top:1px solid var(--line);}
+.sec-head{margin-bottom:3.2rem;position:relative;}
+.sec-head .vol{
+  position:absolute;right:0;top:-2.6rem;font-size:7.5rem;line-height:1;
+  color:rgba(122,156,214,.07);font-weight:700;pointer-events:none;user-select:none;
+  font-family:var(--serif);
+}
+.sec-head .tag{
+  font-family:var(--sans);font-size:.74rem;letter-spacing:.5em;color:var(--teal);
+  text-transform:uppercase;display:block;margin-bottom:.8rem;
+}
+.sec-head h2{
+  font-size:clamp(1.5rem,3.4vw,2.2rem);letter-spacing:.1em;font-weight:700;
+}
+.sec-head .lede{margin-top:1rem;color:var(--ink-dim);max-width:44em;}
+
+/* 滚动浮现 */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .9s ease,transform .9s ease;}
+.reveal.in{opacity:1;transform:none;}
+
+/* ============ 卷一 · 夜晚 ============ */
+.night-prose{max-width:41em;margin:0 auto;}
+.night-prose p{margin-bottom:1.6em;}
+.night-prose p:first-of-type::first-letter{
+  font-size:3.1em;float:left;line-height:.9;padding:.12em .18em 0 0;color:var(--green);
+}
+.time-stamp{
+  font-family:var(--mono);color:var(--teal);font-size:.9em;letter-spacing:.08em;
+}
+
+/* ============ 卷二 · 图谱 ============ */
+.forms{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.2rem;}
+.form-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:1.4rem 1.5rem 1.2rem;transition:border-color .35s,transform .35s,box-shadow .35s;
+  position:relative;overflow:hidden;
+}
+.form-card:hover{
+  border-color:var(--line-hi);transform:translateY(-4px);
+  box-shadow:0 14px 40px rgba(2,6,18,.6),0 0 0 1px rgba(84,255,178,.08);
+}
+.form-card svg{width:100%;height:86px;display:block;margin-bottom:.9rem;}
+.form-card h3{font-size:1.08rem;letter-spacing:.12em;margin-bottom:.15rem;}
+.form-card .en{font-family:var(--mono);font-size:.72rem;color:var(--ink-faint);letter-spacing:.14em;display:block;margin-bottom:.6rem;}
+.form-card p{font-size:.9rem;color:var(--ink-dim);line-height:1.85;}
+
+/* ============ 卷三 · 颜色 ============ */
+.spectrum{
+  position:relative;height:64px;border-radius:10px;margin:2.6rem 0 4.6rem;
+  background:linear-gradient(90deg,
+    #1a0533 0%, #3b0d8f 8%, #2743ff 18%, #00c8ff 30%, #00e07a 44%,
+    #b7e62e 52%, #ffd23e 62%, #ff8a2e 74%, #ff3b2e 88%, #7a0d0d 100%);
+  border:1px solid var(--line);
+}
+.spectrum .mark{
+  position:absolute;top:-8px;bottom:-8px;width:2px;background:rgba(255,255,255,.85);
+  box-shadow:0 0 8px rgba(255,255,255,.7);
+}
+.spectrum .mark span{
+  position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;
+  font-family:var(--mono);font-size:.72rem;color:var(--ink);
+  background:rgba(4,8,18,.82);padding:.14em .55em;border-radius:6px;border:1px solid var(--line);
+}
+.spectrum .mark.up span{top:-2.1em;}
+.spectrum .mark.down span{bottom:-2.1em;}
+.spectrum .axis{
+  position:absolute;left:0;right:0;bottom:-1.7rem;display:flex;justify-content:space-between;
+  font-family:var(--mono);font-size:.7rem;color:var(--ink-faint);
+}
+.emission{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1.1rem;}
+.em-card{
+  border:1px solid var(--line);border-radius:12px;padding:1.2rem 1.3rem;background:var(--panel);
+}
+.em-card .nm{font-family:var(--mono);font-size:.8rem;letter-spacing:.1em;}
+.em-card .big{font-size:1.7rem;font-weight:700;margin:.2rem 0 .1rem;font-family:var(--mono);}
+.em-card .alt{font-size:.86rem;color:var(--ink-dim);line-height:1.8;}
+.g-green{color:var(--green);text-shadow:0 0 16px rgba(84,255,178,.5);}
+.g-red{color:var(--red);text-shadow:0 0 16px rgba(255,107,94,.4);}
+.g-blue{color:#7fb4ff;text-shadow:0 0 16px rgba(127,180,255,.4);}
+.g-violet{color:var(--violet);text-shadow:0 0 16px rgba(155,123,255,.4);}
+.note-box{
+  margin-top:2.4rem;border-left:3px solid var(--teal);background:rgba(62,230,207,.05);
+  padding:1.1rem 1.4rem;border-radius:0 10px 10px 0;font-size:.95rem;color:var(--ink-dim);
+}
+.note-box b{color:var(--ink);}
+
+/* ============ 卷四 · 机器 ============ */
+.machine{display:grid;grid-template-columns:1.05fr .95fr;gap:2.6rem;align-items:center;}
+@media (max-width:840px){.machine{grid-template-columns:1fr;}}
+.steps{counter-reset:st;}
+.step{
+  position:relative;padding:0 0 1.9rem 3.4rem;counter-increment:st;
+}
+.step::before{
+  content:counter(st,decimal-leading-zero);
+  position:absolute;left:0;top:.15em;font-family:var(--mono);font-size:.95rem;
+  color:var(--green);border:1px solid rgba(84,255,178,.35);border-radius:8px;
+  width:2.3em;height:2.3em;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 14px rgba(84,255,178,.12) inset;
+}
+.step::after{
+  content:"";position:absolute;left:1.14em;top:2.9em;bottom:.3em;width:1px;
+  background:linear-gradient(rgba(84,255,178,.4),rgba(84,255,178,.04));
+}
+.step:last-child::after{display:none;}
+.step h3{font-size:1.05rem;letter-spacing:.1em;margin-bottom:.3rem;}
+.step p{font-size:.93rem;color:var(--ink-dim);line-height:1.9;}
+.step p b{color:var(--ink);font-weight:600;}
+.magnet svg{width:100%;height:auto;display:block;}
+.magnet .cap{font-family:var(--mono);font-size:.72rem;color:var(--ink-faint);text-align:center;margin-top:.6rem;letter-spacing:.1em;}
+
+/* ============ 卷五 · 称呼 ============ */
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.2rem;}
+.name-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.5rem 1.6rem;
+  position:relative;overflow:hidden;
+}
+.name-card::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:linear-gradient(var(--green),var(--violet));opacity:.7;
+}
+.name-card .region{
+  font-family:var(--sans);font-size:.72rem;letter-spacing:.3em;color:var(--ink-faint);
+  text-transform:uppercase;margin-bottom:.5rem;
+}
+.name-card .native{font-size:1.25rem;letter-spacing:.06em;color:var(--ink);margin-bottom:.1rem;}
+.name-card .roman{font-family:var(--mono);font-size:.78rem;color:var(--teal);margin-bottom:.7rem;}
+.name-card p{font-size:.9rem;color:var(--ink-dim);line-height:1.9;}
+.name-card p i{color:var(--ink);font-style:normal;}
+
+/* ============ 卷六 · 时间线 ============ */
+.timeline{position:relative;margin-left:.6rem;}
+.timeline::before{
+  content:"";position:absolute;left:0;top:.4rem;bottom:.4rem;width:1px;
+  background:linear-gradient(rgba(62,230,207,.5),rgba(155,123,255,.35),transparent);
+}
+.tl-item{position:relative;padding:0 0 2.3rem 2.4rem;}
+.tl-item::before{
+  content:"";position:absolute;left:-4px;top:.62em;width:9px;height:9px;border-radius:50%;
+  background:var(--bg-0);border:2px solid var(--teal);box-shadow:0 0 10px rgba(62,230,207,.55);
+}
+.tl-item.hot::before{border-color:var(--rose);box-shadow:0 0 12px rgba(255,122,138,.7);}
+.tl-item .yr{font-family:var(--mono);font-size:.86rem;color:var(--green);letter-spacing:.1em;}
+.tl-item.hot .yr{color:var(--rose);}
+.tl-item h3{font-size:1.06rem;letter-spacing:.08em;margin:.15rem 0 .3rem;}
+.tl-item p{font-size:.92rem;color:var(--ink-dim);line-height:1.9;max-width:42em;}
+
+/* ============ 卷七 · 邻星 ============ */
+.planets{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.1rem;}
+.planet{
+  border:1px solid var(--line);border-radius:14px;padding:1.4rem;background:var(--panel);
+  text-align:left;
+}
+.planet .orb{
+  width:54px;height:54px;border-radius:50%;margin-bottom:1rem;position:relative;
+  box-shadow:inset -8px -6px 18px rgba(0,0,0,.55);
+}
+.planet .orb::after{
+  content:"";position:absolute;left:-14%;right:-14%;top:18%;height:16%;border-radius:50%;
+  filter:blur(3px);opacity:.9;
+}
+.orb.jupiter{background:radial-gradient(circle at 32% 30%,#e8d3ae,#b98d5a 55%,#6e4a2c);}
+.orb.jupiter::after{background:linear-gradient(90deg,transparent,var(--green),var(--violet),transparent);}
+.orb.saturn{background:radial-gradient(circle at 32% 30%,#f0e2b8,#c9ab6e 60%,#7a5c33);}
+.orb.saturn::after{background:linear-gradient(90deg,transparent,#7fb4ff,transparent);}
+.orb.mars{background:radial-gradient(circle at 32% 30%,#e08a5e,#a34d2c 60%,#4f2313);}
+.orb.mars::after{background:linear-gradient(90deg,transparent,#c9a2ff,transparent);opacity:.6;}
+.orb.uranus{background:radial-gradient(circle at 32% 30%,#c8f0f2,#6fb9c9 60%,#2c6272);}
+.orb.uranus::after{background:linear-gradient(90deg,transparent,#9be8ff,transparent);opacity:.75;}
+.planet h3{font-size:1.02rem;letter-spacing:.1em;margin-bottom:.4rem;}
+.planet p{font-size:.88rem;color:var(--ink-dim);line-height:1.85;}
+
+/* ============ 卷八 · 追光 ============ */
+.chase{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.2rem;}
+.chase-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.5rem 1.6rem;
+}
+.chase-card h3{
+  font-size:1rem;letter-spacing:.14em;margin-bottom:.8rem;color:var(--teal);
+  display:flex;align-items:center;gap:.6em;
+}
+.chase-card h3::before{content:"◈";color:var(--green);font-size:.8em;}
+.chase-card ul{list-style:none;}
+.chase-card li{
+  font-size:.9rem;color:var(--ink-dim);line-height:1.85;padding-left:1.2em;position:relative;margin-bottom:.45em;
+}
+.chase-card li::before{content:"—";position:absolute;left:0;color:var(--ink-faint);}
+.chase-card li b{color:var(--ink);font-weight:600;}
+
+/* ============ 尾声 ============ */
+.epilogue{padding:7rem 0 6rem;text-align:center;position:relative;}
+.epilogue .quote{
+  font-size:clamp(1.15rem,2.6vw,1.5rem);line-height:2.2;letter-spacing:.1em;max-width:36em;margin:0 auto;
+}
+.epilogue .quote em{font-style:normal;color:var(--green);text-shadow:0 0 18px rgba(84,255,178,.4);}
+.epilogue .sig{
+  margin-top:2.6rem;font-family:var(--sans);font-size:.76rem;letter-spacing:.4em;color:var(--ink-faint);
+}
+.colophon{
+  border-top:1px solid var(--line);padding:2.2rem 0 3rem;
+  font-size:.8rem;color:var(--ink-faint);line-height:1.9;
+}
+.colophon .row{display:flex;justify-content:space-between;gap:2rem;flex-wrap:wrap;}
+.colophon b{color:var(--ink-dim);font-weight:600;}
+
+@media (prefers-reduced-motion:reduce){
+  .curtain,#stars{animation:none;}
+  .reveal{opacity:1;transform:none;transition:none;}
+  .scroll-cue{animation:none;}
+}
+@media (max-width:640px){
+  body{font-size:16px;}
+  .sec-head .vol{font-size:4.6rem;top:-1.6rem;}
+  .spectrum .mark.down span{bottom:-2.6em;}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= HERO ================= -->
+<header class="hero" id="top">
+  <div id="stars"></div>
+  <div class="aurora" aria-hidden="true">
+    <div class="curtain c1"></div>
+    <div class="curtain c2"></div>
+    <div class="curtain c3"></div>
+  </div>
+  <div class="ridge" aria-hidden="true"></div>
+
+  <div class="hero-inner">
+    <div class="kicker">AURORA FIELD NOTES · 极光观测手账</div>
+    <h1>当太阳风<br><span class="glow">撞进</span>地球磁场</h1>
+    <p class="sub">太阳每秒抛出一百万吨带电粒子，地球用磁场接住了它——<br>接住的地方，<em>夜空亮了起来</em>。</p>
+
+    <div class="kp-box" role="group" aria-label="地磁指数模拟">
+      <div class="kp-title"><span>模拟 · 地磁指数 Kp</span><span>0 — 9</span></div>
+      <div class="kp-row">
+        <input type="range" class="kp" id="kpSlider" min="0" max="9" step="1" value="3" aria-label="Kp 指数滑块">
+        <span id="kpVal">Kp3</span>
+      </div>
+      <p id="kpDesc"></p>
+    </div>
+  </div>
+  <div class="scroll-cue">向 下 滚 动</div>
+</header>
+
+<main>
+
+<!-- ================= 卷一 ================= -->
+<section class="chapter" id="night">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="vol">壹</span>
+      <span class="tag">Chapter 01 · A Specific Night</span>
+      <h2>卷一 · 一个具体的夜晚</h2>
+    </div>
+    <div class="night-prose reveal">
+      <p><span class="time-stamp">23:47</span>　阿比斯库，瑞典拉普兰，一月。气温零下十九度。观测者已经在雪地里站了四十分钟，跺脚，搓手，看那块北方的天空——像平时一样，黑，安静，只有星星。</p>
+      <p><span class="time-stamp">23:51</span>　地平线附近先出现一道灰白色的弧，淡得像呼出的气。没人欢呼。老守夜人都知道，这种「静弧」是开场白。三分钟后，弧突然变亮、扭曲，像被谁从底下掀了一下；一道绿光冲天而起，顶端分成十几股，开始左右摆动。紧接着，紫光从绿光背后渗出来，整片天幕像被点着的绸缎，一层压着一层翻。</p>
+      <p><span class="time-stamp">23:58</span>　有人抬头，有人举起相机，有人只是站着。风停了，雪停了，世界只剩下光在天上的声音——严格说，没有声音。光就是光。但一千年来，不同肤色的人抬头看它时，都坚持听见了点什么。</p>
+      <p>这一页手账，记录的就是这束光：它从哪里来，为什么是绿的，各地的人叫它什么，以及今天我们在哪里、用什么方式继续仰望它。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 卷二 ================= -->
+<section class="chapter" id="forms">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="vol">贰</span>
+      <span class="tag">Chapter 02 · Forms</span>
+      <h2>卷二 · 光帐图谱</h2>
+      <p class="lede">极光不是「一片光」，而是一族形态各异的发光体。天文学家用外形给它们分类，观测者用它们在雪地里判断接下来会发生什么。</p>
+    </div>
+    <div class="forms">
+      <div class="form-card reveal">
+        <svg viewBox="0 0 240 86" aria-hidden="true">
+          <defs><linearGradient id="gArc" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#54ffb2" stop-opacity=".9"/><stop offset="1" stop-color="#54ffb2" stop-opacity="0"/>
+          </linearGradient></defs>
+          <path d="M10 70 Q120 -10 230 70" stroke="url(#gArc)" stroke-width="16" fill="none" filter="blur(2px)" opacity=".85"/>
+          <path d="M10 70 Q120 -10 230 70" stroke="#c8ffe6" stroke-width="2" fill="none" opacity=".8"/>
+        </svg>
+        <h3>弧状极光</h3><span class="en">ARC</span>
+        <p>最常见、最安静的一种：一道横贯东西的平滑光弧，像地平线上搁着的一条发光河堤。它通常是极光带最「老实」的形态，但一旦边缘开始发皱，好戏就来了。</p>
+      </div>
+      <div class="form-card reveal">
+        <svg viewBox="0 0 240 86" aria-hidden="true">
+          <path d="M8 66 C60 20 90 78 130 34 S210 30 234 52" stroke="#54ffb2" stroke-width="14" fill="none" filter="blur(3px)" opacity=".8"/>
+          <path d="M8 66 C60 20 90 78 130 34 S210 30 234 52" stroke="#eafff5" stroke-width="1.6" fill="none" opacity=".75"/>
+        </svg>
+        <h3>带状极光</h3><span class="en">BAND</span>
+        <p>光弧扭成一条折来绕去的缎带，可以突然分裂、合并、跃迁，速度以每秒数公里计。带状爆发是亚暴的招牌动作，追光者等了一晚，等的就是它「活过来」的那一刻。</p>
+      </div>
+      <div class="form-card reveal">
+        <svg viewBox="0 0 240 86" aria-hidden="true">
+          <g stroke="#54ffb2" stroke-width="2.4" opacity=".9" filter="blur(.6px)">
+            <line x1="120" y1="43" x2="120" y2="4"/><line x1="120" y1="43" x2="52" y2="12"/>
+            <line x1="120" y1="43" x2="188" y2="12"/><line x1="120" y1="43" x2="20" y2="40"/>
+            <line x1="120" y1="43" x2="220" y2="40"/><line x1="120" y1="43" x2="76" y2="80"/>
+            <line x1="120" y1="43" x2="164" y2="80"/>
+          </g>
+          <circle cx="120" cy="43" r="7" fill="#54ffb2" filter="blur(4px)"/>
+        </svg>
+        <h3>冠状极光</h3><span class="en">CORONA</span>
+        <p>当你正好站在磁暴「雨点」的正下方，所有射线都指向同一个透视中心，光从头顶炸开，像日冕，也像一场倒放的烟花。这是极光形态里最罕见、也最震撼的一种。</p>
+      </div>
+      <div class="form-card reveal">
+        <svg viewBox="0 0 240 86" aria-hidden="true">
+          <ellipse cx="120" cy="46" rx="96" ry="26" fill="#54ffb2" opacity=".28" filter="blur(9px)"/>
+          <ellipse cx="96" cy="42" rx="46" ry="14" fill="#3ee6cf" opacity=".3" filter="blur(7px)"/>
+        </svg>
+        <h3>弥散极光</h3><span class="en">DIFFUSE</span>
+        <p>没有轮廓、没有结构，整片天幕均匀地泛起一层微光，像天空本身变旧了。它不上镜，却是高纬度地区夜里最常见的「背景光」，也是磁层一直在轻轻放电的证据。</p>
+      </div>
+      <div class="form-card reveal">
+        <svg viewBox="0 0 240 86" aria-hidden="true">
+          <rect x="10" y="34" width="220" height="20" rx="10" fill="#54ffb2" opacity=".4" filter="blur(4px)"/>
+          <rect x="86" y="30" width="34" height="28" rx="8" fill="#04070f" opacity=".95"/>
+          <rect x="150" y="36" width="20" height="20" rx="6" fill="#04070f" opacity=".9"/>
+        </svg>
+        <h3>黑极光</h3><span class="en">BLACK AURORA</span>
+        <p>光带里凭空出现黑色的「空洞」与暗条——不是光变暗，而是电子被局部电场「让开」了。黑极光是极光里研究得最晚的谜团之一，直到卫星时代才被反复确认。</p>
+      </div>
+      <div class="form-card reveal">
+        <svg viewBox="0 0 240 86" aria-hidden="true">
+          <path d="M6 50 Q120 34 234 46" stroke="#9b7bff" stroke-width="7" fill="none" filter="blur(3px)" opacity=".9"/>
+          <path d="M6 50 Q120 34 234 46" stroke="#e6dcff" stroke-width="1.4" fill="none" opacity=".8"/>
+          <g stroke="#54ffb2" stroke-width="3" opacity=".8">
+            <line x1="60" y1="42" x2="60" y2="66"/><line x1="84" y1="40" x2="84" y2="62"/>
+            <line x1="108" y1="39" x2="108" y2="64"/><line x1="132" y1="38" x2="132" y2="60"/>
+          </g>
+        </svg>
+        <h3>STEVE · 紫栅栏</h3><span class="en">STRONG THERMAL EMISSION VELOCITY ENHANCEMENT</span>
+        <p>一条窄窄的紫色光带，有时还配着一排绿色「尖桩」。它不属于任何经典极光类别，2016 年由民间追光者批量记录，2018 年才获得正式命名——天空偶尔会先斩后奏。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 卷三 ================= -->
+<section class="chapter" id="color">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="vol">叁</span>
+      <span class="tag">Chapter 03 · Colour</span>
+      <h2>卷三 · 颜色从哪里来</h2>
+      <p class="lede">极光是一台巨大的原子发光装置：太阳来的高能粒子撞进大气，把氧原子和氮分子激发到兴奋态，它们回落时把多余的能量以特定波长交还出来。颜色不是调出来的，是气体「报出家门」。</p>
+    </div>
+
+    <div class="spectrum reveal" aria-label="极光发射光谱示意">
+      <div class="mark up" style="left:6%"><span>391.4 nm · N₂⁺ 蓝紫</span></div>
+      <div class="mark down" style="left:13%"><span>428.0 nm · N₂⁺ 蓝</span></div>
+      <div class="mark up" style="left:47%"><span>557.7 nm · O 绿</span></div>
+      <div class="mark down" style="left:76%"><span>630.0 nm · O 红</span></div>
+      <div class="axis"><span>400 nm</span><span>可见光 380–700 nm</span><span>700 nm</span></div>
+    </div>
+
+    <div class="emission">
+      <div class="em-card reveal">
+        <span class="nm g-green">O I · 557.7 nm</span>
+        <div class="big g-green">绿</div>
+        <p class="alt">主角。高度约 100–150 公里，原子氧被激发后发出绿光。人眼对绿最敏感，所以极光「标配」是绿的，相机也最爱它。</p>
+      </div>
+      <div class="em-card reveal">
+        <span class="nm g-red">O I · 630.0 nm</span>
+        <div class="big g-red">红</div>
+        <p class="alt">来自 200 公里以上的高空稀薄原子氧，发光寿命长达一百多秒——在别处这叫「禁线」，在这里它慢慢渗出暗红。强暴时，红色能爬上冠顶。</p>
+      </div>
+      <div class="em-card reveal">
+        <span class="nm g-blue">N₂⁺ · 428.0 nm</span>
+        <div class="big g-blue">蓝紫</div>
+        <p class="alt">氮分子离子发光，多出现在极尖下方、能量沉积最猛的时刻。带状极光下缘那抹电光蓝，多半是它。</p>
+      </div>
+      <div class="em-card reveal">
+        <span class="nm g-violet">N₂ · 391.4 nm</span>
+        <div class="big g-violet">紫</div>
+        <p class="alt">中性氮分子的第一负带，常在低缘闪烁，像光幕的「烧焦边」。紫与红叠加，就是照片里那些近乎品红的边缘。</p>
+      </div>
+    </div>
+
+    <div class="note-box reveal">
+      <b>一个常见的误会：</b>深夜里人眼主要靠视杆细胞工作，对红光迟钝，对暗绿也打折扣。所以很多亲历者说「其实肉眼看到的是灰白色」，而相机长曝光却拍出一片翠绿——<b>照片比记忆诚实，记忆比照片更接近当时的眼睛。</b>两者都对。
+    </div>
+  </div>
+</section>
+
+<!-- ================= 卷四 ================= -->
+<section class="chapter" id="machine">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="vol">肆</span>
+      <span class="tag">Chapter 04 · The Machine</span>
+      <h2>卷四 · 这台机器怎么转</h2>
+      <p class="lede">从太阳到眼底，光要走过一亿五千万公里的因果链。四步，就能看懂极光。</p>
+    </div>
+    <div class="machine">
+      <div class="steps reveal">
+        <div class="step">
+          <h3>太阳吹风</h3>
+          <p>太阳外层大气（日冕）持续向外膨胀，抛出电子与质子组成的<b>太阳风</b>，常态速度约每秒 300–800 公里；耀斑与日冕物质抛射（CME）能把这个数字翻几倍。一亿五千万公里后，这股风抵达地球。</p>
+        </div>
+        <div class="step">
+          <h3>磁场接盾</h3>
+          <p>地球磁场像一块被压扁的石头：朝太阳一面被压缩到约十个地球半径，背阳面被拉成一条延伸数百个地球半径的<b>磁尾</b>。太阳风携带的磁场若与地球磁场方向相反，就会在磁尾发生<b>磁重联</b>——磁力线断开、重新连接，把储存的能量一次性砸进极区电离层。</p>
+        </div>
+        <div class="step">
+          <h3>粒子坠落的楼梯</h3>
+          <p>被加速的电子沿着磁力线螺旋着坠向两极，像沿着一根看不见的楼梯往下滚。磁力线汇聚的地方就是<b>极光卵</b>——以磁极为中心的一圈环带，通常盘踞在磁纬 60°–75° 之间。你站在环带底下，就站在楼梯中央。</p>
+        </div>
+        <div class="step">
+          <h3>大气放电</h3>
+          <p>坠落的粒子在 100–300 公里高度撞击氧与氮，把气体分子打到兴奋态；气体回落、发光，极光诞生。一场大亚暴释放的能量可达<b>万亿瓦（10¹² W）量级</b>——相当于整个电网全功率运转，只不过全部点在了天上。</p>
+        </div>
+      </div>
+      <div class="magnet reveal">
+        <svg viewBox="0 0 460 300" role="img" aria-label="磁层示意图：太阳风压缩向阳面磁场，拉出磁尾">
+          <defs>
+            <radialGradient id="sunG" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#ffd98a"/><stop offset=".6" stop-color="#ff9d4d"/><stop offset="1" stop-color="#ff6b3d" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="earthG" cx="40%" cy="35%" r="70%">
+              <stop offset="0" stop-color="#3f6fd8"/><stop offset=".7" stop-color="#1d3a7a"/><stop offset="1" stop-color="#0a1633"/>
+            </radialGradient>
+            <linearGradient id="windG" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#ffc46b" stop-opacity=".7"/><stop offset="1" stop-color="#ffc46b" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <!-- 太阳 -->
+          <circle cx="34" cy="150" r="52" fill="url(#sunG)"/>
+          <text x="34" y="156" text-anchor="middle" font-size="13" fill="#5c3a12" font-weight="700">太阳</text>
+          <!-- 太阳风 -->
+          <g stroke="url(#windG)" stroke-width="2">
+            <line x1="92" y1="120" x2="196" y2="128"/><line x1="92" y1="150" x2="200" y2="150"/>
+            <line x1="92" y1="182" x2="196" y2="174"/>
+          </g>
+          <text x="128" y="106" font-size="11" fill="#ffc46b" opacity=".9">太阳风</text>
+          <!-- 磁层轮廓 -->
+          <path d="M268 62 C360 78 420 120 452 150 C420 180 360 222 268 238 C300 200 312 172 312 150 C312 128 300 100 268 62 Z"
+                fill="rgba(62,230,207,.05)" stroke="rgba(62,230,207,.35)" stroke-width="1.2"/>
+          <!-- 磁力线 -->
+          <g stroke="rgba(155,123,255,.5)" stroke-width="1.3" fill="none">
+            <path d="M330 96 C382 118 382 182 330 204"/>
+            <path d="M340 80 C412 110 412 190 340 220"/>
+            <path d="M300 70 C330 60 356 62 376 72" stroke-dasharray="3 4"/>
+          </g>
+          <!-- 地球 -->
+          <circle cx="300" cy="150" r="26" fill="url(#earthG)"/>
+          <!-- 极光卵 -->
+          <ellipse cx="300" cy="128" rx="20" ry="6" fill="none" stroke="#54ffb2" stroke-width="3" filter="blur(1px)" opacity=".95"/>
+          <ellipse cx="300" cy="172" rx="20" ry="6" fill="none" stroke="#54ffb2" stroke-width="3" filter="blur(1px)" opacity=".95"/>
+          <text x="300" y="196" text-anchor="middle" font-size="10.5" fill="#54ffb2">极光卵</text>
+          <text x="392" y="252" font-size="10.5" fill="#9b7bff" opacity=".9">磁尾</text>
+          <text x="252" y="46" font-size="10.5" fill="rgba(221,230,245,.65)">磁层顶</text>
+        </svg>
+        <p class="cap">图 · 向阳面被压扁的磁层，与环两极的极光卵（示意，未按比例）</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 卷五 ================= -->
+<section class="chapter" id="names">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="vol">伍</span>
+      <span class="tag">Chapter 05 · Names</span>
+      <h2>卷五 · 各地的人怎么叫它</h2>
+      <p class="lede">在望远镜与卫星之前，极光由无数双肉眼观看、被无数种语言命名。这些名字里藏着各自信仰里的天空。</p>
+    </div>
+    <div class="names">
+      <div class="name-card reveal">
+        <div class="region">中国 · 史书</div>
+        <div class="native">夜明 · 赤气 · 天灯</div>
+        <div class="roman">yèmíng / chìqì / tiāndēng</div>
+        <p>历代史书的《天文志》里留着两千多年的记录：「北门锁不开」「赤气竟天」之类。占候家把极光形态分门别类，多与兵荒、水旱相联系——天空异象，从来是人间事务的预报。北方民族则直觉地叫它<b>「天灯」</b>，仿佛天上有人点灯。</p>
+      </div>
+      <div class="name-card reveal">
+        <div class="region">芬兰</div>
+        <div class="native">Revontulet</div>
+        <div class="roman">「狐狸之火」</div>
+        <p>芬兰语直译是「狐狸之火」。传说极地雪原上的狐狸奔跑时，尾巴扫过雪地，扬起无数火花直冲夜空——火花落进天上，就成了极光。一个把光学现象讲成动物学的名字，浪漫得毫不讲理。</p>
+      </div>
+      <div class="name-card reveal">
+        <div class="region">萨米人 · 北欧拉普兰</div>
+        <div class="native">Guovssahasat</div>
+        <div class="roman">「听得见的光」</div>
+        <p>萨米语的原义更接近「你可以听它的光」。传统上人们不对极光吹口哨、不指指点点，怕惊动它。一百多年来，少数听者声称极光带有噼啪声，科学家争论至今：主流倾向认为那是心理作用或局部静电现象，但「听得见的光」作为一句诗，已经赢了。</p>
+      </div>
+      <div class="name-card reveal">
+        <div class="region">北欧 · 神话</div>
+        <div class="native">女武神的光</div>
+        <div class="roman">Valhalla 的火花</div>
+        <p>民间传说里，那是女武神们铠甲上反射的光，是英灵殿屋顶上盾牌碰撞的火光；彩虹桥 bifrost 的尽头也站着光。十二、三世纪的北欧人抬头看极光时，看到的不是等离子体，而是<b>战争的预演</b>。</p>
+      </div>
+      <div class="name-card reveal">
+        <div class="region">罗马 · 词源</div>
+        <div class="native">Aurora Borealis</div>
+        <div class="roman">「黎明 · 北风」</div>
+        <p>英文常用名来自拉丁语 Aurora——罗马神话的黎明女神——与北风之神 Boreas。通常把这起名的功劳记在十七世纪伽利略名下。女神的名字给了光，风神的名字给了方向：它永远在北方天空。</p>
+      </div>
+      <div class="name-card reveal">
+        <div class="region">因纽特 · 格陵兰</div>
+        <div class="native">亡者的球戏</div>
+        <div class="roman">spirits at play</div>
+        <p>多种因纽特口传里，极光是亡魂在天上玩球——球是海象头骨，光影的摆动就是跑动与传球。有的部落因此形成禁忌：不对极光喧哗、吹口哨，某些传统里甚至要遮盖孩子的眼睛，以免「被光记住」。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 卷六 ================= -->
+<section class="chapter" id="history">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="vol">陆</span>
+      <span class="tag">Chapter 06 · Timeline</span>
+      <h2>卷六 · 观测小史：从占候到预报</h2>
+      <p class="lede">极光是人类最早「围观」的空间天气。它从史书里的凶兆，变成实验室里的阴极射线，再变成手机上的实时推送——这条线走了两千年。</p>
+    </div>
+    <div class="timeline">
+      <div class="tl-item reveal">
+        <span class="yr">古代 — 16世纪</span>
+        <h3>史书里的红气</h3>
+        <p>中国《天文志》、欧洲编年史、萨米口传、因纽特歌谣——极光在各大文明里同时被记录，但都被当作「天上的事」，与地面的人事相连。此时它还没有自己的科学名字。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="yr">17 世纪</span>
+        <h3>Aurora Borealis 得名</h3>
+        <p>欧洲学者以黎明女神与北风之神为它命名（通常归功于伽利略）。名字定下来了，解释还是一片空白：有人说是大气反光，有人说是地底火苗，争论了一百多年。</p>
+      </div>
+      <div class="tl-item hot reveal">
+        <span class="yr">1859 · 9 · 1</span>
+        <h3>卡林顿事件：太阳发了脾气</h3>
+        <p>英国天文爱好者理查德·卡林顿与理查德·霍奇森几乎同时观测到太阳表面突发白色光斑。当晚，全球电报系统被打瘫，电火花一度让报务员触电、电报纸冒烟；极光在中美洲与夏威夷都清晰可见。这是有记录以来最强的地磁暴之一——太阳与人类的电网，第一次正面相撞。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="yr">1896 — 1913</span>
+        <h3>伯克兰的太拉球实验</h3>
+        <p>挪威物理学家克里斯蒂安·伯克兰在真空房间里放置一块磁化球体（他叫它「太拉球」），用阴极射线轰击两极——球的两极亮起了微型光环。他证明：极光就是带电粒子沿磁场坠入大气发光。实验装置至今躺在奥斯陆的博物馆里。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="yr">20 世纪中叶</span>
+        <h3>Kp 指数与极光卵</h3>
+        <p>巴特尔斯等人为地磁活动定出 0–9 级的 K 指数（今称 Kp），让「今天暴不暴」有了通用语言；随后卫星图像揭示：极光不是随机散布，而是围绕磁极的一圈稳定环带——「极光卵」。极光从风景变成了可测量、可制图的对象。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="yr">1957 — 1958</span>
+        <h3>国际地球物理年</h3>
+        <p>第一次全球规模的对日观测协作：万枚探空火箭与多颗卫星升空，太阳—地球关系第一次被当作一个整体系统来研究。极光研究搭上这班车，从「各地各自观测」进入「全球联网观测」。</p>
+      </div>
+      <div class="tl-item hot reveal">
+        <span class="yr">1972 · 8</span>
+        <h3>与阿波罗计划擦肩而过</h3>
+        <p>两次阿波罗登月任务之间，一场巨大的太阳质子事件横扫地球轨道。事后评估：如果宇航员当时暴露在月面，所受辐射剂量足以致命。人类第一次真切意识到：太空天气是载人航天的安全风险，而不只是风景。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="yr">1989 · 3 · 13</span>
+        <h3>魁北克大停电</h3>
+        <p>一场强地磁暴在加拿大魁北克电网感应出地磁电流，变压器相继损坏，全省六百万人在九小时内断电。电网工程师从此把「地磁感应电流」写进设计手册——极光第一次让现代文明「停电」。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="yr">2003 · 10</span>
+        <h3>万圣节风暴群</h3>
+        <p>太阳连续抛出多个强 CME，多颗卫星异常、航班绕行极地、瑞典部分地区停电。太空天气正式成为与天气预报并列的公共产品。</p>
+      </div>
+      <div class="tl-item hot reveal">
+        <span class="yr">2024 · 5 · 10–11</span>
+        <h3>二十年来最强：G5 级地磁暴</h3>
+        <p>第 25 太阳活动周峰值期间，一连串 X 级耀斑驱动出 G5 特大地磁暴。极光从中纬度一路烧到墨西哥、南欧与日本北部，无数「一辈子没见过极光」的人拍到人生第一张极光照片。预报模型也在这场风暴中被大规模实战检验。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="yr">今天</span>
+        <h3>从推送里看极光</h3>
+        <p> NOAA 空间天气预报中心每半小时更新一次地磁活动；手机 App 按你所在纬度推送「极光概率」。两千年前它写在史书的《天文志》里，今天它躺在你的通知栏——观测的门槛降到历史最低，而太阳的脾气，依然没有完全被算准。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 卷七 ================= -->
+<section class="chapter" id="planets">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="vol">柒</span>
+      <span class="tag">Chapter 07 · Beyond Earth</span>
+      <h2>卷七 · 别的星球也有</h2>
+      <p class="lede">只要「恒星风 + 磁场（或导电源）+ 大气」凑齐，极光就会亮。太阳系的邻居们，一个都没缺席。</p>
+    </div>
+    <div class="planets">
+      <div class="planet reveal">
+        <div class="orb jupiter"></div>
+        <h3>木星 · 最强的一场</h3>
+        <p>木星光斑是太阳系最强大的极光，能量是地球的百倍以上，主环永不熄灭。它的「电源」甚至不在太阳：木卫一火山喷出的硫离子顺着磁通量管升空，给木星的高层大气持续「加料」。钱德拉 X 射线望远镜还拍到过它的 X 射线极光。</p>
+      </div>
+      <div class="planet reveal">
+        <div class="orb saturn"></div>
+        <h3>土星 · 紫外之光</h3>
+        <p>哈勃与卡西尼号在紫外波段看到土星极区旋转的光斑，土卫六与土星环的电流交换也参与其中。土星的光环与极光之间，被认为存在电磁耦合——环不是背景，是电路的一部分。</p>
+      </div>
+      <div class="planet reveal">
+        <div class="orb mars"></div>
+        <h3>火星 · 没有指南针的灯</h3>
+        <p>火星没有全球性磁场，按老理论不该有极光。但 NASA 的 MAVEN 探测器先后发现了弥漫的紫外极光与「质子极光」——残余地壳磁场与太阳风的直接相互作用，照样能在火星夜空点灯。这证明：极光不需要完美磁场，只需要一点不完美。</p>
+      </div>
+      <div class="planet reveal">
+        <div class="orb uranus"></div>
+        <h3>天王星与海王星 · 歪着的灯</h3>
+        <p>两颗冰巨星的磁场轴与自转轴歪得离谱，磁层结构古怪，旅行者二号与哈勃都在紫外波段探测到它们的极光。光斑不绕磁极转，而是跟着「歪磁场」跳舞——极光的形式，比理论想象的更野。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 卷八 ================= -->
+<section class="chapter" id="chase">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="vol">捌</span>
+      <span class="tag">Chapter 08 · Chase</span>
+      <h2>卷八 · 今天，我们怎样追逐它</h2>
+      <p class="lede">看极光是一门半玄学、半数据的学问。以下是观测者之间口口相传的实务。</p>
+    </div>
+    <div class="chase">
+      <div class="chase-card reveal">
+        <h3>去哪儿看</h3>
+        <ul>
+          <li><b>阿比斯库（瑞典）</b>：湖区的「蓝洞」微气候，云洞常在，被称为欧洲追光成功率最高的地点之一。</li>
+          <li><b>特罗姆瑟（挪威）· 费尔班克斯（阿拉斯加）· 黄刀镇（加拿大）</b>：极光卵正下方的成熟城镇，设施齐全。</li>
+          <li><b>雷克雅未克（冰岛）·  Rovaniemi（芬兰）</b>：岛国与森林，光污染少，冬季道路通达。</li>
+          <li><b>中国漠河</b>：「神州北极」，极光罕见但有记录；强暴年份，北京以北都有机会抬头。</li>
+        </ul>
+      </div>
+      <div class="chase-card reveal">
+        <h3>什么时候看</h3>
+        <ul>
+          <li><b>黑夜是前提</b>：极夜前后到初春是拉普兰的主季；夏季高纬度的白夜让极光无处显形。</li>
+          <li><b>秋分至春分更活跃</b>：地磁活动有半年周期，分点前后太阳风—磁层耦合更高效（拉塞尔—麦克弗森效应）。</li>
+          <li><b>当地磁夜</b>：磁午夜前后极光卵通常最亮；Kp 高时，往低纬方向「逃」十有八九能看到。</li>
+          <li><b>看预报，也看实况</b>：App 给概率，全天空相机与实时的极光直播才是临场依据。</li>
+        </ul>
+      </div>
+      <div class="chase-card reveal">
+        <h3>怎么保护这盏灯</h3>
+        <ul>
+          <li><b>暗夜保护</b>：国际暗夜协会认证的暗空保护区在扩大，旅游开发正学着给星空让路。</li>
+          <li><b>光污染</b>：城市的上射光不仅烧钱，还在烧掉人类与极光之间最后一层直接联系。</li>
+          <li><b>民间科学</b>：STEVE 的发现者是追光者；全天空相机网与民间观测记录正在补全极光的细节——天空偶尔先斩后奏，人类负责事后立法。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 尾声 ================= -->
+<section class="epilogue" id="coda">
+  <div class="wrap">
+    <p class="quote reveal">一亿五千万公里外，太阳打了个喷嚏；<br>八分钟后，它不知道，地球已经替你<em>把光收了下来</em>。<br><br>下次极光预报响起时，<br>记得抬头——那是太阳风撞进地球磁场时，<br>宇宙留给你的一声<em>「在」</em>。</p>
+    <div class="sig reveal">PA 工位 · 网页工厂 · 二〇二六年十二月</div>
+  </div>
+</section>
+
+</main>
+
+<footer class="colophon">
+  <div class="wrap">
+    <div class="row">
+      <div><b>数据说明</b> · 发射线波长与高度区间取自公开光谱学数据；Kp—可见纬度为经验近似，仅供想象；事件年份以公开科学史料为准。</div>
+      <div><b>手账</b> · 当太阳风撞进地球磁场<br>AURORA FIELD NOTES · 工位 PA 出品</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ---------- 星空：一次性生成 box-shadow ---------- */
+(function(){
+  var el=document.getElementById('stars');
+  if(!el)return;
+  var shadows=[];
+  for(var i=0;i<160;i++){
+    var x=(Math.random()*100).toFixed(2);
+    var y=(Math.random()*72).toFixed(2);   /* 星星只长上半天 */
+    var a=(0.25+Math.random()*0.75).toFixed(2);
+    var s=Math.random()<0.12?2:1;
+    shadows.push(x+'vw '+y+'vh 0 '+s+'px rgba(220,235,255,'+a+')');
+  }
+  el.style.boxShadow=shadows.join(',');
+  el.style.position='absolute';
+  el.style.width='1px';el.style.height='1px';
+})();
+
+/* ---------- Kp 滑块 ---------- */
+(function(){
+  var slider=document.getElementById('kpSlider');
+  var val=document.getElementById('kpVal');
+  var desc=document.getElementById('kpDesc');
+  if(!slider)return;
+
+  function level(kp){
+    if(kp<=2)return['quiet','夜静 · 极光卵缩在极地边缘，只有高纬深冬才有机会与它照面。'];
+    if(kp<=4)return['restless','微动 · 弧状光带开始变形，磁午夜前后往北方地平线看一眼，常有惊喜。'];
+    if(kp<=6)return['active','活跃 · 光带扭成缎带，绿光可触及中纬度北部；城市边缘已能被它映亮。'];
+    if(kp<=8)return['storm','风暴 · G3—G4 级：带状与冠状齐发，红绿交替，中纬度以南广泛可见，电网与卫星开始紧张。'];
+    return['extreme','极端 · G5 级：历史上留有名字的时刻。极光烧到回归线附近，变压器嗡鸣，导航漂移——天空与文明同时通电。'];
+  }
+
+  function update(){
+    var kp=parseInt(slider.value,10);
+    val.textContent='Kp'+kp;
+    document.documentElement.style.setProperty('--kp',(kp/9).toFixed(2));
+    var lv=level(kp);
+    /* 粗略经验纬度：每级约南压 3—4 度 */
+    var lat=Math.max(38,67-kp*3.4);
+    desc.innerHTML='【<b>'+lv[0]+'</b>】'+lv[1]+'<br>粗略估算：此刻极光可能出现在<b>北纬 '+lat.toFixed(0)+'°</b> 以南的天空。';
+  }
+  slider.addEventListener('input',update);
+  update();
+})();
+
+/* ---------- 滚动浮现 ---------- */
+(function(){
+  var items=document.querySelectorAll('.reveal');
+  if(!('IntersectionObserver' in window)){
+    items.forEach(function(n){n.classList.add('in');});
+    return;
+  }
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}
+    });
+  },{threshold:0.12,rootMargin:'0px 0px -6% 0px'});
+  items.forEach(function(n){io.observe(n);});
+})();
+</script>
+</body>
+</html>

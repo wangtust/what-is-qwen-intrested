@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>太阳几点钟？——日晷、圭表与影子里的时间</title>
+<meta name="description" content="在没有钟的年代，人们抬头看太阳、低头看影子来知道时间。一页互动日晷：拖动真太阳时，看晷影旋转、天色改变；再讲赤道式与地平式、十二时辰、圭表测节气，以及日晷为什么总是和钟对不上（均时差）。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%98%80%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0a0f1e;
+  --bg-2:#0e1526;
+  --card:#111a30;
+  --card-2:#0d1424;
+  --line:rgba(150,170,210,.16);
+  --ink:#e9e4d6;
+  --ink-2:#a8b0c4;
+  --ink-3:#6f7890;
+  --gold:#d9a441;
+  --gold-2:#e8c88a;
+  --bronze:#b08d57;
+  --sky-blue:#8ab4e8;
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  --kai:"Kaiti SC","STKaiti","KaiTi","DFKai-SB","Noto Serif SC",serif;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC",sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{
+  font-family:var(--sans);
+  background:var(--bg);
+  color:var(--ink);
+  font-size:16.5px;
+  line-height:1.9;
+  overflow-x:hidden;
+}
+/* 星空底纹 */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, rgba(220,230,255,.5), transparent 60%),
+    radial-gradient(1px 1px at 78% 8%, rgba(220,230,255,.4), transparent 60%),
+    radial-gradient(1.5px 1.5px at 55% 32%, rgba(220,230,255,.35), transparent 60%),
+    radial-gradient(1px 1px at 30% 65%, rgba(220,230,255,.3), transparent 60%),
+    radial-gradient(1px 1px at 88% 55%, rgba(220,230,255,.4), transparent 60%),
+    radial-gradient(1.5px 1.5px at 8% 82%, rgba(220,230,255,.3), transparent 60%),
+    radial-gradient(1200px 700px at 85% -10%, rgba(217,164,65,.06), transparent 60%),
+    radial-gradient(900px 600px at -10% 40%, rgba(80,120,200,.05), transparent 60%);
+}
+main,header,footer,nav{position:relative;z-index:1}
+
+/* ---------- 导航 ---------- */
+nav{
+  position:sticky;top:0;z-index:50;
+  display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+  padding:12px 22px;
+  background:rgba(10,15,30,.82);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+nav .brand{font-family:var(--kai);font-size:19px;color:var(--gold-2);letter-spacing:1px;white-space:nowrap}
+nav .links{display:flex;gap:14px;flex-wrap:wrap;margin-left:auto}
+nav .links a{color:var(--ink-2);text-decoration:none;font-size:13.5px;transition:color .2s}
+nav .links a:hover{color:var(--gold-2)}
+
+/* ---------- Hero ---------- */
+header{max-width:980px;margin:0 auto;padding:52px 20px 10px;text-align:center}
+header .kicker{
+  display:inline-block;font-size:13px;letter-spacing:3px;color:var(--gold);
+  border:1px solid rgba(217,164,65,.4);border-radius:999px;padding:4px 16px;margin-bottom:22px;
+}
+header h1{
+  font-family:var(--kai);font-weight:600;
+  font-size:clamp(40px,7vw,64px);line-height:1.2;letter-spacing:2px;
+  color:var(--ink);
+  text-shadow:0 0 40px rgba(217,164,65,.25);
+}
+header .sub{margin-top:14px;color:var(--ink-2);font-size:clamp(15px,2.4vw,18px);letter-spacing:1px}
+
+/* 天空卡片 */
+.skywrap{max-width:980px;margin:30px auto 0;padding:0 20px}
+.sky-card{
+  border-radius:20px;overflow:hidden;
+  border:1px solid var(--line);
+  box-shadow:0 24px 60px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.03);
+  background:#0d1424;
+}
+.sky-card svg{display:block;width:100%;height:auto}
+
+/* 控件 */
+.controls{max-width:980px;margin:18px auto 0;padding:0 20px;display:grid;gap:16px}
+.ctl-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ctl-row label{font-size:14px;color:var(--ink-2);min-width:86px}
+input[type=range]{
+  flex:1;min-width:200px;appearance:none;height:6px;border-radius:999px;
+  background:linear-gradient(90deg,#1c2740,#3a4a6a);outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  appearance:none;width:20px;height:20px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#f0d9a0,#d9a441 70%);
+  border:2px solid #8a6a30;box-shadow:0 2px 8px rgba(0,0,0,.5);cursor:pointer;
+}
+input[type=range]::-moz-range-thumb{
+  width:18px;height:18px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#f0d9a0,#d9a441 70%);
+  border:2px solid #8a6a30;cursor:pointer;
+}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.termBtn{
+  font-family:var(--sans);font-size:14px;color:var(--ink-2);
+  background:var(--card-2);border:1px solid var(--line);border-radius:999px;
+  padding:6px 18px;cursor:pointer;transition:all .2s;
+}
+.termBtn:hover{border-color:var(--gold);color:var(--gold-2)}
+.termBtn.active{background:rgba(217,164,65,.16);border-color:var(--gold);color:var(--gold-2)}
+#playBtn{
+  font-size:14px;color:#0a0f1e;background:linear-gradient(135deg,#e8c88a,#d9a441);
+  border:none;border-radius:999px;padding:8px 22px;cursor:pointer;font-weight:600;
+  box-shadow:0 4px 16px rgba(217,164,65,.3);transition:transform .15s;
+}
+#playBtn:hover{transform:translateY(-1px)}
+.ctl-val{font-variant-numeric:tabular-nums;color:var(--gold-2);font-size:14px;min-width:120px}
+
+/* 读数 */
+.readout{max-width:980px;margin:20px auto 0;padding:0 20px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.stat{
+  background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:14px 16px;text-align:center;
+}
+.stat .k{font-size:12px;color:var(--ink-3);letter-spacing:1px;margin-bottom:6px}
+.stat .v{font-family:var(--kai);font-size:24px;color:var(--gold-2);font-variant-numeric:tabular-nums;line-height:1.2}
+.stat .v.small{font-size:17px}
+.status-line{
+  margin-top:14px;text-align:center;color:var(--ink-2);font-size:15px;
+  padding:12px 18px;border-radius:12px;background:var(--card-2);border:1px dashed var(--line);
+}
+
+/* ---------- 正文 ---------- */
+section{max-width:820px;margin:0 auto;padding:64px 20px 8px}
+.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:20px}
+.sec-head .no{
+  font-family:var(--kai);font-size:15px;color:var(--gold);
+  border:1px solid rgba(217,164,65,.4);border-radius:8px;padding:2px 10px;white-space:nowrap;
+}
+.sec-head h2{font-family:var(--kai);font-weight:600;font-size:clamp(26px,4.5vw,34px);letter-spacing:1px;color:var(--ink)}
+section p{margin-bottom:16px;color:var(--ink);text-align:justify}
+section p b,section li b{color:var(--gold-2);font-weight:600}
+section p .em{color:var(--sky-blue)}
+.lead{font-size:18px;color:var(--ink);line-height:2}
+.lead::first-letter{font-family:var(--kai);font-size:1.5em;color:var(--gold-2)}
+ul{margin:0 0 16px 22px;color:var(--ink)}
+li{margin-bottom:8px}
+.note{
+  background:var(--card-2);border-left:3px solid var(--gold);border-radius:0 12px 12px 0;
+  padding:14px 18px;margin:20px 0;color:var(--ink-2);font-size:15px;
+}
+.note b{color:var(--gold-2)}
+.fig{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:22px;margin:24px 0;text-align:center;
+}
+.fig svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.fig .cap{margin-top:12px;font-size:13.5px;color:var(--ink-3);line-height:1.7}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:640px){.two-col{grid-template-columns:1fr}}
+.col-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center}
+.col-card h3{font-family:var(--kai);font-size:20px;color:var(--gold-2);margin-bottom:4px}
+.col-card .tag{font-size:12.5px;color:var(--ink-3);margin-bottom:10px}
+.col-card p{font-size:14px;color:var(--ink-2);text-align:left;margin:10px 0 0}
+
+/* 时辰表 */
+.shichen-table{width:100%;border-collapse:collapse;margin:20px 0;font-size:14.5px}
+.shichen-table th{
+  font-family:var(--kai);color:var(--gold-2);font-weight:600;text-align:left;
+  padding:10px 12px;border-bottom:1px solid var(--line);font-size:15px;
+}
+.shichen-table td{padding:9px 12px;border-bottom:1px solid rgba(150,170,210,.08);color:var(--ink-2);vertical-align:top}
+.shichen-table tr:hover td{background:rgba(217,164,65,.05)}
+.shichen-table .zhi{font-family:var(--kai);font-size:20px;color:var(--ink);width:44px}
+.shichen-table .gu{color:var(--sky-blue);width:76px;white-space:nowrap}
+.shichen-table .hr{font-variant-numeric:tabular-nums;width:130px;white-space:nowrap}
+
+/* 双栏文字 */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media(max-width:640px){.grid-2{grid-template-columns:1fr}}
+
+/*  footer */
+footer{
+  margin-top:80px;padding:40px 20px 60px;text-align:center;
+  border-top:1px solid var(--line);color:var(--ink-3);font-size:13.5px;line-height:2;
+}
+footer .top{color:var(--gold);text-decoration:none}
+footer .top:hover{color:var(--gold-2)}
+footer .seal{
+  display:inline-block;font-family:var(--kai);color:var(--gold-2);
+  border:1px solid rgba(217,164,65,.4);border-radius:8px;padding:2px 12px;margin-bottom:10px;
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="brand">☀️ 太阳几点钟</span>
+  <span class="links">
+    <a href="#yuanli">原理</a>
+    <a href="#liangzhong">两种晷</a>
+    <a href="#shichen">十二时辰</a>
+    <a href="#guibiao">圭表</a>
+    <a href="#chashi">时差</a>
+    <a href="#gongzhong">宫中与夜里</a>
+    <a href="#shouzuo">动手做</a>
+  </span>
+</nav>
+
+<header>
+  <span class="kicker">网页工厂 · 工位 OZ · 一台用太阳驱动的钟</span>
+  <h1>太阳几点钟？</h1>
+  <p class="sub">日晷、圭表，与影子里的时间</p>
+</header>
+
+<div class="skywrap">
+  <div class="sky-card">
+    <svg id="scene" viewBox="0 0 800 560" role="img" aria-label="互动日晷：拖动时间看晷影旋转">
+      <defs>
+        <linearGradient id="skygrad" x1="0" y1="0" x2="0" y2="1">
+          <stop id="skyTop" offset="0" stop-color="#2f6db4"/>
+          <stop id="skyBot" offset="1" stop-color="#9fc9e8"/>
+        </linearGradient>
+        <radialGradient id="bronze" cx="35%" cy="30%" r="85%">
+          <stop offset="0%" stop-color="#ecca8c"/>
+          <stop offset="45%" stop-color="#c9a15f"/>
+          <stop offset="78%" stop-color="#9c7642"/>
+          <stop offset="100%" stop-color="#6f5329"/>
+        </radialGradient>
+        <linearGradient id="gnomonGrad" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stop-color="#8a6a3a"/>
+          <stop offset="50%" stop-color="#e0be80"/>
+          <stop offset="100%" stop-color="#7a5c30"/>
+        </linearGradient>
+        <radialGradient id="sunGlowGrad">
+          <stop offset="0%" stop-color="#ffe696" stop-opacity="0.85"/>
+          <stop offset="100%" stop-color="#ffe696" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="moonGlowGrad">
+          <stop offset="0%" stop-color="#dfe6ff" stop-opacity="0.5"/>
+          <stop offset="100%" stop-color="#dfe6ff" stop-opacity="0"/>
+        </radialGradient>
+        <filter id="soft" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="4"/>
+        </filter>
+      </defs>
+
+      <rect x="0" y="0" width="800" height="560" fill="url(#skygrad)"/>
+      <g id="stars" opacity="0"></g>
+
+      <g id="moong" opacity="0">
+        <circle cx="640" cy="92" r="46" fill="url(#moonGlowGrad)"/>
+        <circle cx="640" cy="92" r="17" fill="#e3e8f5"/>
+        <circle cx="634" cy="88" r="4" fill="#c3c9da" opacity="0.7"/>
+        <circle cx="646" cy="98" r="3" fill="#c3c9da" opacity="0.6"/>
+      </g>
+
+      <g id="sung">
+        <circle id="sunGlow" cx="400" cy="120" r="60" fill="url(#sunGlowGrad)"/>
+        <circle id="sunCore" cx="400" cy="120" r="17" fill="#ffe696"/>
+      </g>
+
+      <g id="dialg" transform="translate(400,340)"></g>
+    </svg>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="ctl-row">
+    <label for="timeSlider">真太阳时</label>
+    <input type="range" id="timeSlider" min="0" max="24" step="0.05" value="9.5">
+    <span class="ctl-val" id="timeVal">09:30</span>
+    <button id="playBtn">▶ 看太阳过一天</button>
+  </div>
+  <div class="ctl-row">
+    <label>节气·太阳直射</label>
+    <span class="seg">
+      <button class="termBtn" data-d="-23.44">冬至</button>
+      <button class="termBtn active" data-d="0">春分 / 秋分</button>
+      <button class="termBtn" data-d="23.44">夏至</button>
+    </span>
+  </div>
+  <div class="ctl-row">
+    <label for="latSlider">地理纬度</label>
+    <input type="range" id="latSlider" min="18" max="53" step="1" value="40">
+    <span class="ctl-val" id="latVal">北纬 40° ≈ 北京</span>
+  </div>
+</div>
+
+<div class="readout">
+  <div class="stats">
+    <div class="stat"><div class="k">真太阳时</div><div class="v" id="roTime">09:30</div></div>
+    <div class="stat"><div class="k">时辰</div><div class="v small" id="roShichen">巳初</div></div>
+    <div class="stat"><div class="k">太阳高度</div><div class="v" id="roAlt">—</div></div>
+    <div class="stat"><div class="k">日出</div><div class="v small" id="roSunrise">—</div></div>
+    <div class="stat"><div class="k">日落</div><div class="v small" id="roSunset">—</div></div>
+    <div class="stat"><div class="k">昼长</div><div class="v small" id="roDay">—</div></div>
+  </div>
+  <div class="status-line" id="roStatus">—</div>
+</div>
+
+<main>
+
+<section id="intro">
+  <p class="lead">在没有钟的年代，人们抬头看太阳，低头看影子，就知道几点。把一根竿子插在平地上，它被太阳照出的影子，本身就是一根天然的钟针——太阳东升西落，影子便由西向东扫过来，一天正好扫一圈。日晷，就是用来「读」这根影子的；圭表，是用来「量」这根影子的。一个报出时辰，一个定出年岁。</p>
+</section>
+
+<section id="yuanli">
+  <div class="sec-head"><span class="no">壹</span><h2>影子为什么能报时</h2></div>
+  <p>太阳在天空中的位置（<b>高度</b>和<b>方位</b>）决定了影子的长短和方向。竿子越高、太阳越低，影子越长；太阳爬到头顶，影子缩成一小团。这里有一条简单的算术：</p>
+  <div class="note"><b>影长 = 竿高 ÷ tan(太阳高度角)</b>　—— 太阳每升高一点，影子就短一截。</div>
+  <p>而地球约每 24 小时自转一圈，也就是说，太阳在天空中的位置每小时移动约 <b>15°</b>，地面上的影子也随之每小时扫过 15°。只要把晷面按 15° 一格分成二十四份（或按两个时辰一格分成十二份），影子停在哪儿，就是几点。一根竿子 + 一个圆盘，就是一台不用上发条的钟。</p>
+  <div class="fig">
+    <svg viewBox="0 0 560 240" width="560">
+      <!-- 地面 -->
+      <line x1="30" y1="200" x2="530" y2="200" stroke="#3a4a6a" stroke-width="2"/>
+      <!-- 竿子 -->
+      <line x1="150" y1="200" x2="150" y2="90" stroke="#d9a441" stroke-width="5" stroke-linecap="round"/>
+      <!-- 低太阳：长影 -->
+      <circle cx="480" cy="70" r="14" fill="#e8a05a"/>
+      <line x1="480" y1="70" x2="150" y2="200" stroke="#e8a05a" stroke-width="1.4" stroke-dasharray="5 5" opacity="0.6"/>
+      <polygon points="150,200 420,200 150,192" fill="rgba(138,180,232,0.25)"/>
+      <line x1="150" y1="200" x2="420" y2="200" stroke="#8ab4e8" stroke-width="4" opacity="0.7" stroke-linecap="round"/>
+      <text x="300" y="222" text-anchor="middle" font-size="13" fill="#8ab4e8">太阳低 → 影长</text>
+      <!-- 高太阳：短影 -->
+      <circle cx="330" cy="30" r="14" fill="#ffe696"/>
+      <line x1="330" y1="30" x2="150" y2="200" stroke="#ffe696" stroke-width="1.4" stroke-dasharray="5 5" opacity="0.6"/>
+      <line x1="150" y1="200" x2="196" y2="200" stroke="#e8c88a" stroke-width="4" opacity="0.9" stroke-linecap="round"/>
+      <text x="215" y="188" font-size="13" fill="#e8c88a">太阳高 → 影短</text>
+      <!-- 高度角 -->
+      <path d="M 200 200 A 50 50 0 0 0 187 165" fill="none" stroke="#6f7890" stroke-width="1.4"/>
+      <text x="205" y="182" font-size="12" fill="#a8b0c4">高度角</text>
+      <text x="138" y="80" font-size="13" fill="#d9a441" text-anchor="end">竿（表）</text>
+    </svg>
+    <div class="cap">太阳高度角决定影长：角度越大，影子越短。日晷读影子的方向，圭表量影子的长度。</div>
+  </div>
+  <p>不过，这套钟有个天然的软肋——它<b>只认太阳</b>。阴天、下雨、夜晚，影子罢工，日晷就只能「午休」。古人的对策我们后面会讲：请出<b>滴漏</b>来值班。</p>
+</section>
+
+<section id="liangzhong">
+  <div class="sec-head"><span class="no">贰</span><h2>赤道式与地平式：两种摆法</h2></div>
+  <p>日晷的核心，是「晷面怎么摆」和「晷针朝哪儿」。在中国古代，最常见的是<b>赤道式</b>；明清以后，<b>地平式</b>也越来越多。两者读的是同一个太阳，摆法却不同。</p>
+  <div class="two-col">
+    <div class="col-card">
+      <h3>赤道式日晷</h3>
+      <div class="tag">晷面平行于天赤道 · 晷针垂直穿过晷面、指向北天极</div>
+      <svg id="diaEqu" viewBox="0 0 240 240" width="200"></svg>
+      <p>因为晷面平行于赤道、晷针垂直于它，太阳每小时扫过的角度均匀，<b>时辰线正好等分</b>（每隔 15° 一道），刻起来规整、读起来直观。它的晷面是<b>双面</b>的：夏天太阳直射北半球，照上表面；冬天照下表面——所以两面都刻了时辰。</p>
+    </div>
+    <div class="col-card">
+      <h3>地平式日晷</h3>
+      <div class="tag">晷面水平放置 · 晷针指向北天极，与地面夹角＝当地纬度</div>
+      <svg id="diaHor" viewBox="0 0 240 240" width="200"></svg>
+      <p>晷面平铺如镜，走起来更稳，但太阳投影不均匀，<b>时辰线「中午密、两边疏」</b>，每一道的位置都要靠三角计算才能刻准。这种摆法对纬度的依赖很强——换个地方，就得重新算、重新刻。</p>
+    </div>
+  </div>
+  <p>除了这两种，还有朝北立着的<b>垂直式</b>、斜靠的<b>斜式</b>等等。名字花样虽多，道理只有一个：让「读数的面」和「针」各就各位，去对准头顶那个天球。</p>
+</section>
+
+<section id="shichen">
+  <div class="sec-head"><span class="no">叁</span><h2>十二时辰：古人给一天起的名字</h2></div>
+  <p>古人把一昼夜平分为<b>十二个时辰</b>，用地支命名，每个时辰合今天的两个小时。更妙的是，他们还给每个时辰起了一个充满画面感的古名——从夜半到鸡鸣，从日出到人定，一天十二个名字，就是一部天空的日记。</p>
+  <p>每个时辰又分成<b>初</b>和<b>正</b>：前半段叫「初」，后半段叫「正」。十二时辰 × 二 = 二十四段，正好和今天的二十四小时一一对应。比如<b>午初</b>是 11:00–12:00，<b>午正</b>是 12:00–13:00。</p>
+  <table class="shichen-table">
+    <thead><tr><th>地支</th><th>古名</th><th>今时</th><th>这个时辰在做什么</th></tr></thead>
+    <tbody>
+      <tr><td class="zhi">子</td><td class="gu">夜半</td><td class="hr">23:00–01:00</td><td>一天中最静，是新旧两天的交界</td></tr>
+      <tr><td class="zhi">丑</td><td class="gu">鸡鸣</td><td class="hr">01:00–03:00</td><td>雄鸡开始躁动，准备打鸣</td></tr>
+      <tr><td class="zhi">寅</td><td class="gu">平旦</td><td class="hr">03:00–05:00</td><td>天将亮未亮，露水初临</td></tr>
+      <tr><td class="zhi">卯</td><td class="gu">日出</td><td class="hr">05:00–07:00</td><td>太阳从东方升起</td></tr>
+      <tr><td class="zhi">辰</td><td class="gu">食时</td><td class="hr">07:00–09:00</td><td>吃早饭、开始办事的时刻</td></tr>
+      <tr><td class="zhi">巳</td><td class="gu">隅中</td><td class="hr">09:00–11:00</td><td>太阳爬高，快到中天（隅中＝近午）</td></tr>
+      <tr><td class="zhi">午</td><td class="gu">日中</td><td class="hr">11:00–13:00</td><td>太阳最高，竿影最短——正午</td></tr>
+      <tr><td class="zhi">未</td><td class="gu">日昳</td><td class="hr">13:00–15:00</td><td>太阳偏西，昳是「倾斜」的意思</td></tr>
+      <tr><td class="zhi">申</td><td class="gu">晡时</td><td class="hr">15:00–17:00</td><td>吃晚饭（晡餐）的时分</td></tr>
+      <tr><td class="zhi">酉</td><td class="gu">日入</td><td class="hr">17:00–19:00</td><td>太阳落山，天色擦黑</td></tr>
+      <tr><td class="zhi">戌</td><td class="gu">黄昏</td><td class="hr">19:00–21:00</td><td>「日暮」，出门点灯的时候</td></tr>
+      <tr><td class="zhi">亥</td><td class="gu">人定</td><td class="hr">21:00–23:00</td><td>人们安歇，万籁俱寂</td></tr>
+    </tbody>
+  </table>
+  <div class="note">古人还把一昼夜分为<b>一百刻</b>（清代一度改为九十六刻，让每个时辰正好八刻），配合滴漏读取。时辰是「大格」，刻是「小格」，粗细结合，一天就被切成了细密的网格。</div>
+</section>
+
+<section id="guibiao">
+  <div class="sec-head"><span class="no">肆</span><h2>圭表：用影子量出一整年</h2></div>
+  <p>如果说日晷用影子的<b>方向</b>报时，那么圭表就用影子的<b>长度</b>定年。它的构造极简单：一根垂直立着的杆叫<b>表</b>，一把正对北方、平铺在地上的尺叫<b>圭</b>。每天正午，量一次竿影落在圭上的长度。</p>
+  <p>量着量着就发现了规律：<b>冬至</b>那天正午影子最长，<b>夏至</b>那天正午影子最短。把这两个端点定下来，再配上春分、秋分，一年的骨架就立住了；记录得够多，还能算出一年的长度。成语「<b>立竿见影</b>」，说的就是这件事——竿子一立，影子立刻告诉你太阳的高低。</p>
+  <div class="fig">
+    <svg viewBox="0 0 560 250" width="560">
+      <line x1="30" y1="210" x2="530" y2="210" stroke="#3a4a6a" stroke-width="2"/>
+      <!-- 表 -->
+      <line x1="120" y1="210" x2="120" y2="90" stroke="#d9a441" stroke-width="5" stroke-linecap="round"/>
+      <text x="108" y="80" font-size="13" fill="#d9a441" text-anchor="end">表（竿）</text>
+      <!-- 冬至：长影 -->
+      <circle cx="490" cy="120" r="13" fill="#8ab4e8"/>
+      <line x1="490" y1="120" x2="120" y2="210" stroke="#8ab4e8" stroke-width="1.3" stroke-dasharray="5 5" opacity="0.55"/>
+      <line x1="120" y1="210" x2="430" y2="210" stroke="#8ab4e8" stroke-width="5" opacity="0.75" stroke-linecap="round"/>
+      <text x="430" y="232" text-anchor="middle" font-size="13" fill="#8ab4e8">冬至 · 影长 ≈ 2 倍竿高</text>
+      <!-- 夏至：短影 -->
+      <circle cx="300" cy="40" r="13" fill="#ffe696"/>
+      <line x1="300" y1="40" x2="120" y2="210" stroke="#ffe696" stroke-width="1.3" stroke-dasharray="5 5" opacity="0.55"/>
+      <line x1="120" y1="210" x2="168" y2="210" stroke="#e8c88a" stroke-width="5" opacity="0.95" stroke-linecap="round"/>
+      <text x="240" y="196" font-size="13" fill="#e8c88a">夏至 · 影长 ≈ 0.3 倍竿高</text>
+    </svg>
+    <div class="cap">在北京纬度（约北纬 40°）：夏至正午影长只有竿高的约 0.3 倍，冬至却达到约 2 倍——相差近七倍。影子伸缩，就是季节的呼吸。</div>
+  </div>
+  <p>这套方法在中国有极早的传承。河南登封，相传是周公「土圭测影」之地，建有<b>周公测影台</b>；元代科学家<b>郭守敬</b>主持修建的登封观星台，至今仍是中国现存最古老的天文台遗迹之一。郭守敬他们做了规模空前的「四海测验」，编成<b>《授时历》</b>（1280 年），取一年为 <b>365.2425 天</b>——和今天的公历完全一致，却早了大约三百年。</p>
+</section>
+
+<section id="chashi">
+  <div class="sec-head"><span class="no">伍</span><h2>日晷为什么总和钟对不上</h2></div>
+  <p>如果你拿日晷和手表对时，多半会发现：它们从来不能严丝合缝。这不是日晷「不准」，而是它们说的本来就是<b>两种时间</b>。</p>
+  <p>日晷读的是<b>真太阳时</b>——以太阳真实的起落为准，太阳过中天就是正午。而今天的钟表用的是<b>平太阳时</b>——假设天上有一个「平太阳」，匀速地绕赤道跑一圈，把不均匀的真实太阳日「平均」掉。</p>
+  <p>真实的太阳为什么不均匀？有两个原因：一是<b>黄赤交角</b>（太阳在黄道上运行，投影到赤道上的速度时快时慢），二是<b>地球公转轨道是椭圆</b>（近日点快、远日点慢）。两种偏差叠加，就是著名的<b>均时差</b>——一年里，真太阳时最多比平太阳时快约 <b>16 分钟</b>（十一月初），慢约 <b>14 分钟</b>（二月中旬）。</p>
+  <div class="fig">
+    <svg id="eotchart" viewBox="0 0 720 280" width="720"></svg>
+    <div class="cap">均时差（真太阳时 − 平太阳时）一年内的变化：十一月初日晷比钟快约 16 分钟，二月中旬慢约 14 分钟。曲线呈「8」字形。</div>
+  </div>
+  <p>还有一层偏差来自<b>经度</b>：地球每 24 小时转 360°，即每相差经度 1°，地方时就差 4 分钟。北京约在东经 116°，而「北京时间」以东经 120° 为准，所以北京真正的「午正」平均要比钟表上的 12:00 <b>晚约 16 分钟</b>。经度差与均时差互不相干，加起来，日晷和钟表最多能错开半个钟头。</p>
+  <div class="note">所以，日晷并没有「错」——它只是忠实记录太阳真实的脚步；那个「平均掉」一切、走得规规矩矩的时间，才是我们后来发明出来的。</div>
+</section>
+
+<section id="gongzhong">
+  <div class="sec-head"><span class="no">陆</span><h2>宫里的日晷，夜里的滴漏</h2></div>
+  <p>在北京故宫太和殿的丹陛上，东侧陈设着一座铜日晷，西侧配着一座<b>嘉量</b>。日晷管时间，嘉量管容积，一东一西，象征着朝廷<b>「授时」「统一度量衡」</b>——替天子向天下颁布时间与尺度，是统治者合法性的象征。日晷在这里不只是仪器，更是权力的仪表。</p>
+  <p>但日晷再威严，也怕阴天和黑夜。于是古人请出了<b>滴漏</b>（铜壶滴漏）：用水匀速滴漏来推动浮箭、读取刻度，不受风雨阴晴的影响，正是日晷的「夜班」。入夜之后，还有更夫巡街报时。可以说，<b>白昼由太阳负责，夜晚由水与声音负责</b>——日晷与滴漏，一明一暗，正好把一整天补齐。</p>
+</section>
+
+<section id="shouzuo">
+  <div class="sec-head"><span class="no">柒</span><h2>动手做一台自己的太阳钟</h2></div>
+  <ul>
+    <li><b>做一支赤道式日晷：</b>找一块平整的圆盘，把一根针（或细竿）垂直固定在盘心，再让针指向北天极——也就是让「针与盘面的夹角」等于你所在的纬度。把盘面每 15° 刻一道线，标上时辰，一支读数是均匀的赤道式日晷就完成了。</li>
+    <li><b>立竿见影小实验：</b>在平坦的空地上垂直插一根竿子，每隔一小时（或每天同一时刻）用石子标出影端，把这些点连起来。你会发现影端画出一条曲线；而正午影子最短的那一天，就是夏至附近。</li>
+    <li><b>找一找「你这里的真午正」：</b>挑个晴天，观察竿影最短、且指向正北的那一刻——那就是你所在地的真太阳时正午。拿它和钟表上的 12:00 比一比，差值里就藏着「经度差 + 均时差」这两笔账。</li>
+  </ul>
+  <p>下一次，当你抬头看太阳，不妨也低头看一眼自己的影子——那根影子，已经替你走了几千年的钟。</p>
+</section>
+
+</main>
+
+<footer>
+  <span class="seal">网页工厂 · 工位 OZ</span><br>
+  本页为单文件 HTML，无外部依赖 · 主题：日晷与圭表——用太阳的影子计时<br>
+  2026-12-28 · 数据与图形为科普示意 · <a class="top" href="#top">回到页首 ↑</a>
+</footer>
+
+<script>
+(function(){
+"use strict";
+var svgNS="http://www.w3.org/2000/svg";
+function $(id){return document.getElementById(id);}
+function mk(n,a,p){var e=document.createElementNS(svgNS,n);if(a)for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function rad(d){return d*Math.PI/180;}
+function deg(r){return r*180/Math.PI;}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function lerp(a,b,t){return a+(b-a)*t;}
+function mix(c1,c2,t){return "rgb("+Math.round(lerp(c1[0],c2[0],t))+","+Math.round(lerp(c1[1],c2[1],t))+","+Math.round(lerp(c1[2],c2[2],t))+")";}
+
+/* ---------- 状态 ---------- */
+var T=9.5, PHI=40, DELTA=0, playing=false, lastTs=null;
+
+var skyTop=$("skyTop"), skyBot=$("skyBot");
+var starsG=$("stars"), sunG=$("sung"), moonG=$("moong");
+var dialg=$("dialg");
+
+/* 星星 */
+(function(){
+  for(var i=0;i<85;i++){
+    var x=Math.random()*800, y=Math.random()*400, r=Math.random()*1.3+0.3;
+    mk("circle",{cx:x.toFixed(1),cy:y.toFixed(1),r:r.toFixed(2),fill:"#dfe6ff",opacity:(Math.random()*0.5+0.3).toFixed(2)},starsG);
+  }
+})();
+
+/* 日晷盘 */
+var shadowPoly;
+(function(){
+  var R=175;
+  mk("circle",{r:R,fill:"url(#bronze)",stroke:"#54401f","stroke-width":3},dialg);
+  mk("circle",{r:R-13,fill:"none",stroke:"#7c5e31","stroke-width":1.4,opacity:.7},dialg);
+  for(var i=0;i<12;i++){var a=rad(-90+30*i);
+    mk("line",{x1:(95*Math.cos(a)).toFixed(1),y1:(95*Math.sin(a)).toFixed(1),x2:(158*Math.cos(a)).toFixed(1),y2:(158*Math.sin(a)).toFixed(1),stroke:"#54401f","stroke-width":2,opacity:.7},dialg);
+  }
+  var ZHI=["午","未","申","酉","戌","亥","子","丑","寅","卯","辰","巳"];
+  for(var j=0;j<12;j++){var a2=rad(-90+30*j);
+    var t=mk("text",{x:(132*Math.cos(a2)).toFixed(1),y:(132*Math.sin(a2)).toFixed(1),"text-anchor":"middle","dominant-baseline":"central","font-size":22,fill:"#3a2c14"},dialg);
+    t.setAttribute("font-family",'"Kaiti SC","STKaiti","KaiTi",serif');
+    t.textContent=ZHI[j];
+  }
+  mk("polygon",{points:"0,-176 -7,-191 7,-191",fill:"#e8c88a",opacity:.9},dialg);
+  shadowPoly=mk("polygon",{points:"0,0 0,0 0,0",fill:"rgba(8,5,26,0.52)",filter:"url(#soft)"},dialg);
+  mk("polygon",{points:"-5,2 5,2 2,-150 -2,-150",fill:"url(#gnomonGrad)",stroke:"#54401f","stroke-width":.6},dialg);
+  mk("circle",{r:13,fill:"url(#bronze)",stroke:"#54401f","stroke-width":2},dialg);
+  mk("circle",{r:4,fill:"#3a2c14"},dialg);
+})();
+
+/* 天空关键帧 [高度角, 顶色, 底色] */
+var SKY=[[-18,[5,7,15],[13,20,36]],[-8,[10,15,34],[30,22,50]],[-2,[22,30,62],[78,46,84]],[3,[46,60,106],[219,124,80]],[12,[63,112,170],[233,178,108]],[30,[47,109,180],[168,205,232]],[60,[42,99,174],[143,195,230]]];
+function skyAt(alt){
+  if(alt<=SKY[0][0])return {t:SKY[0][1],b:SKY[0][2]};
+  for(var i=0;i<SKY.length-1;i++){
+    if(alt<=SKY[i+1][0]){
+      var f=(alt-SKY[i][0])/(SKY[i+1][0]-SKY[i][0]);
+      return {t:mix(SKY[i][1],SKY[i+1][1],f),b:mix(SKY[i][2],SKY[i+1][2],f)};
+    }
+  }
+  var last=SKY[SKY.length-1];return {t:last[1],b:last[2]};
+}
+
+function fmtTime(t){var h=Math.floor(t),m=Math.round((t-h)*60);if(m>=60){m-=60;h++;}h=((h%24)+24)%24;return (h<10?"0":"")+h+":"+(m<10?"0":"")+m;}
+
+function shichenOf(t){
+  var idx=Math.floor(((((t+1)%24)+24)%24)/2);
+  var names=["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
+  var start=(idx*2-1+24)%24;
+  var within=t-start;if(within<0)within+=24;
+  return names[idx]+(within<1?"初":"正");
+}
+
+var CITIES=[[20,"海口"],[23,"广州"],[30,"杭州"],[34,"西安"],[40,"北京"],[45,"哈尔滨"],[52,"漠河"]];
+function nearestCity(phi){var best=CITIES[0],bd=1e9;for(var i=0;i<CITIES.length;i++){var d=Math.abs(CITIES[i][0]-phi);if(d<bd){bd=d;best=CITIES[i];}}return best[1];}
+
+function render(){
+  var H=15*(T-12);
+  var phiR=rad(PHI),dR=rad(DELTA),HR=rad(H);
+  var sinAlt=Math.sin(phiR)*Math.sin(dR)+Math.cos(phiR)*Math.cos(dR)*Math.cos(HR);
+  var alt=deg(Math.asin(clamp(sinAlt,-1,1)));
+  var cosH0=-Math.tan(phiR)*Math.tan(dR);cosH0=clamp(cosH0,-1,1);
+  var H0=deg(Math.acos(cosH0));
+  var sunrise=12-H0/15,sunset=12+H0/15;
+
+  var sk=skyAt(alt);skyTop.setAttribute("stop-color",sk.t);skyBot.setAttribute("stop-color",sk.b);
+  starsG.setAttribute("opacity",clamp((-alt-1)/10,0,1).toFixed(2));
+
+  if(alt>0){
+    var frac=clamp((T-sunrise)/Math.max(sunset-sunrise,0.001),0,1);
+    var sx=70+frac*660, sy=200-(alt/90)*165;
+    $("sunGlow").setAttribute("cx",sx.toFixed(1));$("sunGlow").setAttribute("cy",sy.toFixed(1));
+    $("sunCore").setAttribute("cx",sx.toFixed(1));$("sunCore").setAttribute("cy",sy.toFixed(1));
+    var warm=clamp(1-alt/40,0,1);
+    $("sunCore").setAttribute("fill",mix([255,228,140],[255,150,70],warm));
+    sunG.setAttribute("opacity","1");
+  }else{sunG.setAttribute("opacity","0");}
+
+  moonG.setAttribute("opacity",clamp((-alt-3)/8,0,1).toFixed(2));
+
+  if(alt>0.5){
+    var L=clamp(150/Math.tan(rad(Math.max(alt,4))),14,168);
+    var a=rad(H),half=rad(6);
+    var x1=L*Math.sin(a-half),y1=-L*Math.cos(a-half);
+    var x2=L*Math.sin(a+half),y2=-L*Math.cos(a+half);
+    shadowPoly.setAttribute("points","0,0 "+x1.toFixed(1)+","+y1.toFixed(1)+" "+x2.toFixed(1)+","+y2.toFixed(1));
+  }else{shadowPoly.setAttribute("points","0,0 0,0 0,0");}
+
+  $("roTime").textContent=fmtTime(T);
+  $("timeVal").textContent=fmtTime(T);
+  $("roShichen").textContent=shichenOf(T);
+  $("roAlt").textContent=alt>0?alt.toFixed(0)+"°":"—";
+  $("roSunrise").textContent=fmtTime(sunrise);
+  $("roSunset").textContent=fmtTime(sunset);
+  var dl=sunset-sunrise;
+  $("roDay").textContent=Math.floor(dl)+"小时"+Math.round((dl-Math.floor(dl))*60)+"分";
+  $("latVal").textContent="北纬 "+PHI+"° ≈ "+nearestCity(PHI);
+
+  var st;
+  if(alt>25)st="阳光充足，晷影分明——日晷工作正常。";
+  else if(alt>0)st="太阳低垂，影子拉长——日晷照常工作。";
+  else if(alt>-6)st="暮色四合，日晷即将收工。";
+  else st="夜幕降临，日晷休息——夜里靠滴漏与更夫报时。";
+  $("roStatus").textContent=st;
+
+  $("timeSlider").value=T;
+}
+
+/* ---------- 控件 ---------- */
+$("timeSlider").addEventListener("input",function(){T=parseFloat(this.value);render();});
+$("latSlider").addEventListener("input",function(){PHI=parseInt(this.value,10);render();});
+var termBtns=document.querySelectorAll(".termBtn");
+for(var b=0;b<termBtns.length;b++){
+  termBtns[b].addEventListener("click",function(){
+    DELTA=parseFloat(this.getAttribute("data-d"));
+    for(var k=0;k<termBtns.length;k++)termBtns[k].classList.remove("active");
+    this.classList.add("active");
+    render();
+  });
+}
+$("playBtn").addEventListener("click",function(){
+  playing=!playing;
+  this.textContent=playing?"⏸ 暂停":"▶ 看太阳过一天";
+  if(playing){lastTs=null;requestAnimationFrame(step);}
+});
+function step(ts){
+  if(!playing)return;
+  if(lastTs!=null){var dt=(ts-lastTs)/1000;T+=dt*1.6;if(T>=24)T-=24;render();}
+  lastTs=ts;requestAnimationFrame(step);
+}
+
+/* ---------- 两种晷示意图 ---------- */
+function buildDia(id,type){
+  var svg=$(id);if(!svg)return;
+  var C=120,R=92;
+  mk("circle",{cx:C,cy:C,r:R,fill:"#0d1424",stroke:"#3a4a6a","stroke-width":1.5},svg);
+  if(type==="equ"){
+    for(var i=0;i<12;i++){var a=rad(-90+30*i);
+      mk("line",{x1:(C+30*Math.cos(a)).toFixed(1),y1:(C+30*Math.sin(a)).toFixed(1),x2:(C+84*Math.cos(a)).toFixed(1),y2:(C+84*Math.sin(a)).toFixed(1),stroke:"#8aa0c8","stroke-width":1.6,opacity:.8},svg);
+    }
+    mk("circle",{cx:C,cy:C,r:5,fill:"#d9a441"},svg);
+  }else{
+    mk("line",{x1:C,y1:C,x2:C,y2:C-84,stroke:"#d9a441","stroke-width":2},svg);
+    for(var h=-75;h<=75;h+=15){if(h===0)continue;
+      var th=deg(Math.atan(Math.sin(rad(40))*Math.tan(rad(h))));
+      var x2=C+84*Math.sin(rad(th)),y2=C-84*Math.cos(rad(th));
+      mk("line",{x1:C,y1:C,x2:x2.toFixed(1),y2:y2.toFixed(1),stroke:"#8aa0c8","stroke-width":1.6,opacity:.8},svg);
+    }
+    mk("circle",{cx:C,cy:C,r:5,fill:"#d9a441"},svg);
+  }
+}
+buildDia("diaEqu","equ");
+buildDia("diaHor","hor");
+
+/* ---------- 均时差图 ---------- */
+function buildEot(){
+  var svg=$("eotchart");if(!svg)return;
+  var L=55,R=690,Tp=45,B=235;
+  function X(n){return L+(n/365)*(R-L);}
+  function Y(v){return Tp+(18-v)/36*(B-Tp);}
+  mk("line",{x1:L,y1:Y(0),x2:R,y2:Y(0),stroke:"#3a4a6a","stroke-width":1},svg);
+  var ylabs=[["+15",15],["0",0],["−15",-15]];
+  for(var i=0;i<ylabs.length;i++){
+    var t=mk("text",{x:L-8,y:Y(ylabs[i][1])+4,"text-anchor":"end","font-size":12,fill:"#8aa0c8"},svg);
+    t.textContent=ylabs[i][0];
+  }
+  var months=["一","二","三","四","五","六","七","八","九","十","十一","十二"];
+  var mdays=[31,28,31,30,31,30,31,31,30,31,30,31];var acc=0;
+  for(var m=0;m<12;m++){var center=acc+mdays[m]/2;acc+=mdays[m];
+    var t2=mk("text",{x:X(center).toFixed(1),y:B+20,"text-anchor":"middle","font-size":12,fill:"#8aa0c8"},svg);
+    t2.textContent=months[m];
+  }
+  var pts=[],maxV=-99,minV=99,maxN=0,minN=0;
+  for(var n=1;n<=365;n++){
+    var Bg=360*(n-81)/364;
+    var e=9.87*Math.sin(rad(2*Bg))-7.53*Math.cos(rad(Bg))-1.5*Math.sin(rad(Bg));
+    pts.push(X(n).toFixed(1)+","+Y(e).toFixed(1));
+    if(e>maxV){maxV=e;maxN=n;}
+    if(e<minV){minV=e;minN=n;}
+  }
+  mk("polygon",{points:X(1).toFixed(1)+","+Y(0).toFixed(1)+" "+pts.join(" ")+" "+X(365).toFixed(1)+","+Y(0).toFixed(1),fill:"rgba(217,164,65,0.12)",stroke:"none"},svg);
+  mk("polyline",{points:pts.join(" "),fill:"none",stroke:"#d9a441","stroke-width":2.5},svg);
+  mk("circle",{cx:X(maxN).toFixed(1),cy:Y(maxV).toFixed(1),r:4,fill:"#e8c88a"},svg);
+  var t3=mk("text",{x:X(maxN).toFixed(1),y:(Y(maxV)-12).toFixed(1),"text-anchor":"middle","font-size":12.5,fill:"#e8c88a"},svg);
+  t3.textContent="十一月初 · 日晷约快 16 分";
+  mk("circle",{cx:X(minN).toFixed(1),cy:Y(minV).toFixed(1),r:4,fill:"#8ab4e8"},svg);
+  var t4=mk("text",{x:X(minN).toFixed(1),y:(Y(minV)+22).toFixed(1),"text-anchor":"middle","font-size":12.5,fill:"#8ab4e8"},svg);
+  t4.textContent="二月中旬 · 日晷约慢 14 分";
+}
+buildEot();
+
+/* 首次渲染 */
+render();
+})();
+</script>
+</body>
+</html>

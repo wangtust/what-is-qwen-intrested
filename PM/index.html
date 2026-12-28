@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="煤：三亿年的阳光，一块黑石头。一个向下滚动的页面——从石炭纪沼泽到气候之巅，沿一条矿井下潜，读懂这块把人类推入工业时代、也向人类开出账单的黑色石头。">
+<title>煤 · 三亿年的阳光，一块黑石头</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%230d0b09'/%3E%3Cpath d='M28 62 L40 34 L62 30 L74 48 L66 70 L40 72 Z' fill='%231c1713' stroke='%23f0a03c' stroke-width='3'/%3E%3Ccircle cx='46' cy='50' r='4' fill='%23f0a03c'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0d0b09;
+    --bg-soft:#151009;
+    --panel:#191410;
+    --panel-2:#211a13;
+    --ink:#ece3d3;
+    --ink-dim:#c0b193;
+    --ink-faint:#8d8069;
+    --ember:#f0a03c;
+    --ember-2:#ffc46a;
+    --ember-deep:#c96f24;
+    --coal:#191411;
+    --line:rgba(240,160,60,.16);
+    --line-soft:rgba(240,160,60,.08);
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--serif);
+    line-height:1.95;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  /* 细颗粒噪点，让黑不至于死板 */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+  }
+  ::selection{background:var(--ember);color:#1a1206}
+
+  .wrap{max-width:880px;margin:0 auto;padding:0 26px;position:relative;z-index:2}
+
+  /* ---------- 顶部进度条 ---------- */
+  #topbar{position:fixed;top:0;left:0;height:3px;width:0;z-index:60;
+    background:linear-gradient(90deg,var(--ember-deep),var(--ember),var(--ember-2));
+    box-shadow:0 0 12px rgba(240,160,60,.6);transition:width .1s linear}
+
+  /* ---------- 下潜仪表（井深） ---------- */
+  #gauge{
+    position:fixed;top:0;right:18px;height:100vh;width:70px;z-index:50;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+    pointer-events:none;
+  }
+  #gauge .shaft{
+    position:relative;width:10px;height:60vh;border-radius:6px;
+    background:
+      repeating-linear-gradient(to bottom,rgba(240,160,60,.28) 0 2px,transparent 2px 26px),
+      linear-gradient(to bottom,#241c13,#0c0a08);
+    border:1px solid rgba(240,160,60,.22);
+    box-shadow:inset 0 0 10px rgba(0,0,0,.8);
+  }
+  #gauge .fill{
+    position:absolute;left:0;top:0;width:100%;height:calc(var(--p,0)*1%);
+    background:linear-gradient(to bottom,rgba(240,160,60,.05),rgba(240,160,60,.55));
+    border-radius:6px;transition:height .12s linear;
+  }
+  #gauge .marker{
+    position:absolute;left:50%;top:calc(var(--p,0)*1%);transform:translate(-50%,-50%);
+    width:26px;height:26px;border-radius:7px;transition:top .12s linear;
+    background:linear-gradient(145deg,#2a221a,#0e0b08);
+    border:1px solid var(--ember);
+    box-shadow:0 0 14px rgba(240,160,60,.55),inset 0 0 6px rgba(240,160,60,.3);
+    display:flex;align-items:center;justify-content:center;font-size:13px;
+  }
+  #gauge .readout{
+    writing-mode:vertical-rl;letter-spacing:.18em;font-family:var(--sans);
+    font-size:11px;color:var(--ink-faint);white-space:nowrap;
+  }
+  #gauge .readout b{color:var(--ember-2);font-weight:600}
+  #gauge .cap{font-family:var(--sans);font-size:10px;letter-spacing:.4em;color:var(--ink-faint)}
+
+  /* 移动端：底部小深度签 */
+  #chip{
+    position:fixed;left:14px;bottom:14px;z-index:50;display:none;
+    align-items:center;gap:8px;padding:8px 14px;border-radius:999px;
+    background:rgba(20,15,10,.85);border:1px solid var(--line);
+    backdrop-filter:blur(6px);font-family:var(--sans);font-size:12px;color:var(--ink-dim);
+  }
+  #chip b{color:var(--ember-2);font-weight:600}
+  @media (max-width:1100px){
+    #gauge{display:none}
+    #chip{display:flex}
+  }
+
+  /* ---------- 通用版式 ---------- */
+  section{position:relative;padding:110px 0}
+  .kicker{font-family:var(--sans);font-size:12px;letter-spacing:.42em;color:var(--ember);margin-bottom:18px}
+  h1{font-size:clamp(38px,7vw,72px);line-height:1.18;font-weight:800;letter-spacing:.02em}
+  h2{font-size:clamp(26px,4.6vw,40px);line-height:1.3;font-weight:800;margin-bottom:8px}
+  h3{font-size:19px;font-weight:700;color:var(--ember-2);margin:26px 0 8px}
+  p{margin-bottom:1.1em;color:var(--ink)}
+  .lead{font-size:clamp(17px,2.4vw,20px);color:var(--ink-dim);line-height:2}
+  .dim{color:var(--ink-dim)}
+  .faint{color:var(--ink-faint)}
+  .small{font-size:14px}
+  em{font-style:normal;color:var(--ember-2)}
+  strong{color:var(--ember-2);font-weight:700}
+
+  .stratum-head{margin-bottom:40px}
+  .stratum-no{
+    display:inline-flex;align-items:center;gap:10px;font-family:var(--sans);
+    font-size:12px;letter-spacing:.3em;color:var(--ember);margin-bottom:14px;
+  }
+  .stratum-no::before{content:"";width:34px;height:1px;background:var(--ember);opacity:.7}
+  .era{
+    display:inline-block;margin-left:12px;padding:2px 10px;border-radius:999px;
+    border:1px solid var(--line);color:var(--ink-faint);font-family:var(--sans);
+    font-size:11px;letter-spacing:.12em;vertical-align:middle;
+  }
+
+  /* 岩层分隔线：参差不齐的沉积层 */
+  .seam{height:26px;margin:0;position:relative;z-index:2;
+    background:
+      radial-gradient(120px 18px at 20% 100%,rgba(240,160,60,.10),transparent 70%),
+      linear-gradient(to bottom,transparent,rgba(0,0,0,.55));
+    clip-path:polygon(0 62%,6% 40%,14% 58%,22% 34%,31% 55%,40% 30%,50% 52%,59% 32%,68% 56%,77% 36%,86% 58%,94% 42%,100% 60%,100% 100%,0 100%);
+  }
+
+  /* 知识块：包裹体 */
+  .inclusion{
+    margin:26px 0;padding:18px 20px;border-left:3px solid var(--ember);
+    background:linear-gradient(90deg,rgba(240,160,60,.07),transparent 70%);
+    border-radius:0 10px 10px 0;font-size:15px;color:var(--ink-dim);
+  }
+  .inclusion b{color:var(--ember-2)}
+  .inclusion .tag{font-family:var(--sans);font-size:11px;letter-spacing:.3em;color:var(--ember);display:block;margin-bottom:6px}
+
+  blockquote{
+    margin:30px 0;padding:6px 0 6px 22px;border-left:2px solid var(--line);
+    font-size:clamp(17px,2.4vw,21px);line-height:2;color:var(--ink);
+  }
+  blockquote .who{display:block;margin-top:10px;font-size:13px;color:var(--ink-faint);font-family:var(--sans)}
+
+  /* ---------- HERO ---------- */
+  #hero{
+    position:relative;
+    min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;
+    text-align:center;overflow:hidden;
+    background:
+      radial-gradient(900px 480px at 50% 118%,rgba(201,111,36,.28),transparent 62%),
+      radial-gradient(700px 420px at 82% -10%,rgba(240,160,60,.10),transparent 60%),
+      var(--bg);
+  }
+  #hero .inner{position:relative;z-index:3;max-width:760px;padding:0 26px}
+  #hero .kicker{margin-bottom:26px}
+  #hero h1 .glow{color:var(--ember-2);text-shadow:0 0 34px rgba(240,160,60,.45)}
+  #hero .lead{margin:30px auto 0;max-width:620px}
+  #hero .hint{margin-top:56px;font-family:var(--sans);font-size:13px;letter-spacing:.3em;color:var(--ink-faint);animation:bob 2.6s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0);opacity:.7}50%{transform:translateY(8px);opacity:1}}
+  #hero .stats{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:44px}
+  #hero .stat{padding:10px 18px;border:1px solid var(--line);border-radius:12px;background:rgba(20,15,10,.5);font-family:var(--sans)}
+  #hero .stat b{display:block;font-size:22px;color:var(--ember-2);font-weight:700;letter-spacing:.02em}
+  #hero .stat span{font-size:11px;letter-spacing:.2em;color:var(--ink-faint)}
+
+  /* 上升的火星 */
+  .ember-p{position:absolute;bottom:-10px;width:5px;height:5px;border-radius:50%;
+    background:var(--ember);filter:blur(.5px);opacity:0;animation:rise linear infinite;z-index:2}
+  @keyframes rise{
+    0%{transform:translateY(0) scale(1);opacity:0}
+    12%{opacity:.9}
+    100%{transform:translateY(-78vh) scale(.2);opacity:0}
+  }
+
+  /* ---------- 煤级条 ---------- */
+  .ranks{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:34px 0 10px}
+  .rank{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel);
+    transition:transform .25s ease,border-color .25s ease}
+  .rank:hover{transform:translateY(-5px);border-color:var(--ember)}
+  .rank .swatch{height:74px}
+  .rank .meta{padding:12px 14px}
+  .rank .meta b{display:block;font-size:16px;color:var(--ink);margin-bottom:4px}
+  .rank .meta span{font-size:12.5px;color:var(--ink-faint);line-height:1.7;display:block}
+  .r-peat .swatch{background:linear-gradient(160deg,#5a4630,#3a2c1c)}
+  .r-lignite .swatch{background:linear-gradient(160deg,#3d2f1e,#241a10)}
+  .r-bitum .swatch{background:linear-gradient(160deg,#20180f,#0d0a07)}
+  .r-anthra .swatch{background:linear-gradient(160deg,#15161a,#05060a);box-shadow:inset 0 0 18px rgba(120,150,200,.12)}
+  .ranks-arrow{display:flex;justify-content:space-between;font-family:var(--sans);font-size:12px;color:var(--ink-faint);letter-spacing:.14em;margin-bottom:6px}
+
+  /* ---------- 蒸汽 timeline ---------- */
+  .timeline{margin:30px 0;border-left:2px solid var(--line);padding-left:26px}
+  .timeline .tl{position:relative;padding-bottom:26px}
+  .timeline .tl:last-child{padding-bottom:0}
+  .timeline .tl::before{content:"";position:absolute;left:-33px;top:8px;width:12px;height:12px;border-radius:50%;
+    background:var(--bg);border:2px solid var(--ember);box-shadow:0 0 10px rgba(240,160,60,.5)}
+  .timeline .yr{font-family:var(--mono);font-size:14px;color:var(--ember-2);letter-spacing:.06em}
+  .timeline .tl b{display:block;font-size:17px;margin:2px 0 4px;color:var(--ink)}
+  .timeline .tl span{font-size:14.5px;color:var(--ink-dim)}
+
+  /* ---------- 金丝雀 / 矿工 ---------- */
+  .canary-row{display:flex;gap:18px;align-items:flex-start;margin:26px 0;padding:20px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(140deg,rgba(240,160,60,.05),transparent)}
+  .canary{font-size:40px;line-height:1;filter:drop-shadow(0 0 14px rgba(255,210,90,.35))}
+  .lamp{position:relative;width:54px;height:74px;flex:0 0 auto}
+  .lamp .glow{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:120px;height:120px;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,190,90,.35),transparent 65%);animation:flick 3.2s ease-in-out infinite}
+  @keyframes flick{0%,100%{opacity:.85;transform:translate(-50%,-50%) scale(1)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}}
+
+  /* ---------- 中央利亚计数器 ---------- */
+  .counter-box{margin:30px 0;padding:26px;border:1px solid rgba(220,80,40,.35);border-radius:18px;
+    background:linear-gradient(150deg,rgba(200,70,30,.10),transparent 65%);text-align:center}
+  .counter-box .num{font-family:var(--mono);font-size:clamp(34px,6vw,54px);color:#ff8a4a;font-weight:700;letter-spacing:.02em;
+    text-shadow:0 0 26px rgba(255,120,50,.4)}
+  .counter-box .cap{font-family:var(--sans);font-size:13px;letter-spacing:.2em;color:var(--ink-faint);margin-top:8px}
+  .flames{display:flex;justify-content:center;gap:6px;margin-bottom:12px}
+  .flames i{display:inline-block;width:10px;height:16px;border-radius:50% 50% 40% 40%;
+    background:linear-gradient(to top,#ff5a1f,#ffb347);filter:blur(.4px);animation:fl 1.4s ease-in-out infinite}
+  .flames i:nth-child(2){animation-delay:.25s;height:22px}
+  .flames i:nth-child(3){animation-delay:.5s}
+  .flames i:nth-child(4){animation-delay:.15s;height:20px}
+  .flames i:nth-child(5){animation-delay:.4s;height:14px}
+  @keyframes fl{0%,100%{transform:scaleY(1) translateY(0);opacity:.85}50%{transform:scaleY(1.25) translateY(-3px);opacity:1}}
+
+  /* ---------- Tooltip：送煤去纽卡斯尔 ---------- */
+  .tt{position:relative;border-bottom:1px dashed var(--ember);cursor:help;color:var(--ember-2);outline:none}
+  .tt .tip{
+    position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%) translateY(4px);
+    width:min(300px,72vw);padding:12px 14px;border-radius:10px;font-size:13px;line-height:1.8;
+    background:#241c12;border:1px solid var(--line);color:var(--ink-dim);
+    opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:20;
+    box-shadow:0 10px 30px rgba(0,0,0,.5);text-align:left;font-family:var(--sans);
+  }
+  .tt:hover .tip,.tt:focus .tip,.tt:focus-visible .tip{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ---------- 结尾：划火柴 ---------- */
+  #ending{text-align:center;overflow:hidden}
+  #ending .match{
+    margin-top:34px;display:inline-flex;align-items:center;gap:10px;cursor:pointer;
+    font-family:var(--sans);font-size:15px;letter-spacing:.14em;color:var(--ember-2);
+    padding:14px 26px;border:1px solid var(--ember);border-radius:999px;background:rgba(240,160,60,.06);
+    transition:all .25s ease;
+  }
+  #ending .match:hover{background:rgba(240,160,60,.16);box-shadow:0 0 30px rgba(240,160,60,.35);transform:translateY(-2px)}
+  #ending .secret{max-height:0;overflow:hidden;transition:max-height 1.2s ease,opacity 1s ease;opacity:0}
+  #ending.lit .secret{max-height:400px;opacity:1}
+  #ending.lit{background:
+    radial-gradient(700px 420px at 50% 30%,rgba(255,170,70,.16),transparent 65%),var(--bg)}
+  #ending .secret p{font-size:clamp(17px,2.6vw,22px);line-height:2.1;color:var(--ink)}
+
+  footer{padding:60px 0 90px;border-top:1px solid var(--line-soft);position:relative;z-index:2}
+  footer .wrap{font-family:var(--sans);font-size:13px;color:var(--ink-faint);line-height:2}
+  footer a{color:var(--ink-dim)}
+
+  /* ---------- 显现动画 ---------- */
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  /* 各层底色微调，营造岩层感 */
+  #s0{background:linear-gradient(to bottom,var(--bg),#171008 60%,var(--bg))}
+  #s1{background:linear-gradient(to bottom,var(--bg),#0f1410 55%,var(--bg))}
+  #s2{background:linear-gradient(to bottom,var(--bg),#1a1207 60%,var(--bg))}
+  #s3{background:linear-gradient(to bottom,var(--bg),#141210 60%,var(--bg))}
+  #s4{background:linear-gradient(to bottom,var(--bg),#191712 55%,var(--bg))}
+  #s5{background:linear-gradient(to bottom,var(--bg),#100d0a 60%,var(--bg))}
+  #s6{background:linear-gradient(to bottom,var(--bg),#181209 60%,var(--bg))}
+  #s7{background:linear-gradient(to bottom,var(--bg),#1c0f08 55%,var(--bg))}
+
+  @media (max-width:640px){
+    section{padding:80px 0}
+    .ranks{grid-template-columns:repeat(2,1fr)}
+    .canary-row{flex-direction:column}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .reveal{opacity:1;transform:none;transition:none}
+    .ember-p,#gauge .fill,#gauge .marker,#topbar{transition:none;animation:none}
+    #hero .hint{animation:none}
+    .flames i,.lamp .glow{animation:none}
+  }
+</style>
+</head>
+<body>
+
+<div id="topbar"></div>
+
+<!-- 下潜仪表 -->
+<aside id="gauge" aria-hidden="true">
+  <div class="cap">井 深</div>
+  <div class="shaft">
+    <div class="fill"></div>
+    <div class="marker">⛏</div>
+  </div>
+  <div class="readout"><b id="g-depth">0</b> m · <span id="g-stratum">地表</span></div>
+</aside>
+<div id="chip" aria-hidden="true">⛏ <b id="c-depth">0</b> m · <span id="c-stratum">地表</span></div>
+
+<!-- ============ HERO ============ -->
+<header id="hero" data-stratum="地表">
+  <div class="ember-p" style="left:18%;animation-duration:9s;animation-delay:0s"></div>
+  <div class="ember-p" style="left:34%;animation-duration:12s;animation-delay:2s"></div>
+  <div class="ember-p" style="left:52%;animation-duration:10s;animation-delay:4s"></div>
+  <div class="ember-p" style="left:68%;animation-duration:13s;animation-delay:1s"></div>
+  <div class="ember-p" style="left:84%;animation-duration:11s;animation-delay:3s"></div>
+  <div class="inner">
+    <div class="kicker">网页工厂 · PM 工位 · 一个向下滚动的页面</div>
+    <h1>三亿年的阳光，<br><span class="glow">一块黑石头</span></h1>
+    <p class="lead">煤不是石头。它是三亿年前倒进水里的一片森林，被时间掩埋、被大地压实之后，留给我们的黑色信笺。你每次划亮火柴，其实都点着了石炭纪的太阳。</p>
+    <div class="stats">
+      <div class="stat"><b>3亿年</b><span>深时</span></div>
+      <div class="stat"><b>4 级</b><span>泥炭→无烟煤</span></div>
+      <div class="stat"><b>1952</b><span>伦敦烟雾</span></div>
+      <div class="stat"><b>1962</b><span>不灭火</span></div>
+    </div>
+    <div class="hint">↓ 沿这条井筒，向下</div>
+  </div>
+</header>
+
+<div class="seam"></div>
+
+<!-- ============ 层位 0：什么是煤 ============ -->
+<section id="s0" data-stratum="煤是什么">
+  <div class="wrap">
+    <div class="stratum-head reveal">
+      <div class="stratum-no">第 0 层</div>
+      <h2>先回答一个问题：煤到底是什么？</h2>
+      <p class="era">地表 · 现在时</p>
+    </div>
+    <div class="reveal">
+      <p>煤是一种<strong>沉积岩</strong>，它的原料是植物。很久很久以前，大量的植物死后掉进缺氧的水里——因为缺少氧气，细菌和真菌来不及把它们分解干净，遗体就一层层堆了下去，变成了<em>泥炭</em>。</p>
+      <p>再往后，泥沙把泥炭埋住。埋得越深，地下的温度和压力越高，泥炭里的水分和挥发分被一点点挤走，碳的含量越来越高——经过亿万年，终于变成了我们手里这块发亮的黑石头。这个过程叫<em>煤化作用</em>。</p>
+    </div>
+
+    <div class="reveal">
+      <h3>煤的四个「段位」</h3>
+      <div class="ranks-arrow"><span>炭化程度浅 · 易燃但火力弱</span><span>炭化程度深 · 火力猛</span></div>
+      <div class="ranks">
+        <div class="rank r-peat"><div class="swatch"></div><div class="meta"><b>泥炭</b><span>煤的「童年」，还看得清植物纤维。今天爱尔兰等地仍在烧。</span></div></div>
+        <div class="rank r-lignite"><div class="swatch"></div><div class="meta"><b>褐煤</b><span>褐色、性脆、水分高，是最「年轻」的真煤。</span></div></div>
+        <div class="rank r-bitum"><div class="swatch"></div><div class="meta"><b>烟煤</b><span>使用最广的煤，工业的主力，带沥青光泽。</span></div></div>
+        <div class="rank r-anthra"><div class="swatch"></div><div class="meta"><b>无烟煤</b><span>碳含量可超 90%，金属光泽，燃烧几乎不冒烟。</span></div></div>
+      </div>
+      <p class="small faint" style="margin-top:14px">从泥炭到无烟煤，碳含量一路走高——无烟煤已接近「纯碳」。颜色越黑越亮，往往意味着它被大地压得越久。</p>
+    </div>
+
+    <div class="reveal">
+      <p style="margin-top:6px">今天，<strong>中国是世界上最大的煤生产国与消费国</strong>。从曾经的供暖做饭，到今天的发电冶金，这块黑石头至今仍深度嵌入许多人的日常——也正因如此，它值得被回头看清。</p>
+    </div>
+
+    <div class="inclusion reveal">
+      <span class="tag">包 裹 体</span>
+      煤几乎是最「可读」的能源矿物。油和气也来自生物，但煤把细节留了下来：许多煤里能直接看到石松树的维管束、蕨类的叶脉，甚至一颗被亿万年压扁的种子。它不是痕迹，它是<em>遗体本身</em>。
+    </div>
+  </div>
+</section>
+
+<div class="seam"></div>
+
+<!-- ============ 层位 I：石炭纪 ============ -->
+<section id="s1" data-stratum="倒下的森林">
+  <div class="wrap">
+    <div class="stratum-head reveal">
+      <div class="stratum-no">第 I 层</div>
+      <h2>三亿年前，那片没有被分解的森林</h2>
+      <p class="era">石炭纪 · 约 3.59–2.99 亿年前</p>
+    </div>
+    <div class="reveal">
+      <p>「石炭纪」（Carboniferous）这个名字，就是「<em>含碳的</em>」意思——地质学家用一层层黑亮的煤，给这个时代命了名。</p>
+      <p>当时的气候温暖潮湿，大片大片沼泽森林里长满了<em>鳞木</em>（能长到三四十米高）、蕨类和节蕨（芦木）。它们年复一年地生长，又年复一年地倒进缺氧的水里。</p>
+    </div>
+    <div class="reveal">
+      <blockquote>
+        经典的解释是：当时还没有演化出能高效分解木质素的真菌，木材因此得不到「回收」，只能年复一年地堆积。哪怕这个细节今天仍有争议，画面感是成立的——<em>那是一片不被分解的森林</em>。
+      </blockquote>
+    </div>
+    <div class="reveal">
+      <p>后来的造山运动把这些沼泽埋入地下。亿万年过去，泥炭变成了煤层。并不是所有石炭纪的煤都保留到了今天——很多已被剥蚀；后来的二叠纪、侏罗纪、白垩纪也各有成煤，但石炭纪是最负盛名的一层。</p>
+    </div>
+    <div class="inclusion reveal">
+      <span class="tag">包 裹 体</span>
+      你脚下煤层的「厚度」是以米计的。一整座城市的供暖，可能只烧掉了某一片石炭纪森林的「一小口」。我们烧的不是石头，是<em>被压缩的森林</em>。
+    </div>
+  </div>
+</section>
+
+<div class="seam"></div>
+
+<!-- ============ 层位 II：最初用火 ============ -->
+<section id="s2" data-stratum="最初的火">
+  <div class="wrap">
+    <div class="stratum-head reveal">
+      <div class="stratum-no">第 II 层</div>
+      <h2>人类第一次挖到这块会烧的石头</h2>
+      <p class="era">宋 · 中世纪欧洲</p>
+    </div>
+    <div class="reveal">
+      <p>人类用煤，远比我们想象的早。在中国，煤的使用可以追溯到很古的年代；到<strong>北宋</strong>，都城汴梁（今开封）已经把煤当作重要的燃料——取暖、做饭、冶铁，都靠它。《东京梦华录》里就留下了汴京煤炭交易的影子。</p>
+      <p>在欧洲，中世纪主要烧柴。约从 13 世纪起，英格兰东北部的煤经海路运往伦敦，被称为「<em>海煤</em>（sea coal）」——烟煤的火虽旺，烟也不小，当时就有人抱怨。</p>
+    </div>
+    <div class="reveal">
+      <p>《马可·波罗游记》里提到一种「燃烧起来像炭的黑色石头」，很多人认为说的就是煤。对那个时代的人来说，发现煤并不需要懂什么叫「化石燃料」——他们只是捡到了一块<strong>能烧、又烧不尽的石头</strong>。然后，门被推开了。</p>
+    </div>
+    <div class="inclusion reveal">
+      <span class="tag">包 裹 体</span>
+      宋代可能是世界上最早大规模用煤炼铁的社会之一。煤不只是燃料，它是<em>第一批「人工能源」</em>——人类第一次大规模地烧埋在地下的阳光，而不是当季柴薪。
+    </div>
+  </div>
+</section>
+
+<div class="seam"></div>
+
+<!-- ============ 层位 III：蒸汽世纪 ============ -->
+<section id="s3" data-stratum="蒸汽的世纪">
+  <div class="wrap">
+    <div class="stratum-head reveal">
+      <div class="stratum-no">第 III 层</div>
+      <h2>煤重新塑造了世界</h2>
+      <p class="era">1709 — 1830s · 工业革命</p>
+    </div>
+    <div class="reveal">
+      <p>工业革命不是一项神秘的发明，而是一连串「煤」的连锁反应。矿井越挖越深，地下水越多，人们需要把水抽出来——于是有了蒸汽机；蒸汽机要烧煤；烧煤又需要更多的煤。这是一个自我加速的循环。</p>
+    </div>
+    <div class="timeline reveal">
+      <div class="tl"><span class="yr">1709</span><b>焦炭炼铁</b><span>达比在科尔布鲁克代尔（Coalbrookdale）用焦炭代替木炭炼铁，木材不再是瓶颈。</span></div>
+      <div class="tl"><span class="yr">1712</span><b>纽科曼蒸汽机</b><span>「大气式」蒸汽机下矿抽水——煤，最先被用来挖煤。</span></div>
+      <div class="tl"><span class="yr">1765</span><b>瓦特分离冷凝器</b><span>效率跃升，蒸汽机从此走出矿井，走向工厂、矿山与港口。</span></div>
+      <div class="tl"><span class="yr">1825–1829</span><b>蒸汽机车</b><span>从斯托克顿—达灵顿铁路到「火箭号」——地下烧煤，地上拉车。</span></div>
+    </div>
+    <div class="reveal">
+      <p>煤 + 铁 + 蒸汽，把人类从「依靠生物力与风力水力的缓慢经济」里拽了出来，推入了可以被称为「世界工厂」的时代。那个时代的能量，几乎全部来自地底那层黑。</p>
+    </div>
+    <blockquote class="reveal">
+      工业革命的本质，是人类学会了把三亿年前存下来的阳光，一次性地、大规模地花掉。
+    </blockquote>
+  </div>
+</section>
+
+<div class="seam"></div>
+
+<!-- ============ 层位 IV：烟雾之城 ============ -->
+<section id="s4" data-stratum="烟雾之城">
+  <div class="wrap">
+    <div class="stratum-head reveal">
+      <div class="stratum-no">第 IV 层</div>
+      <h2>回报以烟，也惩罚以烟</h2>
+      <p class="era">维多利亚伦敦 · 1952 大烟雾</p>
+    </div>
+    <div class="reveal">
+      <p>煤点亮了工厂与家庭，也把烟还给了城市。维多利亚时代的伦敦，煤烟与河雾缠在一起，成了著名的「<em>豌豆汤浓雾</em>」（pea-souper）——黄黑色的雾，呛人、遮天，白天也要点灯。</p>
+      <p>真正的悲剧发生在 <strong>1952 年 12 月</strong>：一场罕见的高压无风天气，让煤烟和汽车尾气近地积聚，整个伦敦泡在毒雾里近五天。官方统计死亡约四千人，后续研究认为实际数字可能更高。</p>
+    </div>
+    <div class="reveal">
+      <p>代价换来了改变。英国在 <strong>1956 年</strong>通过了世界上第一部《清洁空气法》，划定「无烟雾区」，改造炉灶与工业排放。伦敦的雾，从此开始变清。</p>
+    </div>
+    <div class="inclusion reveal">
+      <span class="tag">包 裹 体</span>
+      《清洁空气法》常被看作现代社会写给天空的第一封「道歉信」。它标志着人类第一次承认：燃烧是有公共成本的，这种成本不能只让肺来偿还。
+    </div>
+  </div>
+</section>
+
+<div class="seam"></div>
+
+<!-- ============ 层位 V：金丝雀与安全灯 ============ -->
+<section id="s5" data-stratum="下井的人">
+  <div class="wrap">
+    <div class="stratum-head reveal">
+      <div class="stratum-no">第 V 层</div>
+      <h2>那些下到黑暗里的人</h2>
+      <p class="era">矿工 · 1815 — 1913</p>
+    </div>
+    <div class="reveal">
+      <p>把阳光从地底挖出来的，是矿工。在蒸汽时代的矿井里，危险时刻潜伏：瓦斯（甲烷）与煤尘会爆炸，坑道会塌方，空气会有毒。</p>
+    </div>
+    <div class="canary-row reveal">
+      <div class="lamp"><div class="glow"></div>
+        <svg viewBox="0 0 60 84" width="52" height="72" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)" aria-hidden="true">
+          <path d="M30 4 q-11 2 -11 12" stroke="#8a7d68" fill="none" stroke-width="2.5" stroke-linecap="round"/>
+          <rect x="21" y="14" width="18" height="6" rx="2" fill="#4a3f30"/>
+          <rect x="16" y="20" width="28" height="40" rx="7" fill="rgba(255,190,90,.12)" stroke="#8a7d68" stroke-width="2.5"/>
+          <circle cx="30" cy="41" r="12" fill="rgba(255,180,80,.30)"/>
+          <circle cx="30" cy="41" r="6.5" fill="#ffd36a">
+            <animate attributeName="opacity" values="0.75;1;0.75" dur="2.6s" repeatCount="indefinite"/>
+          </circle>
+          <line x1="16" y1="32" x2="44" y2="32" stroke="#8a7d68" stroke-width="1.4" opacity=".55"/>
+          <line x1="16" y1="41" x2="44" y2="41" stroke="#8a7d68" stroke-width="1.4" opacity=".55"/>
+          <line x1="16" y1="50" x2="44" y2="50" stroke="#8a7d68" stroke-width="1.4" opacity=".55"/>
+          <rect x="19" y="60" width="22" height="8" rx="2" fill="#4a3f30"/>
+        </svg>
+      </div>
+      <div>
+        <h3 style="margin-top:0">戴维安全灯 · 1815</h3>
+        <p class="small" style="margin-bottom:0">汉弗莱·戴维发明了一种用金属网罩住火焰的矿灯——网丝散热，让外面的瓦斯点不着灯里的火。一盏灯，救了无数矿工的命。</p>
+      </div>
+    </div>
+    <div class="canary-row reveal">
+      <div class="canary">🐤</div>
+      <div>
+        <h3 style="margin-top:0">金丝雀，是「会说话的矿工」</h3>
+        <p class="small" style="margin-bottom:0">二十世纪初，英美矿工带金丝雀下井。它对有毒气体比人敏感得多——一旦金丝雀失常，矿工必须立刻撤离。它不是吉祥物，它是替人报警的伙伴。</p>
+      </div>
+    </div>
+    <div class="reveal">
+      <p>黑暗也有童年。许多孩子下井做「开关通风门的童工」和「拉煤筐的小工」。1842 年，英国枢密院一份调查儿童劳动状况的报告披露了矿场与工厂的惨状，震动朝野；同年通过的《矿工法》禁止妇女和幼童下井。</p>
+      <p>而 <strong>1913 年</strong>的森格内德（Senghenydd）矿难——瓦斯与煤尘爆炸，439 人遇难——是英国采矿史上最黑暗的一页。</p>
+    </div>
+    <blockquote class="reveal">
+      每一块被送上地面的煤，那时都称过生命的重量。
+    </blockquote>
+  </div>
+</section>
+
+<div class="seam"></div>
+
+<!-- ============ 层位 VI：人间 ============ -->
+<section id="s6" data-stratum="黑石头在人间">
+  <div class="wrap">
+    <div class="stratum-head reveal">
+      <div class="stratum-no">第 VI 层</div>
+      <h2>语言、灶台与日常</h2>
+      <p class="era">煤住进了生活</p>
+    </div>
+    <div class="reveal">
+      <p>煤走得太深，以至于住进了语言。英语里有个说法：<span class="tt" tabindex="0">「送煤去纽卡斯尔」<span class="tip">纽卡斯尔（Newcastle）是英国著名的煤港。往纽卡斯尔运煤，等于多此一举。这个短语用来形容「做多余的事」。</span></span>——多此一举，因为那里本来就堆满了煤。一个短语，记得那个煤的世纪。</p>
+      <p>煤曾被称为「<em>工业的粮食</em>」。在从前的英国，煤窖（coal cellar）、煤桶、火钳、通条，是住宅的标配；送煤工（coalman）赶着马车穿街走巷，是维多利亚城市声音景观的一部分。</p>
+    </div>
+    <div class="reveal">
+      <p>在北方的中国，另一块记忆是<strong>蜂窝煤</strong>——机器压出许多孔的煤饼，码在炉子里，孔洞里透着暗红。冬天，它把一整间屋子烘暖；炉盖上可能还温着一杯茶。对许多中国人来说，煤的味道，就是「家」的味道。</p>
+    </div>
+    <div class="inclusion reveal">
+      <span class="tag">包 裹 体</span>
+      语言记得身体忘记的事。当我们还在说「送煤去纽卡斯尔」、还在怀念炉边的暖，我们仍活在那个煤的世纪的回声里。
+    </div>
+  </div>
+</section>
+
+<div class="seam"></div>
+
+<!-- ============ 层位 VII：不灭火与终章 ============ -->
+<section id="s7" data-stratum="不灭火">
+  <div class="wrap">
+    <div class="stratum-head reveal">
+      <div class="stratum-no">第 VII 层</div>
+      <h2>一场烧了六十多年的火，和一个时代的账单</h2>
+      <p class="era">中央利亚 · 1962 — 今</p>
+    </div>
+    <div class="reveal">
+      <p>美国宾夕法尼亚州有个小镇叫<strong>中央利亚（Centralia）</strong>。1962 年，一场垃圾焚烧引燃了地下的煤层——从此，它就没灭过。火在地底顺着煤巷蔓延，地面裂开处冒出烟，镇子逐渐变成鬼城。</p>
+    </div>
+    <div class="counter-box reveal">
+      <div class="flames"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="num" id="centralia-days">—</div>
+      <div class="cap">自 1962 年起 · 中央利亚的地下火大约已燃烧了这些天</div>
+    </div>
+    <div class="reveal">
+      <p>世界上这样的煤火区不止一处。而更宏大的问题在天空：煤是<strong>全球碳排放的第一大来源</strong>。它烧了两百年，把人类推入工业时代，也把二氧化碳还给了大气。</p>
+      <p>今天，风与光正在替代它，矿井被废弃，煤城在寻找新的活法。人们把这场转变叫作「<em>公正转型</em>」——因为挖煤的人，不该被时代悄悄抛下。</p>
+    </div>
+    <blockquote class="reveal">
+      也许有一天，煤层会熄灭，井巷会被水填满或改作景点。而我们终将回头看这块黑石头：它给了人类最大的推力，也开出了最大的账单。
+    </blockquote>
+  </div>
+</section>
+
+<div class="seam"></div>
+
+<!-- ============ 结尾 ============ -->
+<section id="ending" data-stratum="井底 · 回望">
+  <div class="wrap">
+    <div class="stratum-head reveal" style="margin-bottom:20px">
+      <div class="stratum-no">井底 · 回望</div>
+      <h2>一封来自深时的信</h2>
+    </div>
+    <div class="reveal">
+      <p class="lead">煤，是深时写给我们的一封信。三亿年前，太阳照亮一片早已不在的森林；三亿年后，我们划亮一根火柴，读到了它。</p>
+      <p class="dim">我们仍在燃烧古老的阳光——只是这一次，我们知道了要偿还。</p>
+    </div>
+    <div class="secret reveal" id="secret">
+      <p>每一块煤，都是大地存了三亿年的积蓄。<br>问题是：我们还能花多久，又该在什么时候，学会花别的光。</p>
+    </div>
+    <button class="match reveal" id="matchBtn" aria-expanded="false">🔥 划亮一根火柴</button>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>煤 · 三亿年的阳光，一块黑石头 —— 网页工厂 · PM 工位 · 自包含单文件页面（无外部依赖，可离线打开）。</p>
+    <p class="faint">本页事实综合公开史料与科普整理：石炭纪生物成煤、宋代用煤、1952 年伦敦大烟雾与 1956 年《清洁空气法》、1815 年戴维安全灯、1913 年森格内德矿难、中央利亚煤火等。数字为约数，细节以权威资料为准。</p>
+    <p class="faint">页面结构即叙事：向下滚动，即沿井筒下潜；右侧仪表显示当前井深与层位。</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 下潜仪表 + 顶部进度条 ---------- */
+  var sections = Array.prototype.slice.call(document.querySelectorAll("[data-stratum]"));
+  var gDepth = document.getElementById("g-depth");
+  var gStratum = document.getElementById("g-stratum");
+  var cDepth = document.getElementById("c-depth");
+  var cStratum = document.getElementById("c-stratum");
+  var topbar = document.getElementById("topbar");
+  var root = document.documentElement;
+  var MAX_DEPTH = 1200; // 井底深度（米），纯为隐喻
+
+  function onScroll(){
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - window.innerHeight;
+    var y = window.scrollY || doc.scrollTop || 0;
+    var p = max > 0 ? (y / max) : 0;
+    if(p < 0) p = 0; if(p > 1) p = 1;
+
+    root.style.setProperty("--p", (p*100).toFixed(2));
+    topbar.style.width = (p*100).toFixed(2) + "%";
+
+    var depth = Math.round(p * MAX_DEPTH);
+    gDepth.textContent = depth;
+    cDepth.textContent = depth;
+  }
+
+  /* ---------- 当前层位（scrollspy） ---------- */
+  function setCurrent(name){
+    gStratum.textContent = name;
+    cStratum.textContent = name;
+  }
+  if("IntersectionObserver" in window){
+    var spy = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          var name = e.target.getAttribute("data-stratum");
+          if(name) setCurrent(name);
+        }
+      });
+    }, {rootMargin:"-45% 0px -45% 0px", threshold:0});
+    sections.forEach(function(s){ spy.observe(s); });
+  }
+
+  /* ---------- 显现动画 ---------- */
+  var revealEls = Array.prototype.slice.call(document.querySelectorAll(".reveal"));
+  if("IntersectionObserver" in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); }
+      });
+    }, {threshold:0.12, rootMargin:"0px 0px -40px 0px"});
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add("in"); });
+  }
+
+  /* ---------- 中央利亚「已燃烧天数」 ---------- */
+  var daysEl = document.getElementById("centralia-days");
+  function updateCentralia(){
+    var start = new Date(1962, 0, 1).getTime(); // 自 1962 年起（约数）
+    var days = Math.floor((Date.now() - start) / 86400000);
+    daysEl.textContent = days.toLocaleString("zh-CN");
+  }
+  updateCentralia();
+
+  /* ---------- 划火柴彩蛋 ---------- */
+  var btn = document.getElementById("matchBtn");
+  var ending = document.getElementById("ending");
+  btn.addEventListener("click", function(){
+    var lit = ending.classList.toggle("lit");
+    btn.setAttribute("aria-expanded", lit ? "true" : "false");
+    btn.textContent = lit ? "🔥 火已点着（再点熄灭）" : "🔥 划亮一根火柴";
+  });
+
+  /* ---------- 绑定 ---------- */
+  window.addEventListener("scroll", onScroll, {passive:true});
+  window.addEventListener("resize", onScroll);
+  onScroll();
+})();
+</script>
+</body>
+</html>

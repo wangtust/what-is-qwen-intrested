@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>华容道 · 八十一逃——滑块谜题里的三国、数学与出路</title>
+<meta name="description" content="一个可以玩的华容道：把曹操从二十个格子中间挪出去。滑块谜题背后的三国戏文与史书、81/90/116 三种步数算法、25955 个局面的状态空间，以及它从乡间到世界的流布。">
+<meta name="author" content="网页工厂 · 工位 PN">
+<style>
+/* ============================================================
+   华容道 · 八十一逃
+   深漆木盘 · 宣纸 · 朱砂印 · 金
+   游戏即头图：棋盘最先被看见
+   ============================================================ */
+:root{
+  --wood-0:#150e08;
+  --wood-1:#211510;
+  --wood-2:#2e1e13;
+  --board-1:#3d2a18;
+  --board-2:#2b1c0f;
+  --piece-1:#6f4d2b;
+  --piece-2:#54371d;
+  --paper:#efe3c8;
+  --paper-2:#e4d2ac;
+  --paper-3:#d9c497;
+  --ink:#2b2114;
+  --ink-soft:#6a5b42;
+  --cream:#e9dcbc;
+  --verm:#b23a2f;
+  --verm-deep:#84261c;
+  --gold:#c9a15a;
+  --gold-2:#e0bc7a;
+  --line:rgba(201,161,90,.28);
+  --line-soft:rgba(201,161,90,.14);
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",Georgia,serif;
+  --cell:clamp(56px,16.5vw,88px);
+  --gap:7px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--serif);
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(178,58,47,.10), transparent 60%),
+    radial-gradient(900px 500px at -10% 30%, rgba(201,161,90,.06), transparent 55%),
+    var(--wood-0);
+  color:var(--cream);
+  line-height:1.9;
+  font-size:16px;
+}
+::selection{background:var(--verm);color:var(--paper)}
+a{color:var(--gold-2)}
+button{font-family:inherit}
+
+/* ---------- 顶栏 ---------- */
+.top{
+  display:flex;align-items:center;gap:14px;
+  max-width:1180px;margin:0 auto;padding:18px 22px 0;
+}
+.top .seal{
+  width:38px;height:38px;flex:0 0 38px;
+  background:var(--verm);color:#f7ecd9;
+  display:grid;place-items:center;
+  font-weight:700;font-size:15px;letter-spacing:.05em;
+  border-radius:5px;transform:rotate(-4deg);
+  box-shadow:0 2px 8px rgba(0,0,0,.5), inset 0 0 0 2px rgba(247,236,217,.28);
+}
+.top .top-line{font-size:.85rem;letter-spacing:.35em;color:var(--gold);opacity:.85}
+.top .top-sub{font-size:.78rem;color:rgba(233,220,188,.55);letter-spacing:.12em;margin-left:auto}
+
+/* ---------- 头图区 ---------- */
+.hero{
+  max-width:1180px;margin:0 auto;
+  padding:34px 22px 10px;
+  display:grid;grid-template-areas:"intro board";
+  grid-template-columns:minmax(0,10fr) minmax(0,11fr);
+  gap:44px;align-items:start;
+}
+.hero-intro{grid-area:intro;padding-top:8px}
+.hero-board{grid-area:board;display:flex;flex-direction:column;align-items:center}
+.kicker{
+  font-size:.82rem;letter-spacing:.42em;color:var(--gold);
+  margin-bottom:18px;
+}
+h1{
+  font-size:clamp(2.7rem,6.5vw,4.3rem);
+  font-weight:900;letter-spacing:.14em;
+  line-height:1.15;color:var(--paper);
+  text-shadow:0 3px 18px rgba(0,0,0,.55);
+}
+h1 .en{
+  display:block;font-size:.32em;font-weight:400;
+  letter-spacing:.62em;color:var(--gold);margin-top:10px;
+}
+.tagline{
+  margin:22px 0 8px;font-size:1.06rem;color:rgba(233,220,188,.92);
+  max-width:30em;
+}
+.tagline b{color:var(--gold-2);font-weight:700}
+.intro-note{
+  margin-top:18px;font-size:.88rem;color:rgba(233,220,188,.6);
+  border-left:3px solid var(--verm);padding-left:14px;max-width:28em;
+}
+
+/* ---------- 关卡页签 ---------- */
+.tabs{
+  display:flex;flex-wrap:wrap;gap:8px;justify-content:center;
+  margin-bottom:16px;max-width:100%;
+}
+.tab{
+  background:transparent;border:1px solid var(--line);
+  color:rgba(233,220,188,.78);
+  padding:.34em .95em;border-radius:999px;cursor:pointer;
+  font-size:.86rem;letter-spacing:.1em;
+  transition:all .18s;
+}
+.tab:hover{border-color:var(--gold);color:var(--gold-2)}
+.tab.on{background:var(--verm);border-color:var(--verm);color:#f7ecd9}
+
+/* ---------- 棋盘 ---------- */
+.frame{
+  position:relative;
+  padding:calc(var(--gap) + 9px);
+  background:
+    repeating-linear-gradient(98deg, rgba(0,0,0,.10) 0 3px, transparent 3px 11px),
+    linear-gradient(150deg,#5a3d22,#3c2715 55%,#4a3119);
+  border-radius:14px;
+  border:1px solid rgba(224,188,122,.35);
+  box-shadow:0 18px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(224,188,122,.25);
+}
+.board{
+  position:relative;
+  width:calc(4*var(--cell) + 3*var(--gap));
+  height:calc(5*var(--cell) + 4*var(--gap));
+  background:
+    repeating-linear-gradient(92deg, rgba(0,0,0,.12) 0 2px, transparent 2px 8px),
+    linear-gradient(160deg,var(--board-1),var(--board-2) 70%);
+  border-radius:6px;
+  box-shadow:inset 0 3px 14px rgba(0,0,0,.6);
+}
+.cell{
+  position:absolute;border-radius:5px;
+  border:1px dashed rgba(233,220,188,.07);
+}
+/* 出口：底边中央两格 */
+.exit-notch{
+  position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);
+  width:calc(2*var(--cell) + var(--gap) + 6px);height:14px;
+  background:var(--wood-0);
+  border-left:3px solid var(--verm);border-right:3px solid var(--verm);
+  border-radius:0 0 8px 8px;
+  box-shadow:0 6px 14px rgba(0,0,0,.5);
+}
+.exit-label{
+  margin-top:14px;text-align:center;
+  font-size:.82rem;letter-spacing:.5em;color:var(--verm);
+  text-indent:.5em;
+}
+.exit-label::before{content:"▲ ";letter-spacing:0}
+
+/* ---------- 棋子 ---------- */
+.piece{
+  position:absolute;
+  left:calc(var(--c) * (var(--cell) + var(--gap)));
+  top:calc(var(--r) * (var(--cell) + var(--gap)));
+  width:calc(var(--w) * var(--cell) + (var(--w) - 1) * var(--gap));
+  height:calc(var(--h) * var(--cell) + (var(--h) - 1) * var(--gap));
+  border-radius:8px;cursor:pointer;
+  display:grid;place-items:center;
+  background:
+    repeating-linear-gradient(105deg, rgba(255,255,255,.045) 0 2px, transparent 2px 7px),
+    linear-gradient(150deg,var(--piece-1),var(--piece-2));
+  border:1px solid rgba(224,188,122,.4);
+  box-shadow:0 4px 10px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,235,200,.28), inset 0 -3px 6px rgba(0,0,0,.3);
+  color:var(--cream);
+  font-weight:700;
+  text-shadow:0 2px 3px rgba(0,0,0,.65);
+  transition:left .17s ease, top .17s ease, box-shadow .17s, opacity .5s, transform .5s;
+  user-select:none;-webkit-user-select:none;
+  touch-action:none;
+  z-index:2;
+}
+.piece:hover{box-shadow:0 6px 16px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,235,200,.3), 0 0 0 2px rgba(224,188,122,.35)}
+.piece.sel{
+  box-shadow:0 6px 16px rgba(0,0,0,.55), 0 0 0 3px var(--gold-2), 0 0 22px rgba(224,188,122,.35);
+  z-index:5;
+}
+.piece .nm{letter-spacing:.18em;line-height:1.25}
+.piece.vert .nm{writing-mode:vertical-rl;font-size:calc(var(--cell)*.34)}
+.piece.horiz .nm{font-size:calc(var(--cell)*.34)}
+.piece.sold .nm{font-size:calc(var(--cell)*.3)}
+.piece.cao{
+  background:
+    repeating-linear-gradient(105deg, rgba(224,188,122,.05) 0 2px, transparent 2px 7px),
+    linear-gradient(150deg,#2a1c10,#191007);
+  border:2px solid var(--gold);
+  color:var(--gold-2);
+}
+.piece.cao .nm{font-size:calc(var(--cell)*.44);letter-spacing:.22em}
+.piece.gone{
+  transform:translateY(calc(2*var(--cell) + 44px));
+  opacity:0;pointer-events:none;
+}
+
+/* 方向箭头 */
+.arrow{
+  position:absolute;z-index:6;
+  width:calc(var(--cell)*.52);height:calc(var(--cell)*.52);
+  border-radius:50%;border:none;cursor:pointer;
+  background:var(--verm);color:#f7ecd9;
+  font-size:calc(var(--cell)*.26);line-height:1;
+  display:grid;place-items:center;
+  box-shadow:0 3px 10px rgba(0,0,0,.55), inset 0 0 0 1px rgba(247,236,217,.35);
+  animation:pulse 1.1s ease-in-out infinite;
+}
+.arrow:hover{background:var(--verm-deep)}
+@keyframes pulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.12)}}
+
+/* ---------- 计步与按钮 ---------- */
+.dash{
+  margin-top:20px;width:100%;max-width:calc(4*var(--cell) + 3*var(--gap) + 2*(var(--gap) + 9px));
+  display:flex;flex-direction:column;gap:14px;
+}
+.stats{
+  display:flex;gap:10px;justify-content:center;flex-wrap:wrap;
+}
+.stat{
+  flex:1;min-width:104px;text-align:center;
+  border:1px solid var(--line-soft);border-radius:10px;
+  padding:10px 6px 8px;background:rgba(0,0,0,.22);
+}
+.stat b{
+  display:block;font-size:1.65rem;line-height:1.2;color:var(--gold-2);
+  font-variant-numeric:tabular-nums;
+}
+.stat span{font-size:.76rem;letter-spacing:.24em;color:rgba(233,220,188,.6)}
+.btnrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{
+  background:transparent;border:1px solid var(--gold);
+  color:var(--gold-2);padding:.5em 1.25em;border-radius:8px;cursor:pointer;
+  font-size:.92rem;letter-spacing:.18em;transition:all .18s;
+}
+.btn:hover{background:rgba(201,161,90,.14)}
+.btn.primary{background:var(--verm);border-color:var(--verm);color:#f7ecd9}
+.btn.primary:hover{background:var(--verm-deep)}
+.count-note{
+  text-align:center;font-size:.8rem;color:rgba(233,220,188,.5);letter-spacing:.06em;
+}
+.count-note b{color:var(--gold-2);font-weight:400}
+
+/* ---------- 通用章节 ---------- */
+.sec{
+  max-width:1180px;margin:0 auto;
+  padding:72px 22px 8px;
+  display:grid;grid-template-columns:86px minmax(0,1fr);gap:26px;
+}
+.sec-label{
+  writing-mode:vertical-rl;
+  justify-self:center;align-self:start;
+  display:flex;align-items:center;gap:12px;
+  position:sticky;top:26px;
+}
+.sec-label .chip{
+  writing-mode:horizontal-tb;
+  width:44px;height:44px;border-radius:6px;
+  background:var(--verm);color:#f7ecd9;
+  display:grid;place-items:center;
+  font-size:1.25rem;font-weight:700;
+  box-shadow:0 3px 10px rgba(0,0,0,.45), inset 0 0 0 2px rgba(247,236,217,.25);
+  transform:rotate(-3deg);
+}
+.sec-label .word{
+  font-size:1.02rem;letter-spacing:.5em;color:var(--gold);
+  padding-top:4px;
+}
+.sec-body{min-width:0}
+.sec h2{
+  font-size:clamp(1.45rem,3.2vw,1.95rem);font-weight:900;
+  letter-spacing:.1em;color:var(--paper);
+  margin-bottom:6px;
+}
+.sec h2 small{
+  display:block;font-size:.5em;font-weight:400;letter-spacing:.3em;
+  color:var(--gold);margin-top:6px;
+}
+.sec .lede{
+  color:rgba(233,220,188,.85);max-width:44em;margin:14px 0 26px;
+}
+.rule{border:none;border-top:1px solid var(--line-soft);margin:34px 0}
+
+/* ---------- 玩法 ---------- */
+.rules-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;
+  margin-top:8px;
+}
+.rule-card{
+  border:1px solid var(--line-soft);border-radius:12px;
+  padding:18px 18px 14px;background:rgba(0,0,0,.2);
+}
+.rule-card .no{
+  font-size:.8rem;color:var(--verm);letter-spacing:.3em;margin-bottom:8px;
+  font-weight:700;
+}
+.rule-card h3{font-size:1.02rem;color:var(--gold-2);letter-spacing:.12em;margin-bottom:8px}
+.rule-card p{font-size:.9rem;color:rgba(233,220,188,.82)}
+.legend{
+  margin-top:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;
+  border:1px dashed var(--line-soft);border-radius:12px;padding:14px 16px;
+  background:rgba(0,0,0,.15);
+}
+.legend .lg{display:flex;align-items:center;gap:8px;font-size:.85rem;color:rgba(233,220,188,.8)}
+.lg .box{
+  display:grid;place-items:center;flex:0 0 auto;
+  background:linear-gradient(150deg,var(--piece-1),var(--piece-2));
+  border:1px solid rgba(224,188,122,.4);border-radius:4px;
+  color:var(--cream);font-size:.72rem;font-weight:700;
+  width:34px;height:20px;
+}
+.lg .box.big{width:34px;height:34px;background:linear-gradient(150deg,#2a1c10,#191007);border:2px solid var(--gold);color:var(--gold-2)}
+.lg .box.tall{width:20px;height:34px}
+
+/* ---------- 戏文与史书 ---------- */
+.duel{
+  display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:8px;
+}
+.scroll{
+  background:
+    radial-gradient(140% 90px at 50% 0, rgba(138,90,40,.10), transparent 70%),
+    linear-gradient(170deg,var(--paper),var(--paper-2));
+  color:var(--ink);border-radius:10px;
+  padding:26px 26px 22px;
+  box-shadow:0 14px 34px rgba(0,0,0,.45), inset 0 0 0 1px rgba(120,90,40,.25);
+  position:relative;
+}
+.scroll::before{
+  content:"";position:absolute;inset:8px;border:1px solid rgba(120,90,40,.28);
+  border-radius:6px;pointer-events:none;
+}
+.scroll h3{
+  font-size:1.12rem;letter-spacing:.22em;margin-bottom:4px;
+  display:flex;align-items:center;gap:10px;
+}
+.scroll h3 .tag{
+  font-size:.7rem;font-weight:400;letter-spacing:.18em;
+  padding:.18em .7em;border-radius:999px;color:var(--paper);
+}
+.scroll.xi h3 .tag{background:var(--verm)}
+.scroll.shi h3 .tag{background:var(--ink-soft)}
+.scroll .src{font-size:.78rem;color:var(--ink-soft);letter-spacing:.1em;margin-bottom:14px}
+.scroll ul{list-style:none}
+.scroll li{
+  font-size:.92rem;line-height:1.85;padding:9px 0 9px 2px;
+  border-bottom:1px dashed rgba(120,90,40,.25);
+}
+.scroll li:last-child{border-bottom:none}
+.scroll li b{color:var(--verm-deep)}
+.scroll blockquote{
+  margin:10px 0 4px;padding:10px 14px;
+  background:rgba(138,90,40,.09);border-left:3px solid var(--verm);
+  border-radius:0 6px 6px 0;font-size:.9rem;color:#4a3a22;
+}
+.scroll blockquote .who{display:block;font-size:.75rem;color:var(--ink-soft);margin-top:4px;letter-spacing:.12em}
+.where{
+  margin-top:22px;border:1px solid var(--line-soft);border-radius:12px;
+  padding:16px 20px;background:rgba(0,0,0,.2);
+  font-size:.92rem;color:rgba(233,220,188,.85);
+}
+.where b{color:var(--gold-2)}
+
+/* ---------- 算学 ---------- */
+.rulers{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;
+  margin:10px 0 26px;
+}
+.ruler{
+  border:1px solid var(--line);border-radius:12px;text-align:center;
+  padding:22px 12px 16px;background:rgba(0,0,0,.24);position:relative;overflow:hidden;
+}
+.ruler::after{
+  content:"";position:absolute;left:0;right:0;top:0;height:3px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  opacity:.5;
+}
+.ruler b{
+  display:block;font-size:clamp(2.6rem,5vw,3.4rem);line-height:1.1;
+  color:var(--gold-2);font-variant-numeric:tabular-nums;font-weight:900;
+}
+.ruler .what{font-size:.95rem;color:var(--paper);letter-spacing:.14em;margin-top:8px}
+.ruler .how{font-size:.78rem;color:rgba(233,220,188,.58);margin-top:6px;line-height:1.7}
+.ruler.hero81{border-color:var(--verm);background:rgba(178,58,47,.10)}
+.ruler.hero81 b{color:#f0b9a8}
+.ruler .badge{
+  position:absolute;top:10px;right:-34px;transform:rotate(38deg);
+  background:var(--verm);color:#f7ecd9;font-size:.68rem;letter-spacing:.2em;
+  padding:.25em 2.6em;
+}
+.math-cols{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:6px}
+.math-card{
+  border:1px solid var(--line-soft);border-radius:12px;
+  padding:20px 22px;background:rgba(0,0,0,.2);
+}
+.math-card h3{font-size:1rem;color:var(--gold-2);letter-spacing:.18em;margin-bottom:12px}
+.math-card p{font-size:.9rem;color:rgba(233,220,188,.84)}
+.math-card p + p{margin-top:10px}
+.math-card .big-num{
+  font-size:2rem;color:var(--gold-2);font-weight:900;font-variant-numeric:tabular-nums;
+}
+.chain{margin-top:6px}
+.chain .step{
+  display:flex;gap:16px;align-items:baseline;
+  padding:10px 0;border-bottom:1px dashed var(--line-soft);
+}
+.chain .step:last-child{border-bottom:none}
+.chain .yr{
+  flex:0 0 86px;font-size:.85rem;color:var(--verm);letter-spacing:.08em;font-weight:700;
+  font-variant-numeric:tabular-nums;
+}
+.chain .mv{
+  flex:0 0 74px;font-size:1.3rem;font-weight:900;color:var(--gold-2);
+  font-variant-numeric:tabular-nums;
+}
+.chain .who2{font-size:.88rem;color:rgba(233,220,188,.8)}
+.chain .who2 small{display:block;font-size:.78rem;color:rgba(233,220,188,.5)}
+.bars{margin-top:8px}
+.bar-row{display:flex;align-items:center;gap:12px;padding:7px 0}
+.bar-row .bl{flex:0 0 120px;font-size:.88rem;color:rgba(233,220,188,.85);text-align:right;letter-spacing:.08em}
+.bar-row .bt{flex:1;height:16px;background:rgba(255,255,255,.05);border-radius:8px;overflow:hidden}
+.bar-row .bf{
+  height:100%;border-radius:8px;
+  background:linear-gradient(90deg,var(--verm-deep),var(--verm) 60%,var(--gold));
+  transform-origin:left;animation:grow 1.2s ease both;
+}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.bar-row .bn{flex:0 0 52px;font-size:.85rem;color:var(--gold-2);font-variant-numeric:tabular-nums}
+
+/* ---------- 闯关 ---------- */
+.level-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:8px;
+}
+.lv{
+  border:1px solid var(--line-soft);border-radius:12px;
+  padding:18px;background:rgba(0,0,0,.22);
+  display:flex;flex-direction:column;gap:10px;
+  transition:border-color .2s, transform .2s;
+}
+.lv:hover{border-color:var(--gold);transform:translateY(-2px)}
+.lv .lv-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.lv h3{font-size:1.05rem;color:var(--paper);letter-spacing:.14em}
+.lv .lv-min{
+  font-size:.82rem;color:var(--gold-2);font-variant-numeric:tabular-nums;
+  border:1px solid var(--line);border-radius:999px;padding:.1em .7em;white-space:nowrap;
+}
+.lv p{font-size:.85rem;color:rgba(233,220,188,.72);flex:1}
+.lv button{
+  align-self:flex-start;background:none;border:none;cursor:pointer;
+  color:var(--verm);font-size:.86rem;letter-spacing:.2em;padding:2px 0;
+  border-bottom:1px solid transparent;
+}
+.lv button:hover{color:var(--gold-2);border-bottom-color:var(--gold-2)}
+
+/* ---------- 流布 ---------- */
+.timeline{margin-top:8px;position:relative;padding-left:26px}
+.timeline::before{
+  content:"";position:absolute;left:7px;top:6px;bottom:6px;width:1px;
+  background:linear-gradient(var(--gold),var(--line-soft));
+}
+.tl{
+  position:relative;padding:9px 0 9px 10px;
+  display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;
+}
+.tl::before{
+  content:"";position:absolute;left:-24px;top:1.35em;width:9px;height:9px;
+  border-radius:50%;background:var(--verm);box-shadow:0 0 0 3px rgba(178,58,47,.25);
+}
+.tl .ty{font-size:.88rem;color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.tl .tt{font-size:.92rem;color:rgba(233,220,188,.86)}
+.tl .tt small{color:rgba(233,220,188,.55)}
+.world-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:22px;
+}
+.world{
+  border:1px solid var(--line-soft);border-radius:12px;padding:16px 16px 13px;
+  background:rgba(0,0,0,.2);
+}
+.world .wloc{font-size:.76rem;letter-spacing:.3em;color:var(--verm);margin-bottom:6px;font-weight:700}
+.world .wname{font-size:1.02rem;color:var(--paper);letter-spacing:.06em}
+.world .wname i{font-style:normal;color:var(--gold-2)}
+.world p{font-size:.82rem;color:rgba(233,220,188,.66);margin-top:6px;line-height:1.75}
+
+/* ---------- 结尾 ---------- */
+.end-sec{
+  max-width:860px;margin:0 auto;padding:96px 22px 40px;text-align:center;
+}
+.end-sec .fin{
+  font-size:clamp(1.5rem,3.4vw,2.1rem);font-weight:900;letter-spacing:.12em;
+  color:var(--paper);line-height:1.9;
+}
+.end-sec .fin em{font-style:normal;color:var(--gold-2)}
+.end-sec p{
+  margin:22px auto 0;max-width:34em;
+  color:rgba(233,220,188,.75);font-size:.98rem;
+}
+.end-sec .btn{margin-top:34px}
+
+/* ---------- 页脚 ---------- */
+footer{
+  max-width:1180px;margin:40px auto 0;padding:26px 22px 40px;
+  border-top:1px solid var(--line-soft);
+  display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:space-between;
+  font-size:.78rem;color:rgba(233,220,188,.45);letter-spacing:.08em;
+}
+
+/* ---------- 胜利弹层 ---------- */
+.overlay{
+  position:fixed;inset:0;z-index:50;
+  background:rgba(12,7,3,.86);backdrop-filter:blur(3px);
+  display:none;place-items:center;padding:24px;
+}
+.overlay.show{display:grid}
+.win-box{text-align:center;max-width:520px}
+.win-seal{
+  width:128px;height:128px;margin:0 auto 26px;
+  background:var(--verm);color:#f7ecd9;border-radius:10px;
+  display:grid;place-items:center;
+  font-size:2.6rem;font-weight:900;letter-spacing:.1em;line-height:1.2;
+  box-shadow:0 10px 40px rgba(178,58,47,.4), inset 0 0 0 3px rgba(247,236,217,.3);
+  transform:rotate(-6deg);
+  animation:stamp .5s cubic-bezier(.2,1.6,.4,1) both;
+}
+@keyframes stamp{from{transform:rotate(-6deg) scale(2.2);opacity:0}to{transform:rotate(-6deg) scale(1);opacity:1}}
+.win-box h3{font-size:1.5rem;letter-spacing:.2em;color:var(--paper);margin-bottom:12px}
+.win-box .wstat{font-size:.95rem;color:rgba(233,220,188,.8);margin-bottom:6px}
+.win-box .wstat b{color:var(--gold-2);font-size:1.2em;font-variant-numeric:tabular-nums}
+.win-box .wquip{font-size:.86rem;color:rgba(233,220,188,.55);margin-top:10px}
+.win-box .btnrow{margin-top:28px}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:960px){
+  .hero{grid-template-areas:"intro" "board";gap:30px;padding-top:22px}
+  .sec{grid-template-columns:1fr;gap:14px;padding-top:56px}
+  .sec-label{writing-mode:horizontal-tb;position:static;justify-self:start;flex-direction:row}
+  .sec-label .word{letter-spacing:.35em}
+  .duel,.math-cols{grid-template-columns:1fr}
+  .tl{grid-template-columns:76px minmax(0,1fr)}
+}
+@media (max-width:420px){
+  :root{--gap:5px}
+  .top .top-sub{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="seal">PN</div>
+  <div class="top-line">网页工厂 · 工位 PN</div>
+  <div class="top-sub">一个可以玩的页面 · 二〇二六年十二月</div>
+</header>
+
+<main>
+
+<!-- ================= 头图：棋盘即主角 ================= -->
+<section class="hero">
+  <div class="hero-intro">
+    <p class="kicker">滑块谜题 · 可玩 · 附最优解</p>
+    <h1>华容道<span class="en">KLOTSKI · 八十一逃</span></h1>
+    <p class="tagline">二十个格子，十块棋，两个空格。<br><b>千军万马的三国</b>，走出<b>八十一逃</b>。</p>
+    <p class="intro-note">点击棋子，再点它身旁亮起的箭头；也可以直接拖动。同一块棋连着走，只算一步。目标只有一个：把大方块「曹操」送到棋盘底端正中的出口——那里是华容道。</p>
+  </div>
+  <div class="hero-board">
+    <div class="tabs" id="tabs"></div>
+    <div class="frame">
+      <div class="board" id="board"></div>
+      <div class="exit-notch"></div>
+    </div>
+    <div class="exit-label">出口 · 华容道</div>
+    <div class="dash">
+      <div class="stats">
+        <div class="stat"><b id="stMoves">0</b><span>当前步数</span></div>
+        <div class="stat"><b id="stPar">—</b><span>本局最少</span></div>
+        <div class="stat"><b id="stBest">—</b><span>你的最佳</span></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn" id="btnUndo">悔一步</button>
+        <button class="btn" id="btnReset">摆回原状</button>
+        <button class="btn primary" id="btnSolve">看最优解</button>
+      </div>
+      <p class="count-note">计步规则：同一块棋连续滑动（不论几格、拐不拐弯）算 <b>一步</b>；换一块棋才算新的一步。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 玩法 ================= -->
+<section class="sec" id="rules">
+  <div class="sec-label"><span class="chip">规</span><span class="word">玩法</span></div>
+  <div class="sec-body">
+    <h2>规则只有三条<small>THE RULES</small></h2>
+    <div class="rules-grid">
+      <div class="rule-card">
+        <div class="no">其一</div>
+        <h3>二十格，十块棋</h3>
+        <p>棋盘四列五行。曹操占 2×2 四格，张飞、赵云、马超、黄忠四员竖将各占 1×2，关羽横占 1×2，四个小兵各占一格——共十八格，只剩两个空格。</p>
+      </div>
+      <div class="rule-card">
+        <div class="no">其二</div>
+        <h3>只能滑，不能抬</h3>
+        <p>棋子只能沿着空格横竖滑动：不能拿出框外，不能互相跨越，不能旋转。两个空格就是全部的余地，整局棋在这点余地里周转。</p>
+      </div>
+      <div class="rule-card">
+        <div class="no">其三</div>
+        <h3>送曹操出关</h3>
+        <p>把曹操挪到棋盘底边中央的两格——出口所在——就算出关。中间无论绕多少路，都算你赢；绕得省不省，是另一回事。</p>
+      </div>
+    </div>
+    <div class="legend">
+      <span class="lg"><span class="box big">曹操</span>2×2 · 主角，要送他出门</span>
+      <span class="lg"><span class="box tall">将</span>1×2 竖将 · 张飞赵云马超黄忠</span>
+      <span class="lg"><span class="box">关羽</span>2×1 横将 · 全场唯一的横块</span>
+      <span class="lg"><span class="box">兵</span>1×1 · 唯一能钻单格缝的棋子</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 戏文与史书 ================= -->
+<section class="sec" id="stage">
+  <div class="sec-label"><span class="chip">戏</span><span class="word">戏文与史书</span></div>
+  <div class="sec-body">
+    <h2>两条华容道<small>FICTION &amp; HISTORY</small></h2>
+    <p class="lede">谜题的名字来自《三国演义》第五十回：「诸葛亮智算华容，关云长义释曹操」。赤壁在建安十三年（208年）的冬天，曹操败走，从此有了这条路。戏里的路和历史上的路，得对着看。</p>
+    <div class="duel">
+      <div class="scroll xi">
+        <h3>戏里 <span class="tag">三国演义</span></h3>
+        <div class="src">第五十回 · 诸葛亮智算华容 关云长义释曹操</div>
+        <ul>
+          <li>孔明夜观天象，算定曹操必败走华容，且曹操命不当死；念及旧日情义，拨关羽把守那小路，留个人情与他做。</li>
+          <li>曹操大败而逃，仍<b>三笑</b>：一笑笑出赵云，二笑笑出张飞，三笑——笑出了关云长。</li>
+          <li>关羽想起当日曹操许多恩义，又见曹军「皆垂泪」，一发心中不忍，勒马「四散摆开」，义释曹操。</li>
+          <li>曹操脱身，身边只剩<b>二十七骑</b>；天黑将近南郡，与曹仁接应。</li>
+        </ul>
+      </div>
+      <div class="scroll shi">
+        <h3>史里 <span class="tag">裴注与通鉴</span></h3>
+        <div class="src">三国志 · 裴松之注引山阳公载记 / 资治通鉴卷六五</div>
+        <ul>
+          <li>《三国志·武帝纪》记赤壁，只有二十来字：「公至赤壁，与备战，不利。于是大疫，吏士多死者，乃引军还。」</li>
+          <li>最惨的一段在裴松之注引《山阳公载记》里：</li>
+        </ul>
+        <blockquote>
+          操引军从华容道步走，遇泥泞，道不通，天又大风，悉使羸兵负草填之，骑乃得过。羸兵为人马所蹈藉，陷泥中，死者甚众。
+          <span class="who">——《资治通鉴》卷六十五，亦采此说</span>
+        </blockquote>
+        <ul>
+          <li>出险之后，曹操<b>大笑</b>，说：「刘备，吾俦也。但得计少晚；向使早放火，吾徒无类矣。」——刘备随后也放了火，没追上。</li>
+          <li><b>没有伏兵。</b>当时刘备主力尽投赤壁之战，拿不出预备队去设伏；「义释」纯属罗贯中的笔。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="where">
+      <b>华容道在哪里：</b>东汉南郡华容县境内的一条陆路，华容故城在今湖北省潜江市西南，道路穿过今监利、潜江一带的湖沼乡野。2004年荆州博物馆等机构对监利境内的华容古道做了考古勘探，大致认定上车镇曹桥村至毛家口一段为古道。注意与今天的湖南省华容县区分——同名，不同地。
+    </div>
+  </div>
+</section>
+
+<!-- ================= 算学 ================= -->
+<section class="sec" id="math">
+  <div class="sec-label"><span class="chip">算</span><span class="word">算学</span></div>
+  <div class="sec-body">
+    <h2>八十一逃是怎么算出来的<small>THE MATHEMATICS</small></h2>
+    <p class="lede">「横刀立马最少八十一步」——这句话你大概听过。但同一条最短路线，换三种尺子量，会得出三个不同的数。本页出现的每一个步数与局面数，都经广度优先搜索穷尽验证。</p>
+    <div class="rulers">
+      <div class="ruler hero81">
+        <span class="badge">通行计法</span>
+        <b>81</b>
+        <div class="what">块步</div>
+        <div class="how">同一块棋连着走，不论几格、拐不拐弯，只算一步。棋界通行、Windows 版采用的计法。</div>
+      </div>
+      <div class="ruler">
+        <b>90</b>
+        <div class="what">直线滑步</div>
+        <div class="how">每次直线滑动算一步，拐弯另起一步。81 步解里有 9 步是拐弯走的。</div>
+      </div>
+      <div class="ruler">
+        <b>116</b>
+        <div class="what">按格计步</div>
+        <div class="how">每移动一格算一步。且 116 步走的是另一条路线——最短的块步解与最短的格步解并非同一条。</div>
+      </div>
+    </div>
+    <div class="math-cols">
+      <div class="math-card">
+        <h3>状态空间：棋盘到底有多大</h3>
+        <p>从「横刀立马」出发，能走到的不同局面共 <span class="big-num">25,955</span> 个（同形棋子互换不算新局面）。其中曹操已身处出口的局面只有 <b>964</b> 个，约 3.7%——也就是说，绝大多数局面里曹操还在被围。</p>
+        <p>81 是下界，不是估计：搜索按层推进，第 80 层之内的所有局面都查过了，无一出关。同样，81 步的解也不止一条——四兵可互换、左右镜像都成立，最短的是长度，不是唯一的路。</p>
+      </div>
+      <div class="math-card">
+        <h3>破纪录的链条：从一百步到八十一</h3>
+        <div class="chain">
+          <div class="step"><span class="yr">1952</span><span class="mv">100步</span><span class="who2">许莼舫《数学漫谈》<small>首个系统研究，总结「四兵不可分离」等经验规则</small></span></div>
+          <div class="step"><span class="yr">不详</span><span class="mv">85步</span><span class="who2">藤村幸三郎（日）<small>发表于《数理科学》杂志</small></span></div>
+          <div class="step"><span class="yr">不详</span><span class="mv">83步</span><span class="who2">清水达雄（日）<small>随后又减两步</small></span></div>
+          <div class="step"><span class="yr">1964</span><span class="mv">81步</span><span class="who2">马丁·加德纳《科学美国人》专栏<small>解法出自新奥尔良的托马斯·莱曼；此后无人打破</small></span></div>
+        </div>
+      </div>
+    </div>
+    <hr class="rule">
+    <div class="math-card">
+      <h3>八十一步里，谁在走路</h3>
+      <p style="margin-bottom:6px">以本页求解器给出的一条最优解为例：曹操自己只动了 <b>9</b> 次，而且第一次动是在第 <b>26</b> 步——前 25 步全在给他腾地方。真正跑断腿的是兵：四个小兵合计动了 <b>37</b> 步，占了将近一半。兵是唯一能钻单格缝的棋子，全盘的填缝、让路、复位，都是它们的活。</p>
+      <div class="bars">
+        <div class="bar-row"><span class="bl">四个兵</span><span class="bt"><span class="bf" style="width:100%"></span></span><span class="bn">37 步</span></div>
+        <div class="bar-row"><span class="bl">四员竖将</span><span class="bt"><span class="bf" style="width:76%"></span></span><span class="bn">28 步</span></div>
+        <div class="bar-row"><span class="bl">曹操</span><span class="bt"><span class="bf" style="width:24%"></span></span><span class="bn">9 步</span></div>
+        <div class="bar-row"><span class="bl">关羽</span><span class="bt"><span class="bf" style="width:19%"></span></span><span class="bn">7 步</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 闯关 ================= -->
+<section class="sec" id="levels">
+  <div class="sec-label"><span class="chip">阵</span><span class="word">闯关</span></div>
+  <div class="sec-body">
+    <h2>十块棋，百般阵<small>THE LAYOUTS</small></h2>
+    <p class="lede">1943年梁青在新四军推广此戏时收集了一批布局，各起了名字：横刀立马、插翅难飞、层层设防……最流行的「横刀立马」流传至今。下面除经典局外，其余布阵为本页所设；每局的最少步数都由本页的穷举求解器逐一算出。点「摆此阵」，棋盘即刻换阵。</p>
+    <div class="level-grid" id="levelGrid"></div>
+  </div>
+</section>
+
+<!-- ================= 流布 ================= -->
+<section class="sec" id="world">
+  <div class="sec-label"><span class="chip">布</span><span class="word">流布</span></div>
+  <div class="sec-body">
+    <h2>从乡间到世界的滑块<small>GLOBAL SPREAD</small></h2>
+    <p class="lede">滑块 puzzle 是二十世纪的宠儿：它在西方有先声，在中国得名，又顶着波兰的名字绕回世界。一条时间线，六个名字。</p>
+    <div class="timeline">
+      <div class="tl"><span class="ty">19世纪</span><span class="tt">欧美的「十五数字推盘」（15-puzzle）风靡一时。1893、1900 年，美国出现两枚「异形滑块」专利——块不再是清一色的方格，今日 Klotski 的雏形已隐约可见。</span></div>
+      <div class="tl"><span class="ty">1909</span><span class="tt">芝加哥，刘易斯·哈迪登记 <b>Pennant Puzzle</b> 版权：把最大块送去指定出口——目标已与华容道完全一致。</span></div>
+      <div class="tl"><span class="ty">1930年代初</span><span class="tt">英国人约翰·哈罗尔德·弗莱明取得近似华容道的滑块专利，专利文件里附了一份 79 步解法。</span></div>
+      <div class="tl"><span class="ty">1938</span><span class="tt">陕西城固，林德宽回忆：乡间孩子在玩纸做的滑块。这被视为华容道在中国可考的最早记录。姜长英据此推断，此戏大约发明于 1930 年代末。</span></div>
+      <div class="tl"><span class="ty">1943</span><span class="tt">新四军文化教员梁青从苏北百姓处学会此戏，在部队推广丰富文化生活；他收集的布局被逐一命名：<b>横刀立马、插翅难飞、层层设防</b>……</span></div>
+      <div class="tl"><span class="ty">1949</span><span class="tt">西北工学院姜长英出版《科学消遣》，首次定名<b>「华容道」</b>。他认为此戏 1940 年代初自苏北传入上海，此后由弄堂走向全国。</span></div>
+      <div class="tl"><span class="ty">1956—60年代</span><span class="tt">数学杂志叫它「关羽放曹操」；《辽宁画报》给它起时代名「打败纸老虎」；上海第十四玩具厂等出品塑料版；1980年代，爱好者结成社团，在北京、上海、东北办起比赛。</span></div>
+      <div class="tl"><span class="ty">1964</span><span class="tt">马丁·加德纳在《科学美国人》发表横刀立马 81 步解——本页「算学」一节的起点，也是这项游戏保持至今的最优纪录。</span></div>
+      <div class="tl"><span class="ty">1991</span><span class="tt">美国 ZH Computer 公司推出 Windows 3.x 电脑版，随微软「娱乐箱」发行，名字取自波兰语 <b>klocki</b>（木块）——公司老板是波兰移民。此前它在西方没有通称，叫 Psychoteaze、Square Root、Intreeg、Ego Buster 的都可能是它。「Klotski」由此成为世界通用名。</span></div>
+    </div>
+    <div class="world-grid">
+      <div class="world"><div class="wloc">中国</div><div class="wname">华容道</div><p>曹操败走华容道，戏文直接刻在棋子上。</p></div>
+      <div class="world"><div class="wloc">日本</div><div class="wname">箱入り娘 <i>はこいりむすめ</i></div><p>块是一家人：父、母、兄、姐……最大的一块是「女儿」，要送她出箱出嫁。</p></div>
+      <div class="world"><div class="wloc">法国</div><div class="wname">l'âne rouge <i>红驴</i></div><p>要逃出圈栏的是头红驴。</p></div>
+      <div class="world"><div class="wloc">德国</div><div class="wname">Quo Vadis</div><p>拉丁语「你往何处去」。最大块出门，别挡它的路。</p></div>
+      <div class="world"><div class="wloc">泰国</div><div class="wname">坤潘 <i>Khun Pan</i></div><p>泰国传说人物坤潘从监狱里逃出去。</p></div>
+      <div class="world"><div class="wloc">阿根廷</div><div class="wname">trabado <i>锁住</i></div><p>最大块是一辆汽车，目标是把它开出停车场。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 结尾 ================= -->
+<section class="end-sec" id="end">
+  <p class="fin">三国最著名的逃亡，从来不是曹操那一次，<br>是这盘棋：<em>给棋子让出一步，棋子自会还你一步。</em></p>
+  <p>戏文把华容道写成情义之地——关羽念旧恩而纵敌；史书把它写成泥泞之地——羸兵负草填路，死者甚众。而棋盘不管这些：它只认两格空地，和一条被堵死的活路。千年前的战场与百年前的游戏在这里合流，变成同一个朴素的问题：路被堵死了，怎么办。</p>
+  <p>答案是老话一句：总有一步可走——只是要先把别的棋子挪开。</p>
+  <button class="btn primary" id="btnAgain">回到棋盘，再走一局</button>
+</section>
+
+</main>
+
+<footer>
+  <span>网页工厂 · 工位 PN · 华容道（Klotski）</span>
+  <span>本页步数、状态数均经广度优先搜索穷举验证 · 最优解可自动演示</span>
+  <span>二〇二六年十二月</span>
+</footer>
+
+<!-- 胜利弹层 -->
+<div class="overlay" id="overlay">
+  <div class="win-box">
+    <div class="win-seal">出關</div>
+    <h3>曹操，过华容矣</h3>
+    <div class="wstat" id="wStat"></div>
+    <div class="wquip" id="wQuip"></div>
+    <div class="btnrow">
+      <button class="btn primary" id="btnWReset">再来一局</button>
+      <button class="btn" id="btnWSolve">看最优解</button>
+      <button class="btn" id="btnWClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ============================================================
+   华容道 · 八十一逃 —— 棋盘逻辑
+   计步口径：同一块棋连续移动（含拐弯）算一步；换块才计数。
+   关卡数据：levels.json 经穷举 BFS 验证（见页内「算学」一节）。
+   ============================================================ */
+const LEVELS = [{"key":"simian","name":"热身 · 四将当顶","note":"四员竖将占满上面两行，曹操缩在左边——先熟悉滑的手感。","pieces":[[2,2,0,2],[1,2,0,0],[1,2,1,0],[1,2,2,0],[1,2,3,0],[2,1,2,2],[1,1,2,3],[1,1,3,3],[1,1,2,4],[1,1,3,4]],"names":["曹操","张飞","赵云","马超","黄忠","关羽","兵","兵","兵","兵"],"min":5,"minSlide":6,"minStep":8,"sol":[[0,[[0,1]]],[5,[[-1,0],[-1,0]]],[6,[[0,-1],[1,0]]],[8,[[0,-1],[0,-1]]],[0,[[1,0]]]]},{"key":"yading","name":"关羽压顶","note":"关羽从头顶压下来，曹操困在中央——横块是全局的眼。","pieces":[[2,2,1,1],[2,1,1,0],[1,2,0,1],[1,2,3,1],[1,2,0,3],[1,2,3,3],[1,1,0,0],[1,1,3,0],[1,1,1,3],[1,1,2,3]],"names":["曹操","张飞","赵云","马超","黄忠","关羽","兵","兵","兵","兵"],"min":13,"minSlide":13,"minStep":13,"sol":[[8,[[0,1],[1,0]]],[9,[[-1,0],[0,1]]],[0,[[0,1]]],[1,[[0,1]]],[6,[[1,0]]],[2,[[0,-1]]],[4,[[0,-1]]],[7,[[-1,0]]],[3,[[0,-1]]],[5,[[0,-1]]],[8,[[1,0]]],[9,[[-1,0]]],[0,[[0,1]]]]},{"key":"bingwei","name":"兵围曹","note":"四个小兵钉住曹操两翼，出口就在下方，偏偏步步费商量。","pieces":[[2,2,1,0],[1,2,0,2],[1,2,1,2],[1,2,2,3],[1,2,3,3],[2,1,2,2],[1,1,0,0],[1,1,3,0],[1,1,0,1],[1,1,3,1]],"names":["曹操","张飞","赵云","马超","黄忠","关羽","兵","兵","兵","兵"],"min":33,"minSlide":39,"minStep":48,"sol":[[1,[[0,1]]],[2,[[0,1]]],[8,[[0,1],[1,0]]],[6,[[0,1],[0,1]]],[0,[[-1,0]]],[9,[[-1,0],[0,-1]]],[5,[[0,-1]]],[8,[[1,0],[1,0]]],[6,[[1,0],[1,0]]],[0,[[0,1]]],[9,[[-1,0],[-1,0]]],[7,[[-1,0],[-1,0]]],[5,[[0,-1]]],[8,[[0,-1],[-1,0]]],[4,[[0,-1],[0,-1]]],[3,[[1,0]]],[6,[[0,1],[0,1]]],[8,[[0,1],[0,1]]],[0,[[1,0]]],[1,[[0,-1],[0,-1]]],[2,[[-1,0]]],[8,[[-1,0],[0,1]]],[0,[[0,1]]],[7,[[0,1],[1,0]]],[9,[[1,0],[0,1]]],[1,[[0,-1]]],[2,[[0,-1]]],[5,[[-1,0]]],[4,[[0,-1]]],[3,[[0,-1]]],[6,[[1,0]]],[8,[[-1,0]]],[0,[[0,1]]]]},{"key":"juzhong","name":"曹操居中","note":"曹操占据棋盘中心，四面皆友亦皆障；空位在最底下一行，路还长。","pieces":[[2,2,1,1],[1,2,0,0],[1,2,3,0],[1,2,0,2],[1,2,3,2],[2,1,1,3],[1,1,1,0],[1,1,2,0],[1,1,0,4],[1,1,3,4]],"names":["曹操","张飞","赵云","马超","黄忠","关羽","兵","兵","兵","兵"],"min":60,"minSlide":65,"minStep":80,"sol":[[5,[[0,1]]],[0,[[0,1]]],[6,[[0,1],[1,0]]],[1,[[1,0]]],[3,[[0,-1],[0,-1]]],[0,[[-1,0]]],[4,[[-1,0]]],[2,[[0,1]]],[7,[[1,0]]],[6,[[0,-1]]],[4,[[0,-1]]],[9,[[0,-1],[-1,0]]],[2,[[0,1],[0,1]]],[4,[[1,0]]],[9,[[0,-1],[0,-1]]],[0,[[1,0]]],[3,[[0,1],[0,1]]],[1,[[-1,0]]],[6,[[-1,0],[0,1]]],[7,[[-1,0],[-1,0]]],[4,[[0,-1]]],[2,[[0,-1]]],[5,[[1,0]]],[8,[[1,0]]],[3,[[0,1]]],[1,[[0,1]]],[7,[[-1,0]]],[9,[[0,-1],[-1,0]]],[4,[[-1,0]]],[2,[[0,-1],[0,-1]]],[0,[[1,0]]],[6,[[0,1]]],[9,[[0,1]]],[7,[[1,0]]],[1,[[0,-1]]],[3,[[0,-1]]],[8,[[-1,0]]],[6,[[0,1],[0,1]]],[0,[[-1,0]]],[2,[[0,1],[0,1]]],[4,[[1,0]]],[7,[[1,0]]],[9,[[1,0]]],[1,[[1,0]]],[3,[[0,-1],[0,-1]]],[0,[[-1,0]]],[9,[[0,1],[0,1]]],[7,[[0,1],[0,1]]],[4,[[-1,0]]],[2,[[0,-1],[0,-1]]],[9,[[1,0],[0,-1]]],[5,[[0,-1]]],[6,[[1,0],[1,0]]],[8,[[1,0],[1,0]]],[0,[[0,1]]],[7,[[-1,0],[-1,0]]],[9,[[-1,0],[-1,0]]],[5,[[0,-1]]],[8,[[0,-1],[1,0]]],[0,[[1,0]]]]},{"key":"jiandong","name":"曹操困角","note":"曹操被堵在左上角。最优解里，他直到第 37 步才挪第一下——死角是死地，也是活路。","pieces":[[2,2,0,0],[1,2,2,0],[1,2,3,0],[1,2,2,2],[1,2,3,2],[2,1,0,2],[1,1,0,3],[1,1,1,3],[1,1,2,4],[1,1,3,4]],"names":["曹操","张飞","赵云","马超","黄忠","关羽","兵","兵","兵","兵"],"min":68,"minSlide":74,"minStep":96,"sol":[[8,[[-1,0],[-1,0]]],[3,[[0,1]]],[5,[[1,0]]],[6,[[0,-1]]],[7,[[-1,0]]],[3,[[-1,0]]],[9,[[-1,0],[0,-1]]],[4,[[0,1]]],[5,[[1,0]]],[3,[[0,-1]]],[8,[[1,0],[1,0]]],[3,[[0,1]]],[7,[[0,1]]],[6,[[0,1]]],[5,[[-1,0],[-1,0]]],[9,[[0,-1],[1,0]]],[1,[[0,1],[0,1]]],[2,[[-1,0]]],[9,[[0,-1]]],[4,[[0,-1]]],[8,[[1,0]]],[1,[[0,1]]],[2,[[0,1]]],[9,[[0,-1],[-1,0]]],[4,[[0,-1],[0,-1]]],[8,[[0,-1],[0,-1]]],[1,[[1,0]]],[2,[[0,1],[0,1]]],[8,[[-1,0],[0,-1]]],[4,[[0,1]]],[9,[[1,0]]],[8,[[0,-1]]],[2,[[0,-1],[0,-1]]],[3,[[1,0]]],[6,[[1,0],[0,1]]],[5,[[0,1]]],[0,[[0,1]]],[8,[[-1,0],[-1,0]]],[9,[[-1,0],[-1,0]]],[2,[[0,-1]]],[3,[[0,-1]]],[4,[[0,-1]]],[1,[[0,-1]]],[6,[[1,0],[1,0]]],[7,[[1,0],[1,0]]],[5,[[0,1]]],[0,[[0,1]]],[9,[[0,1],[-1,0]]],[2,[[-1,0]]],[3,[[0,-1],[0,-1]]],[0,[[1,0]]],[9,[[0,1],[0,1]]],[8,[[0,1],[0,1]]],[2,[[-1,0]]],[3,[[-1,0]]],[4,[[-1,0]]],[1,[[0,-1],[0,-1]]],[0,[[1,0]]],[9,[[1,0],[0,-1]]],[5,[[0,-1]]],[7,[[-1,0],[-1,0]]],[6,[[-1,0],[-1,0]]],[0,[[0,1]]],[9,[[1,0],[1,0]]],[8,[[1,0],[1,0]]],[5,[[0,-1]]],[6,[[0,-1],[-1,0]]],[0,[[-1,0]]]]},{"key":"chendi","name":"关羽沉底","note":"经典阵型里把关羽往下沉——横块越往下，越难挪。","pieces":[[2,2,1,0],[1,2,0,0],[1,2,3,0],[1,2,0,2],[1,2,3,2],[2,1,1,3],[1,1,1,2],[1,1,2,2],[1,1,0,4],[1,1,3,4]],"names":["曹操","张飞","赵云","马超","黄忠","关羽","兵","兵","兵","兵"],"min":70,"minSlide":76,"minStep":99,"sol":[[5,[[0,1]]],[6,[[0,1],[1,0]]],[3,[[1,0]]],[1,[[0,1],[0,1]]],[0,[[-1,0]]],[2,[[-1,0]]],[4,[[0,-1],[0,-1]]],[6,[[1,0],[0,-1]]],[9,[[0,-1]]],[5,[[1,0]]],[3,[[0,1]]],[7,[[-1,0]]],[2,[[0,1],[0,1]]],[4,[[-1,0]]],[6,[[0,-1],[0,-1]]],[9,[[0,-1],[0,-1]]],[2,[[1,0]]],[4,[[0,1],[0,1]]],[0,[[1,0]]],[1,[[0,-1],[0,-1]]],[8,[[0,-1],[0,-1]]],[3,[[-1,0]]],[7,[[0,1]]],[8,[[1,0]]],[3,[[0,-1]]],[5,[[-1,0],[-1,0]]],[2,[[0,1]]],[4,[[0,1]]],[8,[[1,0],[1,0]]],[0,[[0,1]]],[6,[[-1,0],[-1,0]]],[9,[[0,-1],[-1,0]]],[8,[[0,-1],[0,-1]]],[2,[[0,-1],[0,-1]]],[4,[[1,0]]],[7,[[1,0],[0,1]]],[0,[[0,1]]],[6,[[0,1],[1,0]]],[1,[[1,0]]],[3,[[0,-1],[0,-1]]],[0,[[-1,0]]],[6,[[0,1],[0,1]]],[9,[[0,1]]],[8,[[-1,0]]],[2,[[0,-1]]],[4,[[0,-1]]],[7,[[1,0]]],[6,[[0,1]]],[0,[[1,0]]],[3,[[0,1],[0,1]]],[1,[[-1,0]]],[8,[[-1,0]]],[9,[[-1,0]]],[2,[[-1,0]]],[4,[[0,-1],[0,-1]]],[0,[[1,0]]],[9,[[0,1],[0,1]]],[8,[[0,1],[0,1]]],[1,[[1,0]]],[3,[[0,-1],[0,-1]]],[9,[[-1,0],[0,-1]]],[5,[[0,-1]]],[6,[[-1,0],[-1,0]]],[7,[[-1,0],[-1,0]]],[0,[[0,1]]],[8,[[1,0],[1,0]]],[9,[[1,0],[1,0]]],[5,[[0,-1]]],[7,[[0,-1],[-1,0]]],[0,[[-1,0]]]]},{"key":"hengdao","name":"横刀立马","note":"1943年梁青收集、流传至今的正统阵。八十一逃：前25步曹操一步不动，全盘都在为他腾地方。","pieces":[[2,2,1,0],[1,2,0,0],[1,2,3,0],[1,2,0,2],[1,2,3,2],[2,1,1,2],[1,1,1,3],[1,1,2,3],[1,1,0,4],[1,1,3,4]],"names":["曹操","张飞","赵云","马超","黄忠","关羽","兵","兵","兵","兵"],"min":81,"minSlide":90,"minStep":116,"sol":[[6,[[0,1]]],[9,[[-1,0]]],[4,[[0,1]]],[5,[[1,0]]],[3,[[1,0]]],[8,[[0,-1]]],[6,[[-1,0]]],[3,[[0,1]]],[5,[[-1,0],[-1,0]]],[7,[[0,-1],[1,0]]],[9,[[0,-1],[0,-1]]],[3,[[1,0]]],[8,[[1,0],[0,1]]],[5,[[0,1]]],[9,[[-1,0],[-1,0]]],[7,[[-1,0],[-1,0]]],[3,[[0,-1]]],[4,[[0,-1]]],[8,[[1,0],[1,0]]],[6,[[1,0],[1,0]]],[5,[[0,1]]],[7,[[0,1],[-1,0]]],[3,[[-1,0]]],[4,[[-1,0]]],[2,[[0,1],[0,1]]],[0,[[1,0]]],[1,[[1,0]]],[9,[[0,-1],[0,-1]]],[7,[[0,-1],[0,-1]]],[3,[[-1,0]]],[1,[[0,1],[0,1]]],[0,[[-1,0]]],[2,[[0,-1],[0,-1]]],[4,[[1,0]]],[6,[[0,-1],[0,-1]]],[8,[[-1,0],[0,-1]]],[5,[[1,0],[1,0]]],[1,[[0,1]]],[3,[[0,1]]],[6,[[-1,0],[-1,0]]],[0,[[0,1]]],[9,[[1,0],[1,0]]],[7,[[0,-1],[1,0]]],[6,[[0,-1],[0,-1]]],[3,[[0,-1],[0,-1]]],[1,[[-1,0]]],[8,[[-1,0],[0,1]]],[0,[[0,1]]],[9,[[0,1],[-1,0]]],[2,[[-1,0]]],[4,[[0,-1],[0,-1]]],[0,[[1,0]]],[9,[[0,1]]],[7,[[0,1]]],[6,[[1,0]]],[3,[[0,-1]]],[1,[[0,-1]]],[8,[[-1,0]]],[9,[[0,1],[0,1]]],[0,[[-1,0]]],[4,[[0,1],[0,1]]],[2,[[1,0]]],[6,[[1,0]]],[7,[[1,0]]],[3,[[1,0]]],[1,[[0,-1],[0,-1]]],[0,[[-1,0]]],[7,[[0,1],[0,1]]],[6,[[0,1],[0,1]]],[2,[[-1,0]]],[4,[[0,-1],[0,-1]]],[7,[[1,0],[0,-1]]],[5,[[0,-1]]],[9,[[1,0],[1,0]]],[8,[[1,0],[1,0]]],[0,[[0,1]]],[6,[[-1,0],[-1,0]]],[7,[[-1,0],[-1,0]]],[5,[[0,-1]]],[8,[[0,-1],[1,0]]],[0,[[1,0]]]]}];
+const W = 4, H = 5;
+const $ = id => document.getElementById(id);
+const boardEl = $('board'), tabsEl = $('tabs'), gridEl = $('levelGrid');
+
+let cur = LEVELS.length - 1;          // 默认：横刀立马
+let pos = [];                          // 当前局面 [[w,h,c,r],...]
+let moves = 0, lastPiece = -1;
+let history = [];
+let selected = -1;
+let solving = false, solveStop = false, solveToken = 0;
+let won = false;
+const pieceEls = [];
+
+const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
+
+/* ---------- 底盘格子 ---------- */
+function buildCells(){
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++){
+    const d = el('div', 'cell');
+    d.style.cssText = 'left:calc(' + c + '*(var(--cell) + var(--gap)));' +
+                      'top:calc('  + r + '*(var(--cell) + var(--gap)));' +
+                      'width:var(--cell);height:var(--cell);';
+    boardEl.appendChild(d);
+  }
+}
+
+/* ---------- 棋子 ---------- */
+function pieceClass(i){
+  const p = LEVELS[cur].pieces[i];
+  if (i === 0) return 'piece cao';
+  if (p[0] === 1 && p[1] === 1) return 'piece sold';
+  if (p[0] === 2 && p[1] === 1) return 'piece horiz';
+  return 'piece vert';
+}
+function buildPieces(){
+  pieceEls.forEach(e => e.remove());
+  pieceEls.length = 0;
+  const L = LEVELS[cur];
+  L.pieces.forEach((p, i) => {
+    const d = el('div', pieceClass(i));
+    d.style.setProperty('--w', p[0]);
+    d.style.setProperty('--h', p[1]);
+    d.style.setProperty('--c', p[2]);
+    d.style.setProperty('--r', p[3]);
+    const nm = el('span', 'nm');
+    nm.textContent = L.names[i];
+    d.appendChild(nm);
+    d.setAttribute('role', 'button');
+    d.setAttribute('aria-label', L.names[i] + '，' + p[0] + '乘' + p[1]);
+    d.tabIndex = 0;
+    d.dataset.i = i;
+    boardEl.appendChild(d);
+    pieceEls.push(d);
+  });
+}
+function render(){
+  pos.forEach((p, i) => {
+    pieceEls[i].style.setProperty('--c', p[2]);
+    pieceEls[i].style.setProperty('--r', p[3]);
+  });
+}
+
+/* ---------- 规则 ---------- */
+function occGrid(){
+  const g = Array.from({length: H}, () => Array(W).fill(-1));
+  pos.forEach((p, i) => {
+    const [w, h, c, r] = p;
+    for (let dr = 0; dr < h; dr++) for (let dc = 0; dc < w; dc++) g[r + dr][c + dc] = i;
+  });
+  return g;
+}
+function legalDirs(i){
+  const g = occGrid();
+  const [w, h, c, r] = pos[i];
+  const dirs = [];
+  const clearCol = (cc) => { for (let t = 0; t < h; t++) if (g[r + t][cc] !== -1) return false; return true; };
+  const clearRow = (rr) => { for (let t = 0; t < w; t++) if (g[rr][c + t] !== -1) return false; return true; };
+  if (c + w < W && clearCol(c + w)) dirs.push([1, 0]);
+  if (c - 1 >= 0 && clearCol(c - 1)) dirs.push([-1, 0]);
+  if (r + h < H && clearRow(r + h)) dirs.push([0, 1]);
+  if (r - 1 >= 0 && clearRow(r - 1)) dirs.push([0, -1]);
+  return dirs;
+}
+
+/* ---------- 选择与箭头 ---------- */
+const arrowEls = [];
+function clearSel(){
+  if (selected >= 0 && pieceEls[selected]) pieceEls[selected].classList.remove('sel');
+  selected = -1;
+  arrowEls.forEach(a => a.remove());
+  arrowEls.length = 0;
+}
+function select(i){
+  clearSel();
+  if (solving || won) return;
+  selected = i;
+  pieceEls[i].classList.add('sel');
+  const [w, h, c, r] = pos[i];
+  legalDirs(i).forEach(([dc, dr]) => {
+    const a = el('button', 'arrow');
+    let ax, ay;
+    if (dc === 1)       { ax = c + w;        ay = r + (h - 1) / 2; }
+    else if (dc === -1) { ax = c - 1;        ay = r + (h - 1) / 2; }
+    else if (dr === 1)  { ax = c + (w - 1) / 2; ay = r + h; }
+    else                { ax = c + (w - 1) / 2; ay = r - 1; }
+    a.style.left = 'calc(' + ax + '*(var(--cell) + var(--gap)) + var(--cell)/2)';
+    a.style.top  = 'calc(' + ay + '*(var(--cell) + var(--gap)) + var(--cell)/2)';
+    a.textContent = dc === 1 ? '→' : dc === -1 ? '←' : dr === 1 ? '↓' : '↑';
+    a.setAttribute('aria-label', '向' + (dc === 1 ? '右' : dc === -1 ? '左' : dr === 1 ? '下' : '上') + '移动');
+    a.addEventListener('click', ev => { ev.stopPropagation(); doMove(i, dc, dr); });
+    boardEl.appendChild(a);
+    arrowEls.push(a);
+  });
+}
+
+/* ---------- 走子 ---------- */
+function pushHistory(){
+  history.push({ pos: pos.map(p => p.slice()), moves, lastPiece });
+  if (history.length > 500) history.shift();
+}
+function countMove(i){
+  if (i !== lastPiece) moves++;
+  lastPiece = i;
+}
+function doMove(i, dc, dr){
+  if (solving || won) return;
+  pushHistory();
+  pos[i][2] += dc;
+  pos[i][3] += dr;
+  countMove(i);
+  render();
+  if (selected === i){
+    if (legalDirs(i).length) select(i); else clearSel();
+  }
+  updateStats();
+  checkWin();
+}
+function undo(){
+  if (solving || !history.length) return;
+  const h = history.pop();
+  pos = h.pos; moves = h.moves; lastPiece = h.lastPiece;
+  if (won){
+    won = false;
+    pieceEls[0].classList.remove('gone');
+  }
+  clearSel();
+  render();
+  updateStats();
+}
+
+/* ---------- 局面管理 ---------- */
+function resetLevel(){
+  stopSolve();
+  pos = LEVELS[cur].pieces.map(p => p.slice());
+  moves = 0; lastPiece = -1; history = []; won = false;
+  clearSel();
+  buildPieces();
+  render();
+  updateStats();
+}
+function loadLevel(idx){
+  cur = idx;
+  Array.from(tabsEl.children).forEach((b, k) => b.classList.toggle('on', k === idx));
+  hideOverlay();
+  resetLevel();
+}
+
+/* ---------- 计步与统计 ---------- */
+function updateStats(){
+  $('stMoves').textContent = moves;
+  $('stPar').textContent = LEVELS[cur].min;
+  const best = localStorage.getItem('hrd-best-' + LEVELS[cur].key);
+  $('stBest').textContent = best || '—';
+}
+
+/* ---------- 胜利 ---------- */
+function checkWin(){
+  if (won) return;
+  const [w, h, c, r] = pos[0];
+  if (c === 1 && r === 3){
+    won = true;
+    clearSel();
+    pieceEls[0].classList.add('gone');
+    const key = 'hrd-best-' + LEVELS[cur].key;
+    const prev = parseInt(localStorage.getItem(key) || '0', 10);
+    let newBest = false;
+    if (!prev || moves < prev){
+      try { localStorage.setItem(key, String(moves)); } catch(e){}
+      newBest = true;
+    }
+    setTimeout(() => showOverlay(newBest), 750);
+  }
+}
+function showOverlay(newBest){
+  const L = LEVELS[cur];
+  $('wStat').innerHTML = '本局 <b>' + moves + '</b> 步 · 本阵最少 <b>' + L.min + '</b> 步' +
+                         (newBest ? ' · <b>新纪录</b>' : '');
+  const diff = moves - L.min;
+  let quip;
+  if (diff === 0) quip = '一步不多——1964 年那批数学家，也不过走出这个数。';
+  else if (diff <= 5) quip = '只比最短路线多了 ' + diff + ' 步，几乎可以称之为最短路线。';
+  else if (diff <= 20) quip = '比最短路线多了 ' + diff + ' 步。多出来的每一步，都是另一种走法。';
+  else quip = '比最短路线多了 ' + diff + ' 步。路远与否，曹操并不在意——他出来了。';
+  $('wQuip').textContent = quip;
+  $('overlay').classList.add('show');
+}
+function hideOverlay(){ $('overlay').classList.remove('show'); }
+
+/* ---------- 自动演示 ---------- */
+function stopSolve(){
+  solveStop = true;
+  solving = false;
+  $('btnSolve').textContent = '看最优解';
+}
+function playSolution(){
+  if (solving){ stopSolve(); return; }
+  resetLevel();
+  solving = true; solveStop = false;
+  const token = ++solveToken;
+  $('btnSolve').textContent = '停止演示';
+  const sol = LEVELS[cur].sol;
+  let mi = 0;
+  function nextMove(){
+    if (solveStop || token !== solveToken) return;
+    if (mi >= sol.length){
+      solving = false;
+      $('btnSolve').textContent = '看最优解';
+      checkWin();
+      return;
+    }
+    const [pi, steps] = sol[mi];
+    pushHistory();          // 演示也入栈：看完可以逐段悔回
+    let si = 0;
+    function nextStep(){
+      if (solveStop || token !== solveToken) return;
+      if (si >= steps.length){
+        mi++;
+        countMove(pi);
+        updateStats();
+        setTimeout(nextMove, 130);
+        return;
+      }
+      const [dc, dr] = steps[si];
+      pos[pi][2] += dc;
+      pos[pi][3] += dr;
+      render();
+      si++;
+      setTimeout(nextStep, 100);
+    }
+    nextStep();
+  }
+  nextMove();
+}
+
+/* ---------- 页签与关卡卡片 ---------- */
+function buildTabs(){
+  LEVELS.forEach((L, i) => {
+    const b = el('button', 'tab');
+    b.textContent = L.name;
+    b.addEventListener('click', () => loadLevel(i));
+    tabsEl.appendChild(b);
+  });
+}
+function buildGrid(){
+  LEVELS.forEach((L, i) => {
+    const card = el('div', 'lv');
+    const top = el('div', 'lv-top');
+    const h3 = el('h3'); h3.textContent = L.name;
+    const badge = el('span', 'lv-min');
+    badge.textContent = (L.key === 'hengdao' ? '经典 · ' : '') + '最少 ' + L.min + ' 步';
+    top.appendChild(h3); top.appendChild(badge);
+    const p = el('p'); p.textContent = L.note;
+    const btn = el('button'); btn.textContent = '摆此阵 →';
+    btn.addEventListener('click', () => {
+      loadLevel(i);
+      document.querySelector('.hero').scrollIntoView({ behavior: 'smooth' });
+    });
+    card.appendChild(top); card.appendChild(p); card.appendChild(btn);
+    gridEl.appendChild(card);
+  });
+}
+
+/* ---------- 指针交互：点选 + 拖动 ---------- */
+let drag = null;
+boardEl.addEventListener('pointerdown', e => {
+  if (e.target.closest('.arrow')) return;
+  const pEl = e.target.closest('.piece');
+  if (!pEl || solving || won) return;
+  drag = { i: +pEl.dataset.i, x: e.clientX, y: e.clientY, moved: false };
+  try { pEl.setPointerCapture(e.pointerId); } catch(err){}
+});
+boardEl.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (Math.abs(e.clientX - drag.x) > 9 || Math.abs(e.clientY - drag.y) > 9) drag.moved = true;
+});
+boardEl.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const { i, x, y, moved } = drag;
+  drag = null;
+  if (!moved){
+    if (selected === i) clearSel(); else select(i);
+    return;
+  }
+  const dx = e.clientX - x, dy = e.clientY - y;
+  let dc = 0, dr = 0;
+  if (Math.abs(dx) > Math.abs(dy)) dc = dx > 0 ? 1 : -1;
+  else dr = dy > 0 ? 1 : -1;
+  if (!legalDirs(i).some(([a, b]) => a === dc && b === dr)) return;
+  pushHistory();
+  for (let k = 0; k < 4; k++){
+    if (legalDirs(i).some(([a, b]) => a === dc && b === dr)){
+      pos[i][2] += dc; pos[i][3] += dr;
+    } else break;
+  }
+  countMove(i);
+  render();
+  if (selected === i) select(i);
+  updateStats();
+  checkWin();
+});
+boardEl.addEventListener('pointercancel', () => { drag = null; });
+boardEl.addEventListener('click', e => {
+  if (!e.target.closest('.piece') && !e.target.closest('.arrow')) clearSel();
+});
+
+/* ---------- 键盘 ---------- */
+document.addEventListener('keydown', e => {
+  if (solving) return;
+  if (e.key === 'Escape'){ clearSel(); return; }
+  if ((e.key === 'Enter' || e.key === ' ') && document.activeElement){
+    const pEl = document.activeElement.closest ? document.activeElement.closest('.piece') : null;
+    if (pEl){ e.preventDefault(); select(+pEl.dataset.i); return; }
+  }
+  if (selected < 0) return;
+  const map = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
+  const d = map[e.key];
+  if (!d) return;
+  e.preventDefault();
+  if (legalDirs(selected).some(([a, b]) => a === d[0] && b === d[1])) doMove(selected, d[0], d[1]);
+});
+
+/* ---------- 按钮 ---------- */
+$('btnUndo').addEventListener('click', undo);
+$('btnReset').addEventListener('click', () => resetLevel());
+$('btnSolve').addEventListener('click', playSolution);
+$('btnAgain').addEventListener('click', () => {
+  document.querySelector('.hero').scrollIntoView({ behavior: 'smooth' });
+});
+$('btnWReset').addEventListener('click', () => { hideOverlay(); resetLevel(); });
+$('btnWSolve').addEventListener('click', () => { hideOverlay(); playSolution(); });
+$('btnWClose').addEventListener('click', hideOverlay);
+
+/* ---------- 启动 ---------- */
+buildCells();
+buildTabs();
+buildGrid();
+loadLevel(LEVELS.length - 1);
+})();
+</script>
+</body>
+</html>
