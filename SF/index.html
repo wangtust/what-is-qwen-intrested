@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>计算尺：把乘法滑成加法——一把尺上的三百年</title>
+<meta name="description" content="从纳皮尔的对数、冈特的刻度、奥德雷的滑动，到康熙的假数尺、费米的口袋尺、阿波罗计划与 HP-35——一件没有电池、没有芯片，却统治了工程师三百年 pocket 计算机的兴亡史。">
+<style>
+  :root{
+    --paper:#f4eddc;          /* 黄杨木/象牙般的暖白 */
+    --paper-deep:#e9dfc6;
+    --ink:#2b241a;            /* 墨色 */
+    --ink-soft:#5c5140;
+    --line:#8a7a5c;
+    --accent:#b23a1c;         /* 朱红：游标丝线、关键数字 */
+    --accent-2:#1f4e5f;       /* 工程蓝 */
+    --gold:#a8791f;
+    --wood:#d8c69e;
+    --wood-deep:#c3ac7d;
+    --slide:#efe6cd;
+    --serif:Georgia,"Times New Roman","Songti SC","Noto Serif CJK SC","SimSun",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang SC","Microsoft YaHei",Arial,sans-serif;
+    --mono:"SF Mono",SFMono-Regular,Consolas,"Courier New",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:var(--serif);
+    background:var(--paper);
+    background-image:radial-gradient(rgba(138,122,92,.06) 1px,transparent 1px);
+    background-size:22px 22px;
+    color:var(--ink);
+    line-height:1.85;
+    font-size:17px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:0 22px}
+  .prose{max-width:44rem;margin:0 auto}
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(178,58,28,.35)}
+  a:hover{border-bottom-color:var(--accent)}
+  ::selection{background:rgba(178,58,28,.22)}
+
+  /* ---------- 页眉 ---------- */
+  header.masthead{padding:64px 0 30px;text-align:center;position:relative}
+  .kicker{
+    font-family:var(--sans);font-size:12px;letter-spacing:.42em;text-transform:uppercase;
+    color:var(--ink-soft);margin-bottom:18px;
+  }
+  .kicker::before,.kicker::after{content:"———";color:var(--line);letter-spacing:0;margin:0 12px}
+  h1{
+    font-size:clamp(30px,6vw,52px);line-height:1.22;font-weight:700;letter-spacing:.02em;
+    margin-bottom:14px;
+  }
+  h1 .thin{display:block;font-size:.52em;font-weight:400;color:var(--ink-soft);letter-spacing:.14em;margin-top:12px}
+  .standfirst{
+    max-width:38rem;margin:20px auto 0;font-size:1.06em;color:var(--ink-soft);
+  }
+  .standfirst strong{color:var(--accent);font-weight:700}
+
+  /* ---------- 计算尺本体 ---------- */
+  .rule-figure{margin:44px auto 8px;max-width:720px;padding:0 4px}
+  .rule{
+    position:relative;border-radius:10px;padding:14px 12px 16px;
+    background:linear-gradient(180deg,#e7d9b4 0%,var(--wood) 30%,var(--wood-deep) 100%);
+    box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 -2px 6px rgba(90,70,40,.25) inset,
+               0 10px 24px -12px rgba(60,45,20,.55);
+    border:1px solid #b09a6c;
+  }
+  .rule__rail{height:7px;border-radius:4px;background:linear-gradient(180deg,#caa96f,#a9854e);
+    box-shadow:0 1px 2px rgba(0,0,0,.25);margin:0 2px}
+  .rule__slide{
+    position:relative;margin:7px 2px;background:var(--slide);border-radius:3px;
+    box-shadow:0 1px 3px rgba(80,60,30,.35) inset;overflow:hidden;
+  }
+  .rule__stock{
+    position:relative;margin:7px 2px 0;background:var(--slide);border-radius:3px;
+    box-shadow:0 1px 3px rgba(80,60,30,.35) inset;overflow:hidden;
+  }
+  .scale{position:relative;height:46px}
+  .scale--c{height:42px}
+  .tick{position:absolute;bottom:6px;width:0}
+  .tick i{position:absolute;bottom:0;left:0;width:1.5px;height:9px;background:var(--ink);transform:translateX(-50%)}
+  .tick.minor i{height:5px;width:1px;opacity:.55}
+  .tick b{
+    position:absolute;bottom:11px;left:0;transform:translateX(-50%);
+    font-family:var(--sans);font-size:11px;font-weight:600;color:var(--ink);white-space:nowrap;
+  }
+  .tick.first i{transform:none}.tick.first b{transform:none;left:1px}
+  .tick.last i{transform:translateX(-100%)}.tick.last b{transform:translateX(-100%);left:-1px}
+  .scale--c .tick b{color:var(--accent-2)}
+  .scale--c .tick i{background:var(--accent-2)}
+  .cursor{
+    position:absolute;top:14px;bottom:16px;width:56px;transform:translateX(-50%);
+    background:rgba(255,252,240,.28);border:1.5px solid rgba(120,95,55,.65);border-radius:4px;
+    box-shadow:0 0 0 1px rgba(255,255,255,.35) inset;pointer-events:none;
+  }
+  .cursor::after{content:"";position:absolute;left:50%;top:4px;bottom:4px;width:1.5px;
+    background:var(--accent);transform:translateX(-50%);box-shadow:0 0 3px rgba(178,58,28,.5)}
+  .cursor__tag{
+    position:absolute;top:-30px;left:50%;transform:translateX(-50%);
+    font-family:var(--mono);font-size:12px;color:var(--accent);white-space:nowrap;font-weight:700;
+  }
+  .rule-caption{
+    margin-top:16px;text-align:center;font-size:.92em;color:var(--ink-soft);
+    font-family:var(--sans);
+  }
+  .rule-caption em{color:var(--accent);font-style:normal;font-weight:700}
+  .rule-caption .c-mark{color:var(--accent-2);font-weight:700}
+
+  /* ---------- 数字带 ---------- */
+  .stats{
+    display:flex;flex-wrap:wrap;justify-content:center;gap:0;
+    margin:46px auto 0;max-width:760px;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);
+  }
+  .stat{flex:1 1 150px;min-width:140px;text-align:center;padding:18px 8px 16px;
+    border-right:1px dashed var(--line)}
+  .stat:last-child{border-right:none}
+  .stat .n{font-family:var(--mono);font-size:clamp(22px,4vw,30px);font-weight:700;color:var(--accent);line-height:1.1}
+  .stat .n small{font-size:.5em;color:var(--ink-soft);font-weight:400}
+  .stat .l{font-family:var(--sans);font-size:12px;color:var(--ink-soft);margin-top:6px;letter-spacing:.05em}
+
+  /* ---------- 章节 ---------- */
+  section{padding:52px 0 8px}
+  .sec-head{margin-bottom:26px}
+  .sec-no{
+    font-family:var(--mono);font-size:12px;letter-spacing:.3em;color:var(--accent);
+    text-transform:uppercase;margin-bottom:8px;
+  }
+  h2{font-size:clamp(23px,4vw,31px);line-height:1.3;font-weight:700;letter-spacing:.01em}
+  h2 .sub{display:block;font-size:.6em;font-weight:400;color:var(--ink-soft);margin-top:6px;letter-spacing:.06em}
+  h3{font-size:1.12em;margin:30px 0 10px;font-weight:700;color:var(--ink)}
+  h3::before{content:"§ ";color:var(--line);font-weight:400}
+  .prose p{margin:0 0 1.05em;text-align:justify}
+  .prose p:last-child{margin-bottom:0}
+  .lead::first-letter{
+    font-size:3.1em;float:left;line-height:.82;padding:6px 10px 0 0;color:var(--accent);font-weight:700;
+  }
+  .drop{font-weight:700;color:var(--accent-2)}
+  .num{font-family:var(--mono);font-size:.92em;color:var(--accent);font-weight:700}
+  blockquote.pull{
+    margin:30px 0;padding:6px 0 6px 22px;border-left:4px solid var(--accent);
+    font-size:1.14em;line-height:1.7;color:var(--ink);font-style:normal;
+  }
+  blockquote.pull cite{display:block;font-size:.62em;color:var(--ink-soft);margin-top:10px;font-style:normal;font-family:var(--sans)}
+  .note{
+    font-size:.86em;color:var(--ink-soft);font-family:var(--sans);
+    border-top:1px dotted var(--line);margin-top:8px;padding-top:8px;
+  }
+
+  /* ---------- 可展开段落 ---------- */
+  details{
+    margin:18px 0;border:1px solid var(--line);border-left:4px solid var(--accent-2);
+    border-radius:6px;background:rgba(255,252,242,.55);overflow:hidden;
+  }
+  details[open]{border-left-color:var(--accent)}
+  summary{
+    cursor:pointer;list-style:none;padding:13px 18px;font-weight:700;font-family:var(--sans);
+    font-size:.98em;color:var(--ink);position:relative;padding-right:40px;user-select:none;
+  }
+  summary::-webkit-details-marker{display:none}
+  summary::after{
+    content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);
+    font-family:var(--mono);font-size:20px;color:var(--accent);transition:transform .2s;
+  }
+  details[open] summary::after{content:"−"}
+  summary:hover{background:rgba(178,58,28,.06)}
+  .details-body{padding:2px 18px 16px;font-size:.97em}
+  .details-body p{margin:0 0 .9em;text-align:justify}
+
+  /* ---------- 时间线 ---------- */
+  .timeline{list-style:none;margin:8px 0 0;padding:0 0 0 6px;position:relative}
+  .timeline::before{
+    content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;
+    background:repeating-linear-gradient(180deg,var(--line) 0 6px,transparent 6px 10px);
+  }
+  .timeline li{position:relative;padding:0 0 26px 30px}
+  .timeline li::before{
+    content:"";position:absolute;left:-4px;top:7px;width:12px;height:12px;border-radius:50%;
+    background:var(--paper);border:3px solid var(--era,var(--accent));
+  }
+  .timeline .yr{
+    font-family:var(--mono);font-weight:700;color:var(--era,var(--accent));
+    font-size:1.02em;margin-right:10px;
+  }
+  .timeline .who{font-weight:700}
+  .timeline .evt{color:var(--ink)}
+  .timeline .desc{display:block;color:var(--ink-soft);font-size:.94em;margin-top:2px}
+  .era-origins{--era:#b23a1c}
+  .era-craft{--era:#a8791f}
+  .era-peak{--era:#1f4e5f}
+  .era-dusk{--era:#6b6257}
+  .era-china{--era:#7a3b5e}
+
+  /* ---------- 滑动横轨（装饰） ---------- */
+  .sliderrail{
+    margin:40px auto;max-width:720px;height:26px;border-radius:5px;position:relative;
+    background:linear-gradient(180deg,var(--slide),var(--wood-deep));
+    border:1px solid #b09a6c;box-shadow:0 2px 6px -3px rgba(60,45,20,.5);
+    display:flex;align-items:center;justify-content:space-between;padding:0 12px;
+    font-family:var(--mono);font-size:11px;color:var(--ink-soft);overflow:hidden;
+  }
+  .sliderrail::before{
+    content:"";position:absolute;inset:0;
+    background:repeating-linear-gradient(90deg,rgba(43,36,26,.4) 0 1px,transparent 1px 9px);
+    opacity:.35;
+  }
+  .sliderrail span{position:relative;background:var(--slide);padding:0 6px;border-radius:3px}
+
+  /* ---------- 术语卡 ---------- */
+  .glossary{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:22px}
+  .term{
+    border:1px solid var(--line);border-radius:8px;padding:14px 16px;background:rgba(255,252,242,.6);
+    box-shadow:0 1px 0 rgba(255,255,255,.6) inset;
+  }
+  .term dt{font-family:var(--mono);font-weight:700;color:var(--accent-2);font-size:1.02em;margin-bottom:4px}
+  .term dd{font-size:.9em;color:var(--ink-soft);line-height:1.6}
+  .term dd b{color:var(--ink)}
+
+  /* ---------- 中国插曲 ---------- */
+  aside.china{
+    margin:34px 0;padding:24px 24px 20px;border-radius:10px;
+    background:linear-gradient(135deg,rgba(122,59,94,.08),rgba(178,58,28,.06));
+    border:1px solid rgba(122,59,94,.35);
+  }
+  aside.china h3{margin-top:0}
+  aside.china h3::before{content:"◈ ";color:#7a3b5e}
+
+  /* ---------- 页脚 ---------- */
+  footer{margin-top:60px;padding:36px 0 60px;border-top:2px solid var(--ink);
+    font-family:var(--sans);font-size:.85em;color:var(--ink-soft)}
+  footer h4{font-size:1em;color:var(--ink);margin-bottom:10px;letter-spacing:.05em}
+  footer ul{list-style:none;columns:2;column-gap:32px}
+  footer li{margin-bottom:7px;break-inside:avoid;padding-left:14px;position:relative}
+  footer li::before{content:"·";position:absolute;left:0;color:var(--accent)}
+  .colophon{margin-top:22px;padding-top:14px;border-top:1px dotted var(--line);font-size:.92em}
+
+  @media (max-width:640px){
+    body{font-size:16px}
+    header.masthead{padding:44px 0 20px}
+    .kicker::before,.kicker::after{content:"—";margin:0 8px}
+    .tick b{font-size:9px}
+    .cursor{width:40px}
+    .cursor__tag{font-size:10px;top:-24px}
+    footer ul{columns:1}
+    .timeline li{padding-left:26px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    summary::after{transition:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="masthead wrap">
+  <p class="kicker">网页工厂 · 工位 SF · 器物列传</p>
+  <h1>计算尺
+    <span class="thin">把乘法滑成加法 —— 一把尺上的三百年</span>
+  </h1>
+  <p class="standfirst">
+    它没有电池，没有芯片，全身上下只有一根滑条会动。
+    可就是这根约 <strong>25 厘米</strong> 长的木尺，让地球上的工程师、航海家与天文学家
+    把乘法「滑」成了加法，统治了书桌与发射场约<strong>三百五十年</strong>——
+    直到一枚衬衫口袋里的芯片把它不动声色地送进博物馆。
+  </p>
+
+  <!-- 一把真正按比例画出来的计算尺：C 尺右移 log(2)，游标停在 2×3=6 -->
+  <figure class="rule-figure">
+    <div class="rule" role="img" aria-label="一把对数刻度的计算尺示意图：上面的 C 尺已向右滑动，使它的 1 对准下面 D 尺的 2；红色游标的丝线停在 C 尺的 3 与 D 尺的 6 之间，演示 2 乘 3 等于 6。">
+      <div class="rule__rail"></div>
+
+      <!-- 滑条上的 C 尺度（整体右移 30.1%，即 log10(2)） -->
+      <div class="rule__slide">
+        <div class="scale scale--c">
+          <span class="tick" style="left:30.1%"><i></i><b>1</b></span>
+          <span class="tick" style="left:60.2%"><i></i><b>2</b></span>
+          <span class="tick" style="left:77.8%"><i></i><b>3</b></span>
+          <span class="tick" style="left:90.3%"><i></i><b>4</b></span>
+          <span class="tick last" style="left:100%"><i></i><b>5</b></span>
+        </div>
+      </div>
+
+      <!-- 尺身下面的 D 尺度（1→10，对数间隔） -->
+      <div class="rule__stock">
+        <div class="scale scale--d">
+          <span class="tick first" style="left:0%"><i></i><b>1</b></span>
+          <span class="tick minor" style="left:17.6%"><i></i></span>
+          <span class="tick" style="left:30.1%"><i></i><b>2</b></span>
+          <span class="tick minor" style="left:39.8%"><i></i></span>
+          <span class="tick" style="left:47.7%"><i></i><b>3</b></span>
+          <span class="tick minor" style="left:54.4%"><i></i></span>
+          <span class="tick" style="left:60.2%"><i></i><b>4</b></span>
+          <span class="tick minor" style="left:65.3%"><i></i></span>
+          <span class="tick" style="left:69.9%"><i></i><b>5</b></span>
+          <span class="tick minor" style="left:74%"><i></i></span>
+          <span class="tick" style="left:77.8%"><i></i><b>6</b></span>
+          <span class="tick minor" style="left:81.3%"><i></i></span>
+          <span class="tick" style="left:84.5%"><i></i><b>7</b></span>
+          <span class="tick minor" style="left:87.5%"><i></i></span>
+          <span class="tick" style="left:90.3%"><i></i><b>8</b></span>
+          <span class="tick minor" style="left:92.9%"><i></i></span>
+          <span class="tick" style="left:95.4%"><i></i><b>9</b></span>
+          <span class="tick minor" style="left:97.8%"><i></i></span>
+          <span class="tick last" style="left:100%"><i></i><b>10</b></span>
+        </div>
+      </div>
+
+      <!-- 游标：停在 2×3=6 的读数上 -->
+      <div class="cursor" style="left:77.8%">
+        <span class="cursor__tag">2 × 3 = 6</span>
+      </div>
+    </div>
+    <figcaption class="rule-caption">
+      把上面<span class="c-mark">C 尺</span>的「1」对准下面 <em>D 尺</em>的「2」，
+      游标丝线落在 <span class="c-mark">C 尺</span>的「3」与 <em>D 尺</em>的「6」上——
+      <em>2 × 3 = 6</em>。整把尺子，就是一部「会滑动的对数表」。
+    </figcaption>
+  </figure>
+
+  <!-- 数字带 -->
+  <div class="stats" role="list">
+    <div class="stat" role="listitem"><div class="n">350<small> 年</small></div><div class="l">从 1622 到 1972</div></div>
+    <div class="stat" role="listitem"><div class="n">3<small> 位</small></div><div class="l">典型有效数字</div></div>
+    <div class="stat" role="listitem"><div class="n">0.1<small>%</small></div><div class="l">千分之一的误差</div></div>
+    <div class="stat" role="listitem"><div class="n">10<small> 英寸</small></div><div class="l">标准直尺长度</div></div>
+    <div class="stat" role="listitem"><div class="n">$395</div><div class="l">终结它的 HP-35 售价</div></div>
+    <div class="stat" role="listitem"><div class="n">1976</div><div class="l">最后一把尺下线</div></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ 引子 ============ -->
+  <section id="opening" class="prose">
+    <p class="lead">
+      1969 年 7 月，「阿波罗 11 号」的登月舱在静海里降落。几个小时后，
+      人类第一次把脚印按在了另一颗星球上。我们常常忘了，支撑这次登月的，
+      不只有那台运算能力不如今天一只计算器的制导计算机——在整个阿波罗计划里，
+      NASA 的工程师们用<strong>计算尺</strong>设计火箭、规划轨道；
+      宇航员巴兹·奥尔德林随身带着一把口袋尺，在降落前做最后的验算。
+      换句话说，人类踏出「个人的一小步」之前，先是在一把尺子上滑出了那条通往月球的路。
+    </p>
+    <p>
+      计算尺（slide rule，美国人叫它 <span class="num">slipstick</span>，「滑竿」）是一种
+      <strong>模拟计算机</strong>：它不显示数字，而是把数字画成刻度，把运算变成「量长度」。
+      它的全盛期横跨了三百年——从近代科学的黎明，一直延伸到人类登上月球。
+      在那三百年里，它是工程师的「口袋计算机」：不用充电，不怕摔（相对地），
+      几秒钟一次乘法，精度却足以喂饱一座工地。
+    </p>
+    <p>
+      这一页想讲清楚的，就是这根滑条的故事：它为什么能把乘法变成加法？
+      是谁在 1622 年第一个把它滑动起来？它怎样从木匠的工具箱走进原子弹的图纸、
+      再走进太空舱？又是在哪一年、被怎样一件小东西不动声色地淘汰？
+      顺带一提——它其实在十七世纪末就顺着传教士的行李来过中国，
+      康熙皇帝是它的早期用户，故宫里至今还躺着几把象牙做的「假数尺」。
+    </p>
+  </section>
+
+  <div class="sliderrail" aria-hidden="true"><span>1614</span><span>冈特 · 奥德雷</span><span>曼海姆</span><span>阿波罗</span><span>1976</span></div>
+
+  <!-- ============ 原理 ============ -->
+  <section id="principle">
+    <div class="sec-head">
+      <p class="sec-no">原理 · Principle</p>
+      <h2>乘法，不过是线段的加法<span class="sub">log(ab) = log a + log b：一条把「难」搬给刻度的公式</span></h2>
+    </div>
+    <div class="prose">
+      <p>
+        计算尺的全部魔法，藏在一个对数的性质里：<span class="num">log(a×b) = log a + log b</span>。
+        两个数相乘，等于它们的对数相加。而对数，恰好可以画成一条「不均匀」的数轴——
+        数字越大，刻度越挤。在这样一条<span class="drop">对数刻度</span>上，
+        「相加」不再是心算，而变成了<span class="drop">把两段长度接在一起</span>：
+        从「1」走到「a」是一段距离，再往前走「b」那么长，落点就是「a×b」。
+      </p>
+      <p>
+        于是计算被拆成了两半：<strong>难的部分（对数表）印在尺子上，简单的部分（对齐与读数）交给你的手。</strong>
+        要做 2×3，你把上面那根滑条右移，让它的「1」对准下面尺子的「2」——
+        这一下，就把整条上尺向右「加」了一段 log(2) 的长度；
+        然后在上尺找到「3」，往下看，下尺正对着的位置是「6」。乘法完成了，
+        全程没有一位竖式。除法更简单：把除数对准被除数，在「1」处读商。
+      </p>
+
+      <details>
+        <summary>「超出范围」怎么办：2×7 的小插曲，与小数点的大问题</summary>
+        <div class="details-body">
+          <p>
+            对数刻度只有一「节」（1 到 10）。算 2×7 时，把上尺的「1」对准下尺的「2」，
+            上尺的「7」却已经滑出了尺身右端——下面没有数字可读了。老手的办法是：
+            干脆用「0.2」去对，读出「1.4」，再在心里把小数点补回来：<em>真正的答案是 14，不是 1.4</em>。
+          </p>
+          <p>
+            这正是计算尺最容易被现代人忽略的一点：<strong>它只给你数字序列，不给小数点。</strong>
+            尺子告诉你「6」，至于它是 6、60 还是 600000，得靠你自己估算数量级。
+            一位工程师若把小数点放错一位，造出来的桥会差出一个量级——
+            所以用尺子不只是体力活，更是一种「对数字保持敬畏」的思维训练。
+            加减法它几乎不做（那要另想办法绕成乘除），这也是它「偏科」的地方。
+          </p>
+        </div>
+      </details>
+
+      <p>
+        精度呢？一把标准直尺通常能读到<strong>三位有效数字</strong>，误差约在
+        <span class="num">千分之一（0.1%）</span>上下。对绝大多数工程与科学用途来说，
+        这完全够用——你可以用它算出梁的受力、航道的长度、火箭的燃料比，
+        却别指望它给你圆周率的第八位。它的哲学是「快而够用」，不是「精确到小数点后八位」。
+        也正因为如此，它是一件典型的<span class="drop">模拟</span>工具：结果是一段连续的量，
+        天然带着「大约」的气质，与后来数字计算器那种「非黑即白」的精确截然不同。
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ 时间线 ============ -->
+  <section id="timeline">
+    <div class="sec-head">
+      <p class="sec-no">三百年 · Timeline</p>
+      <h2>一根滑条的三百年<span class="sub">从爱丁堡的书房，到新泽西的车间，再到衬衫口袋</span></h2>
+    </div>
+    <ol class="timeline">
+      <li class="era-origins">
+        <time class="yr" datetime="1614">1614</time><span class="who">纳皮尔</span>
+        <span class="evt">出版《奇妙的对数定理说明书》</span>
+        <span class="desc">苏格兰数学家约翰·纳皮尔（John Napier）出版《奇妙的对数定理说明书》，把对数带到世人面前，为「把乘法变加法」备好了数学地基；他还发明过一套算乘除的「纳皮尔骨」。</span>
+      </li>
+      <li class="era-origins">
+        <time class="yr" datetime="1620">1620</time><span class="who">冈特</span>
+        <span class="evt">画出第一根对数刻度尺</span>
+        <span class="desc">伦敦的埃德蒙·冈特（Edmund Gunter）把对数画成一根单刻度直尺（「冈特尺」）；要相乘，得用圆规量出两段「对数长度」再拼起来——能用，但麻烦。</span>
+      </li>
+      <li class="era-origins">
+        <time class="yr" datetime="1622">1622</time><span class="who">奥德雷</span>
+        <span class="evt">把两根刻度「滑」到一起</span>
+        <span class="desc">剑桥的威廉·奥德雷（William Oughtred）把两根冈特尺并排放置、让其中一根滑动，圆规可以退休了——公认的计算尺诞生。他生前没急着发表，后经由学生福斯特在 1632 与 1653 年刊行才广为人知。</span>
+      </li>
+      <li class="era-origins">
+        <time class="yr" datetime="1677">1677</time><span class="who">科格肖尔</span>
+        <span class="evt">两英尺长的折尺</span>
+        <span class="desc">英国的科格肖尔做出一把可折叠的长尺，专门量木料——计算尺开始走出书房，走进工地与账房。</span>
+      </li>
+      <li class="era-craft">
+        <span class="yr">1680s</span><span class="who">木匠与酒商</span>
+        <span class="evt">成为职业工具</span>
+        <span class="desc">英国人已在木工与「量桶」行当里离不开它——酒税按桶的容积征，尺子就是算税的算盘。</span>
+      </li>
+      <li class="era-craft">
+        <time class="yr" datetime="1815">1815</time><span class="who">罗get</span>
+        <span class="evt">发明「对数的对数」刻度</span>
+        <span class="desc">彼得·马克·罗get（Peter Mark Roget）做出 log-log 刻度，专治分数指数。三十多年后（1852），同一个人写出了著名的《罗get 词库》——一把尺与一本书，出自同一颗头脑。</span>
+      </li>
+      <li class="era-craft">
+        <time class="yr" datetime="1851">1851</time><span class="who">曼海姆</span>
+        <span class="evt">刻度排列标准化</span>
+        <span class="desc">法国炮兵军官阿梅代·曼海姆（Amedée Mannheim）统一了各类刻度的种类与排布，现代直尺的「标准像」就此定型，后人干脆管它叫「曼海姆尺」。</span>
+      </li>
+      <li class="era-craft">
+        <span class="yr">1870s</span><span class="who">德国工厂</span>
+        <span class="evt">塑料与量产</span>
+        <span class="desc">德国厂商用赛璐珞（贴在木芯上）造尺——这是最早的一批塑料消费品之一；刻度由「分度机」刻出，量产时代开启。</span>
+      </li>
+      <li class="era-craft">
+        <span class="yr">1890s</span><span class="who">Keuffel &amp; Esser</span>
+        <span class="evt">美国制造业入场</span>
+        <span class="desc">纽约的 K&amp;E 公司先进口、后自产直尺，把这门生意做成了美国工程教育标配；「slipstick」一词不胫而走。</span>
+      </li>
+      <li class="era-peak">
+        <span class="yr">1930s–40</span><span class="who">达尔顿 / 美国陆航</span>
+        <span class="evt">圆尺飞上天空</span>
+        <span class="desc">海军中校菲利普·达尔顿在 1930 年代造出圆形计算尺（1933 年 Model B）；1940 年，它的定型——「E-6B」——进入美国陆航，成为飞行员脚下的「whiz wheel」。</span>
+      </li>
+      <li class="era-peak">
+        <time class="yr" datetime="1943">1943</time><span class="who">Pickett</span>
+        <span class="evt">全金属尺与阿波罗</span>
+        <span class="desc">新泽西的 Pickett 公司创立，先用镁、后用铝造全金属尺；它大方广告自己是「阿波罗计划官方供尺商」。</span>
+      </li>
+      <li class="era-peak">
+        <time class="yr" datetime="1952">1952</time><span class="who">百年灵</span>
+        <span class="evt">把尺戴上手腕</span>
+        <span class="desc">为美国「飞机主与飞行员协会」（AOPA）打造的 Navitimer 腕表问世，旋转表圈上嵌着一副圆形计算尺——算油耗、爬升率、地速，转一转就行。</span>
+      </li>
+      <li class="era-peak">
+        <time class="yr" datetime="1969">1969</time><span class="who">阿波罗 11 号</span>
+        <span class="evt">滑上月球</span>
+        <span class="desc">NASA 工程师用计算尺设计火箭、规划登月；奥尔德林带着口袋尺（Pickett N600-ES）做降落前的最后验算。</span>
+      </li>
+      <li class="era-dusk">
+        <span class="yr">1972.2</span><span class="who">HP-35</span>
+        <span class="evt">口袋里的「科学计算器」</span>
+        <span class="desc">惠普推出 HP-35，售价 395 美元，是第一台手持科学计算器。内部目标一年卖一万台，结果很快卖了十万台——计算尺的死刑执行书，就夹在这份订单里。</span>
+      </li>
+      <li class="era-dusk">
+        <span class="yr">1972.12</span><span class="who">阿波罗 17 号</span>
+        <span class="evt">人类最后一次登月</span>
+        <span class="desc">同一年，最后一个人离开月球。尺子的时代与登月的时代，在 1972 年同时落幕——一个漂亮得近乎编排的巧合。</span>
+      </li>
+      <li class="era-dusk">
+        <span class="yr">1976.8</span><span class="who">Pickett</span>
+        <span class="evt">最后一把尺下线</span>
+        <span class="desc">Pickett 的尺子生产在七十年代中期戛然而止，最后一把制造于 1976 年 8 月。三百五十年，收。</span>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ============ 发明 ============ -->
+  <section id="inventors">
+    <div class="sec-head">
+      <p class="sec-no">发明 · Origins</p>
+      <h2>三个人，一个念头<span class="sub">纳皮尔造地基，冈特画线，奥德雷把它滑了起来</span></h2>
+    </div>
+    <div class="prose">
+      <p>
+        计算尺不是某一个人的灵光一闪，而是「对数」这一数学工具在八年间迅速落地的结果。
+        <span class="drop">1614 年</span>，苏格兰人<span class="drop">约翰·纳皮尔</span>出版了《奇妙的对数定理说明书》，
+        把「对数」正式带到世人面前。对数的用处直白得惊人：它把乘除换算成加减，
+        把天文学与导航里那些要人命的冗长运算，压缩成查表与拼接。纳皮尔本人还发明过
+        「纳皮尔骨」——一套用骨头（后来是木片）刻着数字、用来算乘除的算具。
+        换句话说，地基已经打好了，只差一个把「表」变成「尺」的人。
+      </p>
+      <p>
+        <span class="drop">1620 年</span>，伦敦的<span class="drop">埃德蒙·冈特</span>走出了关键一步：
+        他把对数画成一根<strong>单一的直线刻度</strong>。数字不再排在纸上，而是排在木尺上，
+        间距按对数分布。要算乘法，你用圆规（两脚规）量出第一个数到「1」的距离，
+        再从那里接着量第二个数的距离，落点即积。这被称为<span class="drop">「冈特尺」</span>，
+        好用，但还是离不开圆规——手总得忙两样东西。
+      </p>
+      <p>
+        <span class="drop">1622 年</span>，剑桥的<span class="drop">威廉·奥德雷</span>（1575–1660，
+        一位牧师兼数学家）想到了那个化繁为简的办法：既然要「把两段长度接起来」，
+        为什么不干脆把两根刻度尺<strong>并排绑在一起，让其中一根滑动</strong>？
+        圆规退休了，一只手扶尺、一只手滑动，读数直接落在刻度上。
+        这就是公认的计算尺雏形。有意思的是，奥德雷并没有急着发表——
+        他和自己的学生<span class="drop">德拉曼</span>为「谁先想到」闹得很不愉快，
+        他的成果直到学生<span class="drop">福斯特</span>在 1632 年和 1653 年刊行著作后才公开流传。
+        科学史上这类「优先权之争」并不少见，只是这一次，争论的双方大概都没想到：
+        他们吵吵嚷嚷的这件小玩意，会统治人类的书桌三百多年。
+      </p>
+      <blockquote class="pull">
+        「把两根刻度滑到一起，圆规就退休了。」
+        <cite>—— 计算尺从「量长度」到「滑长度」的关键一跃，约在 1622 年完成</cite>
+      </blockquote>
+    </div>
+  </section>
+
+  <!-- ============ 职业化 ============ -->
+  <section id="golden-age">
+    <div class="sec-head">
+      <p class="sec-no">职业化 · Craft</p>
+      <h2>从木匠的工具箱，到工程的标配<span class="sub">十七到十九世纪：一门手艺如何变成一门产业</span></h2>
+    </div>
+    <div class="prose">
+      <p>
+        计算尺最初的主顾，不是科学家，而是<strong>吃饭的手艺人</strong>。
+        到了 1680 年代，英国的木匠和「量桶匠」已经离不开它：酒税按桶的容积征收，
+        尺子就是算税的活账本；1677 年科格肖尔那把两英尺长的折尺，干脆就是为了量木料而生。
+        进入十九世纪，它继续长出自己的「专科」——
+        <span class="drop">1815 年</span>，<span class="drop">彼得·马克·罗get</span>发明了
+        「对数的对数」（log-log）刻度，专门对付分数指数与幂运算。
+        这位罗get，就是三十多年后写出《罗get 词库》的那位罗get：一颗头脑，既排比单词，也排比刻度。
+      </p>
+      <p>
+        真正让它「标准化」的，是<span class="drop">1851 年</span>法国炮兵军官
+        <span class="drop">阿梅代·曼海姆</span>。他统一了各类刻度的种类与排列顺序，
+        让一把尺上的 C、D、S、T 各就各位——此后造的尺，大体都长这个样子，
+        人们干脆把这种制式叫作「曼海姆尺」。规格一定，量产可期。
+        <span class="drop">1870 年代</span>，德国厂商开始用<span class="drop">赛璐珞</span>
+        （一种早期塑料，贴在木芯上）造尺，这几乎是第一批塑料消费品；
+        刻度则交给「分度机」去刻，不再是老师傅的手工活。到大西洋对岸，
+        <span class="drop">1890 年代</span>，纽约的 <span class="drop">Keuffel &amp; Esser（K&amp;E）</span>
+        先做进口、再做自产，把直尺变成了美国工程教育的标配。
+        美国的年轻人管它叫 <span class="num">slipstick</span>（滑竿），语气里带着点江湖气——
+        那是它作为「吃饭家什」最风光的年代。
+      </p>
+      <details>
+        <summary>一把尺上的「全家福」：那些字母刻度都是干什么的</summary>
+        <div class="details-body">
+          <p>
+            标准直尺远不止 C、D 两根。常见的配置有：<b>A / B</b> 是「双十」刻度，用来平方与开平方；
+            <b>K</b> 是「三十」刻度，管立方；<b>S</b> 是正弦（约 5.7°–90°），<b>T</b> 是正切，
+            <b>ST</b> 专攻小于 5.7° 的小角度；<b>L</b> 是一条线性刻度，配合 C/D 读出以 10 为底的对数；
+            <b>LL</b> 是「对数的对数」，算自然对数与指数；<b>CF / DF</b> 是「折叠刻度」，
+            把指标从尺端挪到里面，专治「超出范围」；<b>CI</b> 是从右往左的倒数刻度。
+            一根尺上二三十条刻度，一个熟手闭着眼都知道哪条归谁——那是一种早已失传的「手指记忆」。
+          </p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============ 巅峰 ============ -->
+  <section id="peak">
+    <div class="sec-head">
+      <p class="sec-no">巅峰 · Apex</p>
+      <h2>从沙漠到静海<span class="sub">二十世纪：它出现在原子弹的图纸、飞行员的膝盖和月球舱里</span></h2>
+    </div>
+    <div class="prose">
+      <p>
+        进入二十世纪，计算尺成了「现代性」本身的象征之一。原子弹的曼哈顿计划里，
+        据罗伯特·容克在《比一千个太阳还亮》中的记述，奥本海默的同事特勒办公室里常有这样的场面：
+        每隔几分钟就要做一次快速验算，<span class="drop">费米</span>掏出他随身的小计算尺，
+        <span class="drop">冯·诺依曼</span>心算，<span class="drop">费曼</span>摇手摇计算机——
+        三种工具，三个答案，竟然常常很接近。那是一种已经消失的计算生态：
+        心算、尺算、机械算并存，互为校验。
+      </p>
+      <p>
+        它也一样飞上了天。<span class="drop">1940 年</span>，一种圆形计算尺以零件号
+        <span class="num">「E-6B」</span>进入美国陆军航空队——它的设计可追溯到海军中校
+        <span class="drop">菲利普·达尔顿</span>在 1930 年代的作品（1933 年的 Model B）。
+        一面是圆形对数尺，一面是风侧算图，飞行员管它叫「whiz wheel」；
+        算地速、油耗、升限，转一转就行。八十年过去，它仍是通用航空飞行训练里的常客——
+        一件「过时」工具，却从没真正退役。据说，埃尔哈特的领航员弗雷德·努南也曾带着达尔顿的圆形尺飞行。
+        <span class="drop">1952 年</span>，百年灵为美国「飞机主与飞行员协会」（AOPA）打造了
+        <span class="drop">Navitimer</span> 腕表，把一副圆形计算尺嵌进旋转表圈：
+        计算尺从此长在飞行员的手腕上，至今仍在售。
+      </p>
+      <p>
+        而它最高的舞台，是月球。<span class="drop">1943 年</span>创立的新泽西
+        <span class="drop">Pickett</span> 公司，先用镁、后用铝造全金属尺，
+        大方广告自己是「阿波罗计划官方供尺商」。史密森尼博物馆至今收藏着一把
+        <span class="drop">阿波罗 13 号</span>乘组带过的 Pickett N600-ES——一把五英寸的金属口袋尺。
+        NPR 那样写道：NASA 的工程师用计算尺设计火箭、规划登月任务；
+        巴兹·奥尔德林则带着一把口袋尺，在降落前做最后的计算。
+        五十年前那场登月，很大程度上是在计算尺与铅笔上算出来的。
+      </p>
+      <details>
+        <summary>为什么宇航员要带尺子：计算机明明就在舱里</summary>
+        <div class="details-body">
+          <p>
+            阿波罗的制导计算机（AGC）内存以 KB 计，金贵得很，不能随便拿来算草稿；
+            乘组也需要一件「不会死机、不用开机、没有菜单层级」的备用计算工具。
+            计算尺恰好满足全部条件：几克重、零功耗、抗辐射、上手即用。
+            于是它和手簿、铅笔一起，成了标准配装。到 1972 年最后一次登月时，
+            情形已经悄悄变了——袖珍计算器问世了，尺子开始从驾驶舱里让位。
+          </p>
+        </div>
+      </details>
+      <blockquote class="pull">
+        「人类踏出个人的一小步之前，先在木尺上滑出了那条路。」
+        <cite>—— 阿波罗计划的计算，很大程度上依赖计算尺与铅笔</cite>
+      </blockquote>
+    </div>
+  </section>
+
+  <!-- ============ 谢幕 ============ -->
+  <section id="end">
+    <div class="sec-head">
+      <p class="sec-no">谢幕 · Coda</p>
+      <h2>它没有败给误差，而是败给了一枚芯片<span class="sub">1972：同一年，尺子与登月一起落幕</span></h2>
+    </div>
+    <div class="prose">
+      <p>
+        <span class="drop">1972 年 2 月 1 日</span>，惠普推出 <span class="drop">HP-35</span>，
+        世界上第一台手持科学计算器，售价 <span class="num">395 美元</span>。
+        惠普内部的年初目标不过是一万台，结果很快卖出十万台，到 1975 年累计超过三十万台，
+        随即停产。它把「科学计算」塞进了衬衫口袋：按下按键，答案直接跳出来，
+        不用对齐、不用估读、不用自己点小数点。计算尺的三百年职业生涯，
+        在这台小机器面前迅速失效——不是因为尺子不准，而是因为世界突然有了
+        「又准又快、还不用学」的替代品。
+      </p>
+      <p>
+        历史的押韵在此处格外刺耳：<span class="drop">1972 年 12 月</span>，
+        「阿波罗 17 号」完成人类最后一次登月。尺子的时代与登月的时代，在同一年关门。
+        而工业的尾声则安静得多——Pickett 的尺子生产在七十年代中期停止，
+        最后一把制造于 <span class="drop">1976 年 8 月</span>。从 1622 到 1976，
+        一根滑条走了三百五十多年。
+      </p>
+      <p>
+        但故事没有结束。计算尺退出了生产，却退不进收藏家的遗忘：
+        在跳蚤市场上，你常常能花上两美元淘到一把保存完好的 K&amp;E 或辉柏嘉；
+        史密森尼设有常设的算尺收藏，还有一个名为「Oughtred 协会」的组织，
+        专门保存与研究这段历史。E-6B 仍在飞行学校的膝盖上旋转，
+        Navitimer 仍在表圈上转着它的圆尺。它从「工具」变成了「图腾」——
+        提醒人们：在数字时代之前，曾经有一代人，用手指「摸」着数学过日子。
+      </p>
+      <details>
+        <summary>两美元一把的收藏热：谁在买计算尺</summary>
+        <div class="details-body">
+          <p>
+            买尺子的人，买的已经不是「计算」，而是手感与记忆：黄杨木的温润、赛璐珞的光泽、
+            刻线上那一点手工的犹豫。收藏圈里讲究厂牌（K&amp;E、Pickett、辉柏嘉……）、
+            材质（木、铝、竹）与品相；阿波罗乘组用过的型号更是被视为「带过月球」的圣物。
+            对许多老工程师来说，淘一把旧尺，等于把年轻时代在图纸堆里滑尺子的下午，重新握回手里。
+          </p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============ 中国插曲 ============ -->
+  <aside class="china">
+    <h3>插曲：计算尺来过中国——康熙的「假数尺」</h3>
+    <div class="prose">
+      <p>
+        计算尺并非一直待在西方。据清宫档案与学者研究，它大约在<strong>康熙年间</strong>
+        顺着传教士的行李来到中国。1689 年底起，法国传教士白晋、张诚等人频繁出入宫廷，
+        用满语向康熙讲授西方数学（包括欧几里得《几何原本》）；康熙不仅学，还动手，
+        命宫内造办处仿制并改良各式绘图与计算仪器。
+      </p>
+      <p>
+        当时人们把对数计算尺叫作「<strong>假数尺</strong>」。康熙时代的假数尺有四种：
+        假数尺、正弦假数尺、切线假数尺、割线假数尺。故宫博物院至今藏有数把
+        <strong>康熙御制的铜质与象牙假数尺</strong>——皇帝也是要用尺子算数的人。
+        换句话说，当奥德雷把两根刻度滑到一起时，半个多世纪后，紫禁城里已经有了它的象牙版本。
+      </p>
+      <p>
+        不过，这件「洋玩意」真正在中国扎下根，要到二十世纪。<strong>1931 年</strong>，
+        上海四达尺厂建成，是中国最早的计算尺生产厂家；三十年代后期，内地开始有人仿制。
+        其后陆续有上海算器厂、上海新和等；上海计算尺厂造过仿 K&amp;E 式的
+        「矢量自然对数计算尺」，也有仿德国辉柏嘉的短尺，工艺相当讲究；
+        上海四达尺厂在 1951–1965 年间还出过竹制的「No 6201 矢量重对数双面计算尺」。
+        中国空军也曾根据美军带来的计算尺，仿制自己的领航计算尺。
+        那是一段与全球同步、却又带着本土材料（竹、象牙）印记的历史。
+      </p>
+    </div>
+  </aside>
+
+  <!-- ============ 术语 ============ -->
+  <section id="glossary">
+    <div class="sec-head">
+      <p class="sec-no">词汇 · Glossary</p>
+      <h2>一把尺子的词汇表<span class="sub">下次见到这些字母，你就知道它们在说什么</span></h2>
+    </div>
+    <dl class="glossary">
+      <div class="term"><dt>尺身 / Stock</dt><dd>计算尺两侧<strong>固定</strong>的边框，刻着主尺度（如 D）。</dd></div>
+      <div class="term"><dt>滑条 / Slide</dt><dd>中间那根能<strong>滑动</strong>的条，刻着滑动尺度（如 C）。整把尺的「动感」所在。</dd></div>
+      <div class="term"><dt>游标 / Cursor</dt><dd>套在尺上、带一根细丝线（hairline）的透明框，用来<strong>对准</strong>不同刻度上的读数。</dd></div>
+      <div class="term"><dt>指标 / Index</dt><dd>刻度上的「1」，乘除法的起点。尺子两端各有一个。</dd></div>
+      <div class="term"><dt>C / D 尺</dt><dd>最常用的一对「单十」对数刻度：D 在尺身，C 在滑条，相乘相除都靠它们。</dd></div>
+      <div class="term"><dt>A / B 尺</dt><dd>「双十」刻度，把一节拆成两节，用来平方、开平方。</dd></div>
+      <div class="term"><dt>K 尺</dt><dd>「三十」刻度，一节拆成三节，用来立方、开立方。</dd></div>
+      <div class="term"><dt>S / T / ST</dt><dd>三角函数刻度：正弦、正切，以及小角度专用的 ST。</dd></div>
+      <div class="term"><dt>L / LL</dt><dd>L 是线性刻度，读常用对数；LL 是「对数的对数」，算自然对数与指数。</dd></div>
+      <div class="term"><dt>折叠刻度 CF/DF</dt><dd>把指标从尺端挪到里面的 C/D 复制品，专治「超出范围」的乘法。</dd></div>
+      <div class="term"><dt>曼海姆尺</dt><dd>1851 年由曼海姆定型的刻度排布制式，现代直尺的标准像。</dd></div>
+      <div class="term"><dt>Slipstick</dt><dd>美国人对计算尺的俗称，「滑竿」，带着工具江湖的亲昵。</dd></div>
+    </dl>
+  </section>
+
+</main>
+
+<footer class="wrap">
+  <h4>主要依据</h4>
+  <ul>
+    <li>史密森尼博物馆「Linear Slide Rules」专题及藏品说明（冈特 1620、奥德雷 1622、曼海姆 1851、赛璐珞量产、K&amp;E、阿波罗 13 号 Pickett N600-ES）</li>
+    <li>英文维基百科 Slide rule / E6-B flight computer（奥德雷优先权之争、罗get log-log 1815、科格肖尔 1677、slipstick）</li>
+    <li>oughtred.org（Oughtred 协会：冈特 1620、奥德雷 1622）</li>
+    <li>NPR《The Slide Rule: A Computing Device That Put A Man on the Moon》（NASA 与奥尔德林）</li>
+    <li>惠普官方史料与 HP 计算器博物馆（HP-35：1972 年 2 月、395 美元、销量与停产）</li>
+    <li>Robert Jungk《比一千个太阳还亮》中译本（费米、冯·诺依曼、费曼在特勒办公室的验算）</li>
+    <li>Gleim Aviation / InformationWeek（E-6B：达尔顿 1930 年代、1940 年入陆航）</li>
+    <li>百年灵官方 Navitimer 历史（1952、AOPA、圆形计算尺表圈）</li>
+    <li>sliderulemuseum.com 与 osgalleries.org（Pickett：1943 创立、全金属、阿波罗供尺商、1976 年 8 月最后一把）</li>
+    <li>中文维基百科「计算尺」、CCTV《清宫秘档》、故宫博物院数学类仪器说明、华东理工大学档案馆（康熙假数尺、上海四达尺厂 1931、竹制 No 6201）</li>
+  </ul>
+  <p class="colophon">
+    网页工厂 · 工位 SF · 单文件页面（语义化 HTML5 + 内嵌 CSS，无外部依赖）。
+    页首那把尺子是按真实对数间隔手绘的：把 C 尺右移 log(2)，游标停在 2×3=6。
+    文中数字与年代均经核查；个别轶事（如 Earhart 领航员用过达尔顿尺）以「据说」存疑处已注明。
+    建页于 2026-12-28。
+  </p>
+</footer>
+
+</body>
+</html>
