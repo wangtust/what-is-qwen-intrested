@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="风铃：风替我们响起来的声音。从风铎、惊鸟铃到江户风铃——一件由风演奏的器物的材料谱系、声学小心思与四方文化。">
+<title>风铃 · 风替我们响起来的声音</title>
+<style>
+  :root{
+    --paper:#f7f2e8;
+    --paper-2:#efe7d7;
+    --ink:#2b2620;
+    --ink-soft:#6a6154;
+    --ink-faint:#9a9081;
+    --bronze:#a2703a;
+    --bronze-deep:#7a4d20;
+    --glass:#2f6f7a;
+    --night:#20263a;
+    --night-2:#171c2c;
+    --line:rgba(43,38,32,.14);
+    --serif:Georgia,"Times New Roman","Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif;
+    --sway:1;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:var(--sans);
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.9;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  ::selection{background:rgba(162,112,58,.25)}
+
+  /* ---------- 顶部进度条 ---------- */
+  #progress{
+    position:fixed;top:0;left:0;height:3px;width:0%;
+    background:linear-gradient(90deg,var(--bronze),var(--glass));
+    z-index:60;transition:width .1s linear;
+  }
+
+  /* ---------- 声音开关 ---------- */
+  #soundToggle{
+    position:fixed;right:18px;bottom:18px;z-index:70;
+    font-family:var(--sans);font-size:13px;letter-spacing:.05em;
+    color:var(--ink-soft);background:rgba(247,242,232,.9);
+    border:1px solid var(--line);border-radius:999px;
+    padding:8px 16px;cursor:pointer;backdrop-filter:blur(6px);
+    transition:all .25s ease;box-shadow:0 2px 12px rgba(43,38,32,.08);
+  }
+  #soundToggle:hover{color:var(--bronze-deep);border-color:var(--bronze)}
+  #soundToggle.muted{opacity:.55}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative;min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:80px 24px 60px;overflow:hidden;
+    background:
+      radial-gradient(ellipse 60% 45% at 50% 30%, rgba(255,214,150,.35), transparent 70%),
+      radial-gradient(ellipse 80% 60% at 80% 90%, rgba(47,111,122,.10), transparent 70%),
+      linear-gradient(180deg,#faf6ee 0%,var(--paper) 100%);
+  }
+  .hero::after{ /* 地平线 */
+    content:"";position:absolute;left:0;right:0;bottom:0;height:120px;
+    background:linear-gradient(180deg,transparent,rgba(162,112,58,.06));
+    pointer-events:none;
+  }
+  .eyebrow{
+    font-size:13px;letter-spacing:.5em;text-indent:.5em;
+    color:var(--bronze);text-transform:uppercase;margin-bottom:22px;
+  }
+  .hero h1{
+    font-family:var(--serif);font-weight:600;
+    font-size:clamp(64px,14vw,120px);line-height:1.1;
+    letter-spacing:.12em;text-indent:.12em;color:var(--ink);
+    margin-bottom:18px;
+  }
+  .hero-sub{
+    font-family:var(--serif);font-style:italic;
+    font-size:clamp(16px,2.4vw,20px);color:var(--ink-soft);
+    max-width:34em;margin:0 auto 8px;
+  }
+  .hero-hint{
+    margin-top:26px;font-size:12.5px;letter-spacing:.2em;
+    color:var(--ink-faint);
+  }
+
+  /* 光晕 */
+  .halo{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-58%);
+    width:min(60vw,420px);height:min(60vw,420px);border-radius:50%;
+    background:radial-gradient(circle,rgba(255,196,120,.30),rgba(255,196,120,0) 65%);
+    pointer-events:none;
+    animation:haloBreath 7s ease-in-out infinite;
+  }
+  @keyframes haloBreath{0%,100%{opacity:.8;transform:translate(-50%,-58%) scale(1)}50%{opacity:1;transform:translate(-50%,-58%) scale(1.06)}}
+
+  /* 风铃舞台 */
+  .chime-stage{position:relative;margin:34px auto 0;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+  .chime-tilt{transition:transform .35s cubic-bezier(.22,1,.36,1);will-change:transform}
+  .chime{display:block;width:min(52vw,230px);height:auto;filter:drop-shadow(0 14px 22px rgba(90,60,20,.18))}
+
+  .chime-sway{transform-box:view-box;transform-origin:110px 10px;animation:swayWhole calc(5.2s / var(--sway)) ease-in-out infinite}
+  @keyframes swayWhole{0%,100%{transform:rotate(calc(-2.4deg * var(--sway)))}50%{transform:rotate(calc(2.4deg * var(--sway)))}}
+  .chime-sail{transform-box:fill-box;transform-origin:50% 0;animation:swaySail calc(3.1s / var(--sway)) ease-in-out infinite}
+  @keyframes swaySail{0%,100%{transform:rotate(calc(-6deg * var(--sway)))}50%{transform:rotate(calc(6deg * var(--sway)))}}
+  .tube{transform-box:fill-box;transform-origin:50% 0;animation:tubeSway calc(4.4s / var(--sway)) ease-in-out infinite;animation-delay:var(--d,0s)}
+  @keyframes tubeSway{0%,100%{transform:rotate(calc(-1.6deg * var(--sway)))}50%{transform:rotate(calc(1.6deg * var(--sway)))}}
+
+  .chime-stage.burst .chime-sway{animation:swayBurst 1.1s cubic-bezier(.36,.07,.19,.97)}
+  @keyframes swayBurst{0%{transform:rotate(0)}15%{transform:rotate(7deg)}35%{transform:rotate(-6deg)}55%{transform:rotate(4.5deg)}75%{transform:rotate(-3deg)}100%{transform:rotate(0)}}
+  .chime-stage.burst .chime-sail{animation:swaySailBurst 1.1s cubic-bezier(.36,.07,.19,.97)}
+  @keyframes swaySailBurst{0%{transform:rotate(0)}15%{transform:rotate(-14deg)}35%{transform:rotate(12deg)}55%{transform:rotate(-8deg)}75%{transform:rotate(5deg)}100%{transform:rotate(0)}}
+
+  /* 飘尘/花瓣 */
+  .particles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .particle{
+    position:absolute;border-radius:50%;
+    background:radial-gradient(circle,rgba(162,112,58,.5),rgba(162,112,58,0));
+    animation:drift linear infinite;
+  }
+  @keyframes drift{
+    0%{transform:translate(0,0) rotate(0deg);opacity:0}
+    12%{opacity:.7}
+    88%{opacity:.5}
+    100%{transform:translate(var(--dx),var(--dy)) rotate(240deg);opacity:0}
+  }
+
+  .scroll-hint{
+    position:absolute;bottom:26px;left:50%;transform:translateX(-50%);
+    font-size:12px;letter-spacing:.35em;text-indent:.35em;color:var(--ink-faint);
+    animation:hintFloat 2.6s ease-in-out infinite;
+  }
+  @keyframes hintFloat{0%,100%{transform:translate(-50%,0);opacity:.55}50%{transform:translate(-50%,7px);opacity:1}}
+
+  /* ---------- 正文骨架 ---------- */
+  .wrap{max-width:780px;margin:0 auto;padding:0 26px}
+  section{padding:92px 0}
+  .kicker{
+    display:flex;align-items:center;gap:14px;margin-bottom:14px;
+    font-size:12.5px;letter-spacing:.4em;color:var(--bronze);
+  }
+  .kicker::before{content:"";width:34px;height:1px;background:var(--bronze)}
+  h2{
+    font-family:var(--serif);font-weight:600;
+    font-size:clamp(28px,4.6vw,38px);letter-spacing:.06em;
+    line-height:1.4;margin-bottom:30px;
+  }
+  p.lede{
+    font-family:var(--serif);
+    font-size:clamp(17px,2.4vw,19.5px);color:var(--ink);
+    line-height:2.1;margin-bottom:20px;
+  }
+  p.body{color:var(--ink-soft);font-size:15.5px;line-height:2.05;margin-bottom:16px}
+  .drop::first-letter{
+    font-family:var(--serif);float:left;font-size:3.4em;line-height:.9;
+    padding:6px 10px 0 0;color:var(--bronze-deep);
+  }
+
+  /* 引言横幅 */
+  .quote-band{
+    border-left:3px solid var(--bronze);
+    padding:6px 0 6px 22px;margin:34px 0;
+    font-family:var(--serif);font-style:italic;
+    font-size:clamp(16px,2.2vw,18px);color:var(--ink-soft);line-height:2;
+  }
+
+  /* ---------- 时间轴 ---------- */
+  .timeline{position:relative;margin-top:12px;padding-left:30px}
+  .timeline::before{
+    content:"";position:absolute;left:7px;top:8px;bottom:8px;width:1px;
+    background:linear-gradient(180deg,var(--bronze),rgba(47,111,122,.5));
+  }
+  .tl-item{position:relative;padding-bottom:44px}
+  .tl-item:last-child{padding-bottom:0}
+  .tl-item::before{
+    content:"";position:absolute;left:-30px;top:9px;width:15px;height:15px;border-radius:50%;
+    background:var(--paper);border:2px solid var(--bronze);
+    box-shadow:0 0 0 4px rgba(162,112,58,.12);
+  }
+  .tl-era{
+    display:inline-block;font-size:12px;letter-spacing:.25em;color:var(--bronze-deep);
+    border:1px solid rgba(162,112,58,.4);border-radius:999px;
+    padding:2px 12px;margin-bottom:10px;background:rgba(162,112,58,.06);
+  }
+  .tl-item h3{font-family:var(--serif);font-size:21px;letter-spacing:.05em;margin-bottom:8px}
+  .tl-item p{color:var(--ink-soft);font-size:15px;line-height:2}
+
+  /* ---------- 材料标本馆 ---------- */
+  .specimens{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:16px;margin-top:8px}
+  .spec{
+    position:relative;background:#fffdf7;border:1px solid var(--line);
+    border-radius:14px;padding:24px 20px 20px;overflow:hidden;
+    transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease;
+  }
+  .spec:hover{transform:translateY(-5px);box-shadow:0 14px 30px rgba(43,38,32,.10);border-color:rgba(162,112,58,.45)}
+  .spec .glyph{
+    font-family:var(--serif);font-size:44px;line-height:1;color:var(--bronze-deep);
+    margin-bottom:12px;
+  }
+  .spec h3{font-family:var(--serif);font-size:18px;letter-spacing:.04em;margin-bottom:4px}
+  .spec .sound-word{
+    display:inline-block;font-size:12.5px;letter-spacing:.15em;color:var(--glass);
+    border-bottom:1px dashed rgba(47,111,122,.5);padding-bottom:1px;margin-bottom:10px;
+  }
+  .spec .mat{font-size:11.5px;letter-spacing:.2em;color:var(--ink-faint);margin-bottom:10px}
+  .spec p{font-size:13.5px;color:var(--ink-soft);line-height:1.95}
+  .spec .tone{
+    position:absolute;top:0;left:0;right:0;height:3px;
+    background:linear-gradient(90deg,var(--bronze),transparent);opacity:.7;
+  }
+
+  /* ---------- 声学 ---------- */
+  .acoustics{display:grid;grid-template-columns:1fr 1fr;gap:14px 34px;margin-top:6px}
+  .ac{padding:18px 0;border-top:1px solid var(--line)}
+  .ac h3{font-family:var(--serif);font-size:17px;margin-bottom:8px;letter-spacing:.04em}
+  .ac h3 span{color:var(--bronze);margin-right:8px}
+  .ac p{font-size:14px;color:var(--ink-soft);line-height:1.95}
+  .wave{display:flex;align-items:flex-end;gap:3px;height:26px;margin-top:4px}
+  .wave i{width:3px;background:var(--glass);border-radius:2px;opacity:.65;animation:wv 1.4s ease-in-out infinite}
+  @keyframes wv{0%,100%{height:20%}50%{height:100%}}
+
+  /* ---------- 四方 ---------- */
+  .regions{display:flex;flex-direction:column;gap:18px;margin-top:8px}
+  .region{
+    display:grid;grid-template-columns:110px 1fr;gap:22px;align-items:start;
+    background:#fffdf7;border:1px solid var(--line);border-radius:16px;
+    padding:26px 26px 24px;position:relative;overflow:hidden;
+    transition:transform .3s ease,box-shadow .3s ease;
+  }
+  .region:hover{transform:translateX(6px);box-shadow:0 10px 26px rgba(43,38,32,.08)}
+  .region .seal{
+    font-family:var(--serif);font-size:40px;line-height:1.25;text-align:center;
+    writing-mode:vertical-rl;letter-spacing:.2em;justify-self:center;
+    padding:12px 8px;border-radius:10px;color:#fffdf7;
+  }
+  .region.cn .seal{background:linear-gradient(160deg,#8a5a28,#b98a4d)}
+  .region.jp .seal{background:linear-gradient(160deg,#2f6f7a,#5aa0ab)}
+  .region.west .seal{background:linear-gradient(160deg,#5c5346,#8d8272)}
+  .region h3{font-family:var(--serif);font-size:20px;letter-spacing:.05em;margin-bottom:8px}
+  .region h3 small{font-size:12px;letter-spacing:.25em;color:var(--ink-faint);margin-left:10px;font-family:var(--sans)}
+  .region p{font-size:14.5px;color:var(--ink-soft);line-height:2}
+
+  /* ---------- 寓意 ---------- */
+  .meanings{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:8px}
+  .mean{
+    background:linear-gradient(180deg,#fffdf7,#faf5ea);
+    border:1px solid var(--line);border-radius:12px;padding:20px 18px;
+    transition:transform .3s ease,border-color .3s ease;
+  }
+  .mean:hover{transform:translateY(-4px);border-color:rgba(47,111,122,.4)}
+  .mean .word{font-family:var(--serif);font-size:19px;letter-spacing:.1em;color:var(--bronze-deep);margin-bottom:8px}
+  .mean p{font-size:13px;color:var(--ink-soft);line-height:1.9}
+
+  /* ---------- 听（暗色互动区） ---------- */
+  .listen-sec{
+    background:
+      radial-gradient(ellipse 70% 55% at 50% 0%, rgba(90,160,171,.16), transparent 70%),
+      linear-gradient(180deg,var(--night) 0%,var(--night-2) 100%);
+    color:#e9e4d8;border-radius:22px;padding:70px 34px 60px;margin:20px 0;
+    text-align:center;position:relative;overflow:hidden;
+  }
+  .listen-sec .kicker{color:#c99a56;justify-content:center}
+  .listen-sec .kicker::before{background:#c99a56}
+  .listen-sec h2{color:#f3eee1}
+  .listen-sec .body{color:#b9b2a2;max-width:36em;margin:0 auto 40px}
+  .notes{display:flex;justify-content:center;align-items:flex-end;gap:clamp(10px,3vw,22px);margin-bottom:44px}
+  .note{
+    position:relative;width:clamp(34px,8vw,48px);border-radius:10px 10px 14px 14px;cursor:pointer;
+    background:linear-gradient(180deg,#3a4260,#2a3049);
+    border:1px solid rgba(255,255,255,.10);
+    transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .25s ease,background .25s ease;
+    transform-origin:50% 0;
+  }
+  .note::after{
+    content:attr(data-label);position:absolute;bottom:-30px;left:50%;transform:translateX(-50%);
+    font-family:var(--serif);font-size:14px;color:#8f97b3;letter-spacing:.1em;transition:color .25s;
+  }
+  .note:nth-child(1){height:120px}.note:nth-child(2){height:104px}.note:nth-child(3){height:90px}
+  .note:nth-child(4){height:76px}.note:nth-child(5){height:64px}
+  .note:hover,.note.lit{
+    background:linear-gradient(180deg,#c99a56,#8a5a28);
+    box-shadow:0 0 26px rgba(201,154,86,.45);transform:translateY(-6px) rotate(-2deg);
+  }
+  .note:hover::after,.note.lit::after{color:#e8c98f}
+  .wind-btn{
+    font-family:var(--serif);font-size:16px;letter-spacing:.3em;text-indent:.3em;
+    color:#f3eee1;background:transparent;border:1px solid rgba(233,228,216,.4);
+    border-radius:999px;padding:13px 38px;cursor:pointer;transition:all .3s ease;
+  }
+  .wind-btn:hover{background:rgba(201,154,86,.16);border-color:#c99a56;color:#f0d9ae;box-shadow:0 0 24px rgba(201,154,86,.25)}
+  .listen-note{margin-top:26px;font-size:12px;letter-spacing:.15em;color:#767e99}
+
+  /* ---------- 风铃诗 ---------- */
+  .poem-sec{text-align:center;padding:100px 0}
+  .poem{
+    font-family:var(--serif);font-size:clamp(17px,2.6vw,21px);line-height:2.6;
+    color:var(--ink);margin:44px auto;max-width:26em;
+  }
+  .poem em{font-style:normal;color:var(--bronze-deep)}
+  .poem-sep{color:var(--ink-faint);letter-spacing:1em;text-indent:1em;margin:10px 0;font-size:13px}
+  .poem-caption{font-size:12px;letter-spacing:.3em;color:var(--ink-faint);margin-top:8px}
+
+  /* ---------- 结语 ---------- */
+  .closing{
+    text-align:center;padding:110px 0 130px;
+    background:linear-gradient(180deg,transparent,rgba(47,111,122,.07));
+  }
+  .closing p{
+    font-family:var(--serif);font-size:clamp(16px,2.4vw,19px);
+    line-height:2.5;color:var(--ink-soft);max-width:30em;margin:0 auto 14px;
+  }
+  .closing .final{
+    font-size:clamp(19px,3vw,24px);color:var(--ink);letter-spacing:.08em;margin-top:34px;
+  }
+  .closing .mini-chime{font-size:30px;color:var(--bronze);display:block;margin-bottom:26px;animation:swayWhole 5s ease-in-out infinite;transform-origin:50% 0}
+
+  footer{
+    border-top:1px solid var(--line);padding:34px 26px 44px;text-align:center;
+    font-size:12.5px;letter-spacing:.12em;color:var(--ink-faint);line-height:2.2;
+  }
+  footer b{color:var(--ink-soft);font-weight:600}
+
+  /* ---------- 浮现动画 ---------- */
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s cubic-bezier(.22,1,.36,1)}
+  .reveal.visible{opacity:1;transform:none}
+
+  @media (max-width:640px){
+    section{padding:70px 0}
+    .acoustics{grid-template-columns:1fr}
+    .region{grid-template-columns:1fr;gap:12px}
+    .region .seal{writing-mode:horizontal-tb;justify-self:start;padding:6px 14px}
+    .listen-sec{padding:56px 20px 48px;border-radius:16px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<button id="soundToggle" aria-label="切换声音">🔔 声音：开</button>
+
+<!-- ================= HERO ================= -->
+<header class="hero" id="hero">
+  <div class="halo"></div>
+  <div class="particles" id="particles"></div>
+
+  <p class="eyebrow">一件挂在风里的声音小史</p>
+  <h1>风铃</h1>
+  <p class="hero-sub">风经过檐下的时候，人类学会把一段声音挂在外面。</p>
+
+  <div class="chime-stage" id="chimeStage" title="点一下，起风了">
+    <div class="chime-tilt" id="chimeTilt">
+      <svg class="chime" viewBox="0 0 220 300" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="一串风铃">
+        <defs>
+          <linearGradient id="bronzeG" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#7a4d20"/>
+            <stop offset=".45" stop-color="#c99a56"/>
+            <stop offset=".55" stop-color="#d8ab68"/>
+            <stop offset="1" stop-color="#7a4d20"/>
+          </linearGradient>
+          <linearGradient id="sailG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#3d8490"/>
+            <stop offset="1" stop-color="#2f6f7a"/>
+          </linearGradient>
+          <linearGradient id="rodG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#c99a56"/>
+            <stop offset="1" stop-color="#8a5a28"/>
+          </linearGradient>
+        </defs>
+
+        <g class="chime-sway">
+          <!-- 挂环 -->
+          <circle cx="110" cy="10" r="6" stroke="#8a5a28" stroke-width="3"/>
+          <line x1="110" y1="16" x2="110" y2="34" stroke="#8a5a28" stroke-width="2.4"/>
+          <!-- 横杆 -->
+          <path d="M38 40 Q110 30 182 40" stroke="url(#rodG)" stroke-width="5" stroke-linecap="round"/>
+
+          <!-- 吊绳与管 -->
+          <g class="tube" style="--d:0s">
+            <line x1="52" y1="39" x2="52" y2="60" stroke="#8a5a28" stroke-width="1.6"/>
+            <rect x="46" y="60" width="12" height="62" rx="6" fill="url(#bronzeG)"/>
+          </g>
+          <g class="tube" style="--d:.5s">
+            <line x1="81" y1="36" x2="81" y2="58" stroke="#8a5a28" stroke-width="1.6"/>
+            <rect x="75" y="58" width="12" height="88" rx="6" fill="url(#bronzeG)"/>
+          </g>
+          <g class="tube" style="--d:1s">
+            <line x1="110" y1="35" x2="110" y2="57" stroke="#8a5a28" stroke-width="1.6"/>
+            <rect x="104" y="57" width="12" height="112" rx="6" fill="url(#bronzeG)"/>
+          </g>
+          <g class="tube" style="--d:1.5s">
+            <line x1="139" y1="36" x2="139" y2="58" stroke="#8a5a28" stroke-width="1.6"/>
+            <rect x="133" y="58" width="12" height="88" rx="6" fill="url(#bronzeG)"/>
+          </g>
+          <g class="tube" style="--d:2s">
+            <line x1="168" y1="39" x2="168" y2="60" stroke="#8a5a28" stroke-width="1.6"/>
+            <rect x="162" y="60" width="12" height="62" rx="6" fill="url(#bronzeG)"/>
+          </g>
+
+          <!-- 风帆（短册） -->
+          <g class="chime-sail">
+            <line x1="110" y1="40" x2="110" y2="196" stroke="#8a5a28" stroke-width="1.6"/>
+            <path d="M97 196 h26 a4 4 0 0 1 4 4 v44 a17 17 0 0 1 -17 16 a17 17 0 0 1 -17 -16 v-44 a4 4 0 0 1 4 -4 z" fill="url(#sailG)"/>
+            <path d="M103 210 q7 6 14 0 M103 224 q7 6 14 0" stroke="rgba(255,253,247,.55)" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+            <circle cx="110" cy="240" r="3.4" fill="rgba(255,253,247,.8)"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <p class="hero-hint">悬停或轻点风铃 —— 风起了，声音就来了</p>
+
+  <div class="scroll-hint">↓ 向下，听</div>
+</header>
+
+<main class="wrap">
+
+  <!-- ================= 引 ================= -->
+  <section class="reveal">
+    <div class="kicker">壹 · 何谓风铃</div>
+    <h2>一件由风来演奏的器物</h2>
+    <p class="lede drop">风铃，是一件没有演奏者的乐器。它没有琴弦，没有簧片，没有键盘——它的演奏者是风，它的乐谱是风的脾气。风来了，它响；风走了，它停。人类大约是唯一在自然界里「悬挂声音」的物种：把一段铜、一段竹、一片陶、一块玻璃系在檐下，然后交给一位看不见的客人去决定它何时出声。</p>
+    <p class="body">我们习惯把「响」归因于敲击、拨动或吹奏，风铃却把这件事让渡给了天气。它提醒我们：声音未必来自人的动作，也可以来自空气的经过、季节的转换、一次恰到好处的流动。在这个意义上，风铃是人类最早的「环境乐器」——比任何音箱都早地，我们学会了让一段空间自己发声。</p>
+    <div class="quote-band">「风本无声，过物则鸣。悬铃于檐，是让风把自己读出来。」</div>
+  </section>
+
+  <!-- ================= 起源 ================= -->
+  <section class="reveal">
+    <div class="kicker">贰 · 它从哪里来</div>
+    <h2>从权力信号，到檐下清音</h2>
+    <div class="timeline">
+      <div class="tl-item">
+        <span class="tl-era">先秦 · 铎</span>
+        <h3>铎：一只带舌的铃</h3>
+        <p>最早的「风铃」原型叫<em>铎</em>——一只大铃，里面悬着舌。周代有木铎与金铎之分：振木铎以宣政令、集百姓，振金铎以兴兵事。那时的铃声是权力与集结的信号，声音属于人，还不属于风。</p>
+      </div>
+      <div class="tl-item">
+        <span class="tl-era">汉唐 · 檐铃</span>
+        <h3>惊鸟铃：塔檐上的实用主义</h3>
+        <p>后来，人们把铃挂在塔庙檐角。一是清脆之声能惊走栖檐的飞鸟，护住屋宇——谓之<em>惊鸟铃</em>；二是佛家视铃声为净心、警觉之音，檐摇铃动，如说法不断。一只铃，既是驱鸟器，也是「法器」。</p>
+      </div>
+      <div class="tl-item">
+        <span class="tl-era">宋元 · 入宅</span>
+        <h3>声音成为风景</h3>
+        <p>实用与宗教的意味渐渐淡去，檐铃开始走进宅院、园林与书斋。人们为声音本身而挂铃——它不再报告什么，只是提供一种意境：雨打、风过、夜静，皆成陪伴。赏铃，成了一种细致的生活趣味。</p>
+      </div>
+      <div class="tl-item">
+        <span class="tl-era">今 · 仍在响</span>
+        <h3>风还在，铃就还在</h3>
+        <p>今天，风铃是一门手艺，也是一片声音景观：从江户玻璃风铃到庭院铜铃，从电影配乐到声音艺术。只要还有风经过，这件「风的乐器」就仍被演奏——而每一次演奏，都是风的原作。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 材料标本馆 ================= -->
+  <section class="reveal">
+    <div class="kicker">叁 · 材料标本馆</div>
+    <h2>五种材料，五种性格</h2>
+    <p class="body">风铃的音色，几乎完全由材料决定。铜的浑厚、竹的脆响、陶的温润、玻璃的清亮、贝壳的沙哑——把五种材料挂在一起，像把五种方言挂在同一根绳上。</p>
+    <div class="specimens">
+      <div class="spec"><span class="tone"></span>
+        <div class="glyph">铜</div>
+        <h3>铜铎 · 梵铃</h3>
+        <span class="sound-word">嗡 —— 悠长</span>
+        <div class="mat">材料：青铜 / 响铜</div>
+        <p>壁厚而泛音绵长。一击之余音绕梁，庄严辽远，是塔庙檐铃的本音，也是人们想象中「寺庙的声音」。</p>
+      </div>
+      <div class="spec"><span class="tone"></span>
+        <div class="glyph">竹</div>
+        <h3>竹铃 · 击竹</h3>
+        <span class="sound-word">咔嗒 · 脆响</span>
+        <div class="mat">材料：竹</div>
+        <p>中空有节，相互叩击。清脆而富有节奏，像山居、像夏日的田野，是风铃里最「乡野」也最生活化的音色。</p>
+      </div>
+      <div class="spec"><span class="tone"></span>
+        <div class="glyph">陶</div>
+        <h3>陶铃 · 土音</h3>
+        <span class="sound-word">叮 · 短促</span>
+        <div class="mat">材料：陶 / 瓷</div>
+        <p>短、软、带一点土的温敦。像以指轻叩青瓷，不张扬，不拖延，是一种低调而古雅的应答。</p>
+      </div>
+      <div class="spec"><span class="tone"></span>
+        <div class="glyph">玻</div>
+        <h3>江户风铃</h3>
+        <span class="sound-word">铃铃 —— 清亮</span>
+        <div class="mat">材料：薄玻璃</div>
+        <p>薄壁玻璃，清亮带凉意。配一张随风打旋的纸短册，是日本夏天的标准音，一响便觉得暑气退了半步。</p>
+      </div>
+      <div class="spec"><span class="tone"></span>
+        <div class="glyph">贝</div>
+        <h3>海贝铃 · 潮音</h3>
+        <span class="sound-word">沙啦 · 干爽</span>
+        <div class="mat">材料：贝壳 / 骨</div>
+        <p>贝壳相触，干爽而细碎，像海风掠过滩涂。把海挂在檐下，是沿海人家对故乡的一点执念。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 声学 ================= -->
+  <section class="reveal">
+    <div class="kicker">肆 · 声音的小心思</div>
+    <h2>风铃怎样把风「翻译」成声音</h2>
+    <div class="wave" aria-hidden="true">
+      <i style="animation-delay:0s"></i><i style="animation-delay:.12s"></i><i style="animation-delay:.24s"></i><i style="animation-delay:.36s"></i><i style="animation-delay:.48s"></i><i style="animation-delay:.6s"></i><i style="animation-delay:.72s"></i><i style="animation-delay:.84s"></i>
+    </div>
+    <div class="acoustics" style="margin-top:30px">
+      <div class="ac">
+        <h3><span>①</span>声音怎么来</h3>
+        <p>风推动风帆（短册）或铃管本身，管与管相撞、管与座相击，固体振动推开空气，形成声波。风的动能，就这样被「翻译」成听得见的东西。</p>
+      </div>
+      <div class="ac">
+        <h3><span>②</span>音高由什么定</h3>
+        <p>管越长、越粗、质量越大，振动越慢，音越低；反之越高。所以一串风铃常以长短不一的管排成一道拱，像一组倒挂的钟。</p>
+      </div>
+      <div class="ac">
+        <h3><span>③</span>音色与泛音</h3>
+        <p>除了基频，材料还会产生丰富的泛音。铜的泛音温暖厚重，玻璃的清亮透明，竹的泛音多而衰减快、更接近打击乐。材料即音色的命运。</p>
+      </div>
+      <div class="ac">
+        <h3><span>④</span>和谐与嘈杂</h3>
+        <p>好的风铃是「调过音」的：管长依着音律，管数适度，间距得当，响起来才互相成全而不互相打架。廉价的则长短杂乱、材质单薄，响成一片吵。古人说「君子调和」，连一物之声，也讲一个和字。</p>
+      </div>
+      <div class="ac" style="grid-column:1/-1">
+        <h3><span>⑤</span>风铃是静音的标点</h3>
+        <p>风铃的美，不在持续响，而在偶尔响。正因为它隔一阵才响一声，静才显得更静。「鸟鸣山更幽」——风铃是风的标点符号，用一个清脆的声音，标记出时间的经过、风的在场，以及那一段被它衬出来的安静。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 四方 ================= -->
+  <section class="reveal">
+    <div class="kicker">伍 · 四方</div>
+    <h2>同一种风，不同的挂法</h2>
+    <div class="regions">
+      <div class="region cn">
+        <div class="seal">中国</div>
+        <div>
+          <h3>檐铃 <small>檐角 · 铜 · 禅意</small></h3>
+          <p>山寺塔檐下悬一只铜铎，声沉而远，惊鸟而照明。在中国文人的笔下，檐铃常与夜雨、佛灯、客梦相配，是一枚带着禅意的声音。它响，是为了让人更静。</p>
+        </div>
+      </div>
+      <div class="region jp">
+        <div class="seal">日本</div>
+        <div>
+          <h3>風鈴 <small>縁側 · 玻璃 · 夏</small></h3>
+          <p>夏日缘侧挂一只玻璃风铃，「铃铃」之声清亮带凉。江户风铃配纸短册，是日本夏天的听觉符号——它凉心、驱邪，也唤起对童年与暑假的无限乡愁。在动画与映画里，风铃一响，夏天就到了。</p>
+        </div>
+      </div>
+      <div class="region west">
+        <div class="seal">西方</div>
+        <div>
+          <h3>Wind Chimes <small>门廊 · 庭院 · 祈愿</small></h3>
+          <p>西方的门廊与庭院里，风铃是一种装饰性的声音景观。人们相信它的声音能驱邪、招福，也借它感知风向与风力——一件连接家庭与天空的小小仪器，挂上去，便是对流动的一种欢迎。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 寓意 ================= -->
+  <section class="reveal">
+    <div class="kicker">陆 · 人们为什么挂它</div>
+    <h2>一只铃里的心思</h2>
+    <div class="meanings">
+      <div class="mean"><div class="word">驱邪</div><p>古人相信清脆的铃声能惊走邪祟与不祥，把坏运气「响」跑。铃，是最温和的驱赶。</p></div>
+      <div class="mean"><div class="word">招福</div><p>风水里，风铃被认为能流通气场、引来好运——虽系民俗之说，挂一份心意也无妨。</p></div>
+      <div class="mean"><div class="word">凉心</div><p>酷暑里，风铃之声带来凉意。「心远地自偏」，声音先于树荫，把人从燥热里摘出来。</p></div>
+      <div class="mean"><div class="word">无常</div><p>铃声起灭偶然，恰似人生聚散。佛家借它警觉无常、精进不休；诗人借它喟叹流光。</p></div>
+      <div class="mean"><div class="word">思念</div><p>风铃的声音常唤起故乡、童年与某个夏天的记忆。挂一只铃，是留住一段回不去的时光。</p></div>
+      <div class="mean"><div class="word">陪伴</div><p>在无人的地方，风铃替风出声——让一座空院子、一条旧走廊，也有人在场的错觉。</p></div>
+    </div>
+  </section>
+
+  <!-- ================= 听（互动） ================= -->
+  <section class="reveal" style="padding:40px 0">
+    <div class="listen-sec">
+      <div class="kicker">柒 · 听</div>
+      <h2>让风过一遍铃</h2>
+      <p class="body">下面有五个「音铃」，对应五声音阶的<em>宫 · 商 · 角 · 徵 · 羽</em>。悬停或点击，让它们各自响一声；或者按一按「起风」，让一阵风替你把它们摇醒。</p>
+      <div class="notes" id="notes">
+        <div class="note" data-freq="523.25" data-label="宫"></div>
+        <div class="note" data-freq="587.33" data-label="商"></div>
+        <div class="note" data-freq="659.25" data-label="角"></div>
+        <div class="note" data-freq="783.99" data-label="徵"></div>
+        <div class="note" data-freq="880.00" data-label="羽"></div>
+      </div>
+      <button class="wind-btn" id="windBtn">起 风</button>
+      <p class="listen-note">声音由浏览器现场合成，无需任何音频文件 · 建议开启声音</p>
+    </div>
+  </section>
+
+  <!-- ================= 风铃诗 ================= -->
+  <section class="poem-sec reveal">
+    <div class="kicker" style="justify-content:center">捌 · 风铃词</div>
+    <div class="poem">
+      风没有脚，<br>
+      风铃知道。<br>
+      一声，又一声，<br>
+      那是风的<em>笔迹</em>。
+    </div>
+    <div class="poem-sep">❋ ❋ ❋</div>
+    <div class="poem">
+      风铃响起的，<br>
+      从来不是风，<br>
+      是风<em>经过</em>的那个瞬间。
+    </div>
+    <div class="poem-sep">❋ ❋ ❋</div>
+    <div class="poem">
+      无人的日子，<br>
+      它替风说话；<br>
+      有风的日子，<br>
+      它替我<em>想起</em>你。
+    </div>
+    <p class="poem-caption">—— 为这页而写的几句，权当风铃的注脚</p>
+  </section>
+
+  <!-- ================= 结语 ================= -->
+  <section class="closing reveal">
+    <span class="mini-chime" aria-hidden="true">🎐</span>
+    <p>有风，铃就响。</p>
+    <p>人类在檐下挂一段声音，好让经过的风留下痕迹。房子会旧，人会走，风却还在吹——只要风还吹，风铃就还在替某个不在场的人，轻轻地说一句话。</p>
+    <p class="final">它是世界上最轻的建筑，<br>也是最执着的一座。</p>
+    <p style="margin-top:40px;font-size:14px;color:var(--ink-faint);letter-spacing:.2em">愿你在有风的日子，听见一段属于你的声音。</p>
+  </section>
+
+</main>
+
+<footer>
+  <b>网页工厂 · 工位 QL</b><br>
+  主题：风铃——风替我们响起来的声音（从风铎、惊鸟铃到江户风铃）<br>
+  记于 2026-12-28 · 单文件 · 无外部依赖
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 顶部进度条 ---------- */
+  var progress = document.getElementById('progress');
+  function onScroll(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    var p = max > 0 ? (h.scrollTop / max) * 100 : 0;
+    progress.style.width = p + '%';
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+
+  /* ---------- 浮现动画 ---------- */
+  var revealEls = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting){ e.target.classList.add('visible'); io.unobserve(e.target); }
+      });
+    }, {threshold:0.12, rootMargin:'0px 0px -40px 0px'});
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add('visible'); });
+  }
+
+  /* ---------- HERO 飘尘 ---------- */
+  var pc = document.getElementById('particles');
+  for (var i=0;i<16;i++){
+    var s = document.createElement('span');
+    s.className = 'particle';
+    var size = 3 + Math.random()*5;
+    s.style.width = size+'px'; s.style.height = size+'px';
+    s.style.left = (Math.random()*100)+'%';
+    s.style.top = (20+Math.random()*70)+'%';
+    s.style.setProperty('--dx', (Math.random()*160-40)+'px');
+    s.style.setProperty('--dy', (-120-Math.random()*160)+'px');
+    s.style.animationDuration = (7+Math.random()*9)+'s';
+    s.style.animationDelay = (Math.random()*8)+'s';
+    pc.appendChild(s);
+  }
+
+  /* ---------- 声音引擎（合成铃音） ---------- */
+  var audioCtx = null;
+  var soundOn = true;
+  var toggle = document.getElementById('soundToggle');
+
+  function ensureCtx(){
+    if (!audioCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === 'suspended'){ audioCtx.resume(); }
+    return audioCtx;
+  }
+  function setToggle(){
+    toggle.textContent = soundOn ? '🔔 声音：开' : '🔕 声音：关';
+    toggle.classList.toggle('muted', !soundOn);
+  }
+  toggle.addEventListener('click', function(){
+    soundOn = !soundOn; setToggle();
+    if (soundOn) ensureCtx();
+  });
+  setToggle();
+
+  /* 铃音合成：基频 + 非谐泛音 + 指数衰减，外加一记轻柔的「击」噪声 */
+  function playBell(freq, when, dur, peak){
+    if (!soundOn) return;
+    try{
+      var ctx = ensureCtx(); if (!ctx) return;
+      var t0 = ctx.currentTime + (when||0);
+      dur = dur || 2.4; peak = peak || 0.11;
+      var master = ctx.createGain();
+      master.gain.value = peak;
+      master.connect(ctx.destination);
+
+      var partials = [
+        {r:1.00, g:1.00},
+        {r:2.00, g:0.55},
+        {r:2.98, g:0.38},
+        {r:4.20, g:0.22},
+        {r:5.43, g:0.12},
+        {r:6.79, g:0.07}
+      ];
+      partials.forEach(function(p){
+        var osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = freq * p.r * (1 + (Math.random()-0.5)*0.004);
+        var g = ctx.createGain();
+        var d = dur * (0.55 + 0.45*Math.random());
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(p.g, t0 + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+        osc.connect(g); g.connect(master);
+        osc.start(t0); osc.stop(t0 + d + 0.1);
+      });
+
+      /* 击打瞬间的噪声「咔」 */
+      var nb = ctx.createBuffer(1, Math.round(ctx.sampleRate*0.06), ctx.sampleRate);
+      var data = nb.getChannelData(0);
+      for (var i=0;i<data.length;i++){ data[i] = (Math.random()*2-1) * Math.pow(1 - i/data.length, 2); }
+      var noise = ctx.createBufferSource(); noise.buffer = nb;
+      var bp = ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value = freq*3; bp.Q.value = 1.2;
+      var ng = ctx.createGain(); ng.gain.value = 0.18;
+      noise.connect(bp); bp.connect(ng); ng.connect(master);
+      noise.start(t0);
+    }catch(e){ /* 音频失败时静默降级 */ }
+  }
+
+  /* ---------- HERO 风铃交互 ---------- */
+  var stage = document.getElementById('chimeStage');
+  var tilt  = document.getElementById('chimeTilt');
+  var hero  = document.getElementById('hero');
+
+  stage.addEventListener('click', function(){
+    stage.classList.remove('burst');
+    void stage.offsetWidth; /* 重置动画 */
+    stage.classList.add('burst');
+    var base = [523.25, 587.33, 659.25, 783.99, 880.00];
+    playBell(base[Math.floor(Math.random()*base.length)], 0, 2.2, 0.10);
+    setTimeout(function(){ stage.classList.remove('burst'); }, 1150);
+  });
+
+  /* 鼠标在 hero 内移动 → 风铃朝鼠标轻倾 */
+  hero.addEventListener('mousemove', function(ev){
+    var r = hero.getBoundingClientRect();
+    var dx = (ev.clientX - r.left) / r.width - 0.5;   /* -0.5 ~ 0.5 */
+    tilt.style.transform = 'rotate(' + (dx*7) + 'deg)';
+  });
+  hero.addEventListener('mouseleave', function(){ tilt.style.transform = 'rotate(0deg)'; });
+
+  /* ---------- 互动音铃 ---------- */
+  var noteEls = document.querySelectorAll('.note');
+  noteEls.forEach(function(n){
+    function ring(){
+      var f = parseFloat(n.getAttribute('data-freq'));
+      playBell(f, 0, 2.0, 0.12);
+      n.classList.add('lit');
+      setTimeout(function(){ n.classList.remove('lit'); }, 450);
+    }
+    n.addEventListener('mouseenter', ring);
+    n.addEventListener('click', ring);
+  });
+
+  /* 「起风」：奏一段柔和的五声琶音 */
+  document.getElementById('windBtn').addEventListener('click', function(){
+    var seq = [0,2,4,3,1,4,2,0];
+    var base = [523.25, 587.33, 659.25, 783.99, 880.00];
+    seq.forEach(function(idx, k){
+      playBell(base[idx] * (k>5?2:1), k*0.22, 2.2, 0.09);
+    });
+    /* 同时让 hero 的风摆一阵（若在视野内） */
+    document.documentElement.style.setProperty('--sway', '2.2');
+    setTimeout(function(){ document.documentElement.style.setProperty('--sway', '1'); }, 2600);
+  });
+
+})();
+</script>
+</body>
+</html>

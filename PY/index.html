@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<meta name="description" content="从殷墟甲骨的「四方风」到汉代的相风铜乌，从雅典的风塔到屋顶的公鸡——一支风向标里，藏着人类读风的两千年。附可交互罗盘。">
+<meta name="author" content="网页工厂 · PY 工位">
+<title>风从哪里来 · 屋顶上的风向标与人类读风的两千年</title>
+<style>
+/* ================= 基础 ================= */
+:root{
+  --paper:#f1f3ee;
+  --paper-2:#e8ebe3;
+  --card:#fafbf7;
+  --ink:#222b31;
+  --ink-2:#5d6a71;
+  --ink-3:#8b969c;
+  --line:#d3d9cf;
+  --deep:#101d29;
+  --deep-2:#1a3140;
+  --teal:#2f6d64;
+  --teal-soft:#e2ece8;
+  --gold:#c2953c;
+  --serif:'Noto Serif SC','Songti SC','STSong','SimSun',serif;
+  --sans:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--sans);
+  background:var(--paper);
+  color:var(--ink);
+  font-size:16px;
+  line-height:1.9;
+  overflow-x:hidden;
+}
+::selection{background:var(--teal);color:#f4f6f1}
+img,svg{max-width:100%}
+.wrap{max-width:780px;margin:0 auto;padding:0 22px}
+.band{padding:72px 0}
+.band-alt{background:var(--paper-2)}
+h1,h2,h3,.serif{font-family:var(--serif)}
+a{color:var(--teal)}
+
+/* 章节头 */
+.sec-head{display:flex;gap:16px;align-items:flex-start;margin-bottom:34px}
+.sec-num{
+  flex:none;width:46px;height:46px;border-radius:50%;
+  border:1px solid var(--teal);color:var(--teal);background:var(--card);
+  display:grid;place-items:center;font-family:var(--serif);font-size:1.1rem;
+}
+.sec-head h2{font-size:1.5rem;letter-spacing:.05em;line-height:1.4}
+.sec-sub{color:var(--ink-2);font-size:.92rem;margin-top:4px}
+
+/* 风纹分隔 */
+.winddiv{display:flex;justify-content:center;padding:6px 0}
+.winddiv svg{width:230px;height:22px;stroke:var(--teal);opacity:.5;fill:none;stroke-width:1.6;stroke-linecap:round}
+
+/* 滚动显现 */
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+
+/* ================= 英雄区 ================= */
+.hero{
+  position:relative;overflow:hidden;color:#e9e4d4;
+  background:
+    radial-gradient(1100px 560px at 72% -12%, #26485f 0%, rgba(38,72,95,0) 62%),
+    linear-gradient(180deg, var(--deep) 0%, var(--deep-2) 100%);
+  padding:84px 0 60px;
+}
+.hero-wind{position:absolute;inset:0;z-index:0;opacity:.5;pointer-events:none}
+.hero-wind path{
+  fill:none;stroke:#7fa3b8;stroke-width:1.2;
+  stroke-dasharray:5 11;stroke-linecap:round;
+  animation:windflow 7s linear infinite;
+}
+.hero-wind path:nth-child(2){animation-duration:9s;opacity:.7}
+.hero-wind path:nth-child(3){animation-duration:11s;opacity:.5}
+.hero-wind path:nth-child(4){animation-duration:8s;opacity:.6}
+@keyframes windflow{to{stroke-dashoffset:-64}}
+.hero .wrap{position:relative;z-index:2}
+.kicker{
+  font-size:.78rem;letter-spacing:.42em;color:#8fa8b4;
+  margin-bottom:22px;text-transform:uppercase;
+}
+.hero h1{
+  font-size:clamp(2.5rem,7.5vw,3.9rem);
+  font-weight:600;letter-spacing:.14em;line-height:1.25;
+  margin-bottom:14px;
+}
+.hero .sub{
+  font-family:var(--serif);color:#b9c6cc;font-size:1.02rem;
+  letter-spacing:.04em;margin-bottom:44px;
+}
+/* 罗盘仪器 */
+.instrument{display:flex;flex-direction:column;align-items:center;gap:18px}
+#compass{width:min(80vw,350px);height:auto;display:block}
+#vaneG{
+  transform-box:view-box;transform-origin:230px 230px;
+  transition:transform 1.5s cubic-bezier(.34,1.28,.42,1);
+}
+.sector{fill:transparent;cursor:pointer;outline:none}
+.sector:hover{fill:rgba(127,175,164,.18)}
+.sector:focus-visible{fill:rgba(194,149,60,.28)}
+.readout{text-align:center;line-height:1.5}
+.r-name{font-family:var(--serif);font-size:1.7rem;letter-spacing:.18em;color:#e8d9a8}
+.r-meta{font-size:.9rem;color:#9fb4bd;letter-spacing:.12em;margin-top:2px}
+.hero-btns{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:center}
+.hero-btns button{
+  font-family:var(--sans);font-size:.9rem;letter-spacing:.14em;
+  color:#e9e4d4;background:transparent;cursor:pointer;
+  border:1px solid rgba(233,228,212,.45);border-radius:999px;
+  padding:.5em 1.5em;transition:background .25s,border-color .25s;
+}
+.hero-btns button:hover{background:rgba(233,228,212,.12);border-color:rgba(233,228,212,.8)}
+.hero-btns .hint{font-size:.82rem;color:#8fa8b4}
+.hero-note{
+  margin-top:38px;text-align:center;font-size:.85rem;color:#93a5ad;
+  letter-spacing:.05em;
+}
+.hero-note b{color:#c8d4d9;font-weight:600}
+.scroll-hint{
+  margin-top:30px;text-align:center;font-size:.8rem;color:#6f8794;
+  letter-spacing:.3em;
+}
+
+/* ================= 引子 ================= */
+.lede{font-size:1.02rem}
+.lede p+p{margin-top:1em}
+.lede .drop::first-letter{
+  font-family:var(--serif);font-size:2.6em;float:left;
+  line-height:1;padding:.08em .12em 0 0;color:var(--teal);
+}
+
+/* ================= 图解 ================= */
+.figure{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:20px 14px 12px;margin-bottom:26px;
+}
+.figure svg{width:100%;height:auto;display:block}
+.figure figcaption{
+  text-align:center;font-size:.82rem;color:var(--ink-3);
+  padding:10px 8px 4px;letter-spacing:.04em;
+}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.howto{
+  background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:18px 18px 16px;
+}
+.howto .no{
+  display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;
+  background:var(--teal-soft);color:var(--teal);font-size:.85rem;margin-bottom:8px;
+}
+.howto h3{font-size:1rem;margin-bottom:6px}
+.howto p{font-size:.88rem;color:var(--ink-2)}
+
+/* ================= 时间线 ================= */
+.tl{
+  list-style:none;border-left:2px solid var(--line);
+  margin:6px 0 0 9px;padding-left:30px;display:grid;gap:36px;
+}
+.tl-item{position:relative}
+.tl-item::before{
+  content:"";position:absolute;left:-37px;top:9px;width:11px;height:11px;
+  border-radius:50%;background:var(--teal);border:2px solid var(--paper);
+}
+.band-alt .tl-item::before{border-color:var(--paper-2)}
+.tl-era{
+  display:inline-block;font-size:.75rem;letter-spacing:.22em;color:var(--teal);
+  border:1px solid var(--teal);border-radius:999px;padding:1px 12px;margin-bottom:8px;
+}
+.tl-item h3{font-size:1.12rem;margin-bottom:6px;letter-spacing:.02em}
+.tl-item p{font-size:.95rem;color:#39434a}
+.tl-item p+p{margin-top:.5em}
+.quote{
+  border-left:3px solid var(--gold);background:rgba(194,149,60,.07);
+  padding:8px 14px;margin:10px 0;font-size:.9rem;color:var(--ink-2);
+  border-radius:0 6px 6px 0;
+}
+.quote cite{display:block;font-style:normal;font-size:.78rem;color:var(--ink-3);margin-top:2px}
+.bridge{
+  margin-top:34px;background:var(--teal-soft);border:1px dashed var(--teal);
+  border-radius:10px;padding:16px 20px;font-size:.92rem;color:#2c4a45;
+}
+
+/* ================= 八风 ================= */
+.winds-toggle{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+.wt-btn{
+  font-family:var(--sans);font-size:.88rem;letter-spacing:.1em;cursor:pointer;
+  padding:.45em 1.3em;border-radius:999px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink-2);transition:all .25s;
+}
+.wt-btn.active{background:var(--teal);border-color:var(--teal);color:#f2f5f0}
+.winds-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+.wind-card{
+  background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:16px 15px 14px;transition:transform .25s,box-shadow .25s;
+}
+.wind-card:hover{transform:translateY(-3px);box-shadow:0 8px 22px rgba(34,43,49,.08)}
+.wc-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.wc-dir{
+  font-size:.72rem;letter-spacing:.18em;color:var(--teal);
+  border:1px solid var(--teal);border-radius:999px;padding:0 8px;
+}
+.wc-deg{font-size:.72rem;color:var(--ink-3)}
+.wc-name{font-size:1.35rem;letter-spacing:.1em;margin-bottom:6px}
+.wc-quote{font-size:.8rem;color:var(--ink-2);margin-bottom:6px}
+.wc-gloss{font-size:.84rem;color:#4a555c}
+.wc-latin{font-size:.78rem;color:var(--ink-3);letter-spacing:.06em;margin-bottom:6px}
+.winds-note{margin-top:26px;font-size:.93rem;color:var(--ink-2)}
+.winds-note b{color:var(--teal);font-weight:600}
+
+/* ================= 三重面孔 ================= */
+.faces{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.face{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:22px 18px 18px;
+}
+.face svg{width:56px;height:56px;margin-bottom:10px}
+.face h3{font-size:1.05rem;margin-bottom:2px}
+.face .face-sub{font-size:.78rem;color:var(--teal);letter-spacing:.12em;margin-bottom:10px}
+.face p{font-size:.87rem;color:#39434a}
+
+/* ================= 诗 ================= */
+.poems{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.poem{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:20px;position:relative;overflow:hidden;
+}
+.poem .big{
+  position:absolute;right:6px;top:-14px;font-family:var(--serif);
+  font-size:5.2rem;color:var(--teal);opacity:.1;line-height:1;pointer-events:none;
+}
+.poem .line{font-family:var(--serif);font-size:1.02rem;margin-bottom:6px;position:relative}
+.poem .src{font-size:.8rem;color:var(--ink-3);margin-bottom:8px}
+.poem .gloss{font-size:.86rem;color:#4a555c}
+.poems-note{margin-top:24px;text-align:center;font-family:var(--serif);color:var(--ink-2);font-size:.95rem}
+
+/* ================= 尾声 ================= */
+.end p{font-size:1.02rem}
+.end p+p{margin-top:1em}
+.end .final{
+  font-family:var(--serif);font-size:1.15rem;color:var(--teal);
+  letter-spacing:.06em;margin-top:1.6em;
+}
+.tipbox{
+  margin-top:30px;border:1px dashed var(--gold);background:rgba(194,149,60,.07);
+  border-radius:10px;padding:14px 18px;font-size:.9rem;color:var(--ink-2);
+}
+.tipbox b{color:#8a6a24}
+
+/* ================= 参考 / 页脚 ================= */
+.refs{margin-top:44px;border-top:1px solid var(--line);padding-top:18px}
+.refs h3{font-size:.85rem;letter-spacing:.2em;color:var(--ink-3);margin-bottom:8px;font-family:var(--sans);font-weight:500}
+.refs ul{list-style:none}
+.refs li{font-size:.8rem;color:var(--ink-3);line-height:1.8}
+footer{
+  background:var(--deep);color:#7f939e;text-align:center;
+  padding:30px 20px;font-size:.8rem;letter-spacing:.1em;line-height:2;
+}
+footer b{color:#c8d4d9;font-weight:500}
+
+/* ================= 响应式 ================= */
+@media (max-width:720px){
+  .grid3,.faces{grid-template-columns:1fr}
+  .winds-grid{grid-template-columns:repeat(2,1fr)}
+  .poems{grid-template-columns:1fr}
+  .band{padding:56px 0}
+  .hero{padding:64px 0 48px}
+}
+@media (max-width:420px){
+  .winds-grid{grid-template-columns:1fr}
+}
+/* 动效偏好 */
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .hero-wind path{animation:none}
+  #vaneG{transition:none}
+  .reveal{opacity:1;transform:none;transition:none}
+  .wind-card:hover{transform:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= 英雄区：可交互罗盘 ================= -->
+<header class="hero">
+  <svg class="hero-wind" viewBox="0 0 1200 600" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M-40,120 C240,80 420,170 700,120 S1100,60 1260,110"/>
+    <path d="M-40,240 C200,200 480,290 760,235 S1120,190 1260,230"/>
+    <path d="M-40,380 C260,340 460,430 720,380 S1080,330 1260,375"/>
+    <path d="M-40,500 C220,470 500,545 780,500 S1140,455 1260,495"/>
+  </svg>
+  <div class="wrap">
+    <p class="kicker">网页工厂 · PY 工位 · 自选主题</p>
+    <h1>风从哪里来</h1>
+    <p class="sub">屋顶上的风向标、汉代的相风铜乌，与人类读风的两千年</p>
+
+    <div class="instrument">
+      <svg id="compass" viewBox="0 0 460 460" role="group" aria-label="交互式罗盘：点击八个扇区，为风向标设定风向">
+        <!-- 环 -->
+        <circle cx="230" cy="230" r="166" fill="none" stroke="rgba(233,228,212,.22)" stroke-width="1"/>
+        <circle cx="230" cy="230" r="150" fill="none" stroke="rgba(233,228,212,.5)" stroke-width="1.5"/>
+        <circle cx="230" cy="230" r="58" fill="none" stroke="rgba(233,228,212,.18)" stroke-width="1"/>
+        <!-- 可点击扇区（JS 生成） -->
+        <g id="sectors"></g>
+        <!-- 方位大字 -->
+        <g font-family="'Noto Serif SC','Songti SC',serif" font-size="27" fill="#dfe6e2" text-anchor="middle">
+          <text x="230" y="130">北</text>
+          <text x="352" y="240">东</text>
+          <text x="230" y="350">南</text>
+          <text x="108" y="240">西</text>
+        </g>
+        <!-- 八风小字 -->
+        <g font-family="'Noto Serif SC','Songti SC',serif" font-size="13.5" fill="#93a5ad" text-anchor="middle" letter-spacing="1">
+          <text x="230" y="40">广莫风</text>
+          <text x="370" y="96">条风</text>
+          <text x="428" y="236">明庶风</text>
+          <text x="370" y="380">清明风</text>
+          <text x="230" y="436">景风</text>
+          <text x="90" y="380">凉风</text>
+          <text x="32" y="236">阊阖风</text>
+          <text x="90" y="96">不周风</text>
+        </g>
+        <!-- 风向标（默认指向北，JS 旋转） -->
+        <g id="vaneG" style="transform:rotate(270deg)">
+          <polygon points="230,84 213,122 247,122" fill="#e0b25a"/>
+          <rect x="226.5" y="120" width="7" height="234" fill="#caa64f"/>
+          <path d="M226,354 L226,314 L197,333 L197,354 Z" fill="#d9a441" opacity=".85"/>
+          <path d="M234,354 L234,314 L263,333 L263,354 Z" fill="#d9a441" opacity=".85"/>
+          <circle cx="230" cy="230" r="11" fill="#101d29" stroke="#d9a441" stroke-width="2.5"/>
+          <circle cx="230" cy="230" r="3" fill="#d9a441"/>
+        </g>
+      </svg>
+
+      <div class="readout" aria-live="polite">
+        <div class="r-name" id="windName">阊阖风</div>
+        <div class="r-meta" id="windMeta">西风 · 270°</div>
+      </div>
+      <div class="hero-btns">
+        <button id="btnGust" type="button">刮一阵随机风</button>
+        <span class="hint">或直接点击罗盘的八个扇区</span>
+      </div>
+    </div>
+
+    <p class="hero-note">气象学里的<b>风向</b>，永远指风<b>来</b>的方向——所以风向标的箭头，总是逆着风指。</p>
+    <p class="scroll-hint">↓ 向下，读两千年风</p>
+  </div>
+</header>
+
+<main>
+
+<!-- ================= 引子 ================= -->
+<section class="band" id="intro">
+  <div class="wrap lede">
+    <p class="drop">风是世上最不留痕迹的东西：抓不住，画不成，来过也没有声音。可是三千多年前的殷墟贞人，把「四方风」刻进了甲骨；差不多同一时期的地中海人，把八位风神雕进了大理石塔。方法不同，问题却是同一个——<b>风，从哪里来？</b></p>
+    <p>这一页讲的就是回答这个问题的故事：那支箭，那只乌鸦，那只公鸡。以及人类为了「看见」风，所表现出的惊人的耐心与想象力。</p>
+  </div>
+</section>
+
+<div class="winddiv" aria-hidden="true">
+  <svg viewBox="0 0 230 22"><path d="M4,11 C40,3 70,19 106,11 S172,3 206,11 S222,15 226,11"/></svg>
+</div>
+
+<!-- ================= 壹 · 风向标的解剖 ================= -->
+<section class="band" id="anatomy">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-num">壹</span>
+      <div>
+        <h2>一支风向标的解剖</h2>
+        <p class="sec-sub">先认识仪器，再认识历史</p>
+      </div>
+    </div>
+
+    <figure class="figure reveal">
+      <svg viewBox="0 0 620 380" role="img" aria-label="风向标侧视图：风从右边吹来时，箭头转向上风处，公鸡迎着风">
+        <!-- 风（从右向左） -->
+        <g stroke="#9fb4bd" stroke-width="1.6" stroke-linecap="round">
+          <line x1="596" y1="70" x2="492" y2="70"/>
+          <line x1="586" y1="86" x2="482" y2="86"/>
+          <line x1="596" y1="102" x2="492" y2="102"/>
+        </g>
+        <g fill="#9fb4bd">
+          <polygon points="486,70 498,64.5 498,75.5"/>
+          <polygon points="476,86 488,80.5 488,91.5"/>
+          <polygon points="486,102 498,96.5 498,107.5"/>
+        </g>
+        <text x="540" y="128" font-size="12.5" fill="#8b969c" text-anchor="middle" font-family="'PingFang SC',sans-serif">风，从右边吹来</text>
+
+        <!-- 屋顶 -->
+        <path d="M40,352 L280,252 L520,352" fill="none" stroke="#9aa4a0" stroke-width="2.5" stroke-linejoin="round"/>
+        <!-- 立杆 -->
+        <line x1="280" y1="252" x2="280" y2="168" stroke="#6b7a72" stroke-width="4.5" stroke-linecap="round"/>
+        <!-- 方位盘 -->
+        <line x1="196" y1="214" x2="364" y2="214" stroke="#39434a" stroke-width="3" stroke-linecap="round"/>
+        <text x="182" y="220" font-size="15" fill="#5d6a71" text-anchor="middle" font-family="'Noto Serif SC',serif">东</text>
+        <text x="378" y="220" font-size="15" fill="#5d6a71" text-anchor="middle" font-family="'Noto Serif SC',serif">西</text>
+        <!-- 箭杆 -->
+        <line x1="172" y1="150" x2="396" y2="150" stroke="#caa64f" stroke-width="5" stroke-linecap="round"/>
+        <polygon points="416,150 386,137 386,163" fill="#e0b25a"/>
+        <path d="M174,150 L140,131 L150,150 L140,169 Z" fill="#d9a441"/>
+        <!-- 公鸡顶饰（迎风朝右） -->
+        <g>
+          <path d="M268,130 C254,126 246,110 254,95 C259,107 265,116 273,120 Z" fill="#3a4a52"/>
+          <ellipse cx="282" cy="128" rx="15" ry="10.5" fill="#3a4a52"/>
+          <circle cx="297" cy="112" r="6.2" fill="#3a4a52"/>
+          <circle cx="293" cy="104.5" r="2.1" fill="#a8502f"/>
+          <circle cx="297" cy="102.8" r="2.1" fill="#a8502f"/>
+          <circle cx="301" cy="104.5" r="2.1" fill="#a8502f"/>
+          <polygon points="303,111 311.5,113.5 303,116" fill="#c2953c"/>
+          <circle cx="300" cy="119.5" r="2" fill="#a8502f"/>
+          <circle cx="298.6" cy="110.8" r="1.1" fill="#f1f3ee"/>
+          <line x1="277" y1="138" x2="275" y2="150" stroke="#3a4a52" stroke-width="2"/>
+          <line x1="287" y1="138" x2="289" y2="150" stroke="#3a4a52" stroke-width="2"/>
+        </g>
+        <!-- 标注 -->
+        <g stroke="#b9c2ba" stroke-width="1">
+          <line x1="420" y1="160" x2="462" y2="182"/>
+          <line x1="150" y1="162" x2="118" y2="192"/>
+          <line x1="196" y1="222" x2="152" y2="244"/>
+          <line x1="254" y1="100" x2="186" y2="78"/>
+          <line x1="284" y1="270" x2="326" y2="296"/>
+        </g>
+        <g font-size="13.5" fill="#5d6a71" font-family="'PingFang SC',sans-serif">
+          <text x="466" y="188">箭头：指着风来的方向</text>
+          <text x="44" y="200">尾羽：受风面大，永远被风推着走</text>
+          <text x="44" y="252">方位盘：东 / 西 / 南 / 北，用来读数</text>
+          <text x="88" y="72">公鸡顶饰：迎着风，像要啼叫</text>
+          <text x="330" y="302">立杆：随风自由转动</text>
+        </g>
+      </svg>
+      <figcaption>侧视图 · 风从右边来时，箭头上风而指，公鸡迎着风</figcaption>
+    </figure>
+
+    <div class="grid3">
+      <div class="howto reveal">
+        <span class="no">一</span>
+        <h3>箭头指来处</h3>
+        <p>气象学上「风向」一律指风<i>来</i>的方向。风向标的箭头逆风而指，正合这个约定：它指着哪里，风就来自哪里。</p>
+      </div>
+      <div class="howto reveal">
+        <span class="no">二</span>
+        <h3>尾巴是动力</h3>
+        <p>尾羽的受风面比箭头大得多，永远被风推着；于是箭头自然转向正上风处。尾巴做得越大，指针停得越稳。</p>
+      </div>
+      <div class="howto reveal">
+        <span class="no">三</span>
+        <h3>方位盘是尺</h3>
+        <p>箭杆下方固定的横臂刻着方位（讲究的刻满二十四山）。读一眼箭头停在哪个字上，风向就出来了。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="winddiv" aria-hidden="true">
+  <svg viewBox="0 0 230 22"><path d="M4,11 C40,3 70,19 106,11 S172,3 206,11 S222,15 226,11"/></svg>
+</div>
+
+<!-- ================= 贰 · 东线 ================= -->
+<section class="band band-alt" id="east">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-num">贰</span>
+      <div>
+        <h2>东线：从飘带、綄到相风铜乌</h2>
+        <p class="sec-sub">中国人把风，一步步变成了可以读的东西</p>
+      </div>
+    </div>
+
+    <ol class="tl">
+      <li class="tl-item reveal">
+        <span class="tl-era">商周</span>
+        <h3>甲骨里的「四方风」，与一捆飘带</h3>
+        <p>殷墟甲骨上已经刻着「四方风」；那时的「风」字常写作「凤」——古人相信，凤鸟振翅，风就出来了。更早的实用器叫「伣」（qiàn）：长竿上系上帛条，有时再挂一只小铃。风吹过来，看帛条倒向哪边、听铃声从哪边急，就知道风的方向。这是中国风向标最早的雏形。</p>
+      </li>
+      <li class="tl-item reveal">
+        <span class="tl-era">西汉</span>
+        <h3>綄与「五两」：风有了标准单位</h3>
+        <p>《淮南子》提到一种叫「綄」（huán）的候风器，楚地人叫它「五两」——羽毛或帛带，重量定为五两，挂上高竿。重量一旦标准化，不同地方、不同时辰的风力就可以互相比较了。看不见的东西，从此有了刻度。</p>
+      </li>
+      <li class="tl-item reveal">
+        <span class="tl-era">公元前 104 年</span>
+        <h3>建章宫的铜凤凰，「向风若翔」</h3>
+        <p>汉武帝太初元年，长安建章宫的园阙上立起一只铜凤凰——</p>
+        <blockquote class="quote">铸铜凤，高五尺，饰黄金，栖屋上，下有转枢，向风若翔。<cite>——《三辅黄图》引旧籍，描述宫室上的候风鸟</cite></blockquote>
+        <p>风来时，凤头随风转向上风，像要飞起来。可惜造型太华贵、身躯太沉重，后来它多半只剩装饰性的用处：大风里听它铮铮作响。长安古歌唱它「一鸣五谷生，再鸣五谷熟」——早已不能指示风向，只当装饰与吉兆了。</p>
+      </li>
+      <li class="tl-item reveal">
+        <span class="tl-era">东汉</span>
+        <h3>灵台上的相风铜乌</h3>
+        <p>长安宫南的灵台上，立着相风铜乌：下有转枢，随风旋转，乌头所指，即是风的来向。葛洪《西京杂记》说它「有千里风则动」——实心铜铸，沉重而摩擦大，寻常的风吹不动，非得大风不可。这个性格倒使它成了天然的风力计：鸟动，说明风真大。</p>
+        <p>1971 年，河北安平发掘的一座东汉墓里，壁画上的钟鼓楼正立着一只相风铜乌——这是迄今所见关于这种仪器最早的形象证据。竺可桢曾据此认为是张衡的手笔；后来学者核对《述征记》原文，指出书中只说灵台「有相风铜乌」，并未说出自张衡，存疑。</p>
+      </li>
+      <li class="tl-item reveal">
+        <span class="tl-era">魏晋</span>
+        <h3>从铜到木：相风木乌飞入人间</h3>
+        <p>金属太重，人们改用木头。三国魏的洛阳出现「相风木乌」，轻便灵便，晋代广泛模仿；不但置于城楼，也进了民间的庭院、车辆与舟船。风向标从此走出观星台，落进日常生活。</p>
+      </li>
+      <li class="tl-item reveal">
+        <span class="tl-era">唐</span>
+        <h3>《乙巳占》：二十四风与十级风</h3>
+        <p>唐代《乙巳占》分工明白：「常住安居，宜用乌候；军旅权设，宜用羽占」——木乌用于固定建筑，羽占（竿头系鸡毛为扇）便于行军携带。同一部书里，李淳风把风向细分为二十四个方位，又用「动叶、鸣条、折枝、坠物」等自然景象把风力划为十级——比欧洲著名的蒲福风级早了一千多年。</p>
+      </li>
+    </ol>
+
+    <div class="bridge reveal">
+      两条大陆上的文明，几乎不约而同地在屋顶「安装」了辨风装置——东方把风变成官，给它律吕、月份与职责；西方把风变成神，给它面孔、性格与故事。方法不同，心事相同。
+    </div>
+  </div>
+</section>
+
+<div class="winddiv" aria-hidden="true">
+  <svg viewBox="0 0 230 22"><path d="M4,11 C40,3 70,19 106,11 S172,3 206,11 S222,15 226,11"/></svg>
+</div>
+
+<!-- ================= 叁 · 西线 ================= -->
+<section class="band" id="west">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-num">叁</span>
+      <div>
+        <h2>西线：从风之塔到候风鸡</h2>
+        <p class="sec-sub">希腊人给风刻了神像，欧洲人给屋顶站了公鸡</p>
+      </div>
+    </div>
+
+    <ol class="tl">
+      <li class="tl-item reveal">
+        <span class="tl-era">公元前 1 世纪</span>
+        <h3>雅典的风之塔</h3>
+        <p>雅典罗马市场旁立着一座八角形大理石塔，由天文学家安德罗尼科斯·基尔索斯主持建造，高约十三米多。八面各刻一位风神的浮雕，旁有铭文；墙上刻着日晷线，塔内设水路钟。锥形塔顶立着一尊青铜海神 Triton，右手持杖——杖随风旋转，永远指向正在吹拂的那位风神。维特鲁威记下了它，后人称它是「风向标之祖」，也是史上第一座公共气象站。</p>
+      </li>
+      <li class="tl-item reveal">
+        <span class="tl-era">罗马时代</span>
+        <h3>用风向占卜</h3>
+        <p>大英百科全书说得直白：希腊人发明了风向标，罗马人则相信风向可以预卜吉凶。风的方向，既是气象，也是神谕——它不只进历法，还进神庙与朝堂。</p>
+      </li>
+      <li class="tl-item reveal">
+        <span class="tl-era">12 世纪</span>
+        <h3>「候风鸡」登场</h3>
+        <p>欧洲的教堂尖顶开始立起公鸡形风向标，中国人称之为「候风鸡」。竺可桢认为，这比中国的相风铜乌晚了一千年上下。民间传说，尖顶上的公鸡是为了提醒世人记住圣彼得——他在鸡鸣之前三次不认主。传说未必可信，但公鸡从此成了欧洲屋顶最常见的形象，一站就是几百年。</p>
+      </li>
+      <li class="tl-item reveal">
+        <span class="tl-era">18 世纪末—19 世纪</span>
+        <h3>美国的屋顶：从保罗·里维尔到谷仓星</h3>
+        <p>民间工匠把铜制风向标做成了行当，独立战争英雄保罗·里维尔年轻时也做过这生意。公鸡、奔马、奶牛、游鱼、鹰，甚至捕鲸船，都站上过农舍与教堂的尖顶。风向标由此从仪器变成民间手艺，最后变成「美国田园」的视觉符号。</p>
+      </li>
+      <li class="tl-item reveal">
+        <span class="tl-era">20 世纪</span>
+        <h3>从风向标到风向袋</h3>
+        <p>航空业兴起后，机场用色彩鲜明的布制风向袋接管了跑道的风向指示；金属风向标则渐渐退为装饰。不过每逢晴天，它仍在屋顶上老老实实地转身——像一份退休不退岗的老差事。</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<div class="winddiv" aria-hidden="true">
+  <svg viewBox="0 0 230 22"><path d="M4,11 C40,3 70,19 106,11 S172,3 206,11 S222,15 226,11"/></svg>
+</div>
+
+<!-- ================= 肆 · 八风 ================= -->
+<section class="band band-alt" id="winds">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-num">肆</span>
+      <div>
+        <h2>八风：给无形之物命名</h2>
+        <p class="sec-sub">《史记·律书》里的风，各有名字、方位与职责</p>
+      </div>
+    </div>
+
+    <p class="reveal" style="margin-bottom:22px;color:var(--ink-2);font-size:.95rem">
+      司马迁在《史记·律书》里给八风一一定义：每风有名、有方位、主某一月的万物，还配着一支律管。风不只是方向，更是季节的节拍——古人「以风候气」，听风就知道时令走到了哪一步。
+    </p>
+
+    <div class="winds-toggle reveal" role="tablist" aria-label="八风名录切换">
+      <button class="wt-btn active" id="btnCN" role="tab" aria-selected="true" type="button">中国 · 八风</button>
+      <button class="wt-btn" id="btnGR" role="tab" aria-selected="false" type="button">希腊 · 风神</button>
+    </div>
+    <div class="winds-grid" id="windsGrid"></div>
+
+    <p class="winds-note reveal">
+      风之塔八面上刻的，正是希腊的风神们：<b>Boreas</b>（寒冷的北风）、<b>Zephyros</b>（报春的西风）、<b>Notos</b>（湿热的南风）、<b>Apeliotes</b>（温和的东风）……东方给风<b>官职与含义</b>，西方给风<b>性格与故事</b>——都是给无形之物命名的两种方式。而今天机场里的「东南风 3 到 4 级」，算是第三套命名法：简单，但谁都能懂。
+    </p>
+  </div>
+</section>
+
+<div class="winddiv" aria-hidden="true">
+  <svg viewBox="0 0 230 22"><path d="M4,11 C40,3 70,19 106,11 S172,3 206,11 S222,15 226,11"/></svg>
+</div>
+
+<!-- ================= 伍 · 三重面孔 ================= -->
+<section class="band" id="faces">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-num">伍</span>
+      <div>
+        <h2>三重面孔：公鸡、鸱吻与风向袋</h2>
+        <p class="sec-sub">同一种仪器，在东西方长成了不同的样子</p>
+      </div>
+    </div>
+
+    <div class="faces">
+      <article class="face reveal">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M14,40 C8,38 5,30 9,23 C11,29 15,34 20,36 Z" fill="#2f6d64"/>
+          <ellipse cx="28" cy="38" rx="14" ry="9.5" fill="#2f6d64"/>
+          <circle cx="42" cy="24" r="6" fill="#2f6d64"/>
+          <circle cx="38.5" cy="17" r="2" fill="#a8502f"/>
+          <circle cx="42" cy="15.4" r="2" fill="#a8502f"/>
+          <circle cx="45.5" cy="17" r="2" fill="#a8502f"/>
+          <polygon points="47.5,23 55,25.5 47.5,28" fill="#c2953c"/>
+          <circle cx="43.5" cy="30.5" r="1.9" fill="#a8502f"/>
+          <line x1="23" y1="47" x2="21" y2="58" stroke="#2f6d64" stroke-width="2.2"/>
+          <line x1="33" y1="47" x2="35" y2="58" stroke="#2f6d64" stroke-width="2.2"/>
+        </svg>
+        <h3>公鸡</h3>
+        <p class="face-sub">欧洲屋顶上的常客</p>
+        <p>英语里，公鸡风向标叫 weathercock，也用来比喻随风倒的人；汉语「见风使舵」，同样是把船上的话头借去说人事。民间传说把尖顶公鸡附会在圣彼得的鸡鸣上——传说未必是史实，却解释了公鸡为何在尖顶上站了一千年。美国的谷仓顶上，铜公鸡与六角星则是经典的「风向标加吉兆」组合。</p>
+      </article>
+
+      <article class="face reveal">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <line x1="6" y1="46" x2="58" y2="46" stroke="#2f6d64" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M34,46 C34,30 46,24 50,31 C53,36 47,41 43,37" fill="none" stroke="#2f6d64" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="47.5" cy="30.5" r="1.4" fill="#2f6d64"/>
+          <path d="M20,46 C20,42 24,40 26,43" fill="none" stroke="#8b969c" stroke-width="2" stroke-linecap="round"/>
+          <line x1="6" y1="52" x2="58" y2="52" stroke="#d3d9cf" stroke-width="1.5"/>
+        </svg>
+        <h3>鸱吻</h3>
+        <p class="face-sub">东方的屋顶：不指风，却守火</p>
+        <p>中国古建筑正脊的两端，常蹲着一对兽头，叫鸱吻。相传它是龙生九子之一，好吞，又能喷雨镇火，于是被安放在屋脊上祈求平安。早期称「鸱尾」，形如鱼尾；到了明清多半口咬住正脊，称「鸱吻」。西方立箭指风，东方蹲兽守脊——都把屋顶之上的风与火，托付给了一个神圣的形象。</p>
+      </article>
+
+      <article class="face reveal">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <line x1="14" y1="10" x2="14" y2="56" stroke="#2f6d64" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M16,18 L50,25 L50,37 L16,32 Z" fill="none" stroke="#2f6d64" stroke-width="2.5" stroke-linejoin="round"/>
+          <line x1="28" y1="20.5" x2="28" y2="34" stroke="#8b969c" stroke-width="2"/>
+          <line x1="40" y1="23" x2="40" y2="35.5" stroke="#8b969c" stroke-width="2"/>
+          <g stroke="#b9c2ba" stroke-width="1.6" stroke-linecap="round">
+            <line x1="54" y1="46" x2="62" y2="46"/>
+            <line x1="50" y1="52" x2="60" y2="52"/>
+          </g>
+        </svg>
+        <h3>风向袋</h3>
+        <p class="face-sub">「相风旗」的二十世纪后代</p>
+        <p>布制的圆锥筒，红白（或橙白）条纹，一端固定在杆上，另一端顺着风拖出去。20 世纪初航空业兴起，机场发现，布制的圆锥在远处也比金属箭头醒目得多，风向袋从此成为机场、港口与化工厂的标配。它与箭头风向标的原理恰好相反：箭头指风<i>来</i>处，风向袋的尾巴拖向风<i>去</i>处。古人竿头系帛的「相风旗」，早已是它的远祖。</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<div class="winddiv" aria-hidden="true">
+  <svg viewBox="0 0 230 22"><path d="M4,11 C40,3 70,19 106,11 S172,3 206,11 S222,15 226,11"/></svg>
+</div>
+
+<!-- ================= 陆 · 诗里的四角风 ================= -->
+<section class="band band-alt" id="poems">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-num">陆</span>
+      <div>
+        <h2>诗里的四角风</h2>
+        <p class="sec-sub">没有风向标的年代，诗人先给风定了方位</p>
+      </div>
+    </div>
+
+    <div class="poems">
+      <article class="poem reveal">
+        <span class="big">东</span>
+        <p class="line">小楼昨夜又东风，故国不堪回首月明中。</p>
+        <p class="src">—— 李煜《虞美人》</p>
+        <p class="gloss">东风是春天，也是往事。辛弃疾写元夕，也是东风：「东风夜放花千树。」东风一吹，就是繁华与回不去。</p>
+      </article>
+      <article class="poem reveal">
+        <span class="big">西</span>
+        <p class="line">昨夜西风凋碧树，独上高楼，望尽天涯路。</p>
+        <p class="src">—— 晏殊《蝶恋花》</p>
+        <p class="gloss">西风是秋，是离别。纳兰性德问「谁念西风独自凉」——西风专管摧败繁华，也专管令人清醒。</p>
+      </article>
+      <article class="poem reveal">
+        <span class="big">南</span>
+        <p class="line">南风知我意，吹梦到西洲。</p>
+        <p class="src">—— 《西洲曲》</p>
+        <p class="gloss">南风是温柔，是梦。它不吹落叶，只把人的心意，一路送到远方。</p>
+      </article>
+      <article class="poem reveal">
+        <span class="big">北</span>
+        <p class="line">北风卷地白草折，胡天八月即飞雪。</p>
+        <p class="src">—— 岑参《白雪歌送武判官归京》</p>
+        <p class="gloss">北风是苦寒，是边塞。一句诗里，八月的胡地已经下雪——北方的风，从来不带商量。</p>
+      </article>
+    </div>
+
+    <p class="poems-note reveal">风向标量的是风的方向，诗量的是心的方向。两千年过去，它们都还在转。</p>
+  </div>
+</section>
+
+<!-- ================= 尾声 ================= -->
+<section class="band" id="end">
+  <div class="wrap end">
+    <div class="sec-head reveal">
+      <span class="sec-num">终</span>
+      <div>
+        <h2>它的一生，只有一件事</h2>
+      </div>
+    </div>
+    <p class="reveal">风向标的一生只有一件事：风来了，转身。</p>
+    <p class="reveal">它不能指挥风，也不能阻止风，它只是诚实地告诉人们：风，从哪里来。从汉代的相风铜乌，到今天的谷仓公鸡；从《律书》的八风，到机场的风向袋——人类等来等去，其实等的就是一句话：风，正在从那里来。</p>
+    <p class="final reveal">这也许是人类最谦卑的仪器，也是最执着的一种。</p>
+
+    <div class="tipbox reveal">
+      <b>小提示：</b>气象上的「风向」永远指风来的方向。下次抬头看见屋顶的公鸡，记得它已经「在岗」两千年了。
+    </div>
+
+    <div class="refs reveal">
+      <h3>主要取材</h3>
+      <ul>
+        <li>《史记·律书》（八风章）；葛洪《西京杂记》、李淳风《乙巳占》（唐）转述</li>
+        <li>维特鲁威《建筑十书》第一卷第六章（风之塔与青铜 Triton）</li>
+        <li>中国气象局科普文：《世界上最早的风向仪》《古代风向器漫谈》《中国古代若干天文气象仪器》</li>
+        <li>Encyclopaedia Britannica: “Tower of the Winds”</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <b>网页工厂 · PY 工位</b><br>
+  风从哪里来 · 2026-12-28 · 本页纯 HTML + CSS + JavaScript，无外部依赖
+</footer>
+
+<script>
+(function(){
+  'use strict';
+  var RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- 数据 ---------- */
+  var WINDS = [
+    {deg:0,   name:'广莫风', dir:'北风'},
+    {deg:45,  name:'条风',   dir:'东北风'},
+    {deg:90,  name:'明庶风', dir:'东风'},
+    {deg:135, name:'清明风', dir:'东南风'},
+    {deg:180, name:'景风',   dir:'南风'},
+    {deg:225, name:'凉风',   dir:'西南风'},
+    {deg:270, name:'阊阖风', dir:'西风'},
+    {deg:315, name:'不周风', dir:'西北风'}
+  ];
+  var CN = [
+    {dir:'北',   deg:'0°',   name:'广莫风', quote:'「广莫风居北方。」', gloss:'广莫，言其广大无边。北风寒冷辽阔，主冬藏。配十一月，律中黄钟。'},
+    {dir:'东北', deg:'45°',  name:'条风',   quote:'「条风居东北，主出万物。」', gloss:'条，是条达——催万物出土生长的风。配正月，律中太簇。立春东北风一吹，大地开始松动。'},
+    {dir:'东',   deg:'90°',  name:'明庶风', quote:'「明庶风居东方。」', gloss:'明庶，明白众物尽出。东风主生发，万物一齐冒尖。配二月，律中夹钟。'},
+    {dir:'东南', deg:'135°', name:'清明风', quote:'「清明风居东南维。」', gloss:'风清气明。《律书》说它「主风吹万物而西之」。配四月，律中仲吕。'},
+    {dir:'南',   deg:'180°', name:'景风',   quote:'「景风居南方。」', gloss:'景，大也、明也。阳气至此而盛，南风长养万物。配五月。'},
+    {dir:'西南', deg:'225°', name:'凉风',   quote:'「凉风居西南维。」', gloss:'凉风一动，万物之气收敛成熟，收获在即。配六月，律中林钟。'},
+    {dir:'西',   deg:'270°', name:'阊阖风', quote:'「阊阖风居西方。」', gloss:'阊阖，本意天门。西风一起，秋意即深，万物收敛。配九月，律中无射。'},
+    {dir:'西北', deg:'315°', name:'不周风', quote:'「不周风居西北。」', gloss:'不周，言其不全。相传西北隅阳气不至，风寒而急，万物闭藏。配十月，律中应钟。'}
+  ];
+  var GR = [
+    {dir:'北',   name:'Boreas',   zh:'玻瑞阿斯', gloss:'寒冷的北风，冬神与色雷斯的象征。'},
+    {dir:'东北', name:'Kaikias',  zh:'卡伊基阿斯', gloss:'凛冽的东北风。'},
+    {dir:'东',   name:'Apeliotes',zh:'阿佩洛特斯', gloss:'温和的东风，从海上来。'},
+    {dir:'东南', name:'Euros',    zh:'欧罗斯',   gloss:'常带来雨水的东南风。'},
+    {dir:'南',   name:'Notos',    zh:'诺托斯',   gloss:'湿热多雨的南风。'},
+    {dir:'西南', name:'Libs',     zh:'利布斯',   gloss:'西南风，罗马人亦以之带来秋雨。'},
+    {dir:'西',   name:'Zephyros', zh:'泽费罗斯', gloss:'西风，春的信使，诸风中最温柔的一位。'},
+    {dir:'西北', name:'Skiron',   zh:'斯基龙',   gloss:'西北风，常携风暴而来。'}
+  ];
+
+  /* ---------- 罗盘交互 ---------- */
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var CX = 230, CY = 230, R1 = 60, R2 = 178;
+  var vaneG = document.getElementById('vaneG');
+  var windName = document.getElementById('windName');
+  var windMeta = document.getElementById('windMeta');
+  var sectorsG = document.getElementById('sectors');
+  var cur = 270;            // 连续角度（可绕多圈）
+  var lastUser = 0;
+
+  function pt(r, deg){
+    var a = deg * Math.PI / 180;
+    return [CX + r * Math.sin(a), CY - r * Math.cos(a)];
+  }
+  function fmt(p){ return p[0].toFixed(2) + ',' + p[1].toFixed(2); }
+
+  /* 生成八个可点击扇区与刻度线 */
+  for (var i = 0; i < 8; i++){
+    var deg = i * 45;
+    var s = deg - 22.5, e = deg + 22.5;
+    var path = document.createElementNS(SVGNS, 'path');
+    path.setAttribute('d',
+      'M' + fmt(pt(R2, s)) +
+      ' A' + R2 + ',' + R2 + ' 0 0 1 ' + fmt(pt(R2, e)) +
+      ' L' + fmt(pt(R1, e)) +
+      ' A' + R1 + ',' + R1 + ' 0 0 0 ' + fmt(pt(R1, s)) + ' Z');
+    path.setAttribute('class', 'sector');
+    path.setAttribute('tabindex', '0');
+    path.setAttribute('role', 'button');
+    var w = WINDS[i];
+    path.setAttribute('aria-label', '设定风向：' + w.dir + '，' + w.name + '，' + deg + '度');
+    (function(d){
+      path.addEventListener('click', function(){ setWind(d, true); });
+      path.addEventListener('keydown', function(ev){
+        if (ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); setWind(d, true); }
+      });
+    })(deg);
+    sectorsG.appendChild(path);
+
+    var tick = document.createElementNS(SVGNS, 'line');
+    tick.setAttribute('x1', pt(150, e)[0]); tick.setAttribute('y1', pt(150, e)[1]);
+    tick.setAttribute('x2', pt(166, e)[0]); tick.setAttribute('y2', pt(166, e)[1]);
+    tick.setAttribute('stroke', 'rgba(233,228,212,.35)');
+    tick.setAttribute('stroke-width', '1');
+    sectorsG.appendChild(tick);
+  }
+
+  function shortest(from, to){
+    var d = ((to - from) % 360 + 540) % 360 - 180;
+    return from + d;
+  }
+  function setWind(deg, user){
+    var n = ((deg % 360) + 360) % 360;
+    cur = shortest(cur, n);
+    vaneG.style.transform = 'rotate(' + cur + 'deg)';
+    var w = WINDS[Math.round(n / 45) % 8];
+    windName.textContent = w.name;
+    windMeta.textContent = w.dir + ' · ' + n + '°';
+    if (user) lastUser = Date.now();
+  }
+
+  document.getElementById('btnGust').addEventListener('click', function(){
+    setWind(Math.floor(Math.random() * 8) * 45, true);
+  });
+
+  /* 自动微风：每 4.5 秒随机游走（用户操作后暂停 9 秒） */
+  if (!RM){
+    setInterval(function(){
+      if (Date.now() - lastUser < 9000) return;
+      var step = (15 + Math.random() * 55) * (Math.random() < 0.5 ? -1 : 1);
+      setWind(cur + step, false);
+    }, 4500);
+  }
+
+  /* ---------- 八风网格 ---------- */
+  var grid = document.getElementById('windsGrid');
+  var btnCN = document.getElementById('btnCN');
+  var btnGR = document.getElementById('btnGR');
+
+  function renderCN(){
+    var html = '';
+    for (var i = 0; i < CN.length; i++){
+      var c = CN[i];
+      html += '<article class="wind-card">' +
+        '<div class="wc-top"><span class="wc-dir">' + c.dir + '</span><span class="wc-deg">' + c.deg + '</span></div>' +
+        '<h3 class="wc-name">' + c.name + '</h3>' +
+        '<p class="wc-quote">' + c.quote + '<cite>——《史记·律书》</cite></p>' +
+        '<p class="wc-gloss">' + c.gloss + '</p>' +
+        '</article>';
+    }
+    grid.innerHTML = html;
+  }
+  function renderGR(){
+    var html = '';
+    for (var i = 0; i < GR.length; i++){
+      var g = GR[i];
+      html += '<article class="wind-card">' +
+        '<div class="wc-top"><span class="wc-dir">' + g.dir + '</span></div>' +
+        '<h3 class="wc-name serif">' + g.name + '</h3>' +
+        '<p class="wc-latin">' + g.zh + '</p>' +
+        '<p class="wc-gloss">' + g.gloss + '</p>' +
+        '</article>';
+    }
+    grid.innerHTML = html;
+  }
+  btnCN.addEventListener('click', function(){
+    btnCN.classList.add('active'); btnGR.classList.remove('active');
+    btnCN.setAttribute('aria-selected','true'); btnGR.setAttribute('aria-selected','false');
+    renderCN();
+  });
+  btnGR.addEventListener('click', function(){
+    btnGR.classList.add('active'); btnCN.classList.remove('active');
+    btnGR.setAttribute('aria-selected','true'); btnCN.setAttribute('aria-selected','false');
+    renderGR();
+  });
+  renderCN();
+
+  /* ---------- 滚动显现 ---------- */
+  var reveals = document.querySelectorAll('.reveal');
+  if (RM || !('IntersectionObserver' in window)){
+    for (var j = 0; j < reveals.length; j++) reveals[j].classList.add('in');
+  } else {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting){
+          en.target.classList.add('in');
+          io.unobserve(en.target);
+        }
+      });
+    }, {threshold: 0.12});
+    for (var k = 0; k < reveals.length; k++) io.observe(reveals[k]);
+  }
+})();
+</script>
+</body>
+</html>

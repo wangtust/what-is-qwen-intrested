@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>手谈 · 围棋的十九道人间</title>
+<meta name="description" content="一张棋盘的黑白人间：规则、四千年棋史、围棋十诀、本手俗手妙手、名局与机器时代。">
+<style>
+  :root{
+    --paper:#f6f1e6;
+    --paper2:#efe6d3;
+    --ink:#221c15;
+    --ink2:#4c4336;
+    --ink3:#7a6f5d;
+    --wood:#e2b877;
+    --wood2:#d2a05a;
+    --line:#6c4f28;
+    --seal:#b23a2f;
+    --seal2:#8f2c23;
+    --gold:#a8823c;
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",SimSun,serif;
+    --kai:"Kaiti SC","KaiTi","STKaiti","Noto Serif SC",serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:var(--serif);
+    color:var(--ink);
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(178,58,47,.06), transparent 60%),
+      radial-gradient(900px 500px at -10% 30%, rgba(168,130,60,.07), transparent 55%),
+      var(--paper);
+    line-height:1.85;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--seal);color:#fff}
+
+  .wrap{max-width:1060px;margin:0 auto;padding:0 22px}
+
+  /* ============ 顶栏 ============ */
+  nav{
+    position:sticky;top:0;z-index:50;
+    backdrop-filter:blur(8px);
+    background:linear-gradient(to bottom, rgba(246,241,230,.92), rgba(246,241,230,.75));
+    border-bottom:1px solid rgba(108,79,40,.18);
+  }
+  nav .bar{display:flex;align-items:center;justify-content:space-between;height:56px}
+  nav .brand{display:flex;align-items:center;gap:10px;font-family:var(--kai);font-size:18px;letter-spacing:.14em}
+  nav .brand .dot{width:14px;height:14px;border-radius:50%;
+    background:radial-gradient(circle at 32% 30%,#5a5a5a,#111 70%);
+    box-shadow:0 1px 2px rgba(0,0,0,.4)}
+  nav ul{display:flex;gap:2px;list-style:none}
+  nav a{color:var(--ink2);text-decoration:none;font-size:14px;padding:7px 11px;border-radius:6px;letter-spacing:.08em;transition:.2s}
+  nav a:hover{background:rgba(178,58,47,.1);color:var(--seal2)}
+  @media (max-width:760px){nav ul{display:none}}
+
+  /* ============ 头部 ============ */
+  header{padding:74px 0 40px;position:relative;overflow:hidden}
+  .hero{display:grid;grid-template-columns:1fr auto;gap:36px;align-items:center}
+  .hero .kick{color:var(--seal2);letter-spacing:.5em;font-size:14px;margin-bottom:18px}
+  .hero h1{font-family:var(--kai);font-weight:700;line-height:1.05;font-size:clamp(52px,9vw,104px);letter-spacing:.04em}
+  .hero h1 .v{writing-mode:vertical-rl;text-orientation:upright;display:inline-block;margin-right:18px;
+    text-shadow:2px 3px 0 rgba(178,58,47,.12)}
+  .hero .sub{margin-top:20px;font-size:clamp(17px,2.4vw,22px);color:var(--ink2);max-width:34em}
+  .hero .meta{margin-top:26px;display:flex;gap:26px;flex-wrap:wrap;color:var(--ink3);font-size:14px}
+  .hero .meta b{display:block;font-size:26px;color:var(--ink);font-family:var(--kai)}
+  .seal{
+    width:120px;height:120px;border-radius:14px;background:var(--seal);color:#fff;
+    display:flex;align-items:center;justify-content:center;flex-direction:column;
+    font-family:var(--kai);font-size:34px;line-height:1.1;letter-spacing:.05em;
+    transform:rotate(-4deg);box-shadow:0 8px 22px rgba(178,58,47,.35), inset 0 0 0 3px rgba(255,255,255,.85), inset 0 0 0 6px var(--seal);
+    justify-self:end;
+  }
+  .seal small{font-size:13px;letter-spacing:.3em;margin-top:6px;opacity:.9}
+  @media (max-width:760px){
+    .hero{grid-template-columns:1fr}
+    .seal{justify-self:start;width:96px;height:96px;font-size:26px}
+  }
+
+  /* ============ 棋盘 ============ */
+  .boardband{padding:18px 0 60px}
+  .boardcard{
+    background:linear-gradient(160deg,#fff9ee,#f3e7cf);
+    border:1px solid rgba(108,79,40,.22);
+    border-radius:18px;padding:26px;
+    box-shadow:0 20px 50px -30px rgba(60,40,10,.5);
+    display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:28px;align-items:center;
+  }
+  @media (max-width:860px){.boardcard{grid-template-columns:1fr}}
+  .boardbox{position:relative;width:100%;max-width:640px;margin:0 auto}
+  .boardbox svg{width:100%;height:auto;display:block;cursor:crosshair;border-radius:12px;
+    box-shadow:0 14px 34px -18px rgba(60,40,10,.6), inset 0 0 0 1px rgba(108,79,40,.25)}
+  .panel h3{font-family:var(--kai);font-size:22px;letter-spacing:.1em;margin-bottom:6px}
+  .panel .turn{display:flex;align-items:center;gap:10px;margin:14px 0 18px;font-size:15px;color:var(--ink2)}
+  .turnstone{width:22px;height:22px;border-radius:50%;box-shadow:0 2px 4px rgba(0,0,0,.35)}
+  .turnstone.b{background:radial-gradient(circle at 32% 30%,#666,#0c0c0c 72%)}
+  .turnstone.w{background:radial-gradient(circle at 32% 30%,#fff,#cfcfcf 78%);border:1px solid #bbb}
+  .moves{font-family:var(--kai);font-size:40px;color:var(--seal2);line-height:1}
+  .moves small{font-size:14px;color:var(--ink3);font-family:var(--serif);letter-spacing:.2em}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .btns button{
+    font-family:var(--serif);font-size:14px;letter-spacing:.1em;cursor:pointer;
+    padding:9px 16px;border-radius:8px;border:1px solid rgba(108,79,40,.4);
+    background:#fffdf7;color:var(--ink);transition:.2s;
+  }
+  .btns button:hover{background:var(--seal);border-color:var(--seal);color:#fff;transform:translateY(-1px)}
+  .panel .hint{margin-top:18px;font-size:13px;color:var(--ink3);border-top:1px dashed rgba(108,79,40,.3);padding-top:14px}
+
+  /* ============ 章节 ============ */
+  section{padding:64px 0}
+  .sec-head{display:flex;align-items:baseline;gap:16px;margin-bottom:12px}
+  .sec-head .num{font-family:var(--kai);color:var(--seal);font-size:15px;letter-spacing:.3em;white-space:nowrap}
+  .sec-head h2{font-family:var(--kai);font-size:clamp(28px,4.5vw,40px);letter-spacing:.06em}
+  .sec-lead{color:var(--ink2);max-width:46em;margin-bottom:34px}
+
+  .rule-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+  .rule{
+    background:#fffdf6;border:1px solid rgba(108,79,40,.18);border-radius:14px;padding:22px;
+    transition:.25s;position:relative;overflow:hidden;
+  }
+  .rule:hover{transform:translateY(-4px);box-shadow:0 16px 30px -20px rgba(60,40,10,.5);border-color:rgba(178,58,47,.4)}
+  .rule .t{font-family:var(--kai);font-size:20px;color:var(--seal2);margin-bottom:8px;letter-spacing:.06em}
+  .rule p{font-size:15px;color:var(--ink2)}
+  .alias{margin-top:26px;background:rgba(168,130,60,.09);border-left:3px solid var(--gold);
+    padding:16px 20px;border-radius:0 10px 10px 0;font-size:15px;color:var(--ink2)}
+  .alias b{color:var(--ink)}
+
+  .quote{
+    margin:44px auto;max-width:720px;text-align:center;font-family:var(--kai);
+    font-size:clamp(22px,3.6vw,32px);letter-spacing:.12em;color:var(--ink);position:relative;padding:0 30px;
+  }
+  .quote::before,.quote::after{content:"";position:absolute;top:50%;width:60px;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
+  .quote::before{left:-20px}.quote::after{right:-20px;transform:scaleX(-1)}
+  .quote .src{display:block;margin-top:12px;font-size:14px;color:var(--ink3);letter-spacing:.2em;font-family:var(--serif)}
+
+  /* 时间线 */
+  .timeline{position:relative;margin-left:8px;padding-left:28px;border-left:2px solid rgba(108,79,40,.25)}
+  .tl{position:relative;padding:0 0 30px}
+  .tl:last-child{padding-bottom:0}
+  .tl::before{content:"";position:absolute;left:-37px;top:6px;width:16px;height:16px;border-radius:50%;
+    background:radial-gradient(circle at 32% 30%,#555,#0c0c0c 72%);box-shadow:0 0 0 4px var(--paper),0 0 0 5px rgba(108,79,40,.3)}
+  .tl .era{font-family:var(--kai);color:var(--seal2);font-size:15px;letter-spacing:.14em}
+  .tl h4{font-family:var(--kai);font-size:21px;margin:2px 0 6px;letter-spacing:.04em}
+  .tl p{color:var(--ink2);font-size:15px;max-width:44em}
+
+  /* 十诀 */
+  .jue-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+  .jue{
+    background:linear-gradient(150deg,#2a231b,#1c1712);color:#f3e9d6;border-radius:12px;padding:20px 18px;
+    position:relative;transition:.25s;border:1px solid rgba(168,130,60,.35);
+  }
+  .jue:hover{transform:translateY(-4px);box-shadow:0 18px 30px -18px rgba(0,0,0,.6)}
+  .jue .no{position:absolute;top:12px;right:14px;font-size:12px;color:var(--gold);letter-spacing:.1em}
+  .jue .phrase{font-family:var(--kai);font-size:24px;letter-spacing:.14em;margin-bottom:8px;color:#fff}
+  .jue p{font-size:13px;color:#cbbfa8;line-height:1.7}
+
+  /* 三手 */
+  .three{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+  .hand{border-radius:14px;padding:26px;border:1px solid rgba(108,79,40,.2);background:#fffdf6;transition:.25s}
+  .hand:hover{transform:translateY(-4px);box-shadow:0 16px 30px -20px rgba(60,40,10,.5)}
+  .hand .big{font-family:var(--kai);font-size:44px;line-height:1;margin-bottom:14px}
+  .hand.ben .big{color:var(--ink)}
+  .hand.su .big{color:var(--ink3)}
+  .hand.miao .big{color:var(--seal)}
+  .hand p{font-size:15px;color:var(--ink2)}
+  .hand .tag{display:inline-block;margin-top:16px;font-size:12px;letter-spacing:.2em;color:var(--ink3);
+    border-top:1px dashed rgba(108,79,40,.35);padding-top:12px}
+
+  /* 名局 */
+  .games{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+  .game{background:#fffdf6;border:1px solid rgba(108,79,40,.18);border-radius:14px;padding:24px;transition:.25s;position:relative}
+  .game:hover{transform:translateY(-4px);box-shadow:0 18px 34px -22px rgba(60,40,10,.55);border-color:rgba(178,58,47,.4)}
+  .game .yr{font-family:var(--kai);color:var(--seal2);font-size:14px;letter-spacing:.16em}
+  .game h4{font-family:var(--kai);font-size:23px;margin:4px 0 10px;letter-spacing:.04em}
+  .game p{font-size:15px;color:var(--ink2)}
+  .game .who{margin-top:14px;font-size:13px;color:var(--ink3);letter-spacing:.06em}
+
+  /* 终章 */
+  .ending{background:linear-gradient(160deg,#221c15,#171310);color:#e9dfc9;border-radius:20px;padding:56px 40px;position:relative;overflow:hidden}
+  .ending::before{content:"弈";position:absolute;right:-30px;bottom:-60px;font-family:var(--kai);font-size:320px;color:rgba(233,223,201,.05);line-height:1}
+  .ending h2{font-family:var(--kai);font-size:clamp(28px,4.5vw,40px);letter-spacing:.08em;margin-bottom:18px;color:#fff}
+  .ending p{max-width:46em;color:#cfc4ab;font-size:16px;margin-bottom:16px}
+  .ending .end-quote{margin-top:30px;font-family:var(--kai);font-size:clamp(20px,3.4vw,28px);letter-spacing:.16em;color:#fff}
+  .ending .end-quote span{color:var(--seal)}
+
+  footer{padding:40px 0 60px;text-align:center;color:var(--ink3);font-size:13px;letter-spacing:.14em}
+  footer .stone-row{display:flex;justify-content:center;gap:8px;margin-bottom:16px}
+  footer .stone-row i{width:12px;height:12px;border-radius:50%;display:inline-block}
+  footer .stone-row .b{background:radial-gradient(circle at 32% 30%,#555,#0c0c0c 72%)}
+  footer .stone-row .w{background:radial-gradient(circle at 32% 30%,#fff,#cfcfcf 78%);border:1px solid #bbb}
+
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap bar">
+    <div class="brand"><span class="dot"></span>手谈 · 十九道</div>
+    <ul>
+      <li><a href="#shou">手谈</a></li>
+      <li><a href="#shi">棋史</a></li>
+      <li><a href="#jue">棋诀</a></li>
+      <li><a href="#san">三手</a></li>
+      <li><a href="#ju">名局</a></li>
+      <li><a href="#tian">天元</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header>
+  <div class="wrap hero">
+    <div>
+      <div class="kick">网 页 工 厂 · Q F 工 位</div>
+      <h1><span class="v">手谈</span>围棋的十九道人间</h1>
+      <p class="sub">黑白之间，自有山河。一张棋盘、三百六十一路，从尧舜的传说一路下到机器时代——这是关于围棋的一页小史，也是一次可以亲手落子的邀请。</p>
+      <div class="meta">
+        <div><b>19×19</b>棋盘交叉点</div>
+        <div><b>361</b>路纵横</div>
+        <div><b>约4000年</b>传说之始</div>
+        <div><b>10<sup>170</sup>+</b>合法变化</div>
+      </div>
+    </div>
+    <div class="seal">手谈<small>坐隐</small></div>
+  </div>
+</header>
+
+<!-- ============ 可落子的棋盘 ============ -->
+<div class="boardband">
+  <div class="wrap">
+    <div class="boardcard">
+      <div class="boardbox">
+        <svg id="goban" viewBox="0 0 760 760" role="img" aria-label="十九路围棋棋盘，点击交叉点落子"></svg>
+      </div>
+      <div class="panel">
+        <h3>请落子</h3>
+        <div class="turn">轮到 <span class="turnstone b" id="turnStone"></span><span id="turnText">黑棋</span></div>
+        <div class="moves"><span id="moveCount">0</span> <small>手</small></div>
+        <div class="btns">
+          <button id="btnPreset">示例布局</button>
+          <button id="btnUndo">悔一手</button>
+          <button id="btnClear">清空棋盘</button>
+        </div>
+        <p class="hint">点击任意交叉点即可落子，黑白轮流。围棋不用记分数、不用背棋谱——它把世界简化成「围」与「被围」，剩下的交给判断。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 壹 · 手谈 ============ -->
+<section id="shou">
+  <div class="wrap">
+    <div class="sec-head"><span class="num">壹</span><h2>手谈 · 一张棋盘的语法</h2></div>
+    <p class="sec-lead">围棋大概是世界上规则最少、变化最多的游戏。黑白两色，轮流落子，气尽则提，围地多者胜。几条简单的规则，长出了一片装得下山河的棋盘。</p>
+    <div class="rule-grid">
+      <div class="rule"><div class="t">棋盘 · 十九道</div><p>纵横各十九路，三百六十一个交叉点。中央一点叫「天元」。棋子落在点上，不落格里。</p></div>
+      <div class="rule"><div class="t">气与提</div><p>棋子直线紧邻的空点叫「气」。一块棋的气被对方围尽，就整块被提离棋盘——这是围棋唯一的吃子方式。</p></div>
+      <div class="rule"><div class="t">围地</div><p>终局时围住空点（地）多者胜。棋谚说「金角银边草肚皮」：角上最容易围地，边上次之，腹中最难。</p></div>
+      <div class="rule"><div class="t">贴目</div><p>黑棋先行占便宜，所以要「贴还」白棋一定目数。中国规则黑贴三又四分之三子，其余赛例各有贴目。</p></div>
+    </div>
+    <div class="alias">
+      魏晋名士管它叫<b>「手谈」</b>——以手代言，不着一字；也叫<b>「坐隐」</b>，坐隐于棋，可避世忧。宋人戏称<b>「木野狐」</b>，言其迷人如狐；黑白棋子如乌鹭翻飞，又别名<b>「乌鹭」</b>。一颗棋子的好名字，比棋还多。
+    </div>
+    <div class="quote">忘忧清乐在枰棋<span class="src">—— 宋徽宗</span></div>
+  </div>
+</section>
+
+<!-- ============ 贰 · 棋史 ============ -->
+<section id="shi">
+  <div class="wrap">
+    <div class="sec-head"><span class="num">贰</span><h2>棋史 · 四千年的黑白</h2></div>
+    <p class="sec-lead">从上古的传说，到战国的弈秋，到江户城的将军，再到今天与机器对坐——围棋下的每一步，都踩在人间的时间上。</p>
+    <div class="timeline">
+      <div class="tl"><div class="era">传说 · 尧舜</div><h4>尧造围棋，以教丹朱</h4><p>古籍里托名上古的传说：尧为开导愚顽的儿子丹朱，造了围棋。距今约四千年，真伪已不可考，但中国人愿意把棋的源头，安在「教子」这件事上。</p></div>
+      <div class="tl"><div class="era">战国 · 弈秋</div><h4>通国之善弈者</h4><p>《孟子》记下弈秋教棋的故事：两人同学，一人专心，一人想着天鹅拉弓，结果自然不同。《论语》也早说过「博弈犹贤乎已」——下棋总比吃饱了混日子强。</p></div>
+      <div class="tl"><div class="era">两汉 · 棋赋</div><h4>手谈入赋</h4><p>马融作《围棋赋》，把棋盘上的胜负写进汉家文章。围棋不再只是戏，开始有了「艺」的身份。</p></div>
+      <div class="tl"><div class="era">魏晋 · 九品</div><h4>棋品与人品</h4><p>立棋品九级，以品评人。手谈、坐隐成为名士风流的一部分，棋盘边坐着清谈，也坐着乱世里的一点从容。</p></div>
+      <div class="tl"><div class="era">唐 · 棋待诏</div><h4>宫廷里的棋</h4><p>唐代设「棋待诏」，棋手入宫供奉。托名国手王积薪的《围棋十诀》流传至今，把棋理凝成十句口诀。</p></div>
+      <div class="tl"><div class="era">宋 · 忘忧清乐</div><h4>最早的棋谱书</h4><p>宋代刊行《忘忧清乐集》，是现存最早的围棋谱专书。徽宗一句「忘忧清乐在枰棋」，说尽了这张棋盘的慰藉。</p></div>
+      <div class="tl"><div class="era">明清 · 当湖</div><h4>范施对决</h4><p>清初黄龙士称国手；乾隆年间，范西屏与施襄夏战于浙江当湖，所留「当湖十局」被誉为弈史巅峰，针尖对麦芒，处处见功力。</p></div>
+      <div class="tl"><div class="era">江户 · 本因坊</div><h4>将军面前的年度大赛</h4><p>日本立本因坊、安井、井上、入户四家，道策被尊为「棋圣」。每年在江户城对局的「御城棋」，成了棋手们名留青史的战场。</p></div>
+      <div class="tl"><div class="era">近现代 · 昭和</div><h4>东渡的棋圣</h4><p>吴清源东渡日本，以胆敢落星、小目的「新布局」震动棋坛，又在一场场残酷的十番棋里击退日本超一流高手，人称「昭和棋圣」。1990年代，少年李昌镐以「石佛」之名席卷棋坛。</p></div>
+      <div class="tl"><div class="era">当代 · 机器</div><h4>对坐的不是人</h4><p>2016年 AlphaGo 对李世石，2017年对柯洁。机器赢了之后，人类没有丢掉棋盘，而是重新审视它——这一章，还在下。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 叁 · 棋诀 ============ -->
+<section id="jue">
+  <div class="wrap">
+    <div class="sec-head"><span class="num">叁</span><h2>棋诀 · 十句话里的胜负</h2></div>
+    <p class="sec-lead">托名唐代国手王积薪的《围棋十诀》，每句五个字，把胜负道理说尽。它下的是棋，教的却是分寸、取舍与进退。</p>
+    <div class="jue-grid">
+      <div class="jue"><span class="no">一</span><div class="phrase">不得贪胜</div><p>贪胜者往往冒进，优势时最易出错。赢，是水到渠成，不是强取。</p></div>
+      <div class="jue"><span class="no">二</span><div class="phrase">入界宜缓</div><p>深入对方地盘要慢慢来，急转入侵，反被围歼。</p></div>
+      <div class="jue"><span class="no">三</span><div class="phrase">攻彼顾我</div><p>进攻时也要回头看自己的破绽，别顾头不顾腚。</p></div>
+      <div class="jue"><span class="no">四</span><div class="phrase">弃子争先</div><p>该弃的子要舍得弃，用几颗子换一个先手，是赚的。</p></div>
+      <div class="jue"><span class="no">五</span><div class="phrase">舍小取大</div><p>不计较局部小利，全局的大处才是目的。</p></div>
+      <div class="jue"><span class="no">六</span><div class="phrase">逢危须弃</div><p>危险时果断放弃，越舍不得，陷得越深。</p></div>
+      <div class="jue"><span class="no">七</span><div class="phrase">慎勿轻速</div><p>落子要慎重，轻率的一手，可能输掉一整局。</p></div>
+      <div class="jue"><span class="no">八</span><div class="phrase">动须相应</div><p>每颗子都要有呼应，孤军深入，必被分割。</p></div>
+      <div class="jue"><span class="no">九</span><div class="phrase">彼强自保</div><p>对方强大时先稳固自己，不必硬碰硬。</p></div>
+      <div class="jue"><span class="no">十</span><div class="phrase">势孤取和</div><p>形势孤立时，寻求转换与妥协，求和也是智慧。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 肆 · 三手 ============ -->
+<section id="san">
+  <div class="wrap">
+    <div class="sec-head"><span class="num">肆</span><h2>三手 · 本手 · 俗手 · 妙手</h2></div>
+    <p class="sec-lead">围棋里有三种「手」——也就是三种下法。2022年高考作文，恰好就用这三个词命题。原来最深的棋理，也最像做人。</p>
+    <div class="three">
+      <div class="hand ben"><div class="big">本手</div><p>合乎棋理的正着，是基本功，是日复一日的积累。它不惊艳，却最可靠。没有本手，一切花哨都是空中楼阁。</p><span class="tag">日拱一卒 · 不期速成</span></div>
+      <div class="hand su"><div class="big">俗手</div><p>看似合理、实则受损的棋。贪眼前的小利，坏了全局的形势。俗手最隐蔽——因为它看起来「也还行」。</p><span class="tag">贪一时之得 · 失大局之势</span></div>
+      <div class="hand miao"><div class="big">妙手</div><p>出人意料的灵光一现，往往是一锤定音的一手。但妙手从不凭空而来，它总是从扎实的本手里，长出来的那朵花。</p><span class="tag">厚积 · 薄发</span></div>
+    </div>
+    <div class="quote">未看妙手，先修本手<span class="src">—— 一句棋话，也像一句人生</span></div>
+  </div>
+</section>
+
+<!-- ============ 伍 · 名局 ============ -->
+<section id="ju">
+  <div class="wrap">
+    <div class="sec-head"><span class="num">伍</span><h2>名局 · 谱里的人间</h2></div>
+    <p class="sec-lead">棋谱是死的，下棋的人是活的。几局被反复提起的棋，背后都是几张脸、几段心事、几个时代。</p>
+    <div class="games">
+      <div class="game"><div class="yr">清 · 乾隆年间</div><h4>当湖十局</h4><p>范西屏与施襄夏在浙江当湖对弈，留下十局谱。两位国手针锋相对，每一手都见功底，被后世推为弈史巅峰。</p><div class="who">范西屏 ⇄ 施襄夏</div></div>
+      <div class="game"><div class="yr">1846 · 御城棋</div><h4>耳赤之局</h4><p>秀策在御城棋上走出一手被后世称为「耳赤之妙手」的棋。据说连旁观者都羞得红了脸——这一手，太出人意料。</p><div class="who">秀策 · 幕末棋士</div></div>
+      <div class="game"><div class="yr">1939–1956</div><h4>十番棋</h4><p>十番棋是把你打到降级的残酷系列赛。吴清源东渡日本，一路击溃多位超一流高手，用棋盘站住了「昭和棋圣」之名。</p><div class="who">吴清源</div></div>
+      <div class="game"><div class="yr">1990年代</div><h4>石佛</h4><p>少年成名的李昌镐面无表情，被叫作「石佛」。他靠官子的精算与磐石般的实力，一个人统治了一个时代。</p><div class="who">李昌镐</div></div>
+      <div class="game"><div class="yr">2016 · 首尔</div><h4>神之一手</h4><p>AlphaGo 对李世石的第二局，李世石白78一「挖」，是全局最出人意料的一击，被称作人类 against 机器的神之一手。</p><div class="who">李世石 ⇄ AlphaGo</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 终 · 天元 ============ -->
+<section id="tian">
+  <div class="wrap">
+    <div class="ending">
+      <h2>天元 · 机器学会之后</h2>
+      <p>机器赢了之后，人类并没有抛弃围棋，反而重新爱上了它。AlphaGo 教给我们许多从前想都不敢想的下法，也提醒我们一件事：棋盘的意义，从来不只是胜负。</p>
+      <p>三百六十一个交叉点，装得下胜负，也装得下人心、时间，和那句「手谈」。千年前的人坐在松树下对弈，今天的人坐在屏幕前对弈——变的是棋盘的样子，不变的是两个人隔着黑白，认真相处的那段时间。</p>
+      <p>局会终，谱会旧，但总有人愿意在下一个黄昏，重新摆开一张棋盘。</p>
+      <div class="end-quote">手谈未了，<span>黑白又新</span>。</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="stone-row"><i class="b"></i><i class="w"></i><i class="b"></i><i class="w"></i><i class="b"></i></div>
+  <div>网页工厂 · QF 工位 · 单文件 · 无外部依赖</div>
+</footer>
+
+<script>
+(function(){
+  var svg = document.getElementById('goban');
+  var NS = 'http://www.w3.org/2000/svg';
+  var N = 19, PAD = 40, SIZE = 760;
+  var GAP = (SIZE - 2*PAD) / (N-1);
+  var board = [];        // board[row][col] = null | 'b' | 'w'
+  var stack = [];        // move history for undo
+  var current = 'b';
+  var stoneLayer, ghost;
+
+  function el(name, attrs){
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  function X(c){ return PAD + c*GAP; }
+  function Y(r){ return PAD + r*GAP; }
+
+  function build(){
+    // 木质棋盘底
+    var defs = el('defs',{});
+    defs.innerHTML =
+      '<linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">'+
+        '<stop offset="0" stop-color="#e8c07f"/><stop offset="1" stop-color="#d3a05a"/>'+
+      '</linearGradient>'+
+      '<radialGradient id="sb" cx="0.32" cy="0.30" r="0.75">'+
+        '<stop offset="0" stop-color="#6a6a6a"/><stop offset="1" stop-color="#0b0b0b"/>'+
+      '</radialGradient>'+
+      '<radialGradient id="sw" cx="0.32" cy="0.30" r="0.75">'+
+        '<stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c9c9c9"/>'+
+      '</radialGradient>';
+    svg.appendChild(defs);
+    svg.appendChild(el('rect',{x:0,y:0,width:SIZE,height:SIZE,fill:'url(#wood)',rx:12}));
+
+    // 网格线
+    var grid = el('g',{stroke:'#5c421f','stroke-width':1.4});
+    for (var i=0;i<N;i++){
+      grid.appendChild(el('line',{x1:X(0),y1:Y(i),x2:X(N-1),y2:Y(i)}));
+      grid.appendChild(el('line',{x1:X(i),y1:Y(0),x2:X(i),y2:Y(N-1)}));
+    }
+    svg.appendChild(grid);
+
+    // 星位
+    var stars=[3,9,15];
+    stars.forEach(function(r){stars.forEach(function(c){
+      svg.appendChild(el('circle',{cx:X(c),cy:Y(r),r:4,fill:'#5c421f'}));
+    });});
+
+    // 坐标刻度（围棋惯例跳过字母 I）
+    var letters='ABCDEFGHJKLMNOPQRST';
+    for (var i=0;i<N;i++){
+      var t1=el('text',{x:X(i),y:PAD-14,'text-anchor':'middle','font-size':13,fill:'rgba(60,40,10,.5)','font-family':'serif'});
+      t1.textContent=letters[i];
+      svg.appendChild(t1);
+      var t2=el('text',{x:PAD-16,y:Y(i)+4,'text-anchor':'middle','font-size':13,fill:'rgba(60,40,10,.5)','font-family':'serif'});
+      t2.textContent=(N-i);
+      svg.appendChild(t2);
+    }
+
+    stoneLayer = el('g',{});
+    svg.appendChild(stoneLayer);
+
+    ghost = el('circle',{r:GAP*0.46,fill:'rgba(0,0,0,.28)',visibility:'hidden','pointer-events':'none'});
+    svg.appendChild(ghost);
+
+    svg.addEventListener('mousemove', onMove);
+    svg.addEventListener('mouseleave', function(){ ghost.setAttribute('visibility','hidden'); });
+    svg.addEventListener('click', onClick);
+
+    resetBoard();
+  }
+
+  function onMove(ev){
+    var p = toInter(ev);
+    if(!p){ ghost.setAttribute('visibility','hidden'); return; }
+    ghost.setAttribute('cx', X(p.c));
+    ghost.setAttribute('cy', Y(p.r));
+    ghost.setAttribute('fill', current==='b' ? 'rgba(0,0,0,.30)' : 'rgba(255,255,255,.55)');
+    ghost.setAttribute('visibility', board[p.r][p.c] ? 'hidden' : 'visible');
+  }
+
+  function toInter(ev){
+    var rect = svg.getBoundingClientRect();
+    var sx = SIZE/rect.width, sy = SIZE/rect.height;
+    var x = (ev.clientX-rect.left)*sx, y=(ev.clientY-rect.top)*sy;
+    var c = Math.round((x-PAD)/GAP), r = Math.round((y-PAD)/GAP);
+    if(c<0||c>=N||r<0||r>=N) return null;
+    // 距离太远不响应
+    if(Math.abs(x-X(c))>GAP*0.48 || Math.abs(y-Y(r))>GAP*0.48) return null;
+    return {r:r,c:c};
+  }
+
+  function onClick(ev){
+    var p = toInter(ev);
+    if(!p) return;
+    if(board[p.r][p.c]) return; // 已有子
+    place(p.r,p.c,current);
+    current = (current==='b')?'w':'b';
+    updateTurn();
+  }
+
+  function place(r,c,color){
+    board[r][c]=color;
+    stack.push({r:r,c:c});
+    var s = el('circle',{cx:X(c),cy:Y(r),r:GAP*0.47,
+      fill: color==='b'?'url(#sb)':'url(#sw)',
+      stroke: color==='w'?'#999':'none','stroke-width':color==='w'?1:0});
+    s.style.filter='drop-shadow(0 2px 2px rgba(0,0,0,.35))';
+    stoneLayer.appendChild(s);
+    updateCount();
+  }
+
+  function updateTurn(){
+    var st=document.getElementById('turnStone');
+    st.className='turnstone '+(current==='b'?'b':'w');
+    document.getElementById('turnText').textContent = current==='b'?'黑棋':'白棋';
+  }
+  function updateCount(){
+    document.getElementById('moveCount').textContent = stack.length;
+  }
+
+  function resetBoard(){
+    board=[];
+    for(var r=0;r<N;r++){ board.push([]); for(var c=0;c<N;c++) board[r].push(null); }
+    stack=[]; current='b';
+    if(stoneLayer) stoneLayer.innerHTML='';
+    updateTurn(); updateCount();
+  }
+
+  function preset(){
+    resetBoard();
+    // 四角星位开局，黑白相间，作为示例
+    [[3,3,'b'],[15,3,'w'],[3,15,'w'],[15,15,'b']].forEach(function(pt){
+      place(pt[0],pt[1],pt[2]);
+    });
+    current='b'; updateTurn();
+  }
+
+  function undo(){
+    if(!stack.length) return;
+    var m = stack.pop();
+    board[m.r][m.c]=null;
+    // 重绘：简单起见清空所有子再按 stack 重画
+    stoneLayer.innerHTML='';
+    stack.forEach(function(mm){
+      var s=el('circle',{cx:X(mm.c),cy:Y(mm.r),r:GAP*0.47,
+        fill: board[mm.r][mm.c]==='b'?'url(#sb)':'url(#sw)',
+        stroke: board[mm.r][mm.c]==='w'?'#999':'none','stroke-width':board[mm.r][mm.c]==='w'?1:0});
+      s.style.filter='drop-shadow(0 2px 2px rgba(0,0,0,.35))';
+      stoneLayer.appendChild(s);
+    });
+    current = (stack.length%2===0)?'b':'w';
+    updateTurn(); updateCount();
+  }
+
+  document.getElementById('btnPreset').addEventListener('click',preset);
+  document.getElementById('btnUndo').addEventListener('click',undo);
+  document.getElementById('btnClear').addEventListener('click',resetBoard);
+
+  build();
+})();
+</script>
+</body>
+</html>

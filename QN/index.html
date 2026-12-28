@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>梯田：大地上的指纹</title>
+<meta name="description" content="梯田不是大地的装饰，而是一套把水、土、人和时间一起嵌进山坡的生存技术。">
+<style>
+  :root{
+    --paper:#f6f1e4;
+    --paper-2:#efe7d2;
+    --ink:#2e2618;
+    --ink-soft:#5c5140;
+    --line:#d9cdb2;
+    --accent:#8a5a2b;
+    --water:#5f93a8;
+    --leaf:#4d7c3f;
+    --gold:#c99a3f;
+    --card:#fbf7ec;
+    --serif:"Noto Serif SC","Songti SC","STSong","SimSun",Georgia,serif;
+    --sans:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,sans-serif;
+  }
+  /* ---- 季节色板（主视觉梯田用）---- */
+  body[data-season="spring"]{
+    --c1:#e6f0d8;--c2:#d2e6c2;--c3:#b9d8a9;--c4:#9cc98f;--c5:#7fba77;
+    --c6:#63a661;--c7:#4d8f50;--c8:#3b7742;--c9:#2d5f35;--c10:#214a29;
+    --sky:#eaf4ee;--far:#cfe0d6;
+  }
+  body[data-season="summer"]{
+    --c1:#d4e8c0;--c2:#bcd9a4;--c3:#a0c987;--c4:#82b76d;--c5:#64a455;
+    --c6:#4c8f42;--c7:#3a7734;--c8:#2c5f28;--c9:#214b1e;--c10:#173a15;
+    --sky:#e0f0e0;--far:#c0d8c2;
+  }
+  body[data-season="autumn"]{
+    --c1:#f6e9c0;--c2:#eeda9e;--c3:#e2c678;--c4:#d4ae55;--c5:#c29440;
+    --c6:#a97a30;--c7:#8f6025;--c8:#74491d;--c9:#5a3717;--c10:#422711;
+    --sky:#f8eed6;--far:#e6d4ae;
+  }
+  body[data-season="winter"]{
+    --c1:#eef3f4;--c2:#dde8ea;--c3:#c8dade;--c4:#b0c8d0;--c5:#97b4c0;
+    --c6:#7d9fb0;--c7:#65879a;--c8:#4f6f82;--c9:#3c5666;--c10:#2b404d;
+    --sky:#e9eff2;--far:#d6e0e6;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:var(--sans);
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.85;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:#e5d9b8}
+
+  /* ---------- 主视觉 ---------- */
+  .hero{
+    position:relative;
+    min-height:94vh;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+  .terraces{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    display:block;
+  }
+  .shimmer{fill:#fff;opacity:.2;animation:shimmer 6s ease-in-out infinite}
+  .shimmer:nth-of-type(2){animation-delay:1.2s}
+  .shimmer:nth-of-type(3){animation-delay:2.4s}
+  .shimmer:nth-of-type(4){animation-delay:.6s}
+  .shimmer:nth-of-type(5){animation-delay:3s}
+  @keyframes shimmer{0%,100%{opacity:.1}50%{opacity:.34}}
+
+  .hero-inner{
+    position:relative;
+    z-index:2;
+    width:100%;
+    max-width:1080px;
+    margin:0 auto;
+    padding:13vh 28px 0;
+    text-align:center;
+  }
+  .kicker{
+    display:inline-block;
+    font-size:.85rem;
+    letter-spacing:.4em;
+    text-indent:.4em;
+    color:#6b5c3f;
+    border:1px solid #c9b98f;
+    border-radius:999px;
+    padding:.35em 1.2em;
+    background:rgba(255,252,240,.55);
+    backdrop-filter:blur(2px);
+  }
+  .hero h1{
+    font-family:var(--serif);
+    font-weight:700;
+    font-size:clamp(2.4rem,6vw,4.2rem);
+    letter-spacing:.08em;
+    margin:.5em 0 .3em;
+    color:#2c2414;
+    text-shadow:0 1px 0 rgba(255,255,255,.5);
+  }
+  .hero .sub{
+    font-size:clamp(1rem,2.2vw,1.2rem);
+    color:#4c4230;
+    max-width:34em;
+    margin:0 auto;
+  }
+  .season-switch{
+    margin-top:2.2rem;
+    display:inline-flex;
+    gap:.5rem;
+    padding:.4rem;
+    border-radius:999px;
+    background:rgba(255,252,240,.6);
+    border:1px solid #d3c6a2;
+    backdrop-filter:blur(3px);
+  }
+  .season-btn{
+    font-family:var(--serif);
+    font-size:.95rem;
+    letter-spacing:.15em;
+    text-indent:.15em;
+    color:#5c5140;
+    background:transparent;
+    border:none;
+    border-radius:999px;
+    padding:.45em 1.15em;
+    cursor:pointer;
+    transition:background .25s,color .25s,transform .15s;
+  }
+  .season-btn:hover{transform:translateY(-1px)}
+  .season-btn[aria-pressed="true"]{
+    background:#3f5a33;
+    color:#f7f3e4;
+  }
+  .scroll-hint{
+    position:absolute;
+    left:50%;
+    bottom:22px;
+    transform:translateX(-50%);
+    z-index:2;
+    font-size:.8rem;
+    letter-spacing:.3em;
+    text-indent:.3em;
+    color:#f3eeda;
+    text-shadow:0 1px 3px rgba(0,0,0,.35);
+    animation:bob 2.2s ease-in-out infinite;
+  }
+  @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,7px)}}
+
+  /* ---------- 顶部导航 ---------- */
+  .topnav{
+    position:sticky;
+    top:0;
+    z-index:50;
+    background:rgba(246,241,228,.9);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .topnav-inner{
+    max-width:1080px;
+    margin:0 auto;
+    padding:.6rem 24px;
+    display:flex;
+    align-items:center;
+    gap:1.2rem;
+    overflow-x:auto;
+    white-space:nowrap;
+  }
+  .topnav .brand{
+    font-family:var(--serif);
+    font-weight:700;
+    letter-spacing:.1em;
+    color:var(--accent);
+    margin-right:.4rem;
+  }
+  .topnav a{
+    color:var(--ink-soft);
+    text-decoration:none;
+    font-size:.92rem;
+    padding:.2em .2em;
+    border-bottom:2px solid transparent;
+    transition:color .2s,border-color .2s;
+  }
+  .topnav a:hover{color:var(--accent);border-color:var(--accent)}
+
+  /* ---------- 正文区块 ---------- */
+  .section{
+    max-width:960px;
+    margin:0 auto;
+    padding:76px 24px 8px;
+  }
+  .sec-head{
+    display:flex;
+    align-items:baseline;
+    gap:1rem;
+    margin-bottom:1.6rem;
+    border-bottom:2px solid var(--line);
+    padding-bottom:.8rem;
+  }
+  .sec-num{
+    font-family:var(--serif);
+    font-size:2.6rem;
+    font-weight:700;
+    color:transparent;
+    -webkit-text-stroke:1.5px #b9a678;
+    line-height:1;
+  }
+  .sec-head h2{
+    font-family:var(--serif);
+    font-size:clamp(1.5rem,3.4vw,2rem);
+    letter-spacing:.06em;
+    color:#33291a;
+  }
+  .section p{margin-bottom:1.1em;color:#3d3527}
+  .section p strong{color:var(--accent)}
+  .lead{
+    font-family:var(--serif);
+    font-size:clamp(1.15rem,2.6vw,1.45rem);
+    line-height:2;
+    color:#3a3122;
+  }
+  .lead em{font-style:normal;color:var(--accent);border-bottom:2px solid #e0d2ac}
+
+  .callout{
+    margin:1.6rem 0;
+    padding:1.2rem 1.4rem;
+    background:linear-gradient(135deg,#f3ecd8,#efe6cc);
+    border-left:4px solid var(--gold);
+    border-radius:0 12px 12px 0;
+    font-size:.98rem;
+    color:#4a3f2a;
+  }
+  .callout .tag{
+    display:inline-block;
+    font-size:.75rem;
+    letter-spacing:.2em;
+    color:#8a6d2f;
+    margin-bottom:.4em;
+  }
+
+  /* ---------- 解剖图 ---------- */
+  .anatomy-wrap{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:1.4rem;
+    box-shadow:0 6px 24px rgba(90,70,40,.08);
+  }
+  .anatomy-svg{width:100%;height:auto;display:block;font-family:var(--sans)}
+  .anatomy-caption{
+    margin-top:1rem;
+    font-size:.95rem;
+    color:var(--ink-soft);
+    text-align:center;
+  }
+  .parts{
+    list-style:none;
+    margin-top:1.6rem;
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+    gap:.9rem;
+  }
+  .parts li{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:.9rem 1.1rem;
+    font-size:.95rem;
+  }
+  .parts b{
+    display:block;
+    font-family:var(--serif);
+    color:var(--accent);
+    margin-bottom:.2em;
+    letter-spacing:.05em;
+  }
+
+  /* ---------- 四季 ---------- */
+  .season-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+    gap:1rem;
+    margin-top:.6rem;
+  }
+  .season-card{
+    border-radius:14px;
+    overflow:hidden;
+    background:var(--card);
+    border:1px solid var(--line);
+    transition:transform .25s,box-shadow .25s;
+  }
+  .season-card:hover{transform:translateY(-4px);box-shadow:0 10px 26px rgba(90,70,40,.14)}
+  .season-card .band{height:64px}
+  .season-card .body{padding:1rem 1.1rem 1.2rem}
+  .season-card h3{
+    font-family:var(--serif);
+    font-size:1.15rem;
+    letter-spacing:.1em;
+    margin-bottom:.4em;
+  }
+  .season-card p{font-size:.92rem;color:var(--ink-soft);margin:0}
+  .sc-spring .band{background:linear-gradient(180deg,#a9cf8f,#7fb069)}
+  .sc-summer .band{background:linear-gradient(180deg,#4c8f42,#2c5f28)}
+  .sc-autumn .band{background:linear-gradient(180deg,#e2c678,#c29440)}
+  .sc-winter .band{background:linear-gradient(180deg,#b0c8d0,#7d9fb0)}
+
+  /* ---------- 大地画廊 ---------- */
+  .gallery{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(270px,1fr));
+    gap:1.1rem;
+    margin-top:.6rem;
+  }
+  .g-card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:14px;
+    overflow:hidden;
+    transition:transform .25s,box-shadow .25s;
+  }
+  .g-card:hover{transform:translateY(-4px);box-shadow:0 10px 26px rgba(90,70,40,.14)}
+  .g-strip{height:52px}
+  .g-body{padding:1rem 1.15rem 1.25rem}
+  .g-loc{
+    font-size:.78rem;
+    letter-spacing:.18em;
+    color:#8a7a5c;
+    margin-bottom:.3em;
+  }
+  .g-card h3{
+    font-family:var(--serif);
+    font-size:1.2rem;
+    letter-spacing:.05em;
+    color:#33291a;
+    margin-bottom:.5em;
+  }
+  .chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.7em}
+  .chip{
+    font-size:.75rem;
+    color:#5c5140;
+    background:#efe7d2;
+    border:1px solid #ddd0b0;
+    border-radius:999px;
+    padding:.15em .7em;
+  }
+  .g-card p{font-size:.92rem;color:var(--ink-soft);margin:0}
+
+  /* ---------- 四素同构 ---------- */
+  .loop{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:.8rem;
+    margin:1.4rem 0;
+  }
+  .loop-node{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:1rem;
+    text-align:center;
+    position:relative;
+  }
+  .loop-node .icon{font-size:1.6rem;display:block;margin-bottom:.3em}
+  .loop-node b{font-family:var(--serif);color:var(--accent);display:block;margin-bottom:.2em;letter-spacing:.08em}
+  .loop-node span{font-size:.85rem;color:var(--ink-soft)}
+  .loop-node:not(:last-child)::after{
+    content:"→";
+    position:absolute;
+    right:-.72rem;
+    top:50%;
+    transform:translateY(-50%);
+    color:#b9a678;
+    font-size:1.1rem;
+    z-index:2;
+  }
+  @media (max-width:760px){
+    .loop-node:not(:last-child)::after{content:"↓";right:50%;top:auto;bottom:-1.05rem;transform:translateX(50%)}
+  }
+
+  /* ---------- 劳作工序条 ---------- */
+  .labor{
+    display:flex;
+    gap:.5rem;
+    overflow-x:auto;
+    padding:1.2rem .2rem .4rem;
+    margin-top:.6rem;
+  }
+  .labor .step{
+    flex:0 0 auto;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:.55rem .9rem;
+    font-size:.9rem;
+    font-family:var(--serif);
+    letter-spacing:.08em;
+    color:#4a3f2a;
+    position:relative;
+  }
+  .labor .step:not(:last-child)::after{
+    content:"→";
+    position:absolute;
+    right:-.72rem;
+    top:50%;
+    transform:translateY(-50%);
+    color:#b9a678;
+  }
+
+  /* ---------- 今日张力 ---------- */
+  .duo{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+    gap:1rem;
+    margin:1.2rem 0;
+  }
+  .duo-card{
+    border-radius:14px;
+    padding:1.2rem 1.3rem;
+    border:1px solid var(--line);
+  }
+  .duo-card h3{font-family:var(--serif);letter-spacing:.08em;margin-bottom:.5em;font-size:1.1rem}
+  .duo-card ul{list-style:none}
+  .duo-card li{font-size:.93rem;color:var(--ink-soft);padding-left:1.2em;position:relative;margin-bottom:.5em}
+  .duo-card li::before{position:absolute;left:0;top:0}
+  .duo-gone{background:#f3ece0}
+  .duo-gone h3{color:#8a5a2b}
+  .duo-gone li::before{content:"·"}
+  .duo-new{background:#eaf0e2}
+  .duo-new h3{color:#4d7c3f}
+  .duo-new li::before{content:"·"}
+
+  /* ---------- 尾声 ---------- */
+  .coda{
+    max-width:760px;
+    margin:0 auto;
+    padding:90px 24px 70px;
+    text-align:center;
+  }
+  .coda .poem{
+    font-family:var(--serif);
+    font-size:clamp(1.1rem,2.6vw,1.4rem);
+    line-height:2.3;
+    color:#3a3122;
+  }
+  .coda .seal{
+    display:inline-block;
+    margin-top:2rem;
+    width:52px;height:52px;
+    line-height:52px;
+    border:2px solid #b0432f;
+    color:#b0432f;
+    border-radius:8px;
+    font-family:var(--serif);
+    font-size:.8rem;
+    letter-spacing:.1em;
+    transform:rotate(-4deg);
+  }
+
+  footer{
+    border-top:1px solid var(--line);
+    padding:1.6rem 24px 2.4rem;
+    text-align:center;
+    font-size:.82rem;
+    color:#8a7a5c;
+  }
+
+  /* ---------- 滚动显现 ---------- */
+  html.js .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+  html.js .reveal.in{opacity:1;transform:none}
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .shimmer,.scroll-hint{animation:none}
+    html.js .reveal{opacity:1;transform:none;transition:none}
+    .season-card,.g-card,.season-btn{transition:none}
+  }
+</style>
+</head>
+<body data-season="spring">
+
+<!-- ================= 主视觉 ================= -->
+<header class="hero">
+  <svg class="terraces" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" role="img" aria-label="层叠的梯田，颜色随季节变化">
+    <rect x="0" y="0" width="1200" height="700" style="fill:var(--sky)"/>
+    <circle cx="980" cy="118" r="82" fill="#fff6dd" opacity="0.35"/>
+    <circle cx="980" cy="118" r="46" fill="#fff8e7" opacity="0.85"/>
+    <ellipse cx="600" cy="212" rx="720" ry="70" fill="#ffffff" opacity="0.16"/>
+    <!-- 远山 -->
+    <path d="M0,192 C150,152 300,170 450,150 C600,132 750,160 900,142 C1000,130 1100,148 1200,134 L1200,215 L0,215 Z" style="fill:var(--far)" opacity="0.5"/>
+    <!-- 梯田：十层田带，自远及近 -->
+    <path style="fill:var(--c1)" d="M0,190 C130,180 260,198 390,188 C520,178 650,198 780,188 C910,179 1040,196 1200,186 L1200,700 L0,700 Z"/>
+    <path fill="none" style="stroke:rgba(255,252,240,.4)" stroke-width="2" d="M0,190 C130,180 260,198 390,188 C520,178 650,198 780,188 C910,179 1040,196 1200,186"/>
+    <path style="fill:var(--c2)" d="M0,244 C150,232 280,252 410,240 C540,230 670,250 800,238 C930,229 1060,248 1200,236 L1200,700 L0,700 Z"/>
+    <path fill="none" style="stroke:rgba(255,252,240,.4)" stroke-width="2" d="M0,244 C150,232 280,252 410,240 C540,230 670,250 800,238 C930,229 1060,248 1200,236"/>
+    <path style="fill:var(--c3)" d="M0,296 C120,286 250,304 380,292 C510,282 640,302 770,290 C900,281 1030,300 1200,288 L1200,700 L0,700 Z"/>
+    <path fill="none" style="stroke:rgba(255,252,240,.4)" stroke-width="2" d="M0,296 C120,286 250,304 380,292 C510,282 640,302 770,290 C900,281 1030,300 1200,288"/>
+    <path style="fill:var(--c4)" d="M0,348 C160,336 290,356 420,344 C550,334 680,354 810,342 C940,333 1070,352 1200,340 L1200,700 L0,700 Z"/>
+    <path fill="none" style="stroke:rgba(255,252,240,.4)" stroke-width="2" d="M0,348 C160,336 290,356 420,344 C550,334 680,354 810,342 C940,333 1070,352 1200,340"/>
+    <path style="fill:var(--c5)" d="M0,400 C130,390 260,408 390,396 C520,386 650,406 780,394 C910,385 1040,404 1200,392 L1200,700 L0,700 Z"/>
+    <path fill="none" style="stroke:rgba(255,252,240,.4)" stroke-width="2" d="M0,400 C130,390 260,408 390,396 C520,386 650,406 780,394 C910,385 1040,404 1200,392"/>
+    <path style="fill:var(--c6)" d="M0,452 C150,440 280,460 410,448 C540,438 670,458 800,446 C930,437 1060,456 1200,444 L1200,700 L0,700 Z"/>
+    <path fill="none" style="stroke:rgba(255,252,240,.4)" stroke-width="2" d="M0,452 C150,440 280,460 410,448 C540,438 670,458 800,446 C930,437 1060,456 1200,444"/>
+    <path style="fill:var(--c7)" d="M0,504 C120,494 250,512 380,500 C510,490 640,510 770,498 C900,489 1030,508 1200,496 L1200,700 L0,700 Z"/>
+    <path fill="none" style="stroke:rgba(255,252,240,.4)" stroke-width="2" d="M0,504 C120,494 250,512 380,500 C510,490 640,510 770,498 C900,489 1030,508 1200,496"/>
+    <path style="fill:var(--c8)" d="M0,556 C160,544 290,564 420,552 C550,542 680,562 810,550 C940,541 1070,560 1200,548 L1200,700 L0,700 Z"/>
+    <path fill="none" style="stroke:rgba(255,252,240,.4)" stroke-width="2" d="M0,556 C160,544 290,564 420,552 C550,542 680,562 810,550 C940,541 1070,560 1200,548"/>
+    <path style="fill:var(--c9)" d="M0,608 C130,598 260,616 390,604 C520,594 650,614 780,602 C910,593 1040,612 1200,600 L1200,700 L0,700 Z"/>
+    <path fill="none" style="stroke:rgba(255,252,240,.4)" stroke-width="2" d="M0,608 C130,598 260,616 390,604 C520,594 650,614 780,602 C910,593 1040,612 1200,600"/>
+    <path style="fill:var(--c10)" d="M0,660 C150,650 280,668 410,656 C540,646 670,666 800,654 C930,645 1060,664 1200,652 L1200,700 L0,700 Z"/>
+    <path fill="none" style="stroke:rgba(255,252,240,.4)" stroke-width="2" d="M0,660 C150,650 280,668 410,656 C540,646 670,666 800,654 C930,645 1060,664 1200,652"/>
+    <!-- 水面反光 -->
+    <ellipse class="shimmer" cx="300" cy="330" rx="70" ry="4"/>
+    <ellipse class="shimmer" cx="820" cy="440" rx="90" ry="5"/>
+    <ellipse class="shimmer" cx="520" cy="560" rx="80" ry="4"/>
+    <ellipse class="shimmer" cx="980" cy="300" rx="60" ry="4"/>
+    <ellipse class="shimmer" cx="160" cy="480" rx="65" ry="4"/>
+  </svg>
+
+  <div class="hero-inner">
+    <span class="kicker">山地农业 · 大地的等高线</span>
+    <h1>梯田：大地上的指纹</h1>
+    <p class="sub">人们把山坡一级一级打开，引水、筑坎、插秧——<br>于是群山长出了指纹，也长出了一年的粮食。</p>
+    <div class="season-switch" role="group" aria-label="切换季节">
+      <button class="season-btn" data-season="spring" aria-pressed="true">春·灌水</button>
+      <button class="season-btn" data-season="summer" aria-pressed="false">夏·拔节</button>
+      <button class="season-btn" data-season="autumn" aria-pressed="false">秋·金黄</button>
+      <button class="season-btn" data-season="winter" aria-pressed="false">冬·养水</button>
+    </div>
+  </div>
+  <div class="scroll-hint">向 下 滚 动</div>
+</header>
+
+<!-- ================= 导航 ================= -->
+<nav class="topnav">
+  <div class="topnav-inner">
+    <span class="brand">梯田</span>
+    <a href="#why">为什么是梯田</a>
+    <a href="#anatomy">解剖一座梯田</a>
+    <a href="#seasons">四季</a>
+    <a href="#gallery">大地画廊</a>
+    <a href="#people">梯田上的人</a>
+    <a href="#today">今天的梯田</a>
+  </div>
+</nav>
+
+<main>
+  <!-- ================= 引子 ================= -->
+  <section class="section reveal" id="intro">
+    <p class="lead">从空中俯瞰元阳，群山像被一只巨手按出了层层指印——那指印，就是<em>梯田</em>。它不是大地的装饰，而是一套把水、土、人和时间一起嵌进山坡的生存技术：向上看，它是等高线；向下看，它是一年的口粮。这一页，我们把一座山拆开来看。</p>
+  </section>
+
+  <!-- ================= 01 为什么是梯田 ================= -->
+  <section class="section reveal" id="why">
+    <div class="sec-head"><span class="sec-num">01</span><h2>为什么是梯田</h2></div>
+    <p>山坡的天然矛盾在于：<strong>雨水沿坡而下，冲走表土，也留不住水</strong>。而平整的田地太少——人口一多，人们只好把目光转向山坡，在陡壁上「抠」出能种地的水面。</p>
+    <p>梯田的解法朴素而彻底：<strong>把坡切成一级级的水平面</strong>。每一级都拦头削坡、筑起田坎，田面便像一只只浅碗，能蓄水、能保土、能防冲。坡度越陡，梯田修得越费工，却也越见功夫。</p>
+    <p>而梯田的灵魂，是<strong>水</strong>。它本质上是一项「水的工程」：山泉从最高一级引入，每一块田依次「喝饱」，水满了便溢向下一级——一滴水在山坡上慢慢走完它的路，浇过几十层田，才恋恋不舍地流走。</p>
+    <p>代价也不小：修一亩梯田所移动的土石，远多于修一亩平地，它是<strong>用汗水换出来的粮仓</strong>。但回报同样丰厚：水土保持住了，小气候形成了，还养出了「稻鱼鸭共生」这样的田间生物多样性。</p>
+    <p>梯田很古老。中国墓葬里出土过汉代的陶水田模型；宋代以后山地大规模开发，梯田漫山遍野。红河哈尼梯田的历史，则已超过一千三百年。</p>
+    <div class="callout">
+      <span class="tag">关键一步</span><br>
+      梯田不是把山削平，而是<strong>顺着山的等高线</strong>，把坡面变成一层层「水平面」。你在地图上看到的那些弯，其实就是大地的等高线被人间烟火了重新描了一遍。
+    </div>
+  </section>
+
+  <!-- ================= 02 解剖一座梯田 ================= -->
+  <section class="section reveal" id="anatomy">
+    <div class="sec-head"><span class="sec-num">02</span><h2>解剖一座梯田</h2></div>
+    <div class="anatomy-wrap">
+      <svg class="anatomy-svg" viewBox="0 0 820 470" role="img" aria-label="梯田剖面示意图：山泉从最高一级引入，逐级溢流，最后排出">
+        <defs>
+          <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#b08055"/><stop offset="1" stop-color="#7a5232"/>
+          </linearGradient>
+          <linearGradient id="waterg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#a9cddc"/><stop offset="1" stop-color="#7fb2c9"/>
+          </linearGradient>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 Z" fill="#4a7fa0"/>
+          </marker>
+        </defs>
+
+        <!-- 土体 -->
+        <path d="M60,340 L250,340 L250,235 L470,235 L470,130 L780,130 L780,430 L60,430 Z" fill="url(#soil)"/>
+        <path d="M70,380 L770,380" stroke="#6a4526" stroke-width="1.5" opacity="0.3" fill="none"/>
+        <path d="M70,406 L770,406" stroke="#6a4526" stroke-width="1.5" opacity="0.2" fill="none"/>
+        <!-- 田坎立面 -->
+        <path d="M470,130 L470,235" stroke="#5f3f24" stroke-width="3" fill="none"/>
+        <path d="M250,235 L250,340" stroke="#5f3f24" stroke-width="3" fill="none"/>
+
+        <!-- 田面水层 -->
+        <rect x="470" y="121" width="310" height="9" fill="url(#waterg)" opacity="0.95"/>
+        <rect x="250" y="226" width="220" height="9" fill="url(#waterg)" opacity="0.95"/>
+        <rect x="60" y="331" width="190" height="9" fill="url(#waterg)" opacity="0.95"/>
+
+        <!-- 水流 -->
+        <path d="M795,62 C770,75 745,92 716,112" stroke="#4a7fa0" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+        <path d="M470,128 C462,160 456,190 450,222" stroke="#4a7fa0" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+        <path d="M250,233 C242,265 236,295 230,330" stroke="#4a7fa0" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+        <path d="M62,336 C45,345 32,352 20,360" stroke="#4a7fa0" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+
+        <!-- 标注 -->
+        <g font-size="15" fill="#4a3b2c">
+          <text x="760" y="46" text-anchor="middle">山泉引水</text>
+          <line x1="752" y1="54" x2="726" y2="96" stroke="#9a8a74" stroke-width="1" stroke-dasharray="3 3"/>
+          <text x="330" y="148" text-anchor="middle">田面</text>
+          <line x1="336" y1="156" x2="348" y2="220" stroke="#9a8a74" stroke-width="1" stroke-dasharray="3 3"/>
+          <text x="112" y="266" text-anchor="middle">田坎</text>
+          <line x1="140" y1="264" x2="244" y2="280" stroke="#9a8a74" stroke-width="1" stroke-dasharray="3 3"/>
+          <text x="398" y="100" text-anchor="middle">溢流口</text>
+          <line x1="414" y1="106" x2="462" y2="124" stroke="#9a8a74" stroke-width="1" stroke-dasharray="3 3"/>
+          <text x="26" y="392" text-anchor="start">排水口</text>
+          <line x1="50" y1="384" x2="62" y2="346" stroke="#9a8a74" stroke-width="1" stroke-dasharray="3 3"/>
+        </g>
+      </svg>
+      <p class="anatomy-caption">一座梯田，就是一部让水「逐级下行」的装置：引水、蓄水、溢流、排水，环环相扣，一滴水也不肯浪费。</p>
+    </div>
+    <ul class="parts">
+      <li><b>田面</b>整平后的田，微凹而能蓄水，宽窄随坡就势，是粮食真正长出来的地方。</li>
+      <li><b>田坎</b>挡水土的埂墙，或夯土、或垒石，是梯田的「脊梁」。哈尼的田坎上长满野草，根须把坎握得紧紧的。</li>
+      <li><b>进水口</b>山泉从最高一块引入，水是「按顺序」分的，长幼有序，上下不抢。</li>
+      <li><b>溢流口</b>水满则溢，上一块养下一块，顺带把肥份也带下去。</li>
+      <li><b>排水口</b>多余的水从山脚排走，汇入溪谷，回到大循环里。</li>
+    </ul>
+  </section>
+
+  <!-- ================= 03 四季 ================= -->
+  <section class="section reveal" id="seasons">
+    <div class="sec-head"><span class="sec-num">03</span><h2>梯田的四季</h2></div>
+    <p>同一片山坡，一年里有四副面孔。点上方主视觉的「春·灌水 / 夏·拔节 / 秋·金黄 / 冬·养水」，山会变脸色。</p>
+    <div class="season-grid">
+      <div class="season-card sc-spring"><div class="band"></div><div class="body"><h3>春 · 灌水</h3><p>春雷一响，万田注水，每一块都是一面落进山里的镜子。农人抢着水季，把秧苗插成一行行诗。</p></div></div>
+      <div class="season-card sc-summer"><div class="band"></div><div class="body"><h3>夏 · 拔节</h3><p>稻子长过膝盖，绿浪一直铺到云边。稻田里鱼鸭同田，蛙声与稻香一起涨起来。</p></div></div>
+      <div class="season-card sc-autumn"><div class="band"></div><div class="body"><h3>秋 · 金黄</h3><p>漫山被染成金色，稻穗压低田坎。收割是跟天气抢时间的战役，新米最先供给山与田。</p></div></div>
+      <div class="season-card sc-winter"><div class="band"></div><div class="body"><h3>冬 · 养水</h3><p>收割之后，有的田歇着，有的田灌水泡田养地。山安静下来，默默蓄着明年的水与土。</p></div></div>
+    </div>
+  </section>
+
+  <!-- ================= 04 大地画廊 ================= -->
+  <section class="section reveal" id="gallery">
+    <div class="sec-head"><span class="sec-num">04</span><h2>大地画廊：五处名梯田</h2></div>
+    <div class="gallery">
+      <div class="g-card">
+        <div class="g-strip" style="background:repeating-linear-gradient(180deg,#9cc98f 0 9px,#7fb2c9 9px 14px,#63a661 14px 23px,#4d8f50 23px 28px)"></div>
+        <div class="g-body">
+          <div class="g-loc">中国 · 云南 · 红河</div>
+          <h3>哈尼梯田</h3>
+          <div class="chips"><span class="chip">世界遗产</span><span class="chip">一千三百多年</span><span class="chip">四素同构</span></div>
+          <p>森林做水库、村寨做水线、梯田做水面，哈尼人把「山—水—林—田」拧成一个循环。春天是镜子，秋天是火把，冬春之交的「十月年」最热闹。</p>
+        </div>
+      </div>
+      <div class="g-card">
+        <div class="g-strip" style="background:repeating-linear-gradient(180deg,#82b76d 0 8px,#4c8f42 8px 16px,#a0c987 16px 22px,#3a7734 22px 30px)"></div>
+        <div class="g-body">
+          <div class="g-loc">中国 · 广西 · 龙胜</div>
+          <h3>龙脊梯田</h3>
+          <div class="chips"><span class="chip">壮族瑶族</span><span class="chip">龙头山脊</span><span class="chip">晨雾云海</span></div>
+          <p>壮族、瑶族先民在陡坡上开出一级级田，随山势盘绕到顶，层层叠叠，如鱼鳞般发亮。晨雾与日落，是摄影人最不肯错过的一刻。</p>
+        </div>
+      </div>
+      <div class="g-card">
+        <div class="g-strip" style="background:repeating-linear-gradient(180deg,#c2b280 0 8px,#8f9d6a 8px 15px,#a97a30 15px 22px,#6b7d4a 22px 29px)"></div>
+        <div class="g-body">
+          <div class="g-loc">中国 · 湖南 · 双峰</div>
+          <h3>紫鹊界梯田</h3>
+          <div class="chips"><span class="chip">古代水利</span><span class="chip">山泉常流</span><span class="chip">无坝自流</span></div>
+          <p>紫鹊界以不靠水库、不靠水车的自流灌溉著称：山顶森林如海绵调蓄，山泉终年不断，水从上一块田自动润到下一块田，堪称山地水利的活化石。</p>
+        </div>
+      </div>
+      <div class="g-card">
+        <div class="g-strip" style="background:repeating-linear-gradient(180deg,#7fbfa8 0 8px,#4d9d84 8px 15px,#a5d0b8 15px 21px,#3a7d68 21px 28px)"></div>
+        <div class="g-body">
+          <div class="g-loc">菲律宾 · 吕宋 · 科迪勒拉</div>
+          <h3>巴纳韦梯田</h3>
+          <div class="chips"><span class="chip">约两千年</span><span class="chip">世界遗产</span><span class="chip">手工雕凿</span></div>
+          <p>伊富高人用双手和凿子，在海拔千米的悬崖上雕出层层稻田，没有机械，只凭世代相传的准绳与水准。曾被称作「世界第八大奇迹」，一九九五年列入世界遗产。</p>
+        </div>
+      </div>
+      <div class="g-card">
+        <div class="g-strip" style="background:repeating-linear-gradient(180deg,#d4ae55 0 9px,#b08055 9px 16px,#e2c678 16px 23px,#8a5a2b 23px 30px)"></div>
+        <div class="g-body">
+          <div class="g-loc">秘鲁 · 安第斯山谷</div>
+          <h3>莫雷圆形梯田</h3>
+          <div class="chips"><span class="chip">印加文明</span><span class="chip">同心圆「巨锅」</span><span class="chip">天然实验室</span></div>
+          <p>印加人在谷底挖出一圈圈同心梯田，每环深数米。不同深度与朝向造就不同微气候——有人猜它是用来试验作物的「天然实验室」。可见梯田并非亚洲山地独有，安第斯山同样有。</p>
+        </div>
+      </div>
+    </div>
+    <div class="callout">
+      <span class="tag">冷知识</span><br>
+      梯田不只种水稻——玉米、红薯、小麦、茶叶都能上梯田。而且一座梯田从山脚盘到山顶，常有几百上千级；每一级接受的日照与湿度都不同，整面山坡，就是一座天然的「立体气候园」。
+    </div>
+  </section>
+
+  <!-- ================= 05 梯田上的人 ================= -->
+  <section class="section reveal" id="people">
+    <div class="sec-head"><span class="sec-num">05</span><h2>梯田上的人</h2></div>
+    <p>梯田是物，更是人。哈尼人把山地生活的智慧总结成「四素同构」——林、村、田、水，各在其位，互相成全：</p>
+    <div class="loop">
+      <div class="loop-node"><span class="icon">🌲</span><b>山顶森林</b><span>绿色水库，涵养生灵</span></div>
+      <div class="loop-node"><span class="icon">🏠</span><b>半山村寨</b><span>引水而居，淘洗浇灌</span></div>
+      <div class="loop-node"><span class="icon">🌾</span><b>山下梯田</b><span>承接流水，种出粮食</span></div>
+      <div class="loop-node"><span class="icon">☁️</span><b>水汽回归</b><span>蒸腾成云成雨，回到森林</span></div>
+    </div>
+    <p>水是梯田的命，也是村规的核心。传统上，哈尼村寨用<strong>刻在木牌上的契约</strong>分水护林，谁也不许上游截流、不许乱砍源头之木——梯田能站千百年，靠的不只是田坎，还有一整套「约」。至于<strong>十月年</strong>（哈尼新年），则是谢山、谢水、谢谷仓的最盛大节日。</p>
+    <p>住在梯田边上的是<strong>蘑菇房</strong>：土基墙、草顶蓬蓬如菇，冬暖夏凉，与梯田共用一山的土与草。田里则上演<strong>稻鱼鸭共生</strong>——鱼吃虫、鸭锄草、粪肥田，一田养三样，少打药也少施肥。</p>
+    <p>当然，梯田是「汗珠码出来的」。从犁田到入仓，一道工序都省不得：</p>
+    <div class="labor">
+      <span class="step">犁田</span><span class="step">耙田</span><span class="step">育秧</span><span class="step">插秧</span><span class="step">薅秧</span><span class="step">收割</span><span class="step">晾晒</span><span class="step">入仓</span>
+    </div>
+    <div class="callout">
+      <span class="tag">一句话</span><br>
+      梯田上没有奇迹，只有<strong>把一件事重复做了一千遍</strong>的耐心。每一道田坎，都是一代人留给下一代人的「地形笔记」。
+    </div>
+  </section>
+
+  <!-- ================= 06 今天的梯田 ================= -->
+  <section class="section reveal" id="today">
+    <div class="sec-head"><span class="sec-num">06</span><h2>今天的梯田</h2></div>
+    <p>机器进了山，年轻人出了山，梯田正站在一个岔路口。一边是无声的退潮，一边是重新被看见：</p>
+    <div class="duo">
+      <div class="duo-card duo-gone">
+        <h3>正在消失的</h3>
+        <ul>
+          <li>劳力外流，偏远梯田无人耕种而撂荒</li>
+          <li>田坎失修，坍塌处长出杂木</li>
+          <li>蓄水系统失养，一场大雨反而造成冲刷</li>
+          <li>梯田「断水」，山开始把土收回</li>
+        </ul>
+      </div>
+      <div class="duo-card duo-new">
+        <h3>重新被看见的</h3>
+        <ul>
+          <li>摄影、民宿、研学，梯田成了「景观资本」</li>
+          <li>世界遗产与各类保护名录带来关注与投入</li>
+          <li>有年轻人回乡，重新注水、修坎、插秧</li>
+          <li>稻鱼鸭等老办法被重新当作「生态答案」</li>
+        </ul>
+      </div>
+    </div>
+    <p>于是有了一个真问题：<strong>梯田还能养人吗，还是注定要变成风景？</strong>其实答案并不二选一——只有被继续耕种、继续蓄水的梯田，才是「活态」的遗产；每一道荒掉的田埂，都是一页发黄的历史。梯田的未来，不在玻璃栈道上，而在还愿意弯腰把秧苗插进泥里的人手上。</p>
+  </section>
+
+  <!-- ================= 尾声 ================= -->
+  <section class="coda reveal">
+    <p class="poem">
+      梯田不是大地的装饰，<br>
+      它是人类与山坡签下的一份契约：<br>
+      你给我水土，我给你粮食；<br>
+      这一代修一层坎，下一代多一粒米。<br>
+      只要还有人弯腰插秧，<br>
+      大地的指纹，就还在生长。
+    </p>
+    <span class="seal">田</span>
+  </section>
+</main>
+
+<footer>
+  梯田：大地上的指纹 · 网页工厂 QN 工位 · 2026<br>
+  本页为梯田文化的科普速写，地名、年代与民俗取常见说法，数字从约。
+</footer>
+
+<script>
+  // 滚动显现（仅在 JS 可用时启用，避免无 JS 时内容隐藏）
+  document.documentElement.classList.add('js');
+  var io = ('IntersectionObserver' in window) ? new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  },{threshold:0.12}) : null;
+  document.querySelectorAll('.reveal').forEach(function(el){
+    if(io){ io.observe(el); } else { el.classList.add('in'); }
+  });
+
+  // 季节切换
+  var btns = document.querySelectorAll('.season-btn');
+  btns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var s = btn.getAttribute('data-season');
+      document.body.setAttribute('data-season', s);
+      btns.forEach(function(b){ b.setAttribute('aria-pressed', b===btn ? 'true':'false'); });
+    });
+  });
+</script>
+</body>
+</html>

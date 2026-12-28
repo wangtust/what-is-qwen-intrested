@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>轮子：一个圆转动的五千年</title>
+<style>
+  :root{
+    --paper:#f3ead8;
+    --paper-deep:#e9dcc3;
+    --ink:#2b241a;
+    --ink-soft:#5a4f3d;
+    --rust:#a4501f;
+    --rust-deep:#7c3a14;
+    --gold:#c8922a;
+    --line:#c9b995;
+    --card:#f8f1e2;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"Songti SC","Noto Serif CJK SC","Source Han Serif SC",Georgia,"Times New Roman",serif;
+    line-height:1.9;
+    background-image:
+      radial-gradient(ellipse at 20% 10%, rgba(200,146,42,.08), transparent 50%),
+      radial-gradient(ellipse at 85% 90%, rgba(164,80,31,.07), transparent 55%);
+  }
+  ::selection{background:var(--gold);color:#fff;}
+
+  /* ---------- 顶部 ---------- */
+  header{
+    position:relative;
+    text-align:center;
+    padding:72px 20px 40px;
+    overflow:hidden;
+  }
+  .glyph{
+    font-size:15px;
+    letter-spacing:.6em;
+    color:var(--rust);
+    text-indent:.6em;
+    margin-bottom:18px;
+  }
+  h1{
+    font-size:clamp(44px,8vw,84px);
+    font-weight:700;
+    letter-spacing:.12em;
+    line-height:1.25;
+  }
+  h1 .wheelchar{
+    display:inline-block;
+    color:var(--rust);
+  }
+  .subtitle{
+    margin-top:14px;
+    font-size:clamp(15px,2.4vw,19px);
+    color:var(--ink-soft);
+    letter-spacing:.28em;
+    text-indent:.28em;
+  }
+  .header-wheel{
+    margin:34px auto 0;
+    width:min(300px,70vw);
+    cursor:grab;
+    touch-action:none;
+    user-select:none;
+  }
+  .header-wheel:active{cursor:grabbing;}
+  .hint{
+    margin-top:10px;
+    font-size:13px;
+    color:var(--ink-soft);
+    letter-spacing:.15em;
+  }
+
+  /* ---------- 引言 ---------- */
+  .lede{
+    max-width:720px;
+    margin:46px auto 0;
+    padding:0 24px;
+    font-size:17px;
+    color:var(--ink-soft);
+    text-align:justify;
+  }
+  .lede::first-letter{
+    font-size:2.6em;
+    float:left;
+    line-height:1;
+    padding:6px 10px 0 0;
+    color:var(--rust);
+    font-weight:700;
+  }
+
+  /* ---------- 分节 ---------- */
+  section{
+    max-width:860px;
+    margin:0 auto;
+    padding:64px 24px 8px;
+  }
+  .sec-head{
+    display:flex;
+    align-items:baseline;
+    gap:16px;
+    border-bottom:2px solid var(--line);
+    padding-bottom:10px;
+    margin-bottom:26px;
+  }
+  .sec-num{
+    font-size:15px;
+    color:var(--rust);
+    letter-spacing:.2em;
+    white-space:nowrap;
+  }
+  h2{
+    font-size:clamp(24px,4vw,32px);
+    letter-spacing:.08em;
+    font-weight:700;
+  }
+  p{margin-bottom:16px;text-align:justify;font-size:16.5px;}
+  p .em{color:var(--rust-deep);font-weight:700;}
+  .aside-note{
+    border-left:3px solid var(--gold);
+    background:var(--card);
+    padding:14px 18px;
+    margin:20px 0;
+    font-size:15px;
+    color:var(--ink-soft);
+  }
+
+  /* ---------- 时间轴 ---------- */
+  .timeline{
+    list-style:none;
+    margin:30px 0 10px;
+    position:relative;
+    padding-left:26px;
+  }
+  .timeline::before{
+    content:"";
+    position:absolute;
+    left:7px;top:6px;bottom:6px;
+    width:2px;
+    background:var(--line);
+  }
+  .timeline li{
+    position:relative;
+    padding:0 0 26px 18px;
+  }
+  .timeline li::before{
+    content:"";
+    position:absolute;
+    left:-26px;top:9px;
+    width:12px;height:12px;
+    border-radius:50%;
+    background:var(--paper);
+    border:3px solid var(--rust);
+  }
+  .timeline .era{
+    font-weight:700;
+    color:var(--rust-deep);
+    letter-spacing:.05em;
+  }
+  .timeline .what{
+    color:var(--ink-soft);
+    font-size:15.5px;
+  }
+
+  /* ---------- 方形轮子实验 ---------- */
+  .lab{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:22px;
+    margin:26px 0;
+  }
+  .lab canvas{
+    display:block;
+    width:100%;
+    height:auto;
+    border-radius:4px;
+    background:#efe4cc;
+  }
+  .lab-controls{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-top:16px;
+    align-items:center;
+  }
+  .lab-controls button{
+    font-family:inherit;
+    font-size:14.5px;
+    letter-spacing:.08em;
+    padding:8px 18px;
+    background:var(--paper);
+    color:var(--ink);
+    border:1.5px solid var(--ink-soft);
+    border-radius:3px;
+    cursor:pointer;
+    transition:all .2s;
+  }
+  .lab-controls button:hover{background:var(--rust);border-color:var(--rust);color:#fff;}
+  .lab-controls button.active{background:var(--ink);border-color:var(--ink);color:var(--paper);}
+  .lab-caption{
+    margin-top:12px;
+    font-size:14px;
+    color:var(--ink-soft);
+  }
+
+  /* ---------- 卡片网格 ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+    gap:18px;
+    margin:26px 0;
+  }
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:20px;
+  }
+  .card h3{
+    font-size:17px;
+    color:var(--rust-deep);
+    margin-bottom:8px;
+    letter-spacing:.05em;
+  }
+  .card p{font-size:14.5px;color:var(--ink-soft);margin-bottom:0;}
+
+  /* ---------- 轮图 ---------- */
+  .wheels-graph-fig{
+    text-align:center;
+    margin:26px 0;
+  }
+  .wheels-graph-fig svg{max-width:340px;width:80%;height:auto;}
+  .figcap{
+    font-size:13.5px;
+    color:var(--ink-soft);
+    margin-top:8px;
+    letter-spacing:.05em;
+  }
+
+  /* ---------- 结语 ---------- */
+  .coda{
+    max-width:720px;
+    margin:70px auto 0;
+    padding:0 24px 30px;
+    text-align:center;
+  }
+  .coda .big{
+    font-size:clamp(20px,3.4vw,26px);
+    line-height:2;
+    letter-spacing:.06em;
+  }
+  .coda .big em{
+    font-style:normal;
+    color:var(--rust);
+  }
+  footer{
+    text-align:center;
+    padding:34px 20px 46px;
+    font-size:13px;
+    color:var(--ink-soft);
+    letter-spacing:.2em;
+  }
+  footer .spinmark{
+    display:inline-block;
+    animation:slowspin 14s linear infinite;
+    font-size:18px;
+    margin-bottom:8px;
+  }
+  @keyframes slowspin{to{transform:rotate(360deg);}}
+
+  .reveal{
+    opacity:0;
+    transform:translateY(22px);
+    transition:opacity .8s ease,transform .8s ease;
+  }
+  .reveal.in{opacity:1;transform:none;}
+
+  @media (max-width:560px){
+    .sec-head{flex-direction:column;gap:4px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="glyph">器 物 志 · 第 一 卷</div>
+  <h1>轮<span class="wheelchar">子</span></h1>
+  <div class="subtitle">一个圆转动的五千年</div>
+  <canvas class="header-wheel" id="heroWheel" width="600" height="600" aria-label="可拖动的木轮，试试用手指拨它"></canvas>
+  <div class="hint">—— 用手拨一拨这只轮子 ——</div>
+</header>
+
+<p class="lede">
+  在人类的全部发明里，很难再找出第二样东西，比轮子更日常、更彻底、也更被误解。
+  它几乎就是「进步」的代名词：车轮、轮盘、轮流、运转、轮毂、岁轮……我们用它计量时间，
+  也用它计量历史。可轮子被发明出来的那一刻，并不是为了让人跑得更快——
+  它最初服务的是陶土，是转盘上慢慢成形的碗；它先在「转」中找到自己，很久以后才学会「走」。
+  这一页，讲这只圆圈的五千年。
+</p>
+
+<!-- ================= 一 ================= -->
+<section class="reveal">
+  <div class="sec-head">
+    <span class="sec-num">壹</span>
+    <h2>轮子先是一条转台，不是一辆车</h2>
+  </div>
+  <p>
+    约公元前 3500 年，美索不达米亚的陶匠做出一件小东西：一块可以水平旋转的转盘。
+    脚一蹬，转盘转起来，手把湿泥扶正，一只陶碗就顺着旋转长出来了。
+    这是目前已知最早的轮子——它不是交通工具，而是一台<span class="em">加工机器</span>。
+  </p>
+  <p>
+    真正让轮子「上路」的，是几百年后的事。有人把圆盘竖起来，装上一根轴，
+    轴再连上雪橇或车，轮子才从「转」跨界到「行」。这一步看起来理所当然，
+    实际上极其反直觉：圆滚起来几乎不省力，可要造出能承载、能转向、又不打滑的轮轴系统，
+    需要精确的木工和一条还算平整的路。
+  </p>
+  <div class="aside-note">
+    一个常被引用的事实：轮子在两河流域被发明，却几乎没有出现在前哥伦布时期的美洲——
+    那里并非没人见过轮子（儿童玩具就有轮子），而是缺少大型役畜和成体系的道路，
+    轮式运输划不来。<b>轮子不是被「想到」就能用的，它需要一整套配套。</b>
+  </div>
+</section>
+
+<!-- ================= 二 ================= -->
+<section class="reveal">
+  <div class="sec-head">
+    <span class="sec-num">贰</span>
+    <h2>为什么偏偏是圆</h2>
+  </div>
+  <p>
+    把所有形状都试一遍，圆是唯一一个「重心高度始终不变」的形状。
+    方轮、三角轮滚起来，轴心会一高一低地颠簸；而圆滚动时，轴心到地面的距离恒定，
+    坐上车的人才能平稳。这是圆的第一重道理。
+  </p>
+  <p>
+    第二重道理更妙：<span class="em">轮子必须和路面互相成全</span>。
+    圆轮需要硬而平的路；颠簸的土路上，轮子反而不如雪橇。
+    于是历史出现了有趣的分岔——欧亚大陆用了轮子与车，
+    许多山地、泥泽与丛林文明选择了肩担、滑撬与船。
+    轮子的命运，从来不只是「发明」的问题，而是「环境配不配」的问题。
+  </p>
+  <p>
+    第三重道理关于摩擦：滚动摩擦远小于滑动摩擦，这是轮子省力的物理根源。
+    但滚动摩擦太小也不行——没有摩擦，轮子只会空转打滑。
+    一只好的轮子系统，是在「太涩」与「太滑」之间找到那条窄窄的平衡线。
+  </p>
+</section>
+
+<!-- ================= 三 · 实验 ================= -->
+<section class="reveal">
+  <div class="sec-head">
+    <span class="sec-num">叁</span>
+    <h2>动手：圆轮与方轮</h2>
+  </div>
+  <p>
+    下面这只小动画里，你可以切换轮子的形状与路面，观察那条虚线——它代表轮子的轴心。
+    圆轮在平路上，轴心一路平稳；换成方轮，轴心就开始「咚、咚」起落。
+    而圆轮遇上波浪路，轴心也跟着路面起伏。轮子与路，从来是一对互相成全的搭档。
+    （顺带一提：工程师真做过方轮实验——把路面削成一串悬链线凹坑，方轮竟也能平稳滚动。）
+  </p>
+  <div class="lab">
+    <canvas id="labCanvas" width="820" height="300"></canvas>
+    <div class="lab-controls">
+      <button id="btnRound" class="active">圆轮 · 平路</button>
+      <button id="btnSquare">方轮 · 平路</button>
+      <button id="btnWave">圆轮 · 波浪路</button>
+      <button id="btnLabGo">▶ 滚动</button>
+      <button id="btnLabReset">重置</button>
+    </div>
+    <div class="lab-caption" id="labCaption">当前：圆轮在平路上滚动——轴心高度恒定，一路平稳。</div>
+  </div>
+</section>
+
+<!-- ================= 四 ================= -->
+<section class="reveal">
+  <div class="sec-head">
+    <span class="sec-num">肆</span>
+    <h2>辐条、轴承与一条加速的曲线</h2>
+  </div>
+  <p>
+    最早的轮子是整块木圆盘，又重又钝。约公元前 2000 年，辐条轮出现：
+    用几根细辐条连接轮毂与轮辋，重量骤减，轮子第一次跑得快了起来。
+    辐条轮配上了战车，也配上了帝国——它放大的不只是速度，还有权力与贸易的半径。
+  </p>
+  <p>
+    此后五千年，轮子的历史就是一条不断加速的曲线：木辐条 → 钢丝轮辋 → 充气轮胎（1888，邓禄普）→
+    滚针轴承 → 磁悬浮。每一代都在做同一件事：<span class="em">减少接触、减少摩擦、减少转动惯量</span>。
+    到磁悬浮列车，轮子几乎「消失」了——车体悬浮在轨道之上，不再与地面接触。
+    但追根溯源，它仍是那条「让物体省力地移动」的线索的延续。
+  </p>
+
+  <ul class="timeline">
+    <li><span class="era">约前 3500 年</span><br><span class="what">美索不达米亚：陶轮出现，轮子作为加工转盘诞生。</span></li>
+    <li><span class="era">约前 2000 年</span><br><span class="what">辐条轮与战车：轮子开始为速度服务，欧亚大陆被拉进轮子的时代。</span></li>
+    <li><span class="era">公元前 221 年</span><br><span class="what">秦统一六国，推行「车同轨」，轮距标准化，道路与车轮互相成就。</span></li>
+    <li><span class="era">1888 年</span><br><span class="what">约翰·邓禄普为儿子的自行车发明充气轮胎，颠簸被空气吸收。</span></li>
+    <li><span class="era">20 世纪</span><br><span class="what">滚柱轴承、气垫船、磁悬浮：轮子的接触面被一步步取消。</span></li>
+  </ul>
+</section>
+
+<!-- ================= 五 · 东方 ================= -->
+<section class="reveal">
+  <div class="sec-head">
+    <span class="sec-num">伍</span>
+    <h2>东方的轮子：指南车与记里鼓车</h2>
+  </div>
+  <p>
+    中国的轮子不止用来拉货。三国时，马钧造过一辆「指南车」：
+    无论车身怎么转弯，车上的木人始终伸手指向南方。它不靠磁性，
+    靠的是一套齿轮——有学者认为，这套机构与后世的差速齿轮有相通之处。
+    轮子在这里不再是简单的位移，而成了「指向」的机关。
+  </p>
+  <p>
+    另一辆「记里鼓车」则是装在轮子上的里程表：车轮每转一定圈数，
+    车上的木人就击一次鼓，报出走了多少里。轮子在这里成了计量的传感器——
+    把「转了多少圈」翻译成「走了多少路」。
+  </p>
+  <div class="aside-note">
+    从「车同轨」的标准化，到指南车、记里鼓车的巧思，
+    东方对轮子的利用，早就超出了「跑得更快」，走进了「指得更对」「算得更准」的领域。
+  </div>
+</section>
+
+<!-- ================= 六 ================= -->
+<section class="reveal">
+  <div class="sec-head">
+    <span class="sec-num">陆</span>
+    <h2>轮子长出的各种「亲戚」</h2>
+  </div>
+  <p>
+    「轮」这个意象，后来溢出交通，长进了机器、数学与生活的角落。
+    齿轮把转动传递、变速、换向；方向盘把「转」变成「决策」；
+    摩天轮把轮子竖起来，变成看风景的游乐设施；
+    而数学家干脆把一圈节点连向中心的图，直接叫做「轮图」（wheel graph）。
+  </p>
+  <div class="grid">
+    <div class="card"><h3>齿轮</h3><p>轮 + 齿。把旋转交出去、接过来、变快变慢、改变方向，是机械世界的语言。</p></div>
+    <div class="card"><h3>轮图</h3><p>图论里，一个中心节点连向一圈节点的图叫轮图 Wₙ——连「一圈绕着中心」都成了数学词汇。</p></div>
+    <div class="card"><h3>摩天轮</h3><p>把轮子立起来不落地，让人坐在格子里转看风景。轮子从工具变成了体验。</p></div>
+    <div class="card"><h3>岁轮 / 年轮</h3><p>连时间都被说成「轮」：年轮、岁轮、周转。轮子悄悄成了人类计量时间的隐喻。</p></div>
+  </div>
+  <div class="wheels-graph-fig">
+    <svg viewBox="0 0 200 200" aria-label="轮图示意图">
+      <g stroke="#a4501f" stroke-width="1.6" fill="none">
+        <circle cx="100" cy="100" r="70"/>
+        <line x1="100" y1="100" x2="170" y2="100"/>
+        <line x1="100" y1="100" x2="149.5" y2="149.5"/>
+        <line x1="100" y1="100" x2="100" y2="170"/>
+        <line x1="100" y1="100" x2="50.5" y2="149.5"/>
+        <line x1="100" y1="100" x2="30" y2="100"/>
+        <line x1="100" y1="100" x2="50.5" y2="50.5"/>
+        <line x1="100" y1="100" x2="100" y2="30"/>
+        <line x1="100" y1="100" x2="149.5" y2="50.5"/>
+      </g>
+      <g fill="#7c3a14">
+        <circle cx="100" cy="100" r="7"/>
+        <circle cx="170" cy="100" r="5"/><circle cx="149.5" cy="149.5" r="5"/>
+        <circle cx="100" cy="170" r="5"/><circle cx="50.5" cy="149.5" r="5"/>
+        <circle cx="30" cy="100" r="5"/><circle cx="50.5" cy="50.5" r="5"/>
+        <circle cx="100" cy="30" r="5"/><circle cx="149.5" cy="50.5" r="5"/>
+      </g>
+    </svg>
+    <div class="figcap">轮图 W₈：一圈节点，共一个中心。中心即「轮毂」。</div>
+  </div>
+</section>
+
+<!-- ================= 结语 ================= -->
+<div class="coda reveal">
+  <div class="big">
+    从陶土上的转盘，到悬浮的列车，<br>
+    人类一直在做同一件事：<em>找到更省力的转动</em>。<br>
+    轮子没有消失，它只是越来越接近「不接触」。
+  </div>
+</div>
+
+<footer>
+  <div class="spinmark">✳</div><br>
+  网页工厂 · 工位 QI · 主题：轮子：一个圆转动的五千年
+</footer>
+
+<script>
+/* ---------- 滚动浮现 ---------- */
+const io = new IntersectionObserver(es=>{
+  es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} });
+},{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+/* ---------- 顶部可拖动木轮 ---------- */
+(function(){
+  const cv = document.getElementById('heroWheel');
+  const ctx = cv.getContext('2d');
+  const S = cv.width;               // 600
+  const cx = S/2, cy = S/2;
+  let angle = 0, spin = 0.004;      // 基础缓慢自转
+  let dragging = false, lastPointer = 0, lastTime = 0, velocity = 0;
+
+  function drawWheel(){
+    ctx.clearRect(0,0,S,S);
+    ctx.save();
+    ctx.translate(cx,cy);
+    ctx.rotate(angle);
+
+    const R = S*0.42, rim = S*0.05, hub = S*0.09;
+    // 外圈
+    ctx.lineWidth = rim;
+    ctx.strokeStyle = '#7c3a14';
+    ctx.beginPath(); ctx.arc(0,0,R-rim/2,0,Math.PI*2); ctx.stroke();
+    // 内缘高光
+    ctx.lineWidth = rim*0.35;
+    ctx.strokeStyle = '#c8922a';
+    ctx.beginPath(); ctx.arc(0,0,R-rim*0.9,0,Math.PI*2); ctx.stroke();
+    // 辐条
+    ctx.lineWidth = S*0.022;
+    ctx.strokeStyle = '#a4501f';
+    for(let i=0;i<8;i++){
+      const a = i*Math.PI/4;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a)*hub, Math.sin(a)*hub);
+      ctx.lineTo(Math.cos(a)*(R-rim), Math.sin(a)*(R-rim));
+      ctx.stroke();
+    }
+    // 轮毂
+    ctx.fillStyle = '#7c3a14';
+    ctx.beginPath(); ctx.arc(0,0,hub,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#c8922a';
+    ctx.beginPath(); ctx.arc(0,0,hub*0.45,0,Math.PI*2); ctx.fill();
+    // 轮辋上的标记块，便于看出转动
+    ctx.fillStyle = '#2b241a';
+    for(let i=0;i<8;i++){
+      const a = i*Math.PI/4 + Math.PI/8;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.fillRect(R-rim*1.4, -S*0.012, rim*0.9, S*0.024);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function pointerAngle(ev){
+    const rect = cv.getBoundingClientRect();
+    const x = (ev.touches? ev.touches[0].clientX : ev.clientX) - rect.left;
+    const y = (ev.touches? ev.touches[0].clientY : ev.clientY) - rect.top;
+    return Math.atan2(y - rect.height/2, x - rect.width/2);
+  }
+
+  function onDown(ev){
+    dragging = true;
+    lastPointer = pointerAngle(ev);
+    lastTime = performance.now();
+    velocity = 0;
+    ev.preventDefault();
+  }
+  function onMove(ev){
+    if(!dragging) return;
+    const a = pointerAngle(ev);
+    let d = a - lastPointer;
+    if(d > Math.PI) d -= Math.PI*2;
+    if(d < -Math.PI) d += Math.PI*2;
+    angle += d;
+    const now = performance.now();
+    const dt = Math.max(now-lastTime, 1);
+    velocity = d/dt*16;   // 归一到每帧
+    lastPointer = a; lastTime = now;
+    ev.preventDefault();
+  }
+  function onUp(){ dragging=false; }
+
+  cv.addEventListener('mousedown', onDown);
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+  cv.addEventListener('touchstart', onDown, {passive:false});
+  window.addEventListener('touchmove', onMove, {passive:false});
+  window.addEventListener('touchend', onUp);
+
+  function loop(){
+    if(!dragging){
+      angle += spin + velocity;
+      velocity *= 0.985;                 // 摩擦衰减
+      if(Math.abs(velocity) < 0.0004) velocity = 0;
+    }
+    drawWheel();
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
+/* ---------- 圆轮 / 方轮 实验 ---------- */
+(function(){
+  const cv = document.getElementById('labCanvas');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  const groundY = H*0.68;
+  const wheelR = 46;
+
+  let mode = 'round';     // round | square | wave
+  let running = false;
+  let x = 80;             // 轮心水平位置
+  let rot = 0;
+
+  const btnRound = document.getElementById('btnRound');
+  const btnSquare = document.getElementById('btnSquare');
+  const btnWave = document.getElementById('btnWave');
+  const btnGo = document.getElementById('btnLabGo');
+  const btnReset = document.getElementById('btnLabReset');
+  const caption = document.getElementById('labCaption');
+
+  function setActive(btn){
+    [btnRound,btnSquare,btnWave].forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  // 波浪路面（悬链线近似的一串凹坑）
+  function waveY(px){
+    const period = 150;
+    const local = ((px % period)+period)%period;
+    // 用一条下凹的悬链线
+    const t = (local/period - 0.5)*2;      // -1..1
+    return groundY + 26*Math.cosh(1.6*t)/Math.cosh(1.6);
+  }
+  function surfaceY(px){
+    return (mode==='wave') ? waveY(px) : groundY;
+  }
+
+  function drawGround(){
+    ctx.beginPath();
+    ctx.moveTo(0, surfaceY(0));
+    for(let px=0; px<=W; px+=4){
+      ctx.lineTo(px, surfaceY(px));
+    }
+    ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath();
+    ctx.fillStyle = '#d8c9a5';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0, surfaceY(0));
+    for(let px=0; px<=W; px+=4){ ctx.lineTo(px, surfaceY(px)); }
+    ctx.strokeStyle = '#7c3a14';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  function drawWheel(){
+    ctx.save();
+    ctx.translate(x, 0);
+    if(mode==='round' || mode==='wave'){
+      const cy = surfaceY(x) - wheelR;
+      ctx.save();
+      ctx.translate(0, cy);
+      ctx.rotate(rot);
+      // 轮体
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = '#7c3a14';
+      ctx.beginPath(); ctx.arc(0,0,wheelR-4,0,Math.PI*2); ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#a4501f';
+      for(let i=0;i<6;i++){
+        const a=i*Math.PI/3;
+        ctx.beginPath(); ctx.moveTo(0,0);
+        ctx.lineTo(Math.cos(a)*(wheelR-8), Math.sin(a)*(wheelR-8)); ctx.stroke();
+      }
+      ctx.fillStyle='#c8922a';
+      ctx.beginPath(); ctx.arc(0,0,7,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+      // 轴心轨迹提示线
+      drawAxleLine(cy);
+    } else {
+      // 方轮：以接触边中点为基准
+      const half = wheelR*0.8;
+      // 找当前旋转下最低点，让方轮“坐”在路面上
+      let lowest = -Infinity, lowestPt=null;
+      for(let i=0;i<4;i++){
+        const a = rot + i*Math.PI/2 + Math.PI/4;
+        const px = Math.cos(a)*half*Math.SQRT2;
+        const py = Math.sin(a)*half*Math.SQRT2;
+        if(py>lowest){ lowest=py; lowestPt={px,py}; }
+      }
+      const surfaceAtX = surfaceY(x);
+      const cy = surfaceAtX - lowest;
+      ctx.save();
+      ctx.translate(0, cy);
+      ctx.rotate(rot);
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = '#7c3a14';
+      ctx.strokeRect(-half, -half, half*2, half*2);
+      ctx.fillStyle='rgba(200,146,42,.25)';
+      ctx.fillRect(-half,-half,half*2,half*2);
+      ctx.fillStyle='#c8922a';
+      ctx.beginPath(); ctx.arc(0,0,6,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+      drawAxleLine(cy);
+    }
+    ctx.restore();
+  }
+  function drawAxleLine(cy){
+    // 虚线 = 轴心。平路画当前高度的一条横线；波浪路画出整条轴心轨迹。
+    ctx.save();
+    ctx.strokeStyle='rgba(43,36,26,.45)';
+    ctx.setLineDash([5,5]);
+    ctx.lineWidth=1.5;
+    ctx.beginPath();
+    if(mode==='wave'){
+      for(let px=0; px<=W; px+=4){
+        const y = surfaceY(px) - wheelR;
+        if(px===0) ctx.moveTo(px,y); else ctx.lineTo(px,y);
+      }
+    } else {
+      ctx.moveTo(x+wheelR+16, cy);
+      ctx.lineTo(W-10, cy);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function step(){
+    if(running){
+      x += 2.2;
+      rot += 0.045;
+      if(x > W+60){ x = -60; }
+    }
+    ctx.clearRect(0,0,W,H);
+    drawGround();
+    drawWheel();
+    requestAnimationFrame(step);
+  }
+  step();
+
+  btnRound.onclick = ()=>{ mode='round'; setActive(btnRound); x=80; rot=0;
+    caption.textContent='当前：圆轮在平路上滚动——轴心高度恒定，一路平稳。'; };
+  btnSquare.onclick = ()=>{ mode='square'; setActive(btnSquare); x=80; rot=0;
+    caption.textContent='当前：方轮在平路上翻滚——看那条虚线，轴心一路起落。'; };
+  btnWave.onclick = ()=>{ mode='wave'; setActive(btnWave); x=80; rot=0;
+    caption.textContent='当前：圆轮在波浪路上滚动——轮子与路面的距离没变，轴心（虚线）却跟着路面起伏。路不好，轮子再好也颠。'; };
+  btnGo.onclick = ()=>{ running=!running; btnGo.textContent = running? '⏸ 暂停':'▶ 滚动'; };
+  btnReset.onclick = ()=>{ x=80; rot=0; running=false; btnGo.textContent='▶ 滚动'; };
+})();
+</script>
+</body>
+</html>
