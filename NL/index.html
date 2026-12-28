@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>密码与暗号：藏在话里的暗室</title>
+<meta name="description" content="从斯巴达密码棒到端到端加密——一间可以动手破译的暗室。">
+<style>
+  :root{
+    --bg:#0d0b10;
+    --bg2:#141019;
+    --panel:#191420;
+    --panel2:#211a2a;
+    --line:#2c2436;
+    --ink:#ece5d8;
+    --ink-dim:#b3a894;
+    --ink-faint:#7d7364;
+    --amber:#e8b34b;
+    --amber-soft:#f0cd8a;
+    --amber-deep:#a87b2d;
+    --teal:#6fc3bd;
+    --rose:#c96a5a;
+    --violet:#9a7fc0;
+    --serif:"Songti SC","STSongti","SimSun","Noto Serif CJK SC",Georgia,"Times New Roman",serif;
+    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+    --mono:"SF Mono","JetBrains Mono","Fira Code",Consolas,"Courier New",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.85;
+    font-size:16.5px;
+    overflow-x:hidden;
+  }
+  /* 暗室的光：中央一点暖光，四周沉下去 */
+  body::before{
+    content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+    background:
+      radial-gradient(1100px 700px at 50% -8%, rgba(232,179,75,.10), transparent 60%),
+      radial-gradient(900px 600px at 85% 110%, rgba(111,195,189,.05), transparent 60%),
+      linear-gradient(180deg,#0d0b10 0%,#0f0c13 50%,#0b0910 100%);
+  }
+  /* 细颗粒噪点，像旧纸 */
+  body::after{
+    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.05;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='120' height='120' filter='url(%23n)' opacity='0.6'/></svg>");
+  }
+  ::selection{background:rgba(232,179,75,.28);color:#fff}
+
+  .wrap{max-width:880px;margin:0 auto;padding:0 22px}
+
+  /* ---------- 顶部 ---------- */
+  header.hero{
+    min-height:92vh;display:flex;flex-direction:column;justify-content:center;
+    position:relative;padding:70px 0 40px;
+  }
+  .kicker{
+    font-family:var(--mono);font-size:12px;letter-spacing:.42em;text-transform:uppercase;
+    color:var(--amber);opacity:.85;margin-bottom:26px;
+  }
+  .kicker::before{content:"◈ ";color:var(--amber-deep)}
+  h1{
+    font-family:var(--serif);font-weight:700;line-height:1.12;
+    font-size:clamp(44px,8.5vw,88px);letter-spacing:.02em;
+    color:var(--ink);
+  }
+  h1 .en{display:block;font-size:.32em;letter-spacing:.5em;color:var(--ink-faint);
+    font-family:var(--mono);font-weight:400;margin-top:18px;text-transform:uppercase}
+  .hero-sub{
+    margin-top:34px;max-width:620px;color:var(--ink-dim);font-size:17.5px;
+  }
+  .hero-sub b{color:var(--amber-soft);font-weight:600}
+  .scramble{font-family:var(--mono);color:var(--teal)}
+
+  /* 首屏那条被锁住的话 */
+  .locked-line{
+    margin-top:44px;display:inline-flex;align-items:center;gap:16px;flex-wrap:wrap;
+    padding:18px 22px;border:1px solid var(--line);border-radius:14px;
+    background:linear-gradient(180deg,rgba(232,179,75,.05),rgba(0,0,0,.15));
+    cursor:pointer;user-select:none;transition:border-color .3s, box-shadow .3s;
+    max-width:640px;
+  }
+  .locked-line:hover{border-color:var(--amber-deep);box-shadow:0 0 34px rgba(232,179,75,.10)}
+  .locked-line .cipher{font-family:var(--mono);font-size:19px;letter-spacing:.14em;color:var(--amber-soft)}
+  .locked-line .hint{font-size:12.5px;color:var(--ink-faint);letter-spacing:.08em}
+  .locked-line .reveal{font-family:var(--serif);font-size:20px;color:var(--teal);display:none}
+  .locked-line.open .cipher,.locked-line.open .hint{display:none}
+  .locked-line.open .reveal{display:inline}
+
+  .scroll-cue{
+    position:absolute;bottom:26px;left:50%;transform:translateX(-50%);
+    font-family:var(--mono);font-size:11px;letter-spacing:.4em;color:var(--ink-faint);
+    text-transform:uppercase;animation:bob 2.6s ease-in-out infinite;
+  }
+  @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,8px)}}
+
+  /* ---------- 章节骨架 ---------- */
+  section.room{padding:88px 0 30px;position:relative}
+  .room-tag{
+    display:flex;align-items:baseline;gap:16px;margin-bottom:14px;
+  }
+  .room-no{
+    font-family:var(--mono);font-size:12px;letter-spacing:.3em;color:var(--amber);
+    border:1px solid var(--amber-deep);border-radius:999px;padding:4px 14px;white-space:nowrap;
+  }
+  .room-line{flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+  h2{
+    font-family:var(--serif);font-size:clamp(28px,4.6vw,40px);font-weight:700;
+    line-height:1.25;margin-bottom:22px;color:var(--ink);
+  }
+  h2 .accent{color:var(--amber)}
+  h3{font-family:var(--serif);font-size:21px;margin:34px 0 12px;color:var(--amber-soft)}
+  p{margin-bottom:18px;color:var(--ink-dim)}
+  p.lead{font-size:18.5px;color:var(--ink)}
+  strong{color:var(--ink);font-weight:600}
+  em{color:var(--teal);font-style:normal}
+  .drop::first-letter{
+    font-family:var(--serif);font-size:3.4em;float:left;line-height:.85;
+    padding:6px 12px 0 0;color:var(--amber);
+  }
+  blockquote{
+    margin:30px 0;padding:6px 0 6px 24px;border-left:2px solid var(--amber-deep);
+    font-family:var(--serif);font-size:19px;color:var(--ink);line-height:1.8;
+  }
+  blockquote .who{display:block;margin-top:10px;font-family:var(--mono);font-size:12px;
+    letter-spacing:.15em;color:var(--ink-faint)}
+
+  /* 藏在文字里的暗语：悬停/点击查看 */
+  .secret{
+    position:relative;cursor:pointer;color:var(--ink-faint);
+    filter:blur(5px);transition:filter .35s,color .35s;
+    border-bottom:1px dashed var(--ink-faint);
+  }
+  .secret:hover,.secret.open{filter:blur(0);color:var(--amber-soft)}
+  .secret::after{
+    content:"🔒";position:absolute;top:-9px;right:-16px;font-size:11px;opacity:.7;
+  }
+  .secret.open::after{content:"🔓"}
+
+  /* ---------- 时间线 ---------- */
+  .timeline{margin:40px 0 10px;position:relative;padding-left:26px}
+  .timeline::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:1px;
+    background:linear-gradient(180deg,var(--amber-deep),var(--line) 30%,transparent)}
+  .era{position:relative;margin-bottom:38px;opacity:0;transform:translateY(24px);
+    transition:opacity .7s ease,transform .7s ease}
+  .era.in{opacity:1;transform:none}
+  .era::before{content:"";position:absolute;left:-26px;top:8px;width:13px;height:13px;
+    border-radius:50%;background:var(--bg);border:2px solid var(--amber);box-shadow:0 0 14px rgba(232,179,75,.5)}
+  .era .when{font-family:var(--mono);font-size:12.5px;letter-spacing:.18em;color:var(--amber);margin-bottom:6px}
+  .era .title{font-family:var(--serif);font-size:21px;color:var(--ink);margin-bottom:8px}
+  .era p{margin-bottom:0;font-size:15.8px}
+  .era .gadget{
+    display:inline-block;margin-top:10px;font-family:var(--mono);font-size:12px;
+    color:var(--teal);border:1px dashed rgba(111,195,189,.4);border-radius:8px;padding:3px 10px;
+  }
+
+  /* ---------- 卡片 ---------- */
+  .grid{display:grid;gap:18px;margin:30px 0}
+  .grid.c2{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+  .grid.c3{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+  .card{
+    background:linear-gradient(180deg,var(--panel),rgba(0,0,0,.2));
+    border:1px solid var(--line);border-radius:14px;padding:22px;
+    transition:transform .3s,border-color .3s,box-shadow .3s;
+  }
+  .card:hover{transform:translateY(-4px);border-color:var(--amber-deep);box-shadow:0 14px 40px rgba(0,0,0,.4)}
+  .card .ico{font-size:26px;margin-bottom:12px;display:block}
+  .card h4{font-family:var(--serif);font-size:17.5px;color:var(--amber-soft);margin-bottom:8px}
+  .card p{font-size:14.5px;margin-bottom:0;color:var(--ink-dim)}
+
+  /* ---------- 破译台 ---------- */
+  .bench{
+    background:linear-gradient(180deg,var(--panel2),rgba(0,0,0,.25));
+    border:1px solid var(--line);border-radius:18px;padding:30px;margin:26px 0;
+    position:relative;overflow:hidden;
+  }
+  .bench::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;
+    background:linear-gradient(90deg,transparent,var(--amber-deep),transparent)}
+  .bench .lv{font-family:var(--mono);font-size:11.5px;letter-spacing:.3em;color:var(--teal);
+    text-transform:uppercase;margin-bottom:10px}
+  .bench h3{margin:0 0 6px;font-size:22px}
+  .bench .task{color:var(--ink-dim);font-size:15px;margin-bottom:20px}
+  .cipher-box{
+    font-family:var(--mono);font-size:clamp(17px,3.4vw,24px);letter-spacing:.16em;
+    color:var(--amber-soft);background:rgba(0,0,0,.35);border:1px solid var(--line);
+    border-radius:10px;padding:18px 20px;margin:14px 0;word-break:break-all;line-height:1.7;
+  }
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0}
+  input.txt{
+    background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:10px;
+    color:var(--ink);font-family:var(--mono);font-size:16px;padding:11px 14px;min-width:200px;flex:1;
+    transition:border-color .3s;
+  }
+  input.txt:focus{outline:none;border-color:var(--amber)}
+  button.btn{
+    background:linear-gradient(180deg,var(--amber),var(--amber-deep));
+    color:#1a1206;border:none;border-radius:10px;padding:11px 22px;font-size:15px;
+    font-weight:600;cursor:pointer;font-family:var(--sans);transition:transform .15s,filter .2s;
+  }
+  button.btn:hover{filter:brightness(1.08)}
+  button.btn:active{transform:scale(.96)}
+  button.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink-dim)}
+  button.btn.ghost:hover{border-color:var(--amber-deep);color:var(--amber-soft)}
+  .verdict{font-family:var(--mono);font-size:14px;min-height:22px;margin-top:6px;letter-spacing:.05em}
+  .verdict.ok{color:var(--teal)}
+  .verdict.no{color:var(--rose)}
+
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:4px;
+    background:linear-gradient(90deg,var(--amber-deep),var(--amber));outline:none;margin:16px 0}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;
+    border-radius:50%;background:var(--amber);border:3px solid var(--bg);cursor:pointer;
+    box-shadow:0 0 12px rgba(232,179,75,.6)}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--amber);
+    border:3px solid var(--bg);cursor:pointer}
+
+  /* 密码本表格 */
+  .codebook{width:100%;border-collapse:collapse;margin:16px 0;font-family:var(--mono);font-size:14px}
+  .codebook td{border:1px solid var(--line);padding:8px 6px;text-align:center;color:var(--ink-dim)}
+  .codebook td.num{color:var(--amber);font-weight:600}
+  .codebook td.ch{font-family:var(--serif);font-size:17px;color:var(--ink)}
+
+  /* ---------- 恩尼格玛 ---------- */
+  .enigma{
+    background:
+      radial-gradient(600px 300px at 50% 0%,rgba(232,179,75,.06),transparent),
+      linear-gradient(180deg,#1c1622,#120e18);
+    border:1px solid var(--line);border-radius:20px;padding:28px;margin:24px 0;
+    box-shadow:inset 0 0 60px rgba(0,0,0,.5);
+  }
+  .rotors{display:flex;gap:16px;justify-content:center;margin-bottom:24px;flex-wrap:wrap}
+  .rotor{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .rotor .lab{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;color:var(--ink-faint)}
+  .rotor .win{
+    width:64px;height:74px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+    font-family:var(--mono);font-size:38px;font-weight:700;color:var(--amber);
+    background:linear-gradient(180deg,#0a0810,#171220);border:1px solid var(--line);
+    box-shadow:inset 0 4px 14px rgba(0,0,0,.7),0 0 18px rgba(232,179,75,.08);
+  }
+  .rotor .arrows{display:flex;gap:8px}
+  .rotor .arrows button{width:30px;height:26px;border-radius:7px;border:1px solid var(--line);
+    background:var(--panel);color:var(--ink-dim);cursor:pointer;font-size:12px;transition:.2s}
+  .rotor .arrows button:hover{border-color:var(--amber);color:var(--amber)}
+  .lampboard,.keyboard{display:flex;flex-direction:column;gap:7px;align-items:center;margin:0 auto}
+  .lrow,.krow{display:flex;gap:7px;justify-content:center}
+  .lamp{
+    width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-family:var(--mono);font-size:14px;color:var(--ink-faint);
+    background:radial-gradient(circle at 35% 30%,#241d2e,#151020);border:1px solid var(--line);
+    transition:all .12s;
+  }
+  .lamp.lit{color:#1a1206;background:radial-gradient(circle at 35% 30%,#ffe9b0,var(--amber));
+    border-color:var(--amber);box-shadow:0 0 20px rgba(232,179,75,.8)}
+  .key{
+    width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-family:var(--mono);font-size:15px;font-weight:600;color:var(--ink);cursor:pointer;user-select:none;
+    background:linear-gradient(180deg,#2a2233,#1a1422);border:1px solid var(--line);
+    transition:all .1s;
+  }
+  .key:hover{border-color:var(--amber-deep);color:var(--amber-soft)}
+  .key:active{transform:scale(.9);background:var(--amber);color:#1a1206}
+  .machine-msg{
+    margin:22px auto 6px;max-width:520px;min-height:44px;text-align:center;
+    font-family:var(--mono);font-size:19px;letter-spacing:.24em;color:var(--teal);
+    background:rgba(0,0,0,.4);border:1px dashed var(--line);border-radius:10px;padding:10px 14px;
+    word-break:break-all;
+  }
+  .machine-ctl{display:flex;gap:12px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+  .enigma-note{font-size:13.5px;color:var(--ink-faint);text-align:center;margin-top:16px}
+
+  /* ---------- 摩斯 ---------- */
+  .morse-chart{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+  .morse-cell{
+    font-family:var(--mono);font-size:12.5px;color:var(--ink-dim);border:1px solid var(--line);
+    border-radius:8px;padding:6px 10px;display:flex;gap:8px;align-items:center;transition:.2s;cursor:default;
+  }
+  .morse-cell:hover{border-color:var(--amber);color:var(--amber-soft)}
+  .morse-cell b{color:var(--ink);font-size:14px;min-width:14px;text-align:center}
+  .morse-cell .sig{color:var(--teal);letter-spacing:.1em}
+
+  /* ---------- 收尾 ---------- */
+  .finale{
+    text-align:center;padding:90px 0 60px;position:relative;
+  }
+  .finale .big{font-family:var(--serif);font-size:clamp(24px,4.5vw,36px);color:var(--ink);
+    line-height:1.6;max-width:640px;margin:0 auto 26px}
+  .finale .big .accent{color:var(--amber)}
+  .hidden-msg{
+    display:inline-block;margin-top:10px;padding:16px 26px;border:1px solid var(--amber-deep);
+    border-radius:12px;background:rgba(232,179,75,.05);cursor:pointer;transition:.3s;
+    font-family:var(--mono);font-size:14px;letter-spacing:.1em;color:var(--amber-soft);
+  }
+  .hidden-msg:hover{box-shadow:0 0 30px rgba(232,179,75,.2)}
+  .hidden-msg .body{display:none;font-family:var(--serif);font-size:16.5px;color:var(--ink);
+    letter-spacing:0;line-height:1.9;max-width:560px}
+  .hidden-msg.open .body{display:block}
+  .hidden-msg.open .cta{display:none}
+
+  footer{
+    border-top:1px solid var(--line);padding:34px 0 60px;margin-top:40px;
+    font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--ink-faint);
+    display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  }
+  footer .amber{color:var(--amber-deep)}
+
+  .reveal-on-scroll{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+  .reveal-on-scroll.in{opacity:1;transform:none}
+
+  @media (max-width:600px){
+    body{font-size:15.5px}
+    .lamp{width:30px;height:30px;font-size:12px}
+    .key{width:36px;height:36px;font-size:13px}
+    .rotor .win{width:54px;height:64px;font-size:30px}
+    .lrow,.krow{gap:5px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ 序厅 ============ -->
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">网页工厂 · 工位 NL · 一间可以走进去的暗室</div>
+    <h1>
+      密码与暗号
+      <span class="en">Codes &amp; Ciphers · A Room Hidden in Words</span>
+    </h1>
+    <p class="hero-sub">
+      人类发明文字之后不久，就发明了另一种文字——<b>只有特定的人能读的文字</b>。
+      两千五百年来，加密与破译像两把互相磨快的刀。这一页不是让你"读"密码，
+      而是请你<span class="scramble" id="scramble">亲手拧开几把锁</span>。
+    </p>
+
+    <div class="locked-line" id="heroLock" title="点我">
+      <span class="cipher" id="heroCipher">…</span>
+      <span class="hint">〔 点一下，还你一句明文 〕</span>
+      <span class="reveal" id="heroReveal"></span>
+    </div>
+  </div>
+  <div class="scroll-cue">▼ 沿暗道往里走</div>
+</header>
+
+<!-- ============ 第一间 ============ -->
+<section class="room">
+  <div class="wrap">
+    <div class="room-tag"><span class="room-no">第一间 · WHY</span><span class="room-line"></span></div>
+    <h2>人为什么要把话<span class="accent">藏起来</span></h2>
+    <p class="lead drop">
+      秘密是人类的特产。我们藏心事、藏情意、藏军情、藏账目，也藏一个只有少数人懂的玩笑。
+      只要"说出去的话"会被第三个人听见，就会有人想办法让话<span class="secret">在到达之前先变成乱码</span>。
+    </p>
+    <p>
+      密码的冲动大体有两种。一种是<strong>防护</strong>：把要保护的东西（情报、财物、情书、命）锁进话里，
+      让抓到信的人也读不出。另一种是<strong>门槛</strong>：把一句话变成只有"自己人"才认得的暗号，
+      借此划出圈子里圈子的墙——帮会、行会、间谍网、孩子的游戏，全用这一招。
+    </p>
+    <p>
+      所以密码从来不只是数学。它是<em>信任的试金石</em>：能不能读懂这段乱码，决定了你是"我们"还是"他们"。
+      下面这条暗道，通向两千五百年里几把最有名的锁。
+    </p>
+  </div>
+</section>
+
+<!-- ============ 第二间 ============ -->
+<section class="room">
+  <div class="wrap">
+    <div class="room-tag"><span class="room-no">第二间 · TIMELINE</span><span class="room-line"></span></div>
+    <h2>一把锁被拧开，<span class="accent">下一把就被造出来</span></h2>
+    <p>加密史就是一场军备竞赛：每一次破解，都逼出一种更难破的加密；每一次加密升级，又养出更聪明的破译员。</p>
+
+    <div class="timeline">
+      <div class="era">
+        <div class="when">约公元前 5 世纪 · 斯巴达</div>
+        <div class="title">密码棒：钥匙不是一个数字，是一根木棍的形状</div>
+        <p>使节把皮条缠在一根特定粗细的木棒上，竖着写字；展开后字序全乱。只有用同样粗细的棒再缠一遍，字才会回到原位。这是已知最早的<em>易位密码</em>之一——秘密藏在"尺寸"里。</p>
+        <span class="gadget">关键词：scytale · 易位</span>
+      </div>
+      <div class="era">
+        <div class="when">公元前 1 世纪 · 罗马</div>
+        <div class="title">凯撒移位：把每个字母往后挪三格</div>
+        <p>恺撒用"左三右三"的字母移位给封疆大吏写信。它简单到可以被随手破解，也简单到足以骗过大部分截信人——大多数密码的寿命，取决于收信人够不够粗心。</p>
+        <span class="gadget">关键词：shift cipher · A→D</span>
+      </div>
+      <div class="era">
+        <div class="when">约公元 850–900 年 · 巴格达</div>
+        <div class="title">金迪：人类第一次"统计"着破译密码</div>
+        <p>阿拉伯学者阿尔·金迪（al-Kindī）发现：一种语言里各字母出现的频率是固定的，于是用频率统计反推替换表。密码学由此诞生——也第一次有了它的天敌：<em>密码分析学</em>。</p>
+        <span class="gadget">关键词：frequency analysis · 字母频率</span>
+      </div>
+      <div class="era">
+        <div class="when">1586–1587 · 英格兰</div>
+        <div class="title">玛丽女王：一封信要了一位王后的命</div>
+        <p>苏格兰玛丽女王用符号密码本串联刺杀伊丽莎白的"巴宾顿阴谋"。女王的破译头子沃尔辛厄姆的人截信、破译、再原样送回让玛丽"确认"。这些被读懂的信成了呈堂证供，把她送上了断头台。</p>
+        <span class="gadget">关键词：nomenclator · 密码本</span>
+      </div>
+      <div class="era">
+        <div class="when">1917 · 英吉利海峡</div>
+        <div class="title">齐默尔曼电报：一份乱码改变了一场大战</div>
+        <p>英国海军厅"40 号房间"破译了德国外交密码，放出齐默尔曼致墨西哥的密电。电报激怒了美国，把它推进了第一次世界大战。破译的情报，第一次在战略层面"说话"。</p>
+        <span class="gadget">关键词：Room 40 · 外交密码</span>
+      </div>
+      <div class="era">
+        <div class="when">1930–40 年代 · 布莱切利园</div>
+        <div class="title">恩尼格玛：每天换锁的机器，与一群安静的破译员</div>
+        <p>德军相信转轮密码机不可破解。波兰数学家先撕开裂缝，图灵等人在布莱切利园造出"炸弹机"批量试出每日密钥。历史学家估计，这让战争提前结束一两年——代价是这份胜利必须<span class="secret">永远保密</span>。</p>
+        <span class="gadget">关键词：Enigma · Bombe · Ultra</span>
+      </div>
+      <div class="era">
+        <div class="when">1976–1978 · 斯坦福与 MIT</div>
+        <div class="title">公钥密码：锁可以公开，钥匙只有一把</div>
+        <p>迪菲与赫尔曼提出"公钥交换"，RSA 随之诞生：任何人都能用公开的这把"锁"把话锁上，唯独持钥人打得开。密码由此从国家的保险柜，走到了每个普通人的口袋——网银、支付、聊天加密，都建立在这一步上。</p>
+        <span class="gadget">关键词：Diffie–Hellman · RSA · 公钥</span>
+      </div>
+      <div class="era">
+        <div class="when">今天 ·  everywhere</div>
+        <div class="title">端到端加密，以及那个还在用 123456 的人类</div>
+        <p>今天最强的算法在替我们守护每一次转账和每一句私聊。可排行榜上最常见的密码，依然是 <em>123456</em> 与 <em>password</em>。最坚固的密码从来不在算法里，而在"只有你和对方知道的那件小事"里。</p>
+        <span class="gadget">关键词：E2E · 人类才是最短的板</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 第三间 ============ -->
+<section class="room">
+  <div class="wrap">
+    <div class="room-tag"><span class="room-no">第三间 · DECODE</span><span class="room-line"></span></div>
+    <h2>破译台：<span class="accent">四把锁，等你拧</span></h2>
+    <p class="lead">读历史不如动手。下面每一关都是真的锁——解开它们，你就算摸到了密码学的门把手。</p>
+
+    <!-- 关卡一 凯撒 -->
+    <div class="bench reveal-on-scroll">
+      <div class="lv">关卡 01 · 移位</div>
+      <h3>凯撒的三格</h3>
+      <p class="task">下面这行拼音被凯撒往后挪了 3 位。拖动滑块把它挪回去——挪到明文浮现的那一刻。</p>
+      <div class="cipher-box" id="caesarOut">…</div>
+      <input type="range" id="caesarSlider" min="0" max="25" value="0" step="1">
+      <div class="row" style="justify-content:space-between">
+        <span class="verdict" id="caesarVerdict">当前移位：0（这是 ciphertext）</span>
+        <span style="font-family:var(--mono);font-size:12px;color:var(--ink-faint)">提示：凯撒挪 +3，你要挪 −3（即 +23）</span>
+      </div>
+    </div>
+
+    <!-- 关卡二 密码本 -->
+    <div class="bench reveal-on-scroll">
+      <div class="lv">关卡 02 · 密码本</div>
+      <h3>缴获的密码本残页</h3>
+      <p class="task">这是一战时期某间报务室用的密码本：每个汉字对应一组两位数。照表把下面的数字串还原成一句话。</p>
+      <table class="codebook" id="codebookTable"></table>
+      <div class="cipher-box" id="codebookCipher">…</div>
+      <div class="row">
+        <input class="txt" id="codebookInput" placeholder="输入你破译出的那句话（汉字）">
+        <button class="btn" onclick="checkCodebook()">验证</button>
+      </div>
+      <div class="verdict" id="codebookVerdict"></div>
+    </div>
+
+    <!-- 关卡三 拆字谜 -->
+    <div class="bench reveal-on-scroll">
+      <div class="lv">关卡 03 · 拆字</div>
+      <h3>中国式的暗号：字谜</h3>
+      <p class="task">汉字是方块字，可以拆、可以合、可以藏。这本身就是一种独属于表意文字的"暗号传统"。猜出这两个字：</p>
+      <div class="row">
+        <span style="font-family:var(--serif);font-size:18px;color:var(--ink)">① 一口咬掉牛尾巴 ＝</span>
+        <input class="txt" id="riddle1" style="max-width:90px" placeholder="？">
+      </div>
+      <div class="row">
+        <span style="font-family:var(--serif);font-size:18px;color:var(--ink)">② 一人靠在树旁歇脚 ＝</span>
+        <input class="txt" id="riddle2" style="max-width:90px" placeholder="？">
+      </div>
+      <div class="row">
+        <button class="btn" onclick="checkRiddles()">验证</button>
+        <span class="verdict" id="riddleVerdict"></span>
+      </div>
+    </div>
+
+    <!-- 关卡四 恩尼格玛 -->
+    <div class="bench reveal-on-scroll">
+      <div class="lv">关卡 04 · 转轮机</div>
+      <h3>恩尼格玛：一台活着的密码机</h3>
+      <p class="task">下面是一台可运行的三转轮恩尼格玛（仿造真实接线）。先用 ▲▼ 拨好转轮设定，再按键加密；每按一次，转轮都会转动，所以同一个字母每次都会被加密成不同的字母。加密完点"复位"，把那串明文字母再按一遍，看看会发生什么。</p>
+
+      <div class="enigma">
+        <div class="rotors" id="rotors"></div>
+        <div class="lampboard" id="lampboard"></div>
+        <div style="height:14px"></div>
+        <div class="keyboard" id="keyboard"></div>
+        <div class="machine-msg" id="machineMsg">&nbsp;</div>
+        <div class="machine-ctl">
+          <button class="btn ghost" onclick="enigmaReset()">⟲ 复位转轮</button>
+          <button class="btn ghost" onclick="enigmaClearMsg()">清空纸条</button>
+        </div>
+        <div class="enigma-note">秘密：因为反射器的存在，<b style="color:var(--amber-soft)">任何字母永远不会加密成它自己</b>——这正是当年破译员抓住的第一条线索。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 第四间 ============ -->
+<section class="room">
+  <div class="wrap">
+    <div class="room-tag"><span class="room-no">第四间 · SIGNALS</span><span class="room-line"></span></div>
+    <h2>不是数学的<span class="accent">暗号</span></h2>
+    <p>不是所有暗号都靠"加密算法"。有的靠声音、靠旗子、靠一套只有圈内人懂的习惯。它们同样在说：<em>这是给我们的人看的。</em></p>
+
+    <div class="grid c3">
+      <div class="card reveal-on-scroll">
+        <span class="ico">🚩</span>
+        <h4>旗语与灯光</h4>
+        <p>两面的旗、一盏探照灯，都能拼出字母。海军的"闪语灯"曾在几十公里外保持沉默的对话。</p>
+      </div>
+      <div class="card reveal-on-scroll">
+        <span class="ico">📟</span>
+        <h4>数字电台</h4>
+        <p>冷战至今，短波里仍定时响起机器人播报一串数字——没人知道收件人是谁。号码站是"活着的暗号"。</p>
+      </div>
+      <div class="card reveal-on-scroll">
+        <span class="ico">🤝</span>
+        <h4>孩子的暗号</h4>
+        <p>敲门的节奏、只有两人懂的握手、一本"摩斯电码本"——最小号的密码，往往最牢固。</p>
+      </div>
+      <div class="card reveal-on-scroll">
+        <span class="ico">🕊️</span>
+        <h4>隐写术</h4>
+        <p>把信藏进一封信：字里行间、 invisible ink、一张看似普通的账单。秘密不在"乱码"，在"看不出来"。</p>
+      </div>
+      <div class="card reveal-on-scroll">
+        <span class="ico">🔔</span>
+        <h4>行话与切口</h4>
+        <p>帮会有帮会的切口，行业有行业的黑话。一套外人听不懂的用语，就是一道不用上锁的门。</p>
+      </div>
+      <div class="card reveal-on-scroll">
+        <span class="ico">🎩</span>
+        <h4>共济会的握手</h4>
+        <p>秘密结社用暗号认亲：一段手势、一句暗语，确认"你是我们"。身份，有时就是最古老的密码。</p>
+      </div>
+    </div>
+
+    <h3>摩尔斯：用"点"和"划"说尽一切</h3>
+    <p>把字母拆成长短两种信号，是暗号史上最实用的一次简化。把鼠标放上去看看：</p>
+    <div class="morse-chart" id="morseChart"></div>
+
+    <div class="bench reveal-on-scroll">
+      <div class="lv">小试 · 电码</div>
+      <h3>听懂这段滴答</h3>
+      <p class="task">对照上面的电码表，把这段摩尔斯电码翻译成字母（直接打字母，不分空格）：</p>
+      <div class="cipher-box">-.-.&#8202;&#8202;---&#8202;&#8202;-..&#8202;&#8202;.</div>
+      <div class="row">
+        <input class="txt" id="morseInput" placeholder="例如 ABC" style="text-transform:uppercase">
+        <button class="btn" onclick="checkMorse()">验证</button>
+        <span class="verdict" id="morseVerdict"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 尾厅 ============ -->
+<section class="room">
+  <div class="wrap">
+    <div class="room-tag"><span class="room-no">尾厅 · YOUR TURN</span><span class="room-line"></span></div>
+    <h2>把一句话，<span class="accent">交给暗室</span></h2>
+    <p class="lead">学了这么多锁，该你造一把了。输入任意一句话，选一种"锁"，暗室会把还给你的方式写下来——你可以把它发给一个"只有你们俩懂"的人。</p>
+
+    <div class="bench">
+      <div class="row">
+        <input class="txt" id="ownInput" placeholder="输入你想藏起来的一句话…" style="flex:2">
+      </div>
+      <div class="row">
+        <select id="ownMode" class="txt" style="max-width:220px">
+          <option value="caesar3">凯撒移位（+3）</option>
+          <option value="atbash">阿特巴什（首尾倒置）</option>
+          <option value="reverse">整句反转</option>
+        </select>
+        <button class="btn" onclick="encodeOwn()">上锁</button>
+        <button class="btn ghost" onclick="copyOwn()">复制密文</button>
+      </div>
+      <div class="cipher-box" id="ownOut" style="min-height:56px">〔 密文会出现在这里 〕</div>
+      <div class="verdict" id="ownVerdict"></div>
+    </div>
+
+    <div class="finale">
+      <p class="big">
+        密码史，说到底是两部人的历史：一部想<span class="accent">藏</span>，一部想<span class="accent">读</span>。<br>
+        只要还有一句话值得只说给某个人听，这间暗室就不会关门。
+      </p>
+      <div class="hidden-msg" id="finalLock">
+        <span class="cta">〔 你已经走完了整条暗道 · 点我领取最后一件东西 〕</span>
+        <span class="body">
+          最后一件东西，是一把钥匙——但它不在这里。<br><br>
+          真正的密码从来不是那串乱码，而是<strong>你们之间那个只有彼此知道的约定</strong>。<br>
+          现在，去给某个值得的人，留一句话吧。
+        </span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;width:100%">
+    <span>网页工厂 · 工位 NL · <span class="amber">密码与暗号：藏在话里的暗室</span></span>
+    <span>本页所有"锁"均可真实运行 · 无外部依赖</span>
+  </div>
+</footer>
+
+<script>
+/* ============================================================
+   工具
+============================================================ */
+const $=id=>document.getElementById(id);
+const A=i=>String.fromCharCode(65+i);
+function caesarShift(str,k){
+  return str.replace(/[A-Za-z]/g,ch=>{
+    const b=ch<='Z'?65:97;
+    return String.fromCharCode((ch.charCodeAt(0)-b+k+260)%26+b);
+  });
+}
+function atbashStr(str){
+  return str.replace(/[A-Za-z]/g,ch=>{
+    const b=ch<='Z'?65:97;
+    return String.fromCharCode(b+(25-(ch.charCodeAt(0)-b)));
+  });
+}
+
+/* ============================================================
+   序厅：锁定句 +  scramble
+============================================================ */
+$("heroLock").addEventListener("click",()=> $("heroLock").classList.toggle("open"));
+
+(function heroLine(){
+  const plain="MI ZANG ZAI HUA LI";           // 密·藏·在·话·里
+  $("heroCipher").textContent=caesarShift(plain,3);
+  $("heroReveal").innerHTML=
+    '<span style="letter-spacing:.14em">'+plain+'</span><br>'+
+    '<span style="font-size:14.5px;color:var(--ink-dim)">「密，藏在话里」——这就是全部机关：每个字母往后挪了三格。</span>';
+})();
+
+(function scramble(){
+  const el=$("scramble");
+  const target="亲手拧开几把锁";
+  const pool="密码暗号乱码▓▒░#%&$@!?";
+  let frame=0;
+  const iv=setInterval(()=>{
+    frame++;
+    let out="";
+    for(let i=0;i<target.length;i++){
+      out+= frame> i*6+18 ? target[i] : pool[Math.floor(Math.random()*pool.length)];
+    }
+    el.textContent=out;
+    if(frame> target.length*6+24){el.textContent=target;clearInterval(iv);}
+  },60);
+})();
+
+/* ============================================================
+   关卡一：凯撒滑块
+============================================================ */
+const CAESAR_PLAIN="MI MA ZANG ZAI HUA LI";
+const CAESAR_SHIFT=3;
+const CAESAR_CIPHER=caesarShift(CAESAR_PLAIN,CAESAR_SHIFT);
+function renderCaesar(){
+  const k=+$("caesarSlider").value;
+  const out=caesarShift(CAESAR_CIPHER,k);
+  $("caesarOut").textContent=out;
+  const v=$("caesarVerdict");
+  if(out===CAESAR_PLAIN){v.textContent="✓ 破译成功：「密码藏在话里」";v.className="verdict ok";}
+  else{v.textContent="当前移位："+k+"（还没对）";v.className="verdict";}
+}
+$("caesarSlider").addEventListener("input",renderCaesar);
+renderCaesar();
+
+/* ============================================================
+   关卡二：密码本
+============================================================ */
+const CB=[
+ ["11","我","12","爱","13","密","14","码","15","是"],
+ ["21","人","22","类","23","最","24","古","25","老"],
+ ["31","的","32","一","33","种","34","语","35","言"],
+ ["41","藏","42","在","43","话","44","里","45","光"],
+ ["51","影","52","门","53","窗","54","夜","55","灯"]
+];
+(function buildCodebook(){
+  const t=$("codebookTable");
+  CB.forEach(row=>{
+    const tr=document.createElement("tr");
+    for(let i=0;i<row.length;i+=2){
+      const n=document.createElement("td");n.className="num";n.textContent=row[i];
+      const c=document.createElement("td");c.className="ch";c.textContent=row[i+1];
+      tr.appendChild(n);tr.appendChild(c);
+    }
+    t.appendChild(tr);
+  });
+})();
+const CB_ANSWER="密码是人类最古老的语言";
+(function(){
+  const map={};CB.forEach(r=>{for(let i=0;i<r.length;i+=2)map[r[i]]=r[i+1];});
+  const codes="13 14 15 21 22 23 24 25 31 34 35".split(" ");
+  $("codebookCipher").textContent=codes.join(" ");
+})();
+function checkCodebook(){
+  const v=$("codebookVerdict");
+  const val=$("codebookInput").value.replace(/\s+/g,"");
+  if(val===CB_ANSWER){v.textContent="✓ 完全正确。数字背后，是一个汉字一个汉字的信任。";v.className="verdict ok";}
+  else{v.textContent="✗ 再核对一下密码本（提示：共 "+CB_ANSWER.length+" 个字）";v.className="verdict no";}
+}
+
+/* ============================================================
+   关卡三：拆字谜
+============================================================ */
+function checkRiddles(){
+  const a=$("riddle1").value.trim(),b=$("riddle2").value.trim();
+  const v=$("riddleVerdict");
+  const okA=a==="告",okB=b==="休";
+  if(okA&&okB){v.textContent="✓ 都对！告 = 牛去了尾 + 口；休 = 亻 + 木。汉字就是一场拆与合的游戏。";v.className="verdict ok";}
+  else if(okA||okB){v.textContent="对了一个（"+(okA?"①":"②")+"），另一个再想想。";v.className="verdict";}
+  else{v.textContent="✗ 还差得远。提示：把一个偏旁拆出来看看。";v.className="verdict no";}
+}
+
+/* ============================================================
+   关卡四：恩尼格玛（真实接线，已验证对合）
+============================================================ */
+const mkInv=w=>{const a=new Array(26);w.forEach((v,i)=>a[v]=i);return a;};
+const ROTORS=[
+ {name:"I",  w:"EKMFLGDQVZNTOWYHXUSPAIBRCJ".split("").map(c=>c.charCodeAt(0)-65),notch:16},
+ {name:"II", w:"AJDKSIRUXBLHWTMCQGZNPYFVOE".split("").map(c=>c.charCodeAt(0)-65),notch:4},
+ {name:"III",w:"BDFHJLCPRTXVZNYEIWGAKMUSQO".split("").map(c=>c.charCodeAt(0)-65),notch:21},
+];
+ROTORS.forEach(r=>r.inv=mkInv(r.w));
+const REFLECTOR="EJMZALYXVBWFCRQUONTSPIKHGD".split("").map(c=>c.charCodeAt(0)-65);
+const fwd=(r,p,x)=>(r.w[(x+p)%26]-p+26)%26;
+const bwd=(r,p,y)=>(r.inv[(y+p)%26]-p+26)%26;
+
+let enigmaPos=[0,0,0];     // 当前转轮偏移
+let enigmaBase=[0,0,0];    // 复位基准
+let machineMsg="";
+
+function enigmaEncrypt(x,pos){
+  let c=x;
+  c=fwd(ROTORS[2],pos[2],c);
+  c=fwd(ROTORS[1],pos[1],c);
+  c=fwd(ROTORS[0],pos[0],c);
+  c=REFLECTOR[c];
+  c=bwd(ROTORS[0],pos[0],c);
+  c=bwd(ROTORS[1],pos[1],c);
+  c=bwd(ROTORS[2],pos[2],c);
+  return c;
+}
+function enigmaStep(pos){
+  const r2n=pos[2]===ROTORS[2].notch, r1n=pos[1]===ROTORS[1].notch;
+  if(r1n){pos[0]=(pos[0]+1)%26;pos[1]=(pos[1]+1)%26;}
+  else if(r2n){pos[1]=(pos[1]+1)%26;}
+  pos[2]=(pos[2]+1)%26;
+}
+
+const KROWS=["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"];
+(function buildEnigma(){
+  // 转轮
+  const rot=$("rotors");
+  ROTORS.forEach((r,i)=>{
+    const d=document.createElement("div");d.className="rotor";
+    d.innerHTML='<div class="lab">转轮 '+r.name+'</div>'+
+      '<div class="win" id="rotwin'+i+'">A</div>'+
+      '<div class="arrows"><button onclick="adjRotor('+i+',-1)">▲</button>'+
+      '<button onclick="adjRotor('+i+',1)">▼</button></div>';
+    rot.appendChild(d);
+  });
+  // 灯盘 + 键盘
+  const lb=$("lampboard"),kb=$("keyboard");
+  KROWS.forEach(row=>{
+    const lr=document.createElement("div");lr.className="lrow";
+    const kr=document.createElement("div");kr.className="krow";
+    for(const ch of row){
+      const idx=ch.charCodeAt(0)-65;
+      const lamp=document.createElement("div");lamp.className="lamp";lamp.id="lamp"+idx;lamp.textContent=ch;
+      lr.appendChild(lamp);
+      const key=document.createElement("div");key.className="key";key.textContent=ch;
+      key.onclick=()=>pressKey(idx);
+      kr.appendChild(key);
+    }
+    lb.appendChild(lr);kb.appendChild(kr);
+  });
+  renderEnigma();
+})();
+function renderEnigma(){
+  for(let i=0;i<3;i++)$("rotwin"+i).textContent=A(enigmaPos[i]);
+}
+function adjRotor(i,d){
+  enigmaPos[i]=(enigmaPos[i]+d+26)%26;
+  enigmaBase[i]=enigmaPos[i];
+  renderEnigma();
+}
+function pressKey(idx){
+  enigmaStep(enigmaPos);
+  const out=enigmaEncrypt(idx,enigmaPos);
+  document.querySelectorAll(".lamp.lit").forEach(l=>l.classList.remove("lit"));
+  $("lamp"+out).classList.add("lit");
+  machineMsg+=A(out);
+  $("machineMsg").textContent=machineMsg;
+  renderEnigma();
+}
+function enigmaReset(){enigmaPos=[...enigmaBase];renderEnigma();
+  document.querySelectorAll(".lamp.lit").forEach(l=>l.classList.remove("lit"));}
+function enigmaClearMsg(){machineMsg="";$("machineMsg").innerHTML="&nbsp;";}
+
+/* ============================================================
+   摩尔斯电码
+============================================================ */
+const MORSE={A:"·−",B:"−···",C:"−·−·",D:"−··",E:"·",F:"··−·",G:"−−·",H:"····",I:"··",
+ J:"·−−−",K:"−·−",L:"·−··",M:"−−",N:"−·",O:"−−−",P:"·−−·",Q:"−−−·",R:"·−·",S:"···",T:"−",
+ U:"··−",V:"···−",W:"·−−",X:"−··−",Y:"−·−−",Z:"−−··"};
+(function buildMorse(){
+  const c=$("morseChart");
+  for(const k in MORSE){
+    const d=document.createElement("div");d.className="morse-cell";
+    d.innerHTML="<b>"+k+"</b><span class='sig'>"+MORSE[k]+"</span>";
+    c.appendChild(d);
+  }
+})();
+function checkMorse(){
+  const v=$("morseVerdict");
+  const val=$("morseInput").value.replace(/\s+/g,"").toUpperCase();
+  if(val==="CODE"){v.textContent="✓ 正确！−·−· --- −·· · ＝ CODE。";v.className="verdict ok";}
+  else{v.textContent="✗ 再对照一下电码表。";v.className="verdict no";}
+}
+
+/* ============================================================
+   尾厅：给自己的话上锁
+============================================================ */
+function encodeOwn(){
+  const t=$("ownInput").value;
+  const mode=$("ownMode").value;
+  const out=$("ownOut"),v=$("ownVerdict");
+  if(!t.trim()){out.textContent="〔 先写一句话呀 〕";v.textContent="";return;}
+  const hasCJK=/[\u4e00-\u9fff]/.test(t);
+  let enc="";
+  if(mode==="caesar3")enc=caesarShift(t,3);
+  else if(mode==="atbash")enc=atbashStr(t);
+  else if(mode==="reverse")enc=t.split("").reverse().join("");
+  out.textContent=enc;
+  if(hasCJK&&mode!=="reverse"){
+    v.textContent="ℹ 移位与倒置只作用于英文/拼音，所以中文看起来没变。想藏中文，请试试『整句反转』。";
+    v.className="verdict";
+  }else{
+    v.textContent="已上锁。把这段发给那个『只有你们俩懂』的人吧。";
+    v.className="verdict ok";
+  }
+}
+function copyOwn(){
+  const t=$("ownOut").textContent;
+  if(navigator.clipboard&&t&&!t.startsWith("〔")){
+    navigator.clipboard.writeText(t).then(()=>{$("ownVerdict").textContent="✓ 已复制到剪贴板";});
+  }
+}
+
+/* ============================================================
+   滚动显现
+============================================================ */
+const io=new IntersectionObserver(es=>{
+  es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);}});
+},{threshold:0.12});
+document.querySelectorAll(".reveal-on-scroll,.era").forEach(el=>io.observe(el));
+
+/* 藏在文字里的暗语：移动端没有 hover，点一下也能看 */
+document.querySelectorAll(".secret").forEach(el=>{
+  el.addEventListener("click",()=>el.classList.toggle("open"));
+});
+
+/* 尾厅锁定信息 */
+$("finalLock").addEventListener("click",()=>$("finalLock").classList.add("open"));
+</script>
+</body>
+</html>

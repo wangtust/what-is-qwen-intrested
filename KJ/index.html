@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="啤酒九千年：用七杯酒讲完的历史——从娜卡西赞歌、金字塔配给、1516年纯度法典，到禁酒令与精酿革命。单文件网页，含时间轴滑块与纯度法模拟器。">
+<title>啤酒九千年：用七杯酒讲完的历史</title>
+<style>
+  :root{
+    --paper:#f6efdd;
+    --paper-2:#fdf8ec;
+    --card:#fffcf3;
+    --ink:#33261a;
+    --muted:#7a6a55;
+    --faint:#a4937c;
+    --line:#e0d3b6;
+    --amber:#c9862d;
+    --amber-deep:#a5691c;
+    --hop:#5f7a3d;
+    --deep:#4a2f1b;
+    --burg:#8c3b2e;
+    --foam:#fffdf4;
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",Georgia,serif;
+    --sans:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Source Han Sans SC","Microsoft YaHei",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:
+      radial-gradient(1100px 500px at 85% -5%, rgba(201,134,45,.10), transparent 60%),
+      radial-gradient(800px 420px at -5% 35%, rgba(95,122,61,.07), transparent 60%),
+      var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.85;
+    font-size:16px;
+  }
+  ::selection{background:rgba(201,134,45,.35)}
+
+  /* ---------- 进度条 ---------- */
+  #progress{position:fixed;top:0;left:0;height:4px;width:0;background:linear-gradient(90deg,var(--amber),var(--amber-deep));z-index:99}
+
+  /* ---------- 顶栏 ---------- */
+  header.topbar{
+    position:sticky;top:0;z-index:50;
+    background:rgba(246,239,221,.92);backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:18px;
+    padding:10px 22px;
+  }
+  .brand{font-family:var(--serif);font-weight:700;font-size:17px;white-space:nowrap;color:var(--deep)}
+  .brand em{font-style:normal;color:var(--amber-deep)}
+  nav.toc{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1}
+  nav.toc::-webkit-scrollbar{display:none}
+  nav.toc a{
+    text-decoration:none;color:var(--muted);font-size:13px;
+    padding:4px 9px;border-radius:14px;white-space:nowrap;
+  }
+  nav.toc a:hover{background:rgba(201,134,45,.14);color:var(--deep)}
+  nav.toc a.on{background:var(--deep);color:var(--foam)}
+
+  /* ---------- 英雄区 ---------- */
+  .hero{max-width:1060px;margin:0 auto;padding:64px 24px 30px;display:flex;gap:44px;align-items:center;flex-wrap:wrap}
+  .hero-text{flex:1 1 480px;min-width:300px}
+  .kicker{display:inline-block;font-size:13px;letter-spacing:.35em;color:var(--hop);border:1px solid var(--hop);border-radius:20px;padding:2px 14px;margin-bottom:18px}
+  h1{font-family:var(--serif);font-size:clamp(34px,5.4vw,58px);line-height:1.22;color:var(--deep)}
+  h1 .gold{color:var(--amber-deep)}
+  .hero-sub{margin-top:14px;font-size:17px;color:var(--muted);max-width:34em}
+  .hero-cta{margin-top:22px;display:flex;gap:12px;flex-wrap:wrap}
+  .btn{display:inline-block;text-decoration:none;font-size:14px;padding:9px 20px;border-radius:24px;border:1.5px solid var(--deep);color:var(--deep);transition:.2s}
+  .btn:hover{background:var(--deep);color:var(--foam)}
+  .btn.solid{background:var(--deep);color:var(--foam)}
+  .btn.solid:hover{background:var(--amber-deep);border-color:var(--amber-deep)}
+
+  /* 啤酒杯 */
+  .glass-wrap{flex:0 0 240px;display:flex;justify-content:center;padding-top:8px}
+  .glass{position:relative;width:170px;height:250px}
+  .glass-body{
+    position:absolute;top:34px;left:0;right:0;bottom:0;
+    background:linear-gradient(180deg,#eab04a 0%,#d18f26 55%,#b97a1e 100%);
+    border:3px solid var(--deep);border-radius:8px 8px 30px 30px;
+    overflow:hidden;
+  }
+  .foam{
+    position:absolute;top:12px;left:-4px;right:-4px;height:46px;z-index:3;
+    background:var(--foam);
+    border:3px solid var(--deep);border-bottom:none;
+    border-radius:26px 26px 10px 10px;
+  }
+  .foam::before,.foam::after{
+    content:"";position:absolute;background:var(--foam);border:3px solid var(--deep);border-radius:50%;
+  }
+  .foam::before{width:34px;height:34px;top:-18px;left:18px}
+  .foam::after{width:26px;height:26px;top:-13px;right:26px}
+  .handle{position:absolute;right:-40px;top:84px;width:48px;height:92px;border:9px solid var(--deep);border-left:none;border-radius:0 26px 26px 0;z-index:1}
+  .coaster{width:210px;height:22px;margin:14px auto 0;background:radial-gradient(ellipse at center,#d9c9a4 0%,transparent 72%);border-radius:50%}
+  .glass-stage{display:flex;flex-direction:column;align-items:center}
+  .glass-caption{font-size:12px;color:var(--faint);margin-top:6px;letter-spacing:.2em}
+  .bub{position:absolute;bottom:-16px;border-radius:50%;background:rgba(255,253,244,.8);animation:rise linear infinite}
+  @keyframes rise{
+    0%{transform:translateY(0);opacity:0}
+    12%{opacity:.95}
+    100%{transform:translateY(-200px);opacity:0}
+  }
+
+  /* 数据条 */
+  .stats{max-width:1060px;margin:8px auto 0;padding:0 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .stat b{display:block;font-family:var(--serif);font-size:22px;color:var(--amber-deep);margin-bottom:4px}
+  .stat span{font-size:13px;color:var(--muted);line-height:1.6;display:block}
+
+  /* ---------- 通用版式 ---------- */
+  main{max-width:780px;margin:0 auto;padding:0 24px}
+  section{padding:52px 0 8px}
+  h2.sec{font-family:var(--serif);font-size:clamp(24px,3.4vw,32px);color:var(--deep);margin-bottom:6px}
+  .sec-sub{color:var(--faint);font-size:14px;margin-bottom:22px}
+  p{margin:0 0 16px}
+  .lead{font-size:17px}
+
+  .cup-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+  .cup-no{font-family:var(--serif);font-size:15px;color:var(--foam);background:var(--deep);border-radius:20px;padding:3px 16px;letter-spacing:.15em}
+  .cup-era{font-size:13px;color:var(--hop);border:1px dashed var(--hop);border-radius:14px;padding:1px 12px}
+  .cup h2{font-family:var(--serif);font-size:clamp(24px,3.6vw,34px);color:var(--deep);margin-bottom:16px}
+
+  .note{
+    float:right;width:270px;margin:6px 0 18px 26px;
+    background:var(--paper-2);border:1px solid var(--line);border-left:4px solid var(--amber);
+    border-radius:10px;padding:14px 16px;font-size:13.5px;color:var(--muted);line-height:1.75;
+  }
+  .note b{color:var(--deep)}
+  .note .tag{display:block;font-size:11px;letter-spacing:.3em;color:var(--amber-deep);margin-bottom:6px}
+  @media (max-width:720px){.note{float:none;width:auto;margin:0 0 18px}}
+
+  blockquote{
+    margin:22px 0;padding:18px 24px;
+    background:linear-gradient(135deg,rgba(201,134,45,.10),rgba(95,122,61,.06));
+    border-left:4px solid var(--amber);border-radius:0 12px 12px 0;
+    font-family:var(--serif);font-size:16.5px;color:var(--deep);
+  }
+  blockquote footer{font-family:var(--sans);font-size:12.5px;color:var(--faint);margin-top:8px}
+
+  .divider{
+    max-width:780px;margin:30px auto 0;padding:0 24px;height:26px;
+    background:radial-gradient(circle at 8px 20px, var(--foam) 7px, transparent 8px) repeat-x;
+    background-size:22px 26px;opacity:.8;
+  }
+
+  /* ---------- 时间之杯 ---------- */
+  .timer-box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 26px 20px;box-shadow:0 6px 24px rgba(74,47,27,.07)}
+  .timer-year{font-family:var(--serif);font-size:40px;color:var(--amber-deep);line-height:1.1}
+  .timer-era{font-family:var(--serif);font-size:21px;color:var(--deep);margin:6px 0 4px}
+  .timer-text{font-size:14.5px;color:var(--muted);min-height:3.4em}
+  input[type=range]{width:100%;margin:18px 0 6px;accent-color:var(--amber-deep);cursor:pointer}
+  .timer-scale{display:flex;justify-content:space-between;font-size:11px;color:var(--faint)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+  .chips button{
+    font-size:12px;font-family:var(--sans);color:var(--muted);
+    background:var(--paper);border:1px solid var(--line);border-radius:14px;
+    padding:3px 11px;cursor:pointer;transition:.15s;
+  }
+  .chips button:hover{border-color:var(--amber);color:var(--deep)}
+  .chips button.on{background:var(--deep);border-color:var(--deep);color:var(--foam)}
+
+  /* ---------- 五步酿造 ---------- */
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:20px 0 8px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 14px;position:relative}
+  .step i{font-style:normal;font-family:var(--serif);font-size:26px;color:rgba(201,134,45,.4);display:block;line-height:1}
+  .step h4{font-family:var(--serif);font-size:16px;color:var(--deep);margin:8px 0 6px}
+  .step p{font-size:12.5px;color:var(--muted);line-height:1.7;margin:0}
+
+  /* ---------- 纯度法模拟器 ---------- */
+  .purity{background:var(--paper-2);border:1.5px dashed var(--amber);border-radius:16px;padding:22px 24px;margin:26px 0}
+  .purity h4{font-family:var(--serif);font-size:18px;color:var(--deep);margin-bottom:4px}
+  .purity .hint{font-size:13px;color:var(--faint);margin-bottom:14px}
+  .ing{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+  .ing label{
+    display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--ink);
+    background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 14px;cursor:pointer;user-select:none;
+  }
+  .ing input{accent-color:var(--hop);width:15px;height:15px;cursor:pointer}
+  #purity-verdict{
+    font-size:14px;color:var(--deep);background:var(--card);
+    border-left:4px solid var(--hop);border-radius:0 10px 10px 0;padding:12px 16px;min-height:2.8em;
+  }
+
+  /* ---------- SRM 色阶 ---------- */
+  .srm{margin:24px 0 10px}
+  .srm-bar{height:34px;border-radius:10px;border:1px solid var(--deep);
+    background:linear-gradient(90deg,#f5e39a 0%,#e8b23e 30%,#c07a1e 55%,#7a4318 78%,#2c1a0e 100%)}
+  .srm-labels{display:flex;justify-content:space-between;font-size:11.5px;color:var(--faint);margin-top:6px}
+
+  /* ---------- 神话粉碎 ---------- */
+  .myths{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:20px}
+  .myth{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .myth .claim{font-family:var(--serif);font-size:15.5px;color:var(--burg);margin-bottom:8px}
+  .myth .claim::before{content:"「」";color:var(--faint);font-size:12px;letter-spacing:-.2em}
+  .myth p{font-size:13px;color:var(--muted);line-height:1.75;margin:0}
+  .myth .verdict{display:inline-block;font-size:11px;letter-spacing:.2em;color:var(--hop);border:1px solid var(--hop);border-radius:12px;padding:0 10px;margin-bottom:8px}
+
+  /* ---------- 结语 ---------- */
+  .closing{
+    margin:40px 0 0;padding:44px 28px;text-align:center;
+    background:linear-gradient(160deg,var(--deep),#33200f);
+    border-radius:22px;color:var(--foam);
+  }
+  .closing h2{font-family:var(--serif);font-size:clamp(22px,3.4vw,30px);margin-bottom:14px;color:#f3d9a4}
+  .closing p{max-width:36em;margin:0 auto 14px;font-size:15px;color:#e8dcc4}
+  .toasts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}
+  .toasts span{font-size:13px;border:1px solid rgba(243,217,164,.5);border-radius:20px;padding:5px 16px;color:#f3d9a4}
+
+  /* ---------- 参考与页脚 ---------- */
+  .refs{font-size:13px;color:var(--muted);margin-top:18px}
+  .refs li{margin-bottom:6px}
+  footer.site{
+    margin-top:56px;border-top:1px solid var(--line);
+    padding:26px 24px 40px;text-align:center;font-size:12.5px;color:var(--faint);line-height:2;
+  }
+  footer.site b{color:var(--muted)}
+
+  /* ---------- 浮现动画 ---------- */
+  .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){
+    .reveal{opacity:1;transform:none;transition:none}
+    .bub{animation:none}
+  }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<header class="topbar">
+  <div class="brand">啤酒<em>九千年</em></div>
+  <nav class="toc" id="toc">
+    <a href="#time">时间之杯</a>
+    <a href="#cup1">一</a>
+    <a href="#cup2">二</a>
+    <a href="#brew">酿造</a>
+    <a href="#cup3">三</a>
+    <a href="#cup4">四</a>
+    <a href="#cup5">五</a>
+    <a href="#cup6">六</a>
+    <a href="#cup7">七</a>
+    <a href="#myths">神话</a>
+    <a href="#toast">干杯</a>
+  </nav>
+</header>
+
+<div class="hero">
+  <div class="hero-text">
+    <span class="kicker">网页工厂 · 工位 KJ · 自选主题</span>
+    <h1>啤酒九千年：<br>用<span class="gold">七杯酒</span>讲完的历史</h1>
+    <p class="hero-sub">
+      它可能是人类最古老的习惯性饮料：比文字早不了多少年被写进赞歌，比蒸汽机早几千年就被当作工资，
+      中间穿过纯度法典、禁酒令和两场世界大战，最后变成你冰箱里那罐「精酿」。
+      这一页，我们把九千年倒进七只杯子，一杯一杯讲给你听。
+    </p>
+    <div class="hero-cta">
+      <a class="btn solid" href="#cup1">从第一杯开始</a>
+      <a class="btn" href="#time">先试试时间之杯</a>
+    </div>
+  </div>
+  <div class="glass-wrap">
+    <div class="glass-stage">
+      <div class="glass">
+        <div class="handle"></div>
+        <div class="glass-body" id="glassBody"></div>
+        <div class="foam"></div>
+      </div>
+      <div class="coaster"></div>
+      <div class="glass-caption">一杯啤酒 · 三千八百年的老朋友</div>
+    </div>
+  </div>
+</div>
+
+<div class="stats reveal">
+  <div class="stat"><b>约 9000 年</b><span>从埃兰/苏美尔一带最早的酿造痕迹算起，啤酒与人类农业几乎同龄。</span></div>
+  <div class="stat"><b>「液体面包」</b><span>低度、含热量、带谷物营养——历史上它首先是食物，其次才是饮料。</span></div>
+  <div class="stat"><b>世界第三大饮料</b><span>常有人说，全球消耗量排在啤酒之后的只有水和茶（茶与咖啡的位次时有争论）。</span></div>
+  <div class="stat"><b>产量第一：中国</b><span>按总量计，今天的中国是全球最大的啤酒生产国；而最老的还在营业的酒厂，已经 980 多岁。</span></div>
+</div>
+
+<main>
+
+  <!-- ================= 时间之杯 ================= -->
+  <section id="time" class="reveal">
+    <h2 class="sec">时间之杯</h2>
+    <p class="sec-sub">拖动滑块，在公元前 1800 年到公元 2026 年之间任意降落——看看那个年份，杯子里是什么。</p>
+    <div class="timer-box">
+      <div class="timer-year" id="tYear">公元前 1800 年</div>
+      <div class="timer-era" id="tEra">女神之歌</div>
+      <div class="timer-text" id="tText">现存最古老的赞歌之一，既是祈祷，也是配方。</div>
+      <input type="range" id="tSlider" min="-1800" max="2026" step="1" value="-1800" aria-label="时间之杯滑块">
+      <div class="timer-scale"><span>前 1800</span><span>公元 2026</span></div>
+      <div class="chips" id="tChips"></div>
+    </div>
+  </section>
+
+  <!-- ================= 第一杯 ================= -->
+  <section id="cup1" class="cup reveal">
+    <div class="cup-head">
+      <span class="cup-no">第一杯</span>
+      <span class="cup-era">约公元前 1800 年 · 美索不达米亚</span>
+    </div>
+    <h2>女神之歌：祈祷即配方</h2>
+
+    <div class="note">
+      <span class="tag">小知识</span>
+      <b>啤酒比《吉尔伽美什》还老吗？</b><br>
+      未必，但《娜卡西赞歌》确实是现存最古老的«歌»之一：文本经后世多个残片复原，学界一般把它的底本定在约公元前 1800 年。它同时被戏称为「世界上第一份啤酒配方」——因为赞歌的结尾，真的在教你怎么酿。
+    </div>
+
+    <p class="lead">在两河之间（今天的伊拉克），啤酒比国王更古老。现存最古老的赞歌之一《娜卡西赞歌》，献给啤酒女神娜卡西——水神埃基的女儿。赞一遍女神，顺手把酿造方法唱了出来：把大麦芽浸进大缸，倒入浓缩的麦汁，最后在上面铺开冷却的麦芽。三千八百年前，「祈祷文」和「配方表」是同一张纸。</p>
+
+    <p>苏美尔的啤酒并不是今天这种清亮冒泡的液体，而是一种浓稠、带谷壳、酒精度很低的「麦粥」。人们用芦苇吸管从公共的大缸里吸饮，滤掉谷渣。浮雕和文书里留着宴会的画面：宾客排成一列，各含一根吸管，同饮一缸——在公元前第三个千年，用吸管喝啤酒是一种文明做派。</p>
+
+    <p>史诗《吉尔伽美什》里，野人恩启都吃过面包、喝下啤酒之后「获得了智慧」，眼睛亮了。对古人来说，啤酒不只是饮料，它是人脱离兽性的那一步。它同时也是钱：神庙的账册里，啤酒出现在工资、赋税和供品的名单上；工人的口粮有面包有啤酒，祭司像发货币一样发放它。</p>
+
+    <blockquote>
+      娜卡西，精通酿造之道者，众水之后……你是万物之基。<br>
+      ——赞歌结尾复原大意：向发酵缸注水、加麦芽、铺上冷却的麦糟，「这就是制作生命的器皿」。
+      <footer>《娜卡西赞歌》（约公元前 1800 年）大意，译文为本文改写</footer>
+    </blockquote>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ================= 第二杯 ================= -->
+  <section id="cup2" class="cup reveal">
+    <div class="cup-head">
+      <span class="cup-no">第二杯</span>
+      <span class="cup-era">古埃及 · 尼罗河</span>
+    </div>
+    <h2>液体面包：金字塔的工资与一场红色的慈悲</h2>
+
+    <div class="note">
+      <span class="tag">小知识</span>
+      <b>古埃及人一天喝多少？</b><br>
+      按留存下来的配给记录，金字塔工程工人每日口粮是大面包和数升啤酒。啤酒在这里更像「能喝的饭」：热量足、带 B 族维生素，是工地上的硬通货。
+    </div>
+
+    <p class="lead">尼罗河谷的洪水退去，长出大麦；大麦加上水，长出啤酒。在埃及，啤酒是全民主食的伴侣：神庙的供桌上摆着它，墓室的壁画里画着酿造它，工人的工资单里写着它。希腊人后来说埃及是「尼罗河的赠礼」，埃及人自己大概会补一句：还有啤酒。</p>
+
+    <p>最著名的一段，是太阳神拉的老去与人类的背叛。拉派出狮头毁灭女神塞赫麦特惩罚人间；眼看血流成河、收不住手，人们把成千上万缸啤酒染上赭石的红，泼进田里——尼罗河一片赤红。塞赫麦特把河水当成血，痛饮至醉，忘了任务，醒来时已是慈悲女神。在这个神话里，啤酒的出场是一场救命的手腕：最古老的「以醉止杀」。</p>
+
+    <blockquote>
+      他们把红色矿石调进啤酒，田里的水红得像一场酒宴；女神走来，饮了七天七夜，人类于是得救。
+      <footer>《天之书》（The Book of the Celestial Cow）相关段落大意，非逐字译文</footer>
+    </blockquote>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ================= 酿造解剖 ================= -->
+  <section id="brew" class="reveal">
+    <h2 class="sec">插曲：一杯啤酒的解剖</h2>
+    <p class="sec-sub">在继续往下喝之前，先花一分钟看看杯子里到底发生了什么——五步，每一步都是化学与传统的合谋。</p>
+    <div class="steps">
+      <div class="step"><i>01</i><h4>制麦</h4><p>大麦泡水发芽，再烘干、烘烤。啤酒的颜色与风味基调，在这一步就定下了。</p></div>
+      <div class="step"><i>02</i><h4>糖化</h4><p>磨碎的麦芽与热水混合，酶把淀粉切成糖。麦汁甜如药汤，是酵母的起跑线。</p></div>
+      <div class="step"><i>03</i><h4>加啤酒花熬煮</h4><p>投入蛇麻（啤酒花）：苦味、香气、防腐，三合一。在此之前，苦味靠各种草药。</p></div>
+      <div class="step"><i>04</i><h4>发酵</h4><p>投入酵母，糖变成酒精与二氧化碳。上层发酵的酵母酿「艾尔」，下层发酵的酿「拉格」。</p></div>
+      <div class="step"><i>05</i><h4>熟成</h4><p>低温储藏让风味融合、杂味退场。时间是最古老、也最便宜的原料。</p></div>
+    </div>
+    <p style="font-size:13.5px;color:var(--muted)">艾尔（ale）与拉格（lager）的分野不在原料，而在酵母的生活方式：上层酵母在温暖液面热闹工作，带来果香与浓烈；下层酵母在冷沉底部安静干活，成就干净爽脆。全世界 90% 以上的啤酒，如今都是拉格的后代。</p>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ================= 第三杯 ================= -->
+  <section id="cup3" class="cup reveal">
+    <div class="cup-head">
+      <span class="cup-no">第三杯</span>
+      <span class="cup-era">1516 年 · 巴伐利亚因戈尔施塔特</span>
+    </div>
+    <h2>纯度法：三样东西的宪法</h2>
+
+    <div class="note">
+      <span class="tag">小知识</span>
+      <b>980 岁的酒厂</b><br>
+      德国弗赖辛的魏恩海因（Weihenstephan）修道院酒厂，文字记录始于 1040 年，是吉尼斯认证「世界上最古老的仍在营业的酒厂」。它今天的招牌之一，正是当年被豁免的小麦啤酒。
+    </div>
+
+    <p class="lead">1516 年 4 月 23 日，巴伐利亚公国在因戈尔施塔特颁布了一部啤酒法，俗称《纯度法典》（Reinheitsgebot）：啤酒只能用水、大麦和啤酒花酿造，不得添加其他东西。它被称为世界上现存最古老的食品法规之一，至今仍是德国身份叙事的一部分——许多德国啤酒罐上至今印着「Reinheitsgebot」字样。</p>
+
+    <p>有趣的是，法典里并没有酵母——因为当时没人见过它。三样原料，恰恰是古人所能看见的全部世界。而啤酒花在当时也不算老资格：它约在七八世纪才出现在法兰克修道院的药圃里，后来凭干净的苦味、香气和防腐能力，把「格鲁特」（gruit，由苦艾、蓍草、迷迭香等配成的草药混合物）从锅里挤了出去。从那一刻起，德国啤酒有了自己的指纹。</p>
+
+    <p>但法典从来不是铁板一块：慕尼黑早有小麦啤酒的豁免特权，魏恩海因的白啤酒几个世纪前就名声响亮；两德统一前后，纯度法才逐步推广为全国标杆。它从一部地方性法令，慢慢被讲成「德国精神」——历史总是先发生，再被追认。</p>
+
+    <div class="purity">
+      <h4>⚖️ 纯度法模拟器</h4>
+      <p class="hint">勾选你打算放进锅里的东西，看看 1516 年的因戈尔施塔特会怎么判：</p>
+      <div class="ing">
+        <label><input type="checkbox" id="p-water" checked>水</label>
+        <label><input type="checkbox" id="p-barley" checked>大麦</label>
+        <label><input type="checkbox" id="p-hops" checked>啤酒花</label>
+        <label><input type="checkbox" id="p-wheat">小麦</label>
+        <label><input type="checkbox" id="p-yeast">酵母</label>
+        <label><input type="checkbox" id="p-spice">香料 / 格鲁特</label>
+      </div>
+      <div id="purity-verdict">勾选左边的原料，这里会给出判决。</div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ================= 第四杯 ================= -->
+  <section id="cup4" class="cup reveal">
+    <div class="cup-head">
+      <span class="cup-no">第四杯</span>
+      <span class="cup-era">中世纪 · 英格兰与欧洲</span>
+    </div>
+    <h2>Alewife：酿酒是女人的生意</h2>
+
+    <div class="note">
+      <span class="tag">小知识</span>
+      <b>酒馆是当时的「信息中枢」</b><br>
+      在 alehouse 里，新闻、 gossip、契约乃至村庄纠纷都在泡沫里交换。历史学者有一种说法：近代议会的雏形，多少是在酒馆的喧闹里先吵过一遍的。
+    </div>
+
+    <p class="lead">在中世纪的英格兰，酿酒长期是女性的事业。「alewife」一词指的就是开酒桶的妻子； brewster 是更古老的行号。历史研究估计，在一些城镇，酿酒户里已婚女性占了相当高的比例——大锅是她的生产资料，酒馆是她的店面，这也是女性少数能独立挣钱的行当之一。</p>
+
+    <p>行业自有规矩。1266 年的《面包与麦酒法》（Assize of Bread and Ale）规定了麦酒的价格与分量，还设有「尝酒人」（ale-conner）挨家试喝、以尺量杯。酒馆门前挂树枝作为招牌——「出来买酒」被叫作「上树枝街」（on the ale-stake），这个习俗演变成了今天酒吧门口的招牌传统。新酿酒师迁入小镇时，邻居会立起一根「酒旗杆」，众人绕杆歌舞；有一种说法认为，这正是今天五月柱（maypole）的来源之一。</p>
+
+    <p>到了 16 世纪，故事转向。大资本与男性酒厂主进场，「啤酒男爵」（Beer Baron）崛起——同一时期一幅德国讽刺版画，专门嘲弄这些靠啤酒暴富的新贵。酿造从家庭后院走向工厂账房，从女人的手变成男人的生意。alewife 渐渐退出历史，只留下姓氏、树枝招牌，和一段被遗忘的半边天。</p>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ================= 第五杯 ================= -->
+  <section id="cup5" class="cup reveal">
+    <div class="cup-head">
+      <span class="cup-no">第五杯</span>
+      <span class="cup-era">19 世纪 · 全世界</span>
+    </div>
+    <h2>科学走进酒厂：显微镜、制冷机与皇冠盖</h2>
+
+    <div class="note">
+      <span class="tag">小知识</span>
+      <b>波特啤酒（porter）</b><br>
+      18 世纪初的伦敦，街头的搬运工（porter）爱把几种啤酒混着喝，一种混合风格因此得名。它一度是伦敦体力劳动者的「液体午饭」——工人喝啤酒的历史，比「啤酒是休闲饮料」的印象要早得多。
+    </div>
+
+    <p class="lead">19 世纪，啤酒从经验变成科学。巴斯德证明发酵是活的酵母在工作、腐败是特定微生物在捣鬼——酿酒从此有了显微镜下的敌人，也有了显微镜下的盟友，「巴氏消毒法」因他得名。1876 年，嘉士伯的雅各布森设立实验室，化学家汉森分离出纯种酵母，让「稳定的味道」第一次成为可能。啤酒的浪漫，从这一刻起多了一行化学方程式。</p>
+
+    <p>卡尔·冯·林德 1873 年的制冷机，改变了啤酒的地理：下层发酵的拉格可以冬天酿造、四季畅饮；冷藏船与冷藏车把冰镇啤酒运到热带。1892 年，威廉·佩恩特发明皇冠瓶盖——在此之前，瓶口用的是香槟式软木塞加铁丝罩，「啵」的一声开瓶，成了二十世纪的声音。</p>
+
+    <p>同一世纪，啤酒跟着殖民者、传教士和铁路走向世界：日本最早的啤酒厂札幌成立于 1876 年；青岛的英德啤酒公司 1903 年建厂，「青岛啤酒」由此得名；哈尔滨的啤酒，则始于 1900 年俄国侨民建起的酒厂。中文里「啤酒」二字，是英语 beer 的音译加上一个「酒」字——晚清借来的新词，从那天起，这种外国酒水有了中国名字。</p>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ================= 第六杯 ================= -->
+  <section id="cup6" class="cup reveal">
+    <div class="cup-head">
+      <span class="cup-no">第六杯</span>
+      <span class="cup-era">美国 · 1920—1933</span>
+    </div>
+    <h2>禁酒令年代：3.2% 的缝隙</h2>
+
+    <div class="note">
+      <span class="tag">小知识</span>
+      <b>「Bevo」与近啤酒</b><br>
+      禁酒时期，一些酒厂改产酒精度约 0.5% 的「近啤酒」（near beer），甚至出口加拿大；安海斯-布希则推出过 3.2% 的「Bevo」。法律禁的是醉意，市场永远能找到缝隙。
+    </div>
+
+    <p class="lead">1920 年 1 月 17 日，美国禁酒令生效：制造、售卖、运输致醉酒品一律违法。对啤酒业这是迎面一棒：成千上万家小酒厂关停、转行，或者改头换面。可啤酒偏偏是禁而不死的——许多州留下了 3.2% 度数的「低度啤酒」豁免口子，「三点二」成了那个年代的黑话；在家里酿酒是合法的，啤酒因此成了许多人心中的「合法公民饮料」。走私船和改装飞机越过加拿大国境，有组织犯罪在酒精里泡大。</p>
+
+    <p>1933 年，宪法第二十一修正案废除了禁酒令。但市场格局早已改变：熬过十三年的小酒厂所剩无几，大公司趁势整合，此后的美国啤酒几乎是「淡色工业拉格」的代名词——便宜、清爽、千篇一律。这个局面维持了四十多年，直到有人决定把味道找回来。</p>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ================= 第七杯 ================= -->
+  <section id="cup7" class="cup reveal">
+    <div class="cup-head">
+      <span class="cup-no">第七杯</span>
+      <span class="cup-era">1965 年 — 今天</span>
+    </div>
+    <h2>精酿时代：把手艺找回来</h2>
+
+    <div class="note">
+      <span class="tag">小知识</span>
+      <b>家庭酿酒合法化（美国，1978）</b><br>
+      卡特总统签署法案，家庭酿酒在联邦层面合法化（限量自饮）。没有这一步，就没有后来的精酿运动——今天无数酿酒师的第一锅酒，是在自家车库里酿的。
+    </div>
+
+    <p class="lead">1965 年，企业家弗里茨·梅塔格买下旧金山濒临倒闭的锚框酒厂（Anchor），救下了「蒸汽啤酒」（steam beer）这一濒危风格；1971 年，英国成立「真实啤酒运动」（CAMRA），把桶陈艾尔从大型酒厂手里抢救回来；1984 年，吉姆·科赫在自家厨房里酿出第一批样本，后来创办波士顿啤酒公司，Samuel Adams 成了美国精酿的旗帜。三件事，常被并称为精酿浪潮的火花。</p>
+
+    <p>1990 年代之后，精酿厂牌在全球爆发：新世界的啤酒花、过桶陈年、酸啤、过桶世涛……啤酒从单一的「爽」，回到了味道的星系。中国也在自己的轨道上：青岛、哈尔滨是跨世纪的老厂；2010 年代起，北京、上海等地出现精酿酒馆与精酿街，「精酿」从陌生词变成了年轻人的聚会选项。今天，按产量计，中国是世界最大的啤酒生产国。</p>
+
+    <p>啤酒第一次成为一种可以谈论的饮料：风格、产地、酒花品种、水质、杯型，都成了日常话题。九千年前它在赞歌里，今天它在菜单上——变的只是容器，没变的是人类想和另一种生物合作、把谷物变成微醺的那点耐心。</p>
+
+    <div class="srm">
+      <div class="srm-bar"></div>
+      <div class="srm-labels"><span>稻草色</span><span>金色</span><span>琥珀</span><span>棕色</span><span>黑色</span></div>
+    </div>
+    <p style="font-size:12.5px;color:var(--faint)">▲ 啤酒的颜色跨度（行业以 SRM 色度标准衡量）：从淡色拉格的稻草金，到世涛与帝国世涛的近黑。颜色来自烘烤麦芽的程度，而不是「浓度」。</p>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ================= 神话粉碎 ================= -->
+  <section id="myths" class="reveal">
+    <h2 class="sec">关于啤酒的三个神话</h2>
+    <p class="sec-sub">讲历史的人自己也爱编故事。这三个流传最广的说法，值得打个问号。</p>
+    <div class="myths">
+      <div class="myth">
+        <span class="verdict">存疑</span>
+        <div class="claim">古啤酒比水安全，所以古人天天喝</div>
+        <p>这是流行最广的说法之一，但现代考古学持怀疑态度：在金字塔工人墓地（阿比多斯）的遗骸里发现了寄生虫卵，说明当时的啤酒并不无菌，面包与啤酒都可能携带病菌。更准确的说法是：古啤酒是「有营养的热量来源」，而不是「卫生饮料」。</p>
+      </div>
+      <div class="myth">
+        <span class="verdict">简化</span>
+        <div class="claim">IPA 是为长途航海发明的</div>
+        <p>「啤酒花防腐，所以 IPA 专为远航印度而酿」——故事顺口，但历史学家发现它过度简化：印度淡色艾尔的高酒花、高酒精度，更多与 18—19 世纪的口味偏好与风格演化有关，航海只是背景板，不是发明理由。</p>
+      </div>
+      <div class="myth">
+        <span class="verdict">后设</span>
+        <div class="claim">德国纯度法千年严格如一</div>
+        <p>1516 年的法典只属于巴伐利亚；德国其他地区长期使用各自配方，小麦啤酒享有豁免特权，直到近代统一后才逐步推广。「严格」是后来被讲述强化的形象——法典本身，一开始就带着后门。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 结语 ================= -->
+  <section id="toast" class="reveal">
+    <div class="closing">
+      <h2>第七杯，敬你</h2>
+      <p>娜卡西赞歌的结尾说，酿造是「制作生命的器皿」。九千年过去，从两河的芦苇吸管，到尼罗河边的赭红啤酒，从修道院的十一税，到禁酒令下的 3.2%，再到今天街角精酿酒吧里的酒花香气——发酵从未停止。</p>
+      <p>所以，三只杯子：</p>
+      <div class="toasts">
+        <span>敬不知名的 alewife 与她的大锅</span>
+        <span>敬把三样东西熬成宪法的固执</span>
+        <span>敬下一杯——愿它倒进懂它的人杯中</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 参考 ================= -->
+  <section class="refs reveal">
+    <h2 class="sec" style="font-size:20px">主要参考与延伸阅读</h2>
+    <ul>
+      <li>《娜卡西赞歌》（Hymn to Ninkasi，约公元前 1800 年，据后世残片复原），英译可参 Stephanie Dalley, <i>Myths from Mesopotamia</i>。</li>
+      <li>Judith M. Bennett, <i>Ale, Beer, and Brewsters in England: Women's Work in a Changing World, 1300–1600</i>, Oxford University Press, 1997.（中世纪女性酿酒史的标准研究）</li>
+      <li>Randy Mosher, <i>The Brewer's Tale: A History of the World According to Beer</i>, Chicago Review Press, 2016.</li>
+      <li>Charlie Papazian, <i>The Complete Joy of Homebrewing</i>, 1984.（美国家酿运动的源头文本）</li>
+      <li>维基百科条目：Reinheitsgebot / Weihenstephan Brewery / 青岛啤酒 / 哈尔滨啤酒 / Prohibition in the United States（用于史实核对）。</li>
+    </ul>
+    <p style="font-size:12.5px;color:var(--faint)">说明：个别细节在文中标注「大意」「说法」「传说」处，为学界尚有讨论或流传中简化的部分；本页为单文件网页，无外部依赖。</p>
+  </section>
+
+</main>
+
+<footer class="site">
+  <b>啤酒九千年：用七杯酒讲完的历史</b><br>
+  网页工厂 · 工位 KJ · 2026-12-28<br>
+  主题登记于 TOPICS.md · 本页为原创单文件作品
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 气泡 ---------- */
+  var body = document.getElementById('glassBody');
+  for (var i = 0; i < 14; i++) {
+    var b = document.createElement('i');
+    b.className = 'bub';
+    var s = 4 + Math.random() * 10;
+    b.style.width = s + 'px';
+    b.style.height = s + 'px';
+    b.style.left = (5 + Math.random() * 88) + '%';
+    b.style.animationDuration = (3 + Math.random() * 4) + 's';
+    b.style.animationDelay = (Math.random() * 5) + 's';
+    body.appendChild(b);
+  }
+
+  /* ---------- 时间之杯 ---------- */
+  var ERAS = [
+    [-2500, "金字塔的液体面包", "埃及工人的工资是面包和啤酒。啤酒是食物、工资，也是供品。"],
+    [-1800, "女神之歌", "现存最古老的赞歌之一，既是祈祷也是配方：啤酒女神娜卡西，收下人类第一支歌。"],
+    [800,   "啤酒花来了", "啤酒花栽培的最早记录出现在法兰克修道院的园圃里，苦味开始取代草药混合物「格鲁特」。"],
+    [1040,  "修道院的十一税", "魏恩海因修道院酒厂的首次文字记录——世界上最古老的仍在营业的酒厂，至今还在酿。"],
+    [1266,  "尝酒人的尺子", "英格兰《面包与麦酒法》规定麦酒的价格与分量，还设置了上门试喝的尝酒人。"],
+    [1516,  "纯度法", "巴伐利亚因戈尔施塔特颁布《纯度法典》：啤酒只能用水、大麦、啤酒花，三样东西。"],
+    [1720,  "伦敦的波特区", "伦敦街头的搬运工（porter）喝出一种新风格，啤酒因他们的行当得名。"],
+    [1873,  "制冷机", "卡尔·冯·林德的制冷机走进酒厂，下层发酵的拉格从此有了翅膀，走向世界。"],
+    [1876,  "丹麦的实验室", "嘉士伯实验室成立，纯种酵母让味道可以复制；同一年，日本札幌啤酒创立。"],
+    [1892,  "皇冠盖", "威廉·佩恩特发明皇冠瓶盖，开瓶的「啵」声从此成为世纪之声。"],
+    [1900,  "北国的第一杯", "哈尔滨的啤酒，始于俄国侨民建起的酒厂——中国啤酒史最北的一页。"],
+    [1903,  "青岛传说", "英德啤酒公司在青岛建厂，「青岛啤酒」从此得名，沿用至今。"],
+    [1920,  "禁酒之年", "美国宪法第十八修正案生效，啤酒转入地下，「3.2%」成为时代暗语。"],
+    [1933,  "废止", "宪法第二十一修正案废除禁酒令，但酒厂已被整合，工业拉格统治此后四十余年。"],
+    [1965,  "锚厂得救", "弗里茨·梅塔格买下旧金山濒临倒闭的锚厂，救下「蒸汽啤酒」这一濒危风格。"],
+    [1971,  "真实啤酒保卫战", "英国 CAMRA（真实啤酒运动）成立，桶陈艾尔从大型酒厂手里被抢救回来。"],
+    [1978,  "家庭酿酒合法化", "美国联邦层面家庭酿酒合法化，精酿运动的引信被点燃。"],
+    [1984,  "厨房革命", "吉姆·科赫在自家厨房酿出 Samuel Adams，波士顿啤酒公司由此而生。"],
+    [2026,  "手中的杯子", "中国按产量已是全球最大啤酒生产国；精酿酒馆成了北京上海的夜间选项。"]
+  ];
+  var slider = document.getElementById('tSlider');
+  var elYear = document.getElementById('tYear');
+  var elEra  = document.getElementById('tEra');
+  var elText = document.getElementById('tText');
+  var chipsBox = document.getElementById('tChips');
+
+  function fmtYear(y){ return y < 0 ? ("公元前 " + (-y) + " 年") : ("公元 " + y + " 年"); }
+
+  function render(v){
+    var cur = ERAS[0];
+    for (var i = 0; i < ERAS.length; i++) { if (ERAS[i][0] <= v) cur = ERAS[i]; }
+    elYear.textContent = fmtYear(v);
+    elEra.textContent = cur[1];
+    elText.textContent = cur[2];
+    var btns = chipsBox.querySelectorAll('button');
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].classList.toggle('on', parseInt(btns[j].dataset.year, 10) === cur[0]);
+    }
+  }
+
+  ERAS.forEach(function(e){
+    var btn = document.createElement('button');
+    btn.textContent = (e[0] < 0 ? "前" + (-e[0]) : e[0]) + " · " + e[1];
+    btn.dataset.year = e[0];
+    btn.addEventListener('click', function(){ slider.value = e[0]; render(e[0]); });
+    chipsBox.appendChild(btn);
+  });
+
+  slider.addEventListener('input', function(){ render(parseInt(slider.value, 10)); });
+  render(-1800);
+
+  /* ---------- 纯度法模拟器 ---------- */
+  function checkPurity(){
+    var g = function(id){ return document.getElementById(id).checked; };
+    var water = g('p-water'), barley = g('p-barley'), hops = g('p-hops'),
+        wheat = g('p-wheat'), yeast = g('p-yeast'), spice = g('p-spice');
+    var v;
+    if (!water) {
+      v = "没有水？这不是饮料，是炼金术。1516 年的法典，第一条就是水。";
+    } else if (!barley) {
+      v = "没有大麦？那也不能叫啤酒——请回家吃面包去。";
+    } else {
+      v = "水 + 大麦";
+      if (hops) {
+        v += " + 啤酒花——正是 1516 年因戈尔施塔特的标准三样，一部合格的巴伐利亚拉格。";
+      } else {
+        v += "——但没放啤酒花？那是啤酒花时代之前的古酒：草药格鲁特，或蜂蜜酒一类；又或者，你正站在苏美尔。";
+      }
+      if (wheat)  v += " 小麦是灰色地带：慕尼黑与魏恩海因早有小麦啤酒的豁免特权，巴伐利亚的公爵们历来睁一只眼。";
+      if (yeast)  v += " 你抓到了酵母——可惜 1516 年没人见过它，要再等 331 年，才有巴斯德给它命名。";
+      if (spice)  v += " 香料不在名单上：1516 年之后，巴伐利亚只承认啤酒花一种苦味。";
+    }
+    document.getElementById('purity-verdict').textContent = v;
+  }
+  ['p-water','p-barley','p-hops','p-wheat','p-yeast','p-spice'].forEach(function(id){
+    document.getElementById(id).addEventListener('change', checkPurity);
+  });
+  checkPurity();
+
+  /* ---------- 阅读进度条 ---------- */
+  var prog = document.getElementById('progress');
+  function onScroll(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    prog.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+
+  /* ---------- 导航高亮 ---------- */
+  var links = Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+  var secs = links.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+  function highlight(){
+    var idx = -1;
+    for (var i = 0; i < secs.length; i++) {
+      if (secs[i] && secs[i].getBoundingClientRect().top <= 130) idx = i;
+    }
+    links.forEach(function(a, j){ a.classList.toggle('on', j === idx); });
+  }
+  window.addEventListener('scroll', highlight, {passive:true});
+  highlight();
+
+  /* ---------- 浮现动画 ---------- */
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    }, {threshold: 0.08});
+    document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+  } else {
+    document.querySelectorAll('.reveal').forEach(function(el){ el.classList.add('in'); });
+  }
+})();
+</script>
+</body>
+</html>

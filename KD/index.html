@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="翻开底牌：一副扑克牌的千年漂流——从中国的纸与牌戏，到开罗的马穆鲁克牌，到欧洲的禁牌令与十二位国王，再到赌桌上诞生的概率论。">
+<title>翻开底牌：一副扑克牌的千年漂流</title>
+<style>
+:root{
+  --felt:#0e3a2c;
+  --felt-hi:#175843;
+  --ivory:#f7f0dd;
+  --ivory-2:#efe4c9;
+  --ink:#28231a;
+  --ink-soft:#5a5242;
+  --red:#b23a2f;
+  --red-deep:#8c2b22;
+  --gold:#c8a24e;
+  --gold-soft:rgba(200,162,78,.4);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",SimSun,serif;
+  line-height:1.95;
+  color:var(--ivory);
+  background:
+    radial-gradient(1100px 650px at 50% -8%, rgba(38,124,92,.5), transparent 62%),
+    radial-gradient(900px 700px at 105% 108%, rgba(0,0,0,.42), transparent 58%),
+    var(--felt);
+  background-attachment:fixed;
+}
+::selection{background:var(--gold);color:var(--ink)}
+a{color:inherit}
+
+/* ---------- 顶部导航 ---------- */
+nav{
+  position:sticky;top:0;z-index:50;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:.55rem 1.2rem;
+  background:rgba(7,30,22,.88);
+  backdrop-filter:blur(6px);
+  border-bottom:1px solid rgba(200,162,78,.25);
+  font-size:.95rem;
+}
+nav .brand{font-weight:700;letter-spacing:.12em;text-decoration:none;white-space:nowrap}
+nav .brand em{font-style:normal;color:var(--gold)}
+nav .links{display:flex;gap:.2rem;flex-wrap:wrap}
+nav .links a{
+  text-decoration:none;padding:.25rem .6rem;border-radius:999px;
+  color:rgba(247,240,221,.82);transition:.25s;white-space:nowrap;
+}
+nav .links a:hover{background:rgba(200,162,78,.18);color:#fff}
+@media (max-width:640px){nav .links a{padding:.25rem .42rem;font-size:.85rem}}
+
+/* ---------- 牌面通用 ---------- */
+.card{
+  position:relative;
+  background:linear-gradient(160deg,#faf4e4 0%,#f3e9d0 100%);
+  color:var(--ink);
+  border-radius:18px;
+  box-shadow:0 22px 48px rgba(0,0,0,.4), inset 0 0 0 1px rgba(0,0,0,.05);
+}
+.card::after{
+  content:"";position:absolute;inset:11px;
+  border:1px solid var(--gold-soft);border-radius:11px;
+  pointer-events:none;
+}
+.idx{position:absolute;font-weight:700;line-height:1.05;text-align:center;z-index:2}
+.idx span{display:block;font-size:1.5em}
+.idx.tl{top:18px;left:20px}
+.idx.br{bottom:18px;right:20px;transform:rotate(180deg)}
+.red{color:var(--red)}
+.gold{color:var(--gold)}
+
+/* ---------- 英雄区：一张巨大的黑桃A ---------- */
+header{max-width:1060px;margin:0 auto;padding:4.5rem 1.2rem 1rem;position:relative}
+.hero{
+  min-height:74vh;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  text-align:center;padding:5.5rem 1.5rem;
+  overflow:hidden;
+}
+.hero .seal{
+  position:absolute;top:26px;right:28px;z-index:3;
+  width:64px;height:64px;border-radius:10px;
+  background:linear-gradient(160deg,#c2453a,#8c2b22);
+  color:#fdf6e5;font-weight:700;font-size:1.5rem;letter-spacing:.05em;
+  display:flex;align-items:center;justify-content:center;
+  transform:rotate(-8deg);
+  box-shadow:0 6px 14px rgba(0,0,0,.35);
+}
+.hero h1{
+  margin:.2em 0 .1em;
+  font-size:clamp(2.9rem,9vw,5.6rem);
+  letter-spacing:.14em;font-weight:900;color:var(--ink);
+}
+.hero h1 .flipchar{color:var(--red)}
+.hero .subtitle{
+  font-size:clamp(1.05rem,2.6vw,1.5rem);
+  letter-spacing:.5em;text-indent:.5em;color:var(--ink-soft);margin:.2em 0 1.6em;
+}
+.hero .suits{font-size:1.7rem;letter-spacing:.9em;text-indent:.9em;margin-bottom:1.4em}
+.hero .lead{
+  max-width:34em;margin:0 auto;font-size:1.02rem;color:#3d372b;text-align:justify;
+}
+.hero .scrollhint{margin-top:2.4em;font-size:.85rem;letter-spacing:.35em;color:var(--ink-soft);opacity:.75}
+
+/* 漂浮的牌背装饰 */
+.floatcard{
+  position:absolute;width:74px;height:106px;border-radius:9px;
+  background:
+    repeating-linear-gradient(45deg, rgba(178,58,47,.85) 0 5px, transparent 5px 10px),
+    repeating-linear-gradient(-45deg, rgba(178,58,47,.85) 0 5px, transparent 5px 10px),
+    #f3e9d2;
+  border:2px solid #e6d9b8;
+  box-shadow:0 12px 24px rgba(0,0,0,.3);
+  animation:drift 7s ease-in-out infinite;
+  pointer-events:none;
+}
+.floatcard.f1{left:5%;top:14%;transform:rotate(-14deg)}
+.floatcard.f2{right:7%;bottom:12%;transform:rotate(11deg);animation-delay:-2.5s}
+.floatcard.f3{left:11%;bottom:20%;transform:rotate(6deg);animation-delay:-5s}
+@keyframes drift{
+  0%,100%{translate:0 0}
+  50%{translate:0 -14px}
+}
+@media (max-width:720px){.floatcard{display:none}}
+
+/* ---------- 正文容器 ---------- */
+main{max-width:1060px;margin:0 auto;padding:1rem 1.2rem 4rem}
+section.chapter{margin:4.2rem 0;padding:3.4rem 2.6rem 2.8rem;scroll-margin-top:70px}
+@media (max-width:640px){section.chapter{padding:2.6rem 1.3rem 2.2rem}}
+.chapter .kicker{
+  display:flex;align-items:baseline;gap:.9em;flex-wrap:wrap;
+  margin:0 0 1.4em;
+}
+.chapter .no{
+  font-size:clamp(2rem,5vw,2.8rem);font-weight:900;color:var(--red);letter-spacing:.1em;
+}
+.chapter h2{
+  margin:0;font-size:clamp(1.5rem,4vw,2.1rem);letter-spacing:.1em;color:var(--ink);
+}
+.chapter .en{font-size:.8rem;letter-spacing:.28em;color:var(--ink-soft);text-transform:uppercase}
+.chapter p{margin:.9em 0;text-align:justify}
+.chapter p.first::first-letter{
+  font-size:2.6em;float:left;line-height:1;padding:.08em .12em 0 0;color:var(--red);font-weight:900;
+}
+.note{
+  margin:1.6em 0 .4em;padding:.9em 1.2em;
+  border-left:4px solid var(--gold);
+  background:rgba(200,162,78,.12);
+  border-radius:0 10px 10px 0;
+  font-size:.92rem;color:#4c4536;
+}
+.note b{color:var(--red-deep)}
+
+/* ---------- 马穆鲁克花色 ---------- */
+.mamluk{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:1.8em 0 .6em}
+@media (max-width:640px){.mamluk{grid-template-columns:repeat(2,1fr)}}
+.mamluk .suit{
+  background:#fffdf4;border:1px solid #e2d5b2;border-radius:12px;
+  padding:1.1em .6em .9em;text-align:center;
+  box-shadow:0 6px 14px rgba(0,0,0,.12);
+}
+.mamluk svg{width:46px;height:46px;color:var(--red-deep);margin-bottom:.35em}
+.mamluk .nm{font-weight:700;letter-spacing:.15em;color:var(--ink)}
+.mamluk .ar{font-size:.78rem;color:var(--ink-soft);letter-spacing:.05em}
+
+/* ---------- 花色对照 ---------- */
+.suits4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:1.8em 0 .6em}
+@media (max-width:720px){.suits4{grid-template-columns:repeat(2,1fr)}}
+.suits4 .suit{
+  background:#fffdf4;border:1px solid #e2d5b2;border-radius:12px;
+  padding:1em .9em;box-shadow:0 6px 14px rgba(0,0,0,.12);
+}
+.suits4 .glyph{font-size:2rem;line-height:1}
+.suits4 .nm{font-weight:700;margin:.25em 0 .1em;letter-spacing:.08em}
+.suits4 .fr{font-size:.78rem;color:var(--ink-soft);letter-spacing:.12em;margin-bottom:.4em}
+.suits4 p{font-size:.86rem;margin:0;color:#463f31;line-height:1.8;text-align:justify}
+
+/* ---------- 时间轴 ---------- */
+.timeline-wrap{margin:2.2em 0 .4em}
+.timeline-hint{font-size:.8rem;letter-spacing:.2em;color:var(--ink-soft);text-align:right;margin-bottom:.4em}
+.timeline{
+  display:flex;gap:14px;overflow-x:auto;padding:.4em .2em 1.1em;
+  scroll-snap-type:x proximity;
+}
+.timeline::-webkit-scrollbar{height:8px}
+.timeline::-webkit-scrollbar-thumb{background:var(--gold-soft);border-radius:99px}
+.timeline::-webkit-scrollbar-track{background:rgba(0,0,0,.06);border-radius:99px}
+.t-item{
+  flex:0 0 216px;scroll-snap-align:start;
+  background:#fffdf4;border:1px solid #e2d5b2;border-top:4px solid var(--gold);
+  border-radius:10px;padding:.9em 1em;
+  box-shadow:0 6px 14px rgba(0,0,0,.12);
+}
+.t-item .yr{font-weight:900;color:var(--red);letter-spacing:.06em;font-size:1.02rem}
+.t-item p{font-size:.85rem;margin:.35em 0 0;color:#463f31;line-height:1.75;text-align:left}
+
+/* ---------- 国王画廊 ---------- */
+.kings{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:1.9em 0 .5em}
+@media (max-width:720px){.kings{grid-template-columns:repeat(2,1fr)}}
+.king{
+  position:relative;border-radius:14px;padding:2.4em .9em 1.1em;text-align:center;
+  background:linear-gradient(165deg,#fffdf4,#f4ead0);
+  border:1px solid #e2d5b2;
+  box-shadow:0 10px 22px rgba(0,0,0,.18);
+  transition:transform .3s;
+}
+.king:hover{transform:translateY(-6px) rotate(-1deg)}
+.king .kidx{position:absolute;top:10px;left:12px;font-weight:700;line-height:1.05;text-align:center;font-size:.95rem}
+.king .kidx span{display:block;font-size:1.3em}
+.king .kidx.b{top:auto;left:auto;bottom:10px;right:12px;transform:rotate(180deg)}
+.king .big{font-size:2.4rem;line-height:1;margin-bottom:.3em}
+.king .nm{font-weight:900;letter-spacing:.12em;font-size:1.05rem}
+.king .en{font-size:.75rem;letter-spacing:.18em;color:var(--ink-soft)}
+.king p{font-size:.82rem;color:#4c4536;margin:.55em 0 0;line-height:1.7;text-align:center}
+
+/* ---------- 概率模拟 ---------- */
+.sims{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:1.9em 0 .6em}
+@media (max-width:720px){.sims{grid-template-columns:1fr}}
+.sim{
+  background:#fffdf4;border:1px solid #e2d5b2;border-radius:14px;
+  padding:1.3em 1.3em 1.5em;box-shadow:0 8px 18px rgba(0,0,0,.14);
+}
+.sim h3{margin:0 0 .2em;font-size:1.08rem;letter-spacing:.06em;color:var(--ink)}
+.sim .q{font-size:.88rem;color:#4c4536;margin:.2em 0 1em}
+.sim button{
+  font-family:inherit;font-size:.95rem;letter-spacing:.15em;cursor:pointer;
+  background:linear-gradient(160deg,#c2453a,#8c2b22);color:#fdf6e5;
+  border:none;border-radius:999px;padding:.55em 1.7em;
+  box-shadow:0 6px 14px rgba(140,43,34,.4);transition:.25s;
+}
+.sim button:hover{transform:translateY(-2px);box-shadow:0 9px 18px rgba(140,43,34,.5)}
+.sim button:active{transform:translateY(0)}
+.sim-pct{font-size:2.2rem;font-weight:900;color:var(--ink);margin-top:1em;font-variant-numeric:tabular-nums}
+.sim-pct small{font-size:.9rem;color:var(--ink-soft);font-weight:400;margin-left:.5em}
+.bar{
+  position:relative;height:14px;border-radius:99px;background:#eadfc2;margin:.6em 0 .4em;overflow:visible;
+}
+.bar .fill{
+  height:100%;width:0;border-radius:99px;
+  background:linear-gradient(90deg,var(--gold),#a8823a);
+  transition:width .9s cubic-bezier(.2,.7,.2,1);
+}
+.bar .mid{
+  position:absolute;left:50%;top:-4px;bottom:-4px;width:0;
+  border-left:2px dashed var(--red-deep);
+}
+.bar .mid::after{
+  content:"盈亏线 50%";position:absolute;top:-1.35em;left:-2.6em;
+  font-size:.68rem;color:var(--red-deep);white-space:nowrap;
+}
+.sim .th{font-size:.8rem;color:var(--ink-soft)}
+.verdict{margin-top:.7em;font-size:.9rem;color:#3d372b;min-height:2.6em}
+.verdict b{color:var(--red-deep)}
+
+/* ---------- 抽一张牌 ---------- */
+.drawbox{
+  margin:2.4em auto 0;padding:2.6em 1.6em 2.2em;text-align:center;
+  max-width:560px;
+}
+.drawbox h3{margin:0 0 1.2em;letter-spacing:.2em;font-size:1.15rem}
+.flip{width:186px;height:264px;margin:0 auto 1.4em;perspective:1200px}
+.flip-inner{
+  position:relative;width:100%;height:100%;
+  transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,.8,.3,1);
+}
+.flip-inner.flipped{transform:rotateY(180deg)}
+.flip-back,.flip-front{
+  position:absolute;inset:0;border-radius:13px;backface-visibility:hidden;
+  border:2px solid #e0d2ae;box-shadow:0 12px 26px rgba(0,0,0,.28);
+}
+.flip-back{
+  background:
+    repeating-linear-gradient(45deg, rgba(178,58,47,.8) 0 6px, transparent 6px 12px),
+    repeating-linear-gradient(-45deg, rgba(178,58,47,.8) 0 6px, transparent 6px 12px),
+    #f3e9d2;
+}
+.flip-front{
+  transform:rotateY(180deg);
+  background:linear-gradient(160deg,#fffdf4,#f3e9d0);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.flip-front .big{font-size:4.6rem;line-height:1}
+.flip-front .suitname{margin-top:.5em;letter-spacing:.35em;text-indent:.35em;font-size:.9rem;color:var(--ink-soft)}
+.flip-front .jokerword{margin-top:.4em;font-size:.8rem;letter-spacing:.3em;color:var(--gold)}
+.flip-front .idx{font-size:.95rem}
+.flip-front .idx.tl{top:10px;left:12px}
+.flip-front .idx.br{bottom:10px;right:12px}
+.drawbox button{
+  font-family:inherit;font-size:1rem;letter-spacing:.25em;text-indent:.25em;cursor:pointer;
+  background:linear-gradient(160deg,#1d6b4f,#0f4433);color:#f2ecd8;
+  border:none;border-radius:999px;padding:.6em 2.2em;
+  box-shadow:0 8px 18px rgba(0,0,0,.3);transition:.25s;
+}
+.drawbox button:hover{transform:translateY(-2px)}
+.fact{
+  margin:1.3em auto 0;max-width:30em;font-size:.92rem;color:#463f31;min-height:3.4em;
+}
+.fact::before{content:"牌桌低语 · ";color:var(--red-deep);font-weight:700}
+
+/* ---------- 尾声 ---------- */
+.ending{margin-top:4.5rem;text-align:center;padding:3.2rem 1.5rem}
+.ending .suits{font-size:1.5rem;letter-spacing:.8em;text-indent:.8em;margin-bottom:1.2em}
+.ending p{max-width:36em;margin:.8em auto;text-align:justify}
+.ending .last{font-weight:700;letter-spacing:.1em;color:var(--ink)}
+
+footer{
+  max-width:1060px;margin:0 auto;padding:1.6rem 1.2rem 3rem;
+  font-size:.82rem;color:rgba(247,240,221,.6);
+  display:flex;justify-content:space-between;gap:1em;flex-wrap:wrap;letter-spacing:.08em;
+}
+footer a{color:var(--gold);text-decoration:none}
+
+/* ---------- 滚动显现 ---------- */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  .reveal{opacity:1;transform:none;transition:none}
+  .floatcard{animation:none}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="brand" href="#top">翻开底牌 <em>♠</em></a>
+  <div class="links">
+    <a href="#c1" title="一张纸的远行">壹</a>
+    <a href="#c2" title="开罗的四个花色">贰</a>
+    <a href="#c3" title="漂到欧洲">叁</a>
+    <a href="#c4" title="十二个国王">肆</a>
+    <a href="#c5" title="赌桌教会数学">伍</a>
+    <a href="#c6" title="牌桌上的世界">陆</a>
+    <a href="#end" title="尾声">尾</a>
+  </div>
+</nav>
+
+<header id="top">
+  <div class="hero card">
+    <div class="floatcard f1"></div>
+    <div class="floatcard f2"></div>
+    <div class="floatcard f3"></div>
+    <div class="seal">KD</div>
+    <div class="idx tl"><span>A</span>♠</div>
+    <div class="idx br"><span>A</span>♠</div>
+    <h1>翻开<span class="flipchar">底牌</span></h1>
+    <div class="subtitle">一副扑克牌的千年漂流</div>
+    <div class="suits"><span class="red">♥</span><span class="gold">♦</span><span>♠</span><span>♣</span></div>
+    <p class="lead">你手里那副五十四张的牌，祖先住在十四世纪的开罗。从一张纸到一场牌局，中间隔着丝绸之路、修道院的禁牌令、赌坊的账本、宫廷的画师，还有两位靠通信打赌的数学家。这一页，陪你把它的来路走一遍。</p>
+    <div class="scrollhint">↓ 往下洗牌 ↓</div>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ 壹 ============ -->
+<section class="chapter card reveal" id="c1">
+  <div class="idx tl"><span>壹</span>♠</div>
+  <div class="idx br"><span>壹</span>♠</div>
+  <div class="kicker">
+    <span class="no">第壹局</span>
+    <h2>一张纸的远行</h2>
+    <span class="en">Chapter One · Paper First</span>
+  </div>
+  <p class="first">扑克的前身是纸，纸的前身是麻。西汉已经出现麻质纸张，公元105年，蔡伦把工序写成标准：挫、捣、抄、烘。此后的近两千年里，这种又轻又便宜的薄片，成了所有纸牌故事共同的物质前提——没有它，国王将无处安身。</p>
+  <p>纸先于牌出发了。公元8世纪，造纸术沿丝绸之路向西传播，传说与怛罗斯之战被俘的造纸工匠有关；到12世纪，欧洲大陆有了自己的造纸作坊。一张纸的旅行，比任何一副牌都早出发几百年。</p>
+  <p>中国这边，牌戏的传统出现得很早。唐代的「叶子戏」、明代的「马吊牌」都属此类，后者的牌面与《水浒》人物纠葛最深。不过学界主流认为，欧洲扑克的来路另有源头（见下一局），它与中国古牌戏的关系，至今是一笔悬账：两条线索可能有关，也可能只是隔着欧亚大陆互相映照。</p>
+  <div class="note"><b>史料说明：</b>叶子戏的记载零碎，马吊牌的实物难寻。本页把它当作「纸与牌戏的中国背景」来讲，不把它当成扑克的直接祖先——悬案就该有悬案的样子。</div>
+</section>
+
+<!-- ============ 贰 ============ -->
+<section class="chapter card reveal" id="c2">
+  <div class="idx tl"><span>贰</span>♥</div>
+  <div class="idx br"><span>贰</span>♥</div>
+  <div class="kicker">
+    <span class="no">第贰局</span>
+    <h2>开罗的四个花色</h2>
+    <span class="en">Chapter Two · Cairo, 14th Century</span>
+  </div>
+  <p class="first">今天公认的扑克源头在埃及：马穆鲁克王朝（1250—1517）的纸牌。现存世最古老的纸牌实物，就收藏在伊斯坦布尔的托普卡帕宫图书馆，年代约在14世纪。</p>
+  <p>马穆鲁克牌只有四个花色：圣杯、星币、宝剑、棍棒——最后一种形似马球杖。每门十张数字牌，再加四张宫廷牌：国王、侍从、二侍卫、三侍卫。注意一个细节：最早的宫廷牌里没有王后，清一色是男性。王后是后来欧洲牌桌补进宫的。</p>
+  <p>花色是几何的，画工是朴素的，但一副牌的骨架已经齐了：数字牌、宫廷牌、四门花色、对称的牌背。后世的欧洲扑克，基本是在这副骨架上贴肉生长。</p>
+  <div class="mamluk">
+    <div class="suit">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M15 12 H33 L30 23 Q24 28 18 23 Z"/><path d="M24 27 V33"/><path d="M17 36 H31"/>
+      </svg>
+      <div class="nm">圣杯</div><div class="ar">Jām · cups</div>
+    </div>
+    <div class="suit">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+        <circle cx="24" cy="24" r="10"/><circle cx="24" cy="24" r="4.5"/>
+      </svg>
+      <div class="nm">星币</div><div class="ar">Coins · 迪尔汗</div>
+    </div>
+    <div class="suit">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M24 7 L27.5 13 V30 H20.5 V13 Z"/><path d="M16 30 H32"/><path d="M24 30 V38"/><circle cx="24" cy="40.5" r="2"/>
+      </svg>
+      <div class="nm">宝剑</div><div class="ar">Sayf · swords</div>
+    </div>
+    <div class="suit">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+        <circle cx="17" cy="15" r="5.5"/><path d="M21 19 L34 33"/><path d="M31 36 L37 30"/>
+      </svg>
+      <div class="nm">马球杖</div><div class="ar">Chawgān · polo sticks</div>
+    </div>
+  </div>
+  <div class="note"><b>冷知识：</b>那根马球杖，一般被认为是今天「梅花」的远亲——从开罗的马球場，到巴黎的牌桌，中间隔着整个旧大陆。</div>
+</section>
+
+<!-- ============ 叁 ============ -->
+<section class="chapter card reveal" id="c3">
+  <div class="idx tl"><span>叁</span>♦</div>
+  <div class="idx br"><span>叁</span>♦</div>
+  <div class="kicker">
+    <span class="no">第叁局</span>
+    <h2>漂到欧洲</h2>
+    <span class="en">Chapter Three · Landing in Europe</span>
+  </div>
+  <p class="first">纸牌进入欧洲的时间，能精确到十年以内：1370年代。1377年，伯尔尼的文书提到了纸牌；1379年，佛罗伦萨的行会法令里出现了「打牌」的影子。禁令往往比赞美更早记录一件事物——纸牌欧洲之旅的第一站，竟是道德审查。</p>
+  <p>随后半个世纪，纸牌被教会和市政当局反复警惕：赌博、诈骗、「魔鬼的把戏」。1392年，法国的「疯子」查理六世在位期间，下令烧掉御用扑克——王室的牌，也难逃查抄。</p>
+  <p>花色在欧洲分裂成三个体系：拉丁系（圣杯、星币、宝剑、权杖），法国系（黑桃、红心、方块、梅花），德语系（红心、钟、橡果、树叶）。法国系把花色简化成红黑两色，一般认为是为了省印刷成本——省色，就是省钱的古老智慧。</p>
+  <p>张数也从不统一：英法52张，西班牙48张（没有王后），意大利40张，德国32张。德国人用32张牌玩科普夫（Schafkopf），意大利人用40张牌玩特雷塞塔（Tressette）——牌数跟着牌局走，不是反过来。</p>
+
+  <div class="suits4">
+    <div class="suit">
+      <div class="glyph">♠</div>
+      <div class="nm">黑桃</div><div class="fr">PIQUE · SPADES</div>
+      <p>一般认为由拉丁系的「宝剑」简化演变而来，后来长成矛头的形状。民间说法：代表贵族或军人。</p>
+    </div>
+    <div class="suit">
+      <div class="glyph red">♥</div>
+      <div class="nm">红心</div><div class="fr">CŒUR · HEARTS</div>
+      <p>来历不明，是四门花色里最说不清的一位。民间说法：代表教士，或干脆代表爱情本身。</p>
+    </div>
+    <div class="suit">
+      <div class="glyph red">♦</div>
+      <div class="nm">方块</div><div class="fr">CARREAU · DIAMONDS</div>
+      <p>菱形似窗棂，也似铸币。民间说法：代表商人——牌桌上最不受冷落的一门。</p>
+    </div>
+    <div class="suit">
+      <div class="glyph">♣</div>
+      <div class="nm">梅花</div><div class="fr">TRÈFLE · CLUBS</div>
+      <p>一般认为源自拉丁系的「权杖」（bastos）。民间说法：代表农民——三叶草里长出的一门。</p>
+    </div>
+  </div>
+  <div class="note"><b>提醒：</b>花色的象征意义大多是18世纪以后的浪漫附会。中世纪的牌桌上，没人按花色给人分等级——牌就是牌，赌就是赌。</div>
+
+  <div class="timeline-wrap">
+    <div class="timeline-hint">一条时间轴 ← 左右滑动 →</div>
+    <div class="timeline">
+      <div class="t-item"><div class="yr">约105</div><p>蔡伦改进造纸术，纸开始变得便宜。</p></div>
+      <div class="t-item"><div class="yr">8世纪</div><p>造纸术沿丝路西传（怛罗斯之战为传说）。</p></div>
+      <div class="t-item"><div class="yr">约14世纪</div><p>马穆鲁克纸牌定型；最古老的实物藏于托普卡帕宫。</p></div>
+      <div class="t-item"><div class="yr">1377 / 1379</div><p>欧洲最早的纸牌记载与禁令接连出现。</p></div>
+      <div class="t-item"><div class="yr">1392</div><p>法国「疯子」查理六世下令烧毁纸牌。</p></div>
+      <div class="t-item"><div class="yr">约1440年代</div><p>维斯孔蒂-斯福尔扎塔罗牌出现于意大利北部。</p></div>
+      <div class="t-item"><div class="yr">1654</div><p>帕斯卡与费马就赌徒问题通信，概率论萌芽。</p></div>
+      <div class="t-item"><div class="yr">1860年代</div><p>「大小王」诞生于美国的优客牌（euchre）。</p></div>
+      <div class="t-item"><div class="yr">19世纪</div><p>扑克在美国成型，轮赌船是它的推手。</p></div>
+      <div class="t-item"><div class="yr">1920年代</div><p>麻将（mah-jongg）风靡欧美，进入好莱坞。</p></div>
+      <div class="t-item"><div class="yr">1920年代中</div><p>契约桥牌定型，随后走向全世界。</p></div>
+      <div class="t-item"><div class="yr">1972</div><p>第一届世界扑克系列赛（WSOP）在拉斯维加斯举行。</p></div>
+      <div class="t-item"><div class="yr">2003</div><p>Moneymaker 夺冠，引爆全球扑克热潮。</p></div>
+      <div class="t-item"><div class="yr">2020年代</div><p>掼蛋出圈，成为商务圈的「社交硬通货」。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 肆 ============ -->
+<section class="chapter card reveal" id="c4">
+  <div class="idx tl"><span>肆</span>♣</div>
+  <div class="idx br"><span>肆</span>♣</div>
+  <div class="kicker">
+    <span class="no">第肆局</span>
+    <h2>十二个国王</h2>
+    <span class="en">Chapter Four · The Court Cards</span>
+  </div>
+  <p class="first">法国纸牌给十二张宫廷牌排了班：黑桃大卫、红心查理、方块凯撒、梅花亚历山大。圣经王国、法兰克帝国、罗马、马其顿——一副牌里，藏着一部微缩的世界征服史。这套「牌名表」大约从15世纪起定型，牌匠们大概没想过自己是在排历史课。</p>
+  <p>牌面上还有一堆民间传说：红心K是侧脸，人称「自杀国王」，传说他回头咬着自己的斧头；方片K少一只眼，人称「独眼王」。印刷厂的错版与画师的偷闲，一层层叠成了牌面的性格。</p>
+  <p>另一条支线在意大利北部。15世纪，米兰的维斯孔蒂-斯福尔扎家族定制了带22张「trionfi」（凯旋）的纸牌——塔罗牌的前身。它本是一种牌戏，「塔罗」（tarocchi）一词很可能就来自「trionfi」。</p>
+  <p>塔罗的算命身份是后天的：1781年，法国学者 Court de Gébelin 把塔罗说成古埃及智慧的遗存，19世纪又经神秘学家层层加持。牌还是那副牌，故事换了人间。</p>
+
+  <div class="kings">
+    <div class="king">
+      <div class="kidx"><span>K</span>♠</div><div class="kidx b"><span>K</span>♠</div>
+      <div class="big">♠</div>
+      <div class="nm">大 卫</div><div class="en">DAVID</div>
+      <p>圣经中的以色列国王，吟唱圣咏的诗人，击杀巨人歌利亚的牧童。</p>
+    </div>
+    <div class="king">
+      <div class="kidx"><span>K</span><span class="red">♥</span></div><div class="kidx b"><span>K</span><span class="red">♥</span></div>
+      <div class="big red">♥</div>
+      <div class="nm">查 理</div><div class="en">CHARLEMAGNE</div>
+      <p>查理曼，法兰克皇帝，中世纪传说里「欧洲之父」。</p>
+    </div>
+    <div class="king">
+      <div class="kidx"><span>K</span><span class="red">♦</span></div><div class="kidx b"><span>K</span><span class="red">♦</span></div>
+      <div class="big red">♦</div>
+      <div class="nm">凯 撒</div><div class="en">CAESAR</div>
+      <p>罗马独裁官，牌面上最有「帝国气质」的一位。</p>
+    </div>
+    <div class="king">
+      <div class="kidx"><span>K</span>♣</div><div class="kidx b"><span>K</span>♣</div>
+      <div class="big">♣</div>
+      <div class="nm">亚历山大</div><div class="en">ALEXANDER</div>
+      <p>马其顿国王，年轻时征服了半个已知世界。</p>
+    </div>
+  </div>
+  <div class="note"><b>顺便一提：</b>四位国王里没有中国皇帝——不是故意排斥，而是这套牌名表定型时，东西方牌局尚未碰面。牌桌也是世界史的一部分，只是它记得的比较随意。</div>
+</section>
+
+<!-- ============ 伍 ============ -->
+<section class="chapter card reveal" id="c5">
+  <div class="idx tl"><span>伍</span>♠</div>
+  <div class="idx br"><span>伍</span>♠</div>
+  <div class="kicker">
+    <span class="no">第伍局</span>
+    <h2>赌桌教会数学</h2>
+    <span class="en">Chapter Five · The Gambler's Question</span>
+  </div>
+  <p class="first">1654年，法国赌徒德·梅尔齐（Chevalier de Méré）向帕斯卡问了两个问题。他是老手，凭经验知道哪边划算、哪边不划算，却说不清为什么。这个问题，后来有了名字：概率论的诞生。</p>
+  <p><b>实验一：</b>一枚骰子掷四次，至少出现一次6点，算你赢。<br><b>实验二：</b>两颗骰子掷二十四次，至少出现一次「双6」，算你赢。</p>
+  <p>德·梅尔齐的算法很直觉：24是4的6倍，36是6的6倍，比例一样，胜率就该一样。帕斯卡与费马的书信给出了正确答案：不一样。一边略赚，一边略亏——概率论的第一块基石，就在赌徒直觉失灵的地方砌了起来。同年帕斯卡还在解决「分赌金问题」；三年后，惠更斯写出历史上第一本概率论著作。</p>
+
+  <div class="sims">
+    <div class="sim">
+      <h3>实验一 · 一骰四掷</h3>
+      <div class="q">四次里至少一次6点，算赢。理论值 <b>51.77%</b></div>
+      <button type="button" data-sim="1">跑一万局</button>
+      <div class="sim-pct" id="pct1">—<small>胜率</small></div>
+      <div class="bar"><div class="fill" id="fill1"></div><div class="mid"></div></div>
+      <div class="th">虚线为盈亏线（50%）· 每局独立重掷一万次</div>
+      <div class="verdict" id="verdict1"></div>
+    </div>
+    <div class="sim">
+      <h3>实验二 · 双骰廿四掷</h3>
+      <div class="q">二十四次里至少一次双6，算赢。理论值 <b>49.14%</b></div>
+      <button type="button" data-sim="2">跑一万局</button>
+      <div class="sim-pct" id="pct2">—<small>胜率</small></div>
+      <div class="bar"><div class="fill" id="fill2"></div><div class="mid"></div></div>
+      <div class="th">虚线为盈亏线（50%）· 每局独立重掷一万次</div>
+      <div class="verdict" id="verdict2"></div>
+    </div>
+  </div>
+  <div class="note"><b>玩一玩：</b>两个实验的「掷骰次数」相差6倍，「单骰概率」也相差6倍，结果胜率一个过半、一个不过半。德·梅尔齐输就输在把比例当成了因果——这正是帕斯卡想告诉他的。</div>
+</section>
+
+<!-- ============ 陆 ============ -->
+<section class="chapter card reveal" id="c6">
+  <div class="idx tl"><span>陆</span>♥</div>
+  <div class="idx br"><span>陆</span>♥</div>
+  <div class="kicker">
+    <span class="no">第陆局</span>
+    <h2>牌桌上的世界</h2>
+    <span class="en">Chapter Six · Games of the World</span>
+  </div>
+  <p class="first">扑克的词源众说纷纭——波斯的 asnas、法语的 poque、德语的 Poch，都可能是它的祖先。定论是：它在美国成型（19世纪），密西西比河上的轮赌船与淘金潮把它推向全国；同花顺（straight flush）的发明，据说是19世纪新奥尔良的约·克劳——又是传说。</p>
+  <p>1972年，宾尼翁在拉斯维加斯创办第一届世界扑克系列赛（WSOP）；2003年，会计 Chris Moneymaker 从网络资格赛一路夺冠，全球扑克热潮由此引爆。二十一点（blackjack）的名字，据说是因为「黑杰」——黑桃A配黑色J——有额外赔率；桥牌则走了精英路线：20世纪20年代契约桥牌在规则上定型，柯尔森（Ely Culbertson）把它写成了全世界的共同语言。</p>
+  <p>中国的牌桌自有谱系。明代马吊牌往后，清代中后期定型了现代麻将的雏形；1920年代，麻将（mah-jongg）风迷欧美，连好莱坞都流行打麻将。再往后，斗地主从民间牌局经游戏厅与互联网火遍全国；21世纪的掼蛋从江苏起家，2020年代成了商务圈的「社交硬通货」。牌没有变，牌局永远在本地化。</p>
+  <p>牌桌上还长出另一门手艺：老千（card sharp）与记号牌、发牌机的猫鼠游戏；也长出了纸牌魔术与花切（cardistry）。同一副牌，一面是赌，一面是艺。</p>
+
+  <div class="drawbox card">
+    <h3>彩蛋 · 抽一张牌</h3>
+    <div class="flip">
+      <div class="flip-inner" id="flipInner">
+        <div class="flip-back"></div>
+        <div class="flip-front" id="cardFace"></div>
+      </div>
+    </div>
+    <button type="button" id="drawBtn">抽 一 张</button>
+    <p class="fact" id="fact">点「抽一张」，看看牌桌递给你什么。</p>
+  </div>
+</section>
+
+<!-- ============ 尾声 ============ -->
+<section class="chapter card ending reveal" id="end">
+  <div class="idx tl"><span>尾</span>♣</div>
+  <div class="idx br"><span>尾</span>♣</div>
+  <div class="suits"><span class="red">♥</span><span class="gold">♦</span><span>♠</span><span>♣</span></div>
+  <h2 style="letter-spacing:.2em;margin:0 0 .6em">尾声 · 五十四张的巧合</h2>
+  <p>最后说两张「多余」的牌。大小王（joker）是美国的发明：1860年代，优客牌（euchre）需要一张最大的牌，「best bower」应运而生，后来才叫 joker。它的名字来源至今没有定论——连王牌自己，也说不清出身。</p>
+  <p>还有一个流行的巧合：52张牌对应一年52个星期，4个花色对应四季，每门13张对应十三个月，全牌点数相加约等于365天。数字对得严丝合缝，但这是后人越算越上头的浪漫附会，没有证据表明造牌的人想过这些。</p>
+  <p>一副牌的漂流，到这里算是一小段。它从中国的纸出发，在开罗定了花色，在欧洲改了名字，在赌桌上学会了数学，又在每个国家的牌局里改头换面。牌还是五十四张，牌局已经换了一千轮。</p>
+  <p class="last">下一次你洗牌的时候，听见的沙沙声，是上千年的纸在翻动。</p>
+</section>
+
+</main>
+
+<footer>
+  <div>网页工厂 · KD 工位 · 2026-12 · 主题：翻开底牌：一副扑克牌的千年漂流</div>
+  <div>史实从简，传说注明 · <a href="#top">回到牌顶 ↑</a></div>
+</footer>
+
+<script>
+/* ---------- 滚动显现 ---------- */
+(function(){
+  var els=document.querySelectorAll('.reveal');
+  if(!('IntersectionObserver' in window)){
+    els.forEach(function(el){el.classList.add('in')});
+    return;
+  }
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}
+    });
+  },{threshold:.1});
+  els.forEach(function(el){io.observe(el)});
+})();
+
+/* ---------- 德·梅尔齐模拟 ---------- */
+(function(){
+  var N=10000;
+  function oneSix(){for(var i=0;i<4;i++){if(1+Math.floor(Math.random()*6)===6)return 1;}return 0;}
+  function oneDoubleSix(){
+    for(var i=0;i<24;i++){
+      var a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6);
+      if(a===6&&b===6)return 1;
+    }
+    return 0;
+  }
+  var verdicts={
+    1:'<b>略赚。</b>德·梅尔齐的「手感」是对的——但他说不清为什么，帕斯卡说清了。',
+    2:'<b>略亏。</b>比例直觉在这里失灵了：掷得多，不等于赢得多。'
+  };
+  document.querySelectorAll('.sim button').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var kind=btn.getAttribute('data-sim');
+      var fn=kind==='1'?oneSix:oneDoubleSix;
+      var ok=0;
+      for(var i=0;i<N;i++)ok+=fn();
+      var f=ok/N*100;
+      var theory=kind==='1'?51.77:49.14;
+      document.getElementById('pct'+kind).innerHTML=f.toFixed(2)+'<small>% 胜率</small>';
+      document.getElementById('fill'+kind).style.width=f+'%';
+      document.getElementById('verdict'+kind).innerHTML=verdicts[kind]+
+        '（理论值 '+theory.toFixed(2)+'%，本次模拟 '+N.toLocaleString()+' 局）';
+    });
+  });
+})();
+
+/* ---------- 抽一张牌 ---------- */
+(function(){
+  var ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+  var suits=[
+    {s:'♠',c:'',n:'黑桃'},
+    {s:'♥',c:'red',n:'红心'},
+    {s:'♦',c:'red',n:'方块'},
+    {s:'♣',c:'',n:'梅花'}
+  ];
+  var facts=[
+    '西班牙的扑克没有王后，只有48张。',
+    '德国人偏爱32张牌，玩科普夫（Schafkopf）刚好。',
+    '红心K是侧脸，民间叫它「自杀国王」。',
+    '方片K少一只眼，人称「独眼王」。',
+    '塔罗牌最早是意大利的一种牌戏，不是算命工具。',
+    '1781年，法国学者把塔罗说成古埃及遗宝——神秘学的故事才开始。',
+    '大小王（joker）是1860年代美国优客牌（euchre）的发明。',
+    '扑克在19世纪的美国定型，轮赌船是它的第一批推手。',
+    '1972年，第一届世界扑克系列赛（WSOP）在拉斯维加斯开打。',
+    '2003年，会计Moneymaker夺冠，把扑克带进了千家万户。',
+    '概率论的第一块基石，砌在赌徒德·梅尔齐的问题上。',
+    '麻将1920年代风靡欧美，连好莱坞都流行打麻将。',
+    '桥牌在20世纪20年代被柯尔森写成了全世界的共同语言。',
+    '斗地主是现当代中国的发明，靠游戏平台和互联网火遍全国。',
+    '掼蛋来自江苏，2020年代成了商务圈的社交硬通货。',
+    '一副牌52张，正合一年52个星期——不过这是后人的浪漫附会。'
+  ];
+  var inner=document.getElementById('flipInner');
+  var face=document.getElementById('cardFace');
+  var factEl=document.getElementById('fact');
+  var btn=document.getElementById('drawBtn');
+  var first=true;
+
+  function setFace(){
+    var joker=Math.random()<1/27;
+    if(joker){
+      face.innerHTML='<div class="idx tl"><span>王</span>★</div>'+
+        '<div class="big gold">★</div>'+
+        '<div class="jokerword">JOKER</div>'+
+        '<div class="idx br"><span>王</span>★</div>';
+    }else{
+      var r=ranks[Math.floor(Math.random()*ranks.length)];
+      var s=suits[Math.floor(Math.random()*suits.length)];
+      face.innerHTML='<div class="idx tl '+s.c+'"><span>'+r+'</span>'+s.s+'</div>'+
+        '<div class="big '+s.c+'">'+s.s+'</div>'+
+        '<div class="suitname">'+s.n+' · '+r+'</div>'+
+        '<div class="idx br '+s.c+'"><span>'+r+'</span>'+s.s+'</div>';
+    }
+    factEl.textContent=facts[Math.floor(Math.random()*facts.length)];
+  }
+
+  btn.addEventListener('click',function(){
+    if(first){
+      first=false;
+      setFace();
+      inner.classList.add('flipped');
+    }else{
+      inner.classList.remove('flipped');
+      setTimeout(function(){setFace();inner.classList.add('flipped');},380);
+    }
+  });
+})();
+</script>
+</body>
+</html>

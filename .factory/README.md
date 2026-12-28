@@ -28,6 +28,9 @@
 - 查库命令模板：
   python3 -c "import sqlite3,datetime; con=sqlite3.connect('file:/home/wshuai/.local/share/opencode/opencode.db?mode=ro',uri=True); cur=con.cursor(); ..."（表：session_v2.time_updated / session_part.time_updated / session_part.data 内 text 长度）
 
+## 操作坑（监管者用）
+- `tools.opencode.session.create` 可能返回不含 sessionID 的值（序列化坑，已出现 3 次：IT/IU、IV/IW、IZ/JA/JB 批次）。创建后务必查库确认并以此记台账：`SELECT id FROM session_v2 WHERE title='网页工厂-<字母>'`，勿因返回 undefined 重复创建。
+
 ## 文件
 - state.json：进度状态（slots=在跑工位，completed=已完成，next_letter=下一编号）。
 - worker-prompt-template.txt：新工人会话的 prompt 模板（{L} 为工位字母）。

@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="一份关于眨眼的观测手册：一次眨眼的生理、快与慢的频率、动物界的眨眼方案、挤眼的文化谱系、机器与眨眼。单文件网页，可离线阅读。">
+<title>眨眼：一天上万次、却从未被你看过的动作</title>
+<style>
+  :root{
+    --bg:#0f1216;
+    --bg2:#161c25;
+    --panel:#131923;
+    --ink:#ece5d8;
+    --muted:#98a5b3;
+    --faint:#5c6875;
+    --accent:#e6a144;
+    --accent-soft:rgba(230,161,68,.14);
+    --tear:#7fb0c9;
+    --line:rgba(236,229,216,.13);
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,SimSun,serif;
+    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Courier New",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:radial-gradient(1100px 520px at 50% -8%,#1b2331 0%,var(--bg) 62%) fixed,var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.85;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--accent);color:#14100a}
+
+  /* ---------- 眼睑：整页每 8 秒眨一次 ---------- */
+  .lid{
+    position:fixed;left:0;right:0;height:51vh;z-index:900;pointer-events:none;
+    background:linear-gradient(#05070a,#0a0d12);
+    transition:transform .13s cubic-bezier(.4,0,.6,1);
+  }
+  .lid-top{top:0;transform:translateY(-101%);border-radius:0 0 46% 46%/0 0 22% 22%}
+  .lid-bot{bottom:0;transform:translateY(101%);border-radius:46% 46% 0 0/22% 22% 0 0}
+  body.blink .lid-top{transform:translateY(0)}
+  body.blink .lid-bot{transform:translateY(0)}
+
+  /* ---------- 顶部进度线 ---------- */
+  #progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:1000;transition:width .1s linear}
+
+  .wrap{max-width:880px;margin:0 auto;padding:0 24px}
+
+  /* ---------- 英雄区 ---------- */
+  header{
+    min-height:96vh;display:flex;flex-direction:column;justify-content:center;align-items:center;
+    text-align:center;padding:64px 24px 40px;position:relative;
+  }
+  .kicker{
+    font-family:var(--mono);font-size:.8rem;letter-spacing:.35em;color:var(--accent);
+    text-transform:uppercase;margin-bottom:28px;
+  }
+  h1{
+    font-family:var(--serif);font-weight:700;
+    font-size:clamp(4.2rem,15vw,9.5rem);
+    letter-spacing:.12em;line-height:1.1;
+  }
+  h1 .eye{display:inline-block;transform-origin:50% 55%;animation:squint 8s infinite}
+  @keyframes squint{
+    0%,94%,100%{transform:scaleY(1)}
+    96%,98%{transform:scaleY(.07)}
+  }
+  .lede{
+    font-family:var(--serif);font-size:clamp(1rem,2.6vw,1.3rem);color:var(--muted);
+    max-width:34em;margin:26px auto 0;
+  }
+  .lede strong{color:var(--ink);font-weight:600}
+
+  .toc{
+    display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;margin-top:34px;
+    font-size:.85rem;color:var(--faint);
+  }
+  .toc a{color:var(--faint);text-decoration:none;border-bottom:1px dotted var(--faint);padding-bottom:1px;transition:color .2s}
+  .toc a:hover{color:var(--accent);border-color:var(--accent)}
+
+  /* ---------- 计数器 ---------- */
+  .counter-card{
+    margin-top:44px;padding:30px 34px 26px;max-width:520px;width:100%;
+    border:1px solid var(--line);border-radius:14px;background:var(--panel);
+    box-shadow:0 24px 60px rgba(0,0,0,.35);
+  }
+  .counter-card .cap{font-size:.85rem;color:var(--muted);letter-spacing:.08em}
+  #counter{
+    font-family:var(--mono);font-weight:700;color:var(--accent);
+    font-size:clamp(2.6rem,8vw,4rem);line-height:1.2;margin:6px 0 2px;
+    font-variant-numeric:tabular-nums;text-shadow:0 0 26px rgba(230,161,68,.35);
+  }
+  .counter-card .cap2{font-size:.85rem;color:var(--muted)}
+  .rate-row{margin-top:22px;text-align:left;font-size:.85rem;color:var(--muted)}
+  .rate-row output{font-family:var(--mono);color:var(--ink);font-weight:700}
+  input[type=range]{
+    width:100%;margin-top:8px;accent-color:var(--accent);cursor:pointer;background:transparent;
+  }
+  .hint{margin-top:16px;font-size:.78rem;color:var(--faint);font-family:var(--mono)}
+  .hint kbd{
+    border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;
+    padding:1px 7px;font-family:var(--mono);color:var(--ink);background:var(--bg2);
+  }
+  .page-blink-note{margin-top:26px;font-size:.78rem;color:var(--faint);max-width:30em}
+
+  /* ---------- 章节骨架 ---------- */
+  main{padding:30px 0 40px}
+  section{padding:72px 0 26px}
+  .chap{display:flex;align-items:baseline;gap:18px;margin-bottom:10px}
+  .chap .no{
+    font-family:var(--mono);font-size:.85rem;color:var(--accent);letter-spacing:.2em;
+    border:1px solid rgba(230,161,68,.4);border-radius:999px;padding:2px 12px;white-space:nowrap;
+  }
+  h2{font-family:var(--serif);font-size:clamp(1.7rem,4.6vw,2.5rem);font-weight:700;letter-spacing:.04em}
+  .sec-intro{color:var(--muted);max-width:40em;margin:14px 0 34px;font-size:1.02rem}
+  .sec-intro em{color:var(--ink);font-style:normal;border-bottom:2px solid var(--accent-soft)}
+  h3{font-family:var(--serif);font-size:1.15rem;margin:34px 0 12px;color:var(--ink)}
+  p.body{margin:0 0 16px;color:#cfc8ba;max-width:42em}
+  p.body strong{color:var(--ink)}
+  .dim{color:var(--faint);font-size:.82rem}
+
+  /* ---------- 揭示动画 ---------- */
+  .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.on{opacity:1;transform:none}
+
+  /* ---------- 假眼演示 ---------- */
+  .demo-block{display:flex;flex-wrap:wrap;gap:36px;align-items:center;margin:26px 0 8px}
+  .eye-demo{
+    position:relative;width:210px;height:104px;border-radius:50%/62%;
+    overflow:hidden;border:2px solid var(--line);background:#0b0e13;flex:0 0 auto;
+    box-shadow:inset 0 0 24px rgba(0,0,0,.7);
+  }
+  .eye-ball{
+    position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;
+    border-radius:50%;background:radial-gradient(circle at 38% 35%,#3d5a70,#16222e 70%);
+    border:1px solid rgba(127,176,201,.35);
+  }
+  .eye-ball::after{content:"";position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#05070a}
+  .demo-lid{
+    position:absolute;inset:-2px;background:linear-gradient(#232a35,#1a2029);
+    transform:translateY(-103%);animation:demoBlink 3.4s infinite;
+    border-bottom:1px solid rgba(236,229,216,.15);
+  }
+  @keyframes demoBlink{
+    0%,66%{transform:translateY(-103%)}
+    73%,84%{transform:translateY(0)}
+    91%,100%{transform:translateY(-103%)}
+  }
+  .demo-side{flex:1 1 240px;min-width:220px}
+  .phases{list-style:none;font-size:.9rem;color:var(--muted)}
+  .phases li{padding:5px 0;border-bottom:1px dashed var(--line)}
+  .phases b{color:var(--accent);font-family:var(--mono);font-weight:700;margin-right:8px}
+  .demo-count{margin-top:14px;font-size:.85rem;color:var(--faint);font-family:var(--mono)}
+  .demo-count b{color:var(--ink)}
+
+  /* ---------- 泪膜三层 ---------- */
+  .tears{display:grid;gap:10px;margin:22px 0 8px}
+  .layer{
+    border:1px solid var(--line);border-left:4px solid var(--tear);border-radius:10px;
+    padding:14px 18px;background:var(--panel);transition:transform .25s,border-color .25s;
+  }
+  .layer:hover{transform:translateX(6px);border-left-color:var(--accent)}
+  .layer .lname{font-weight:700;color:var(--ink)}
+  .layer .ltag{font-family:var(--mono);font-size:.72rem;color:var(--faint);margin-left:10px;letter-spacing:.12em}
+  .layer p{font-size:.9rem;color:var(--muted);margin-top:4px}
+
+  /* ---------- 提示框 ---------- */
+  .callout{
+    margin:30px 0;padding:20px 24px;border-radius:12px;
+    background:var(--accent-soft);border:1px solid rgba(230,161,68,.35);
+    font-size:.95rem;color:#e8ddc8;max-width:42em;
+  }
+  .callout .tag{font-family:var(--mono);font-size:.72rem;letter-spacing:.2em;color:var(--accent);display:block;margin-bottom:6px}
+
+  /* ---------- 数字条 ---------- */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:34px 0 10px}
+  .stat{border:1px solid var(--line);border-radius:12px;padding:18px 20px;background:var(--panel)}
+  .stat .v{font-family:var(--mono);font-weight:700;font-size:1.7rem;color:var(--accent);line-height:1.3}
+  .stat .k{font-size:.82rem;color:var(--muted);margin-top:4px}
+
+  /* ---------- 条形图 ---------- */
+  .chart{margin:26px 0 8px;display:grid;gap:12px}
+  .bar-row{display:grid;grid-template-columns:minmax(8.5em,auto) 1fr minmax(5.5em,auto);gap:14px;align-items:center;font-size:.88rem}
+  .bar-row .bl{color:var(--muted);text-align:right}
+  .bar-track{background:var(--bg2);border-radius:999px;height:14px;overflow:hidden;border:1px solid var(--line)}
+  .bar{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#8a5f22,var(--accent));transition:width 1.1s cubic-bezier(.2,.7,.2,1)}
+  .on .bar{width:var(--w)}
+  .bar-row .bv{font-family:var(--mono);color:var(--ink);font-size:.8rem;white-space:nowrap}
+
+  /* ---------- 计算器 ---------- */
+  .calc{
+    margin:30px 0;padding:26px 28px;border:1px solid var(--line);border-radius:14px;
+    background:var(--panel);display:grid;gap:18px;
+  }
+  .calc .row{display:grid;gap:6px;font-size:.88rem;color:var(--muted)}
+  .calc output{font-family:var(--mono);color:var(--ink);font-weight:700}
+  .calc .result{
+    border-top:1px dashed var(--line);padding-top:16px;
+    font-size:.95rem;color:#d8d0c0;line-height:2;
+  }
+  .calc .result b{font-family:var(--mono);color:var(--accent);font-size:1.15rem}
+
+  /* ---------- 卡片 ---------- */
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin:26px 0 10px}
+  .card{
+    border:1px solid var(--line);border-radius:14px;padding:22px;background:var(--panel);
+    transition:transform .25s,border-color .25s,box-shadow .25s;
+  }
+  .card:hover{transform:translateY(-4px);border-color:rgba(230,161,68,.5);box-shadow:0 16px 40px rgba(0,0,0,.35)}
+  .card .ico{font-size:1.9rem;line-height:1;margin-bottom:12px;display:block}
+  .card h4{font-family:var(--serif);font-size:1.05rem;margin-bottom:8px}
+  .card p{font-size:.88rem;color:var(--muted)}
+  .card p b{color:var(--ink)}
+
+  /* ---------- 挤眼谱系 ---------- */
+  .wink-list{list-style:none;margin:24px 0 10px;display:grid;gap:0}
+  .wink-list li{
+    display:grid;grid-template-columns:3.2em 1fr;gap:16px;padding:18px 4px;
+    border-bottom:1px dashed var(--line);
+  }
+  .wink-list .wno{font-family:var(--mono);color:var(--accent);font-weight:700;font-size:1.05rem;padding-top:2px}
+  .wink-list h4{font-family:var(--serif);font-size:1.05rem;margin-bottom:4px}
+  .wink-list p{font-size:.9rem;color:var(--muted)}
+  .wink-list p i{color:#c9c1b1;font-style:normal}
+
+  /* ---------- 技术条目 ---------- */
+  .tech{margin:24px 0 10px;display:grid;gap:14px}
+  .tech-item{
+    display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start;
+    border:1px solid var(--line);border-radius:12px;padding:20px 22px;background:var(--panel);
+  }
+  .tech-item .tico{font-size:1.5rem;line-height:1.4}
+  .tech-item h4{font-family:var(--serif);font-size:1.02rem;margin-bottom:6px}
+  .tech-item p{font-size:.89rem;color:var(--muted)}
+  .tech-item p code{font-family:var(--mono);font-size:.82rem;color:var(--tear)}
+
+  /* ---------- 尾声 ---------- */
+  .log{
+    margin:26px 0;border:1px solid var(--line);border-radius:14px;background:var(--panel);
+    padding:26px 30px;font-family:var(--mono);font-size:.92rem;color:var(--muted);
+    display:grid;gap:10px;
+  }
+  .log b{color:var(--accent);font-weight:700}
+  .log .row{display:flex;justify-content:space-between;gap:16px;border-bottom:1px dotted var(--line);padding-bottom:8px}
+  .colophon{margin-top:30px;font-size:.85rem;color:var(--faint);max-width:42em}
+  .colophon p{margin-bottom:10px}
+  .colophon b{color:var(--muted)}
+
+  footer{
+    margin-top:60px;padding:36px 24px 48px;border-top:1px solid var(--line);
+    text-align:center;font-size:.78rem;color:var(--faint);font-family:var(--mono);letter-spacing:.06em;
+  }
+
+  @media (max-width:560px){
+    .bar-row{grid-template-columns:7.5em 1fr;grid-template-rows:auto auto}
+    .bar-row .bv{grid-column:2;text-align:right}
+    .wink-list li{grid-template-columns:2.4em 1fr}
+    header{min-height:92vh}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    html{scroll-behavior:auto}
+    .reveal{opacity:1;transform:none}
+    .on .bar{width:var(--w)}
+  }
+</style>
+</head>
+<body>
+
+<div class="lid lid-top" aria-hidden="true"></div>
+<div class="lid lid-bot" aria-hidden="true"></div>
+<div id="progress" aria-hidden="true"></div>
+
+<header>
+  <p class="kicker">网页工厂 · 观测手册 · 标本 NX-001</p>
+  <h1>眨<span class="eye" aria-hidden="true">眼</span></h1>
+  <p class="lede">一个人一天要做<strong>上万次</strong>、却<strong>从未亲眼见过一次</strong>的动作。<br>这一页，负责把它看见。</p>
+
+  <nav class="toc" aria-label="本手册目录">
+    <a href="#s1">01 一次眨眼里有什么</a>
+    <a href="#s2">02 谁眨得快，谁眨得慢</a>
+    <a href="#s3">03 动物界的眨眼方案</a>
+    <a href="#s4">04 挤眼的千面</a>
+    <a href="#s5">05 机器盯着你的眼睛</a>
+    <a href="#s6">06 值班日志</a>
+  </nav>
+
+  <div class="counter-card">
+    <p class="cap">自你打开这一页——</p>
+    <div id="counter" aria-live="off">0</div>
+    <p class="cap2">你的眼睛大约眨了这么多次</p>
+    <div class="rate-row">
+      <label for="rateRange">你平时大约每分钟眨 <output id="rateOut">15</output> 次（拖动校准，5–40）</label>
+      <input type="range" id="rateRange" min="5" max="40" value="15" step="1">
+    </div>
+    <p class="hint">▸ 按 <kbd>空格</kbd> 键，替这一页眨一次眼</p>
+  </div>
+
+  <p class="page-blink-note">本页每 8 秒也会眨一次眼（画面短暂变暗），那是它在跟着你做操。放心，不耽误阅读；若你偏好减少动态效果，它会自动安分。</p>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ 01 ============ -->
+  <section id="s1">
+    <div class="chap reveal"><span class="no">标本 01</span><h2>一次眨眼里有什么</h2></div>
+    <p class="sec-intro reveal">一次完整的眨眼，从合拢到重新睁开，大约只需 <em>0.1–0.15 秒</em>——比一次心跳的间隙还短，却是一套精密的保养程序。</p>
+
+    <div class="demo-block reveal">
+      <div class="eye-demo" aria-hidden="true">
+        <div class="eye-ball"></div>
+        <div class="demo-lid" id="demoLid"></div>
+      </div>
+      <div class="demo-side">
+        <ul class="phases">
+          <li><b>阶段一</b>眼睑合拢，挡住气流与异物</li>
+          <li><b>阶段二</b>泪液被均匀重铺到角膜表面</li>
+          <li><b>阶段三</b>眼睑张开，视野恢复如新</li>
+        </ul>
+        <p class="demo-count">左边这只假眼，已经眨了 <b id="demoCount">0</b> 次。</p>
+      </div>
+    </div>
+
+    <h3 class="reveal">眨眼前，先认识「泪膜」——眼睛表面的那层玻璃</h3>
+    <div class="tears reveal">
+      <div class="layer">
+        <span class="lname">脂质层</span><span class="ltag">最外 · 油</span>
+        <p>由眼睑边缘的睑板腺分泌，像一杯咖啡上的奶泡，锁住水分、防止泪液过快蒸发。</p>
+      </div>
+      <div class="layer">
+        <span class="lname">水液层</span><span class="ltag">中间 · 水</span>
+        <p>泪腺分泌的水样液，冲刷尘埃，带来氧气与抗菌酶（比如溶菌酶）。</p>
+      </div>
+      <div class="layer">
+        <span class="lname">黏蛋白层</span><span class="ltag">最内 · 胶</span>
+        <p>角膜本身疏水，靠这层「胶水」让泪膜能挂得住、铺得开。</p>
+      </div>
+    </div>
+    <p class="body reveal">眨眼，就是把这三层重新抹匀的动作。泪膜一破，眼干、异物感、畏光接踵而来——眼睛用频繁眨眼表达抗议。</p>
+
+    <div class="callout reveal">
+      <span class="tag">常见误解</span>
+      「眨眼是为了让眼睛休息」——不对。眨眼的真正目的是<b>擦玻璃＋上油</b>：把泪膜重铺均匀。证据很直接：闭着眼不动（冥想、催眠、硬撑不眨眼）并不会缓解眼干；<b>规律地完全眨眼</b>才会。
+    </div>
+
+    <div class="stats reveal">
+      <div class="stat"><div class="v">≈0.12 秒</div><div class="k">一次完全眨眼的时长</div></div>
+      <div class="stat"><div class="v">900–1200 次</div><div class="k">每小时的眨眼次数（随任务浮动）</div></div>
+      <div class="stat"><div class="v">≈3%</div><div class="k">清醒时间花在眨眼里——每天约半小时</div></div>
+      <div class="stat"><div class="v">≈4 亿次</div><div class="k">一辈子的总数（按每天清醒16小时、活80年估算）</div></div>
+    </div>
+    <p class="dim reveal">还有一个幕后功臣：神经影像研究发现，大脑会在眨眼前后「脑补」画面——你从未体验过那 0.1 秒的黑，是因为它被悄悄剪掉了。</p>
+  </section>
+
+  <!-- ============ 02 ============ -->
+  <section id="s2">
+    <div class="chap reveal"><span class="no">标本 02</span><h2>谁眨得快，谁眨得慢</h2></div>
+    <p class="sec-intro reveal">眨眼频率是一面<em>诚实的情绪镜子</em>：它几乎不受意志控制，却随着心情、任务与屏幕悄悄变化。</p>
+
+    <div class="chart reveal" id="rateChart">
+      <div class="bar-row"><span class="bl">兴奋、紧张或说谎时</span><div class="bar-track"><div class="bar" style="--w:92%"></div></div><span class="bv">约 20–30+ 次/分</span></div>
+      <div class="bar-row"><span class="bl">日常交谈</span><div class="bar-track"><div class="bar" style="--w:58%"></div></div><span class="bv">约 12–20 次/分</span></div>
+      <div class="bar-row"><span class="bl">安静阅读</span><div class="bar-track"><div class="bar" style="--w:40%"></div></div><span class="bv">约 8–15 次/分</span></div>
+      <div class="bar-row"><span class="bl">盯着屏幕</span><div class="bar-track"><div class="bar" style="--w:26%"></div></div><span class="bv">约 5–10 次/分</span></div>
+      <div class="bar-row"><span class="bl">极度专注（解题、穿针）</span><div class="bar-track"><div class="bar" style="--w:13%"></div></div><span class="bv">可低于 5 次/分</span></div>
+    </div>
+    <p class="dim reveal">具体数字因人而异、不同研究口径也不同——看趋势就好，别对号入座。</p>
+
+    <h3 class="reveal">眨眼是对话的标点符号</h3>
+    <p class="body reveal">对对话的观察研究发现：人<b>说话时</b>眨眼变少，说完一轮、把「话筒」交出去的瞬间，眨眼会集中增多；听的人则在准备接话时眨眼上升。思维在换班，眨眼在打卡——它像标点，标记着话语的停顿与轮替。</p>
+
+    <h3 class="reveal">屏幕时代，眨眼在悄悄减产</h3>
+    <p class="body reveal">盯着屏幕时，眨眼会减少约<b>三分之一到一半</b>，而且「不完全眨眼」（眼睑没合严就重新睁开）变多——泪膜涂不匀，于是眼干、酸涩、看东西一阵模糊。这就是「看剧看到眼酸」的生理原因，也是干眼门诊近年爆满的背景之一。</p>
+
+    <div class="calc reveal" id="calc">
+      <div class="row">
+        <label for="calcRate">你的眨眼频率：<output id="calcRateOut">15</output> 次/分钟</label>
+        <input type="range" id="calcRate" min="5" max="40" value="15" step="1">
+      </div>
+      <div class="row">
+        <label for="calcAge">你的年龄：<output id="calcAgeOut">25</output> 岁（算到 80 岁）</label>
+        <input type="range" id="calcAge" min="1" max="99" value="25" step="1">
+      </div>
+      <div class="result" id="calcResult">正在计算……</div>
+    </div>
+
+    <div class="callout reveal">
+      <span class="tag">护眼老规矩 · 20-20-20</span>
+      每用眼 20 分钟，望向 20 英尺（约 6 米）外，坚持 20 秒。顺便，这会让你多眨几次完整的眼——泪膜就是这么救回来的。
+    </div>
+  </section>
+
+  <!-- ============ 03 ============ -->
+  <section id="s3">
+    <div class="chap reveal"><span class="no">标本 03</span><h2>动物界的眨眼方案</h2></div>
+    <p class="sec-intro reveal">眼睑不是标配。「眨眼」是每种动物给自己的眼睛<em>定制的解决方案</em>——有的升级了装备，有的干脆退场。</p>
+
+    <div class="cards">
+      <div class="card reveal"><span class="ico">🐍</span><h4>蛇：没有眼睑</h4><p>眼睛罩着一层透明「鳞片」（眼罩），灰尘被挡在外面。蛇眨眼的方式很特别——<b>蜕皮时连这层膜一起换掉</b>。</p></div>
+      <div class="card reveal"><span class="ico">🦈</span><h4>鲨鱼：自带瞬膜</h4><p>捕猎或受伤时，一层半透明的眼睑横向扫过眼球，像<b>自带的雨刷兼护目镜</b>，边咬边保护。</p></div>
+      <div class="card reveal"><span class="ico">🐦</span><h4>鸟类：第三眼睑雨刷</h4><p>多数鸟有瞬膜，从内眼角横着扫过——<b>不停飞、不降落</b>也能清洁眼球，潜水鸟尤其依赖它。</p></div>
+      <div class="card reveal"><span class="ico">🐊</span><h4>鳄鱼：水下护目镜</h4><p>同样依靠瞬膜在水下护住眼睛；眼睛还能在头探出水面时先转一转，再决定要不要眨眼。</p></div>
+      <div class="card reveal"><span class="ico">🐬</span><h4>鲸豚：半脑值班</h4><p>睡觉时让半边大脑值班：一侧沉睡，另一侧的眼睛醒着盯着水面，<b>两班倒</b>，永远不忘呼吸。</p></div>
+      <div class="card reveal"><span class="ico">🦉</span><h4>猫头鹰：转头代替转眼</h4><p>眼球固定在眼窝里转不动，只能靠<b>转头（可达约270°）</b>和眯眼、瞬膜来清洁与观察。</p></div>
+      <div class="card reveal"><span class="ico">🐫</span><h4>骆驼：风沙风镜</h4><p>双层长睫毛＋可随意闭合的鼻孔，是沙漠里的天然风镜。它眨得不算多，<b>但每一次都很值</b>。</p></div>
+      <div class="card reveal"><span class="ico">🐘</span><h4>大象：少眨派</h4><p>眨得比人类少得多（有观察记录说一天只有几次到几十次，因物种而异），靠长睫毛和大耳朵「防尘」。</p></div>
+    </div>
+
+    <p class="body reveal" style="margin-top:26px">从雨刷到护目镜，从半脑值班到双层睫毛——眼睛怎么保养，是演化交给每个物种的一道应用题。<b>答案从不唯一，但从不缺席。</b></p>
+  </section>
+
+  <!-- ============ 04 ============ -->
+  <section id="s4">
+    <div class="chap reveal"><span class="no">标本 04</span><h2>挤眼的千面</h2></div>
+    <p class="sec-intro reveal">把一次眨眼故意放慢、夸张，它就不再是保养动作，而成了一种<em>语言</em>——英语叫 wink，中文叫挤眼、使眼色。</p>
+
+    <ul class="wink-list">
+      <li class="reveal"><span class="wno">①</span><div><h4>幽默的句号</h4><p>魔术师揭晓戏法前对你一眨眼，意思是<i>「刚才那一下是假的，我们共享这个秘密」</i>。喜剧演员用它标记「我在开玩笑」，替台词收尾。</p></div></li>
+      <li class="reveal"><span class="wno">②</span><div><h4>共谋的暗号</h4><p>两人之间心照不宣的一眨，等于一句无声的<i>「你懂的」</i>。在严肃场合眨一下眼，是悄悄拉帮结派的方式——被看见的人 got，没看见的人一无所知。</p></div></li>
+      <li class="reveal"><span class="wno">③</span><div><h4>调情的老把戏</h4><p>从歌舞厅到交友软件，wink 是成本最低的<i>「我对你有点意思」</i>。当然，含义因文化而异，也有人被随意眨眼而觉得被冒犯——暗号从来需要默契才成立。</p></div></li>
+      <li class="reveal"><span class="wno">④</span><div><h4>艺术彩蛋</h4><p>法语 <i>clin d'œil</i>（字面「一眼」）在艺术史里专指对经典作品的<b>致敬与典故</b>：懂的人会心一笑，不懂的人也不妨先看一遍原作。</p></div></li>
+      <li class="reveal"><span class="wno">⑤</span><div><h4>赛场与政坛</h4><p>赛场上向对手眨眼，是示好，也可能是挑衅；政客的眨眼则常被解读为<i>「即兴真心话的泄漏」</i>——哪怕泄漏的只是一句玩笑。</p></div></li>
+    </ul>
+
+    <p class="body reveal" style="margin-top:24px">同一个 0.1 秒的动作：<b>闭着眼是生理，睁着眼是文化。</b>它负责润湿角膜的那一半从未变过，变的是被看见的那一半。</p>
+  </section>
+
+  <!-- ============ 05 ============ -->
+  <section id="s5">
+    <div class="chap reveal"><span class="no">标本 05</span><h2>机器开始盯着你的眼睛</h2></div>
+    <p class="sec-intro reveal">眨眼本来是人眼自己的事。如今，越来越多的机器开始<em>数你眨眼</em>——有的为了安全，有的为了防伪，有的为了帮你。</p>
+
+    <div class="tech">
+      <div class="tech-item reveal"><span class="tico">🚚</span><div>
+        <h4>疲劳驾驶报警（PERCLOS）</h4>
+        <p>商用车与部分轿车用摄像头监测「眼睛闭合的时间比例」——<code>PERCLOS = PERcentage of Eye Closure</code>。眼睑闭得越久、眨眼越慢，系统越可能判定你疲劳，随即报警。眨眼慢半拍，就是危险的前奏。</p>
+      </div></div>
+      <div class="tech-item reveal"><span class="tico">🪪</span><div>
+        <h4>活体检测</h4>
+        <p>App 让你「眨眨眼、张张嘴」，是为了确认屏幕前是个活人，而不是照片、面具或视频回放。<b>你被要求眨眼，是为了证明你不用眨眼也能被看见</b>——多一层确认，少一层伪造。</p>
+      </div></div>
+      <div class="tech-item reveal"><span class="tico">⌨️</span><div>
+        <h4>眨眼打字</h4>
+        <p>对渐冻症、闭锁综合征等无法动手的患者，红外传感器或肌电头环能把一次眨眼翻译成一次按键。<b>眨眼成了他们与外界对话的键盘</b>——最不起眼的动作，扛起了最重的表达。</p>
+      </div></div>
+      <div class="tech-item reveal"><span class="tico">🥽</span><div>
+        <h4>眼动追踪与注视点渲染</h4>
+        <p>VR 头显只高清渲染你正在看的地方，靠的是眼动追踪；而<b>眨眼是这套系统最常见的「干扰源」之一</b>——眼睑合上的瞬间，系统得猜你刚才在看哪。</p>
+      </div></div>
+      <div class="tech-item reveal"><span class="tico">🔔</span><div>
+        <h4>护眼提醒</h4>
+        <p>不少护眼应用监测打字停顿与屏幕使用时长，提醒你起身、远眺——呼应 20-20-20 法则。机器盯眼睛，最终还是为了让眼睛少受点罪。</p>
+      </div></div>
+    </div>
+
+    <p class="body reveal" style="margin-top:24px">从「眼睛自己保养自己」，到「机器替眼睛站岗」——眨眼这件事，正被越来越多地<b>外包给传感器</b>。</p>
+  </section>
+
+  <!-- ============ 06 ============ -->
+  <section id="s6">
+    <div class="chap reveal"><span class="no">标本 06</span><h2>值班日志</h2></div>
+    <p class="sec-intro reveal">手册读完了，眼睛还在值班。这是你与这一页的交接记录：</p>
+
+    <div class="log reveal" aria-live="off">
+      <div class="row"><span>入册时间</span><b id="logStart">——</b></div>
+      <div class="row"><span>本页停留</span><b id="logElapsed">00:00</b></div>
+      <div class="row"><span>期间眨眼（估算）</span><b id="logBlinks">0 次</b></div>
+      <div class="row"><span>按空格手动触发</span><b id="logManual">0 次</b></div>
+    </div>
+
+    <div class="callout reveal">
+      <span class="tag">结语</span>
+      下一次眨眼，不会有人看见——这正是它被设计出来的方式：<b>它保护你，条件是不被你察觉。</b>它每天为你工作上万次，唯一的报酬，是你从未想起过它。
+    </div>
+
+    <div class="colophon reveal">
+      <p><b>撞名说明</b>：格拉德威尔有本畅销书也叫《眨眼》（<i>Blink</i>），讲的是「薄判断」——直觉决策的瞬间，跟眼睑无关。本页只负责眼睑。</p>
+      <p><b>数据说明</b>：本页数字多为科普口径的约数，不同研究差异不小；当作趋势参考，别当体检报告。</p>
+      <p><b>隐私说明</b>：本页没有摄像头，你的眨眼只发生在你自己身上。</p>
+      <p><b>延伸阅读方向</b>：泪膜生理（tear film）、自发眨眼率与多巴胺的关联研究、对话中的眼动与眨眼轮替、PERCLOS 疲劳判据、<i>clin d'œil</i> 与艺术典故。</p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  网页工厂 · 工位 NX · 2026-12-28 · 单文件 HTML，无外部依赖，可离线阅读
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- 顶部进度线 ---------- */
+  var progress = document.getElementById("progress");
+  function onScroll(){
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    progress.style.width = (h > 0 ? (window.scrollY / h) * 100 : 0) + "%";
+  }
+  window.addEventListener("scroll", onScroll, {passive:true});
+  onScroll();
+
+  /* ---------- 眨眼计数器 ---------- */
+  var rate = 15;
+  var count = 0;          // 估算眨眼次数（含手动）
+  var manualBlinks = 0;
+  var t0 = Date.now();
+  var last = performance.now();
+
+  var counterEl = document.getElementById("counter");
+  var rateRange = document.getElementById("rateRange");
+  var rateOut = document.getElementById("rateOut");
+  var logElapsed = document.getElementById("logElapsed");
+  var logBlinks = document.getElementById("logBlinks");
+  var logManual = document.getElementById("logManual");
+  var logStart = document.getElementById("logStart");
+
+  function fmt(n){ return Math.round(n).toLocaleString("zh-Hans-CN"); }
+  function pad(n){ return (n < 10 ? "0" : "") + n; }
+
+  rateRange.addEventListener("input", function(){
+    rate = +rateRange.value;
+    rateOut.textContent = rate;
+  });
+
+  function tick(){
+    var now = performance.now();
+    var dt = (now - last) / 1000;
+    last = now;
+    count += (rate / 60) * dt;
+    render();
+  }
+  function render(){
+    counterEl.textContent = fmt(count);
+    var sec = Math.floor((Date.now() - t0) / 1000);
+    logElapsed.textContent = pad(Math.floor(sec / 60)) + ":" + pad(sec % 60);
+    logBlinks.textContent = fmt(count) + " 次";
+    logManual.textContent = manualBlinks + " 次";
+  }
+  var d = new Date();
+  logStart.textContent = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+    " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  setInterval(tick, 200);
+  render();
+
+  /* ---------- 眨眼动作（眼睑） ---------- */
+  var blinkTimer = null;
+  function doBlink(isManual){
+    if (isManual){ count += 1; manualBlinks += 1; }
+    if (!reduced){
+      document.body.classList.add("blink");
+      clearTimeout(blinkTimer);
+      blinkTimer = setTimeout(function(){ document.body.classList.remove("blink"); }, 150);
+    }
+    render();
+  }
+
+  /* 空格键：替页面眨一次眼 */
+  window.addEventListener("keydown", function(e){
+    if (e.code === "Space" && !e.repeat && e.target === document.body){
+      e.preventDefault();
+      doBlink(true);
+    }
+  });
+
+  /* 页面每 8 秒自动眨一次（陪用户眨眼） */
+  if (!reduced){
+    setInterval(function(){ doBlink(false); }, 8000);
+  }
+
+  /* ---------- 假眼演示：统计眨眼次数 ---------- */
+  var demoLid = document.getElementById("demoLid");
+  var demoCount = document.getElementById("demoCount");
+  var demoN = 0;
+  demoLid.addEventListener("animationiteration", function(){
+    demoN += 1;
+    demoCount.textContent = demoN;
+  });
+
+  /* ---------- 眨眼账单计算器 ---------- */
+  var calcRate = document.getElementById("calcRate");
+  var calcRateOut = document.getElementById("calcRateOut");
+  var calcAge = document.getElementById("calcAge");
+  var calcAgeOut = document.getElementById("calcAgeOut");
+  var calcResult = document.getElementById("calcResult");
+
+  function updateCalc(){
+    var r = +calcRate.value;
+    var age = +calcAge.value;
+    calcRateOut.textContent = r;
+    calcAgeOut.textContent = age;
+    var perYear = r * 60 * 16 * 365;               // 清醒16小时/天
+    var futureYears = Math.max(80 - age, 0);
+    var future = perYear * futureYears;
+    var past = perYear * age;
+    calcResult.innerHTML =
+      "从现在到 80 岁，你还要眨约 <b>" + fmt(future) + "</b> 次（约 " + (future / 10000).toFixed(0) + " 万）。<br>" +
+      "从出生到现在，你已经眨过约 <b>" + fmt(past) + "</b> 次（约 " + (past / 10000).toFixed(0) + " 万）。<br>" +
+      "这辈子合计约 <b>" + fmt(future + past) + "</b> 次——按清醒 16 小时/天估算，仅供一笑。";
+  }
+  calcRate.addEventListener("input", updateCalc);
+  calcAge.addEventListener("input", updateCalc);
+  updateCalc();
+
+  /* ---------- 滚动揭示 ---------- */
+  var revealEls = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window && !reduced){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting){
+          en.target.classList.add("on");
+          io.unobserve(en.target);
+        }
+      });
+    }, {threshold: 0.12});
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add("on"); });
+  }
+})();
+</script>
+</body>
+</html>

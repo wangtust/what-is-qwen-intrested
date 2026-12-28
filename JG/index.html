@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>排队：人类最古老的公平实验</title>
+<meta name="description" content="排队是一种沉默的社会算法。一个关于队列、公平与等待的交互页面。">
+<style>
+  :root{
+    --paper:#f6f1e6;
+    --paper-2:#efe7d6;
+    --ink:#232019;
+    --ink-soft:#4c463a;
+    --muted:#8b8272;
+    --vermilion:#c8452f;
+    --vermilion-dark:#9c3323;
+    --teal:#2e6f68;
+    --gold:#c39a3f;
+    --line:#d8cdb6;
+    --card:#fbf7ee;
+    --shadow:0 10px 30px rgba(60,45,20,.10);
+    --serif:"Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;
+    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:var(--sans);
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  /* 纸张纹理 */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:radial-gradient(rgba(120,100,60,.05) 1px,transparent 1px);
+    background-size:22px 22px;
+  }
+  ::selection{background:var(--vermilion);color:#fff}
+
+  .wrap{max-width:1060px;margin:0 auto;padding:0 24px;position:relative;z-index:1}
+
+  /* ============ 顶部进度条 ============ */
+  #progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--vermilion),var(--gold));z-index:99;transition:width .1s linear}
+
+  /* ============ HERO ============ */
+  .hero{
+    min-height:92vh;display:flex;flex-direction:column;justify-content:center;
+    position:relative;padding:80px 0 40px;overflow:hidden;
+  }
+  .hero .kicker{
+    display:inline-flex;align-items:center;gap:10px;
+    font-size:13px;letter-spacing:.35em;color:var(--vermilion);
+    text-transform:uppercase;margin-bottom:26px;font-weight:600;
+  }
+  .hero .kicker::before{content:"";width:34px;height:2px;background:var(--vermilion)}
+  .hero h1{
+    font-family:var(--serif);font-weight:900;
+    font-size:clamp(72px,16vw,180px);line-height:1;letter-spacing:.02em;
+    color:var(--ink);
+  }
+  .hero h1 .dot{color:var(--vermilion)}
+  .hero .subtitle{
+    font-family:var(--serif);font-size:clamp(20px,3.4vw,30px);
+    color:var(--ink-soft);margin-top:18px;font-weight:600;letter-spacing:.08em;
+  }
+  .hero .lede{
+    max-width:620px;margin-top:26px;color:var(--ink-soft);font-size:17px;
+  }
+  .hero .lede strong{color:var(--vermilion-dark)}
+
+  /* 取号屏 + 行进的队伍 */
+  .queue-stage{
+    margin-top:54px;border:1.5px solid var(--line);border-radius:14px;
+    background:var(--card);box-shadow:var(--shadow);overflow:hidden;
+    position:relative;
+  }
+  .counter-row{
+    display:flex;align-items:center;gap:0;border-bottom:1.5px dashed var(--line);
+    background:linear-gradient(180deg,#fffdf7,#f4ecdb);
+  }
+  .counter{
+    flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:16px 20px;
+    border-right:1.5px dashed var(--line);
+  }
+  .counter .win{
+    font-family:var(--serif);font-weight:800;font-size:15px;color:#fff;
+    background:var(--teal);padding:6px 12px;border-radius:6px;letter-spacing:.1em;
+  }
+  .counter .now{
+    font-family:var(--serif);font-size:26px;font-weight:800;color:var(--vermilion);
+    letter-spacing:.08em;min-width:120px;font-variant-numeric:tabular-nums;
+  }
+  .counter .now small{display:block;font-size:11px;color:var(--muted);letter-spacing:.2em;font-family:var(--sans);font-weight:600}
+  .march{
+    flex:1;overflow:hidden;position:relative;height:74px;
+    -webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);
+            mask-image:linear-gradient(90deg,#000 82%,transparent);
+  }
+  .march-track{
+    display:flex;align-items:flex-end;height:100%;
+    width:max-content;padding-bottom:12px;
+    animation:march 14s linear infinite;
+  }
+  @keyframes march{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  .person-fig{position:relative;width:16px;margin-right:26px;flex:0 0 auto}
+  .person-fig::before{content:"";display:block;width:11px;height:11px;border-radius:50%;background:var(--c,var(--teal));margin:0 auto 3px}
+  .person-fig::after{content:"";display:block;width:14px;height:18px;border-radius:7px 7px 3px 3px;background:var(--c,var(--teal))}
+  .person-fig:nth-child(3n)::before{background:var(--vermilion)}
+  .person-fig:nth-child(4n)::before{background:var(--gold)}
+  .person-fig:nth-child(5n)::after{background:var(--vermilion)}
+  .person-fig:nth-child(7n)::after{background:var(--gold)}
+
+  .scroll-hint{
+    position:absolute;bottom:26px;left:50%;transform:translateX(-50%);
+    font-size:12px;letter-spacing:.3em;color:var(--muted);
+    display:flex;flex-direction:column;align-items:center;gap:6px;
+  }
+  .scroll-hint .arrow{animation:bob 1.6s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
+
+  /* ============ 通用 section ============ */
+  section{padding:90px 0;position:relative}
+  .sec-head{display:flex;align-items:baseline;gap:18px;margin-bottom:14px}
+  .sec-no{
+    font-family:var(--serif);font-size:15px;font-weight:800;color:#fff;
+    background:var(--ink);padding:4px 12px;border-radius:4px;letter-spacing:.15em;
+  }
+  .sec-title{font-family:var(--serif);font-size:clamp(30px,5vw,44px);font-weight:900;letter-spacing:.02em}
+  .sec-kicker{color:var(--vermilion);font-size:14px;letter-spacing:.25em;font-weight:700;margin-bottom:8px}
+  .sec-intro{max-width:700px;color:var(--ink-soft);font-size:17px;margin-bottom:40px}
+
+  .pull{
+    font-family:var(--serif);font-size:clamp(22px,3.4vw,30px);font-weight:700;
+    line-height:1.6;color:var(--ink);border-left:4px solid var(--vermilion);
+    padding:6px 0 6px 26px;margin:44px 0;max-width:760px;
+  }
+  .pull em{color:var(--vermilion);font-style:normal}
+
+  .card{
+    background:var(--card);border:1.5px solid var(--line);border-radius:12px;
+    padding:24px;box-shadow:var(--shadow);
+  }
+
+  /* reveal */
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ============ 引言 ============ */
+  .intro-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:36px;align-items:start}
+  .intro-grid p{margin-bottom:18px;color:var(--ink-soft);font-size:16.5px}
+  .intro-grid p strong{color:var(--ink)}
+  .stamp{
+    border:2px solid var(--vermilion);color:var(--vermilion);border-radius:8px;
+    padding:20px;font-family:var(--serif);transform:rotate(-3deg);
+    display:inline-block;font-weight:800;font-size:18px;letter-spacing:.1em;
+    background:rgba(200,69,47,.04);
+  }
+  .stamp small{display:block;font-family:var(--sans);font-size:12px;color:var(--muted);letter-spacing:.05em;margin-top:8px;font-weight:500}
+
+  /* ============ 模拟器 ============ */
+  .sim-shell{border:1.5px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--shadow);overflow:hidden}
+  .sim-head{
+    display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;
+    padding:18px 22px;border-bottom:1.5px dashed var(--line);background:linear-gradient(180deg,#fffdf7,#f4ecdb);
+  }
+  .sim-head .t{font-family:var(--serif);font-weight:800;font-size:19px}
+  .sim-head .t small{display:block;font-family:var(--sans);font-size:12.5px;color:var(--muted);font-weight:500;margin-top:2px}
+  .btn{
+    font-family:var(--sans);font-size:14px;font-weight:700;border:none;cursor:pointer;
+    padding:10px 18px;border-radius:8px;transition:transform .15s,box-shadow .15s,background .2s;
+    letter-spacing:.04em;
+  }
+  .btn:active{transform:scale(.96)}
+  .btn.primary{background:var(--vermilion);color:#fff;box-shadow:0 4px 14px rgba(200,69,47,.35)}
+  .btn.primary:hover{background:var(--vermilion-dark)}
+  .btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink-soft)}
+  .btn.ghost:hover{border-color:var(--vermilion);color:var(--vermilion)}
+  .sim-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .ctl{display:flex;flex-direction:column;gap:4px;min-width:150px}
+  .ctl label{font-size:12px;color:var(--muted);letter-spacing:.05em;font-weight:600;display:flex;justify-content:space-between}
+  .ctl label b{color:var(--vermilion);font-variant-numeric:tabular-nums}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:2px;background:var(--line);outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--vermilion);cursor:pointer;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.25)}
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--vermilion);cursor:pointer;border:3px solid #fff}
+
+  .sim-panels{display:grid;grid-template-columns:1fr 1fr;gap:0}
+  .panel{padding:20px;border-top:none}
+  .panel + .panel{border-left:1.5px dashed var(--line)}
+  .panel .p-name{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .panel .p-name .tag{font-size:11px;font-weight:800;letter-spacing:.1em;padding:3px 9px;border-radius:4px;color:#fff}
+  .panel.single .tag{background:var(--teal)}
+  .panel.multi .tag{background:var(--gold)}
+  .panel .p-name .nm{font-family:var(--serif);font-weight:800;font-size:17px}
+  .panel .p-desc{font-size:12.5px;color:var(--muted);margin-bottom:12px;min-height:34px}
+  .panel canvas{width:100%;height:auto;display:block;border-radius:10px;background:#fdfaf2;border:1px solid var(--line)}
+  .stats{display:flex;gap:0;margin-top:14px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .stat{flex:1;padding:10px 12px;text-align:center;background:#fffdf7}
+  .stat + .stat{border-left:1px solid var(--line)}
+  .stat .v{font-family:var(--serif);font-size:24px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.2}
+  .stat .v.win{color:var(--teal)}
+  .stat .k{font-size:11px;color:var(--muted);letter-spacing:.06em;margin-top:2px}
+  .panel.multi .stat .v.win{color:var(--vermilion)}
+
+  .verdict{
+    margin-top:0;padding:16px 22px;border-top:1.5px dashed var(--line);
+    background:linear-gradient(90deg,rgba(46,111,104,.06),rgba(195,154,63,.06));
+    font-size:14.5px;color:var(--ink-soft);
+  }
+  .verdict b{color:var(--teal)}
+
+  /* ============ 数学 ============ */
+  .math-grid{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}
+  .formula{
+    font-family:var(--serif);font-size:clamp(34px,6vw,52px);font-weight:900;
+    text-align:center;padding:30px 20px;background:var(--card);border:1.5px solid var(--line);
+    border-radius:12px;box-shadow:var(--shadow);letter-spacing:.04em;
+  }
+  .formula .L{color:var(--teal)} .formula .lam{color:var(--vermilion)} .formula .W{color:var(--gold)}
+  .formula-legend{display:flex;justify-content:center;gap:22px;margin-top:14px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+  .formula-legend b{font-weight:700}
+  .calc{margin-top:22px}
+  .calc .row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+  .field{flex:1;min-width:130px}
+  .field label{display:block;font-size:12.5px;color:var(--muted);font-weight:600;margin-bottom:6px}
+  .field input{
+    width:100%;padding:11px 14px;border:1.5px solid var(--line);border-radius:8px;
+    font-size:16px;font-family:var(--sans);background:#fffdf7;color:var(--ink);outline:none;transition:border .2s;
+  }
+  .field input:focus{border-color:var(--vermilion)}
+  .calc-result{
+    margin-top:16px;padding:16px;border-radius:10px;background:var(--ink);color:#f6f1e6;
+    font-size:15px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  }
+  .calc-result .big{font-family:var(--serif);font-size:30px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
+  .presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .preset{font-size:12.5px;padding:7px 12px;border-radius:20px;border:1.5px solid var(--line);background:transparent;cursor:pointer;color:var(--ink-soft);transition:all .2s}
+  .preset:hover{border-color:var(--teal);color:var(--teal)}
+
+  .erlang{margin-top:8px}
+  .erlang .story{font-size:15.5px;color:var(--ink-soft)}
+  .erlang .story strong{color:var(--ink)}
+
+  /* ============ 心理 ============ */
+  .maister-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .m-card{
+    background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:20px 18px;
+    cursor:pointer;transition:transform .25s,box-shadow .25s,border-color .25s;position:relative;overflow:hidden;
+  }
+  .m-card:hover{transform:translateY(-5px);box-shadow:var(--shadow);border-color:var(--vermilion)}
+  .m-card .no{font-family:var(--serif);font-size:34px;font-weight:900;color:rgba(200,69,47,.16);line-height:1}
+  .m-card h4{font-family:var(--serif);font-size:17px;font-weight:800;margin:8px 0 8px;line-height:1.4}
+  .m-card p{font-size:13.5px;color:var(--ink-soft)}
+  .m-card .vs{display:flex;gap:6px;margin-top:12px;font-size:11.5px;font-weight:700}
+  .m-card .vs span{padding:3px 8px;border-radius:4px}
+  .m-card .vs .a{background:rgba(200,69,47,.12);color:var(--vermilion-dark)}
+  .m-card .vs .b{background:rgba(46,111,104,.12);color:var(--teal)}
+
+  /* ============ 文化 ============ */
+  .culture-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .c-card{
+    background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:24px;
+    transition:transform .25s,box-shadow .25s;position:relative;
+  }
+  .c-card:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+  .c-card .flag{font-size:34px;line-height:1}
+  .c-card h4{font-family:var(--serif);font-size:19px;font-weight:800;margin:12px 0 4px}
+  .c-card .alias{font-size:12px;color:var(--vermilion);letter-spacing:.1em;font-weight:700;margin-bottom:10px}
+  .c-card p{font-size:14px;color:var(--ink-soft)}
+
+  /* ============ 公平争议 ============ */
+  .fair-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .f-card{border-radius:12px;padding:26px;border:1.5px solid var(--line);background:var(--card);position:relative}
+  .f-card .ic{font-size:30px}
+  .f-card h4{font-family:var(--serif);font-size:19px;font-weight:800;margin:12px 0 8px}
+  .f-card p{font-size:14px;color:var(--ink-soft)}
+  .f-card .q{margin-top:14px;font-size:13px;color:var(--vermilion-dark);font-weight:600;border-top:1px dashed var(--line);padding-top:12px}
+
+  /* ============ 时间线 ============ */
+  .timeline{position:relative;margin-left:8px}
+  .timeline::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:2px;background:var(--line)}
+  .tl-item{position:relative;padding:0 0 34px 34px}
+  .tl-item::before{
+    content:"";position:absolute;left:-6px;top:6px;width:14px;height:14px;border-radius:50%;
+    background:var(--paper);border:3px solid var(--vermilion);
+  }
+  .tl-item .yr{font-family:var(--serif);font-weight:800;color:var(--vermilion);font-size:17px;letter-spacing:.05em}
+  .tl-item h4{font-size:16.5px;font-weight:700;margin:4px 0 4px}
+  .tl-item p{font-size:14px;color:var(--ink-soft);max-width:640px}
+
+  /* ============ 结尾 ============ */
+  .finale{
+    text-align:center;padding:110px 24px 90px;position:relative;
+  }
+  .finale .big-q{
+    font-family:var(--serif);font-size:clamp(26px,5vw,42px);font-weight:900;line-height:1.6;max-width:820px;margin:0 auto;
+  }
+  .finale .big-q em{color:var(--vermilion);font-style:normal}
+  .finale .sub{margin-top:24px;color:var(--muted);font-size:15px}
+  .ticket{
+    display:inline-block;margin-top:40px;border:2px dashed var(--vermilion);border-radius:10px;
+    padding:16px 30px;font-family:var(--serif);font-weight:800;color:var(--vermilion);
+    letter-spacing:.15em;transform:rotate(-2deg);background:rgba(200,69,47,.04);
+  }
+  footer{border-top:1.5px solid var(--line);padding:26px 24px;text-align:center;color:var(--muted);font-size:13px}
+  footer b{color:var(--ink-soft)}
+
+  @media (max-width:880px){
+    .intro-grid,.math-grid{grid-template-columns:1fr}
+    .sim-panels{grid-template-columns:1fr}
+    .panel + .panel{border-left:none;border-top:1.5px dashed var(--line)}
+    .maister-grid{grid-template-columns:repeat(2,1fr)}
+    .culture-grid,.fair-grid{grid-template-columns:1fr}
+    section{padding:64px 0}
+  }
+  @media (max-width:520px){
+    .maister-grid{grid-template-columns:1fr}
+    .counter{flex-direction:column;align-items:flex-start;gap:8px}
+  }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+
+<!-- ================= HERO ================= -->
+<header class="hero">
+  <div class="wrap">
+    <span class="kicker">网页工厂 · 工位 JG · 一个交互小专题</span>
+    <h1>排队<span class="dot">。</span></h1>
+    <div class="subtitle">人类最古老的公平实验</div>
+    <p class="lede">
+      当资源有限、人人想要，人类发明了一种不花钱、不看脸、只用<strong>顺序</strong>说话的办法。
+      它叫排队——一种沉默的社会算法，一场每天都在我们身上重演的公平实验。
+    </p>
+
+    <div class="queue-stage">
+      <div class="counter-row">
+        <div class="counter">
+          <span class="win">3 号窗口</span>
+          <span class="now"><small>正在办理</small><span id="nowServing">A-041</span></span>
+        </div>
+        <div class="march"><div class="march-track" id="marchTrack"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="scroll-hint"><span>往下排</span><span class="arrow">↓</span></div>
+</header>
+
+<main>
+<!-- ================= 引言 ================= -->
+<section id="intro">
+  <div class="wrap">
+    <div class="sec-kicker reveal">为什么是一条线</div>
+    <div class="sec-head reveal"><span class="sec-no">壹</span><h2 class="sec-title">把竞争，翻译成顺序</h2></div>
+    <div class="intro-grid">
+      <div class="reveal">
+        <p>任何稀缺的东西——挂号、车票、限量的面包、好看的病床——只要想要的人多过供给，就会面临同一个古老的问题：<strong>先给谁？</strong></p>
+        <p>拍卖给出价最高的人？看谁关系硬？谁嗓门大？还是随机抓阄？每种办法都有人不满。而排队提出了一个朴素得近乎狡猾的方案：<strong>按到来的先后顺序分配</strong>。它不看你的身份、财富和音量，只认一个标准——你什么时候来的。</p>
+        <p>这之所以有效，是因为它把一场可能充满冲突的争抢，压缩成了一条安静、可视、人人遵守的线。排在前面的让位置，排在后面的等。<strong>没有争吵，只有间距。</strong></p>
+        <p>换句话说，队伍是一种无需言语的社会契约：只要每个人都肯等，每个人就都认为自己没有被欺骗。这正是它延续了数千年的原因。</p>
+      </div>
+      <div class="reveal">
+        <div class="stamp">
+          先到先得 · FIRST COME, FIRST SERVED
+          <small>排队最核心的承诺：规则对所有人一致。<br>一旦有人插队，契约就裂开了缝。</small>
+        </div>
+        <div class="card" style="margin-top:26px">
+          <div style="font-family:var(--serif);font-weight:800;font-size:17px;margin-bottom:10px">排队同时是三样东西</div>
+          <p style="font-size:14px;color:var(--ink-soft);margin-bottom:8px">▸ 一种<strong>分配机制</strong>——决定稀缺资源先给谁。</p>
+          <p style="font-size:14px;color:var(--ink-soft);margin-bottom:8px">▸ 一种<strong>公平仪式</strong>——让等待显得可接受。</p>
+          <p style="font-size:14px;color:var(--ink-soft)">▸ 一个<strong>数学对象</strong>——排队论研究的就是它。</p>
+        </div>
+      </div>
+    </div>
+    <div class="pull reveal">「队伍是人类发明的最安静的<em>秩序</em>：没有人说话，却没有人争吵。」</div>
+  </div>
+</section>
+
+<!-- ================= 模拟器 ================= -->
+<section id="sim">
+  <div class="wrap">
+    <div class="sec-kicker reveal">动手试一试</div>
+    <div class="sec-head reveal"><span class="sec-no">贰</span><h2 class="sec-title">一条长队，还是几条分队？</h2></div>
+    <p class="sec-intro reveal">
+      这是排队论里最反直觉、也最实用的结论。下面两块屏幕接收<strong>完全相同</strong>的客人（同样的到达节奏、同样的服务时长波动），唯一的区别是队形：
+      左边是一条大队列、叫号到任一空闲窗口；右边是每个窗口各排一队。盯着看，再读读数字。
+    </p>
+
+    <div class="sim-shell reveal">
+      <div class="sim-head">
+        <div class="t">排队实验室<small>拖动滑块改变客流与速度，点「开始」观察两队走势</small></div>
+        <div class="sim-controls">
+          <div class="ctl">
+            <label>到达速度 <b id="rateVal">0.5 人/秒</b></label>
+            <input type="range" id="rate" min="0.2" max="2.2" step="0.1" value="0.5">
+          </div>
+          <div class="ctl">
+            <label>服务时长 <b id="svcVal">3.4 秒</b></label>
+            <input type="range" id="svc" min="0.8" max="5" step="0.2" value="3.4">
+          </div>
+          <button class="btn primary" id="playBtn">▶ 开始</button>
+          <button class="btn ghost" id="resetBtn">重置</button>
+        </div>
+      </div>
+
+      <div class="sim-panels">
+        <div class="panel single">
+          <div class="p-name"><span class="tag">方案 A</span><span class="nm">一条长队 · 合并队列</span></div>
+          <div class="p-desc">所有人排成一列，谁先到谁先被任意空闲窗口叫号。不会有人倒霉地排在慢窗口后面。</div>
+          <canvas id="cvSingle" width="460" height="240"></canvas>
+          <div class="stats">
+            <div class="stat"><div class="v" id="s1Wait">0</div><div class="k">当前在等</div></div>
+            <div class="stat"><div class="v win" id="s1Avg">—</div><div class="k">平均等待(秒)</div></div>
+            <div class="stat"><div class="v" id="s1Done">0</div><div class="k">已办理</div></div>
+          </div>
+        </div>
+        <div class="panel multi">
+          <div class="p-name"><span class="tag">方案 B</span><span class="nm">两条分队 · 各排各的</span></div>
+          <div class="p-desc">每个窗口前一条队，客人挑一条排下就不能换。只要挑到慢队，就得一直等下去——哪怕旁边的队在空转。</div>
+          <canvas id="cvMulti" width="460" height="240"></canvas>
+          <div class="stats">
+            <div class="stat"><div class="v" id="s2Wait">0</div><div class="k">当前在等</div></div>
+            <div class="stat"><div class="v win" id="s2AvgV">—</div><div class="k">平均等待(秒)</div></div>
+            <div class="stat"><div class="v" id="s2Done">0</div><div class="k">已办理</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="verdict" id="verdict">
+        ▶ 看点：两块屏幕迎来同样多的客人，但<b>方案 B（多分队）的平均等待，通常是方案 A 的两三倍以上</b>，队伍也显得更「堵」——这就是超市和银行都只用一条蛇形队的原因。不过小心：把「到达速度」拉到两个窗口忙不过来时，哪种队形都救不了你，那时瓶颈是<b>运力</b>，不是队形。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 数学 ================= -->
+<section id="math">
+  <div class="wrap">
+    <div class="sec-kicker reveal">队伍里的数学</div>
+    <div class="sec-head reveal"><span class="sec-no">叁</span><h2 class="sec-title">等待，是可以被计算的</h2></div>
+    <p class="sec-intro reveal">
+      排队不是玄学。它有一门正经的数学分支——<strong>排队论（Queueing Theory）</strong>。
+      它的起点竟是一家电话公司：丹麦工程师 <strong>A.K. 厄兰</strong> 为了回答「电话交换台需要多少线路才不占线」，在 1909 年写出了第一篇排队论论文。今天你打客服听到的「前面还有 3 位」，背后就是这套数学。
+    </p>
+
+    <div class="math-grid">
+      <div class="reveal">
+        <div class="formula">
+          <span class="L">L</span> = <span class="lam">λ</span> × <span class="W">W</span>
+        </div>
+        <div class="formula-legend">
+          <span><b style="color:var(--teal)">L</b> 队伍里平均人数</span>
+          <span><b style="color:var(--vermilion)">λ</b> 到达速率</span>
+          <span><b style="color:var(--gold)">W</b> 平均停留时间</span>
+        </div>
+        <p style="margin-top:20px;font-size:15px;color:var(--ink-soft)">
+          这就是著名的 <strong>Little 定律</strong>（1961）。它惊人地简单，却对任何「稳定的排队系统」都成立——银行、超市、网站请求、甚至医院候诊室。
+          它告诉我们一个反直觉的事：<strong>队伍长短不直接等于等待时间</strong>，真正重要的是「客人来的速度」和「被服务的速度」之间谁更快。一旦 λ 逼近服务上限，队伍会突然爆炸式变长。
+        </p>
+      </div>
+
+      <div class="reveal">
+        <div class="card">
+          <div style="font-family:var(--serif);font-weight:800;font-size:18px;margin-bottom:6px">🧮 Little 定律计算器</div>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:16px">填入其中两个量，点「计算」得到第三个。</p>
+          <div class="calc">
+            <div class="row">
+              <div class="field">
+                <label>到达速率 λ（人 / 分钟）</label>
+                <input type="number" id="inLambda" value="10" step="0.1" min="0">
+              </div>
+              <div class="field">
+                <label>平均等待 W（分钟）</label>
+                <input type="number" id="inW" value="6" step="0.1" min="0">
+              </div>
+            </div>
+            <div class="row" style="margin-top:12px">
+              <button class="btn primary" id="calcBtn" style="flex:1">计算 L（队伍人数）</button>
+            </div>
+            <div class="calc-result" id="calcOut">
+              <span>平均队伍长度 L =</span><span class="big" id="calcL">60</span><span>人</span>
+            </div>
+            <div class="presets">
+              <button class="preset" data-l="10" data-w="6">☕ 咖啡店</button>
+              <button class="preset" data-l="30" data-w="0.5">🛒 自助结账</button>
+              <button class="preset" data-l="2" data-w="30">🏥 专家门诊</button>
+              <button class="preset" data-l="120" data-w="0.05">🌐 网站请求</button>
+            </div>
+          </div>
+        </div>
+        <div class="card erlang" style="margin-top:18px">
+          <div style="font-family:var(--serif);font-weight:800;font-size:16px;margin-bottom:8px">💡 一个可以带的结论</div>
+          <p class="story">想让队伍短，要么<strong>放慢客人来的速度</strong>（错峰、预约），要么<strong>加快服务</strong>（多开窗口、线上办理）。单纯骂「后面的人别磨蹭」没有用——瓶颈在系统，不在个人。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 心理 ================= -->
+<section id="psych">
+  <div class="wrap">
+    <div class="sec-kicker reveal">等待的心理账本</div>
+    <div class="sec-head reveal"><span class="sec-no">肆</span><h2 class="sec-title">你烦的不是等，是「等」的感觉</h2></div>
+    <p class="sec-intro reveal">
+      1985 年，学者 <strong>David Maister</strong> 总结出一条经验法则：人们对等待的不满，很大程度取决于<strong>心理感受</strong>而非实际时长。
+      同样等 10 分钟，不同的「包装」会带来完全不同的体验。这八条，点击卡片细看——
+    </p>
+    <div class="maister-grid" id="maisterGrid"></div>
+    <div class="pull reveal" style="margin-top:44px">所以好的排队设计，本质是<em>体验设计</em>：让等待被占用、被解释、被觉得公平——哪怕一秒都没少等。</div>
+  </div>
+</section>
+
+<!-- ================= 文化 ================= -->
+<section id="culture">
+  <div class="wrap">
+    <div class="sec-kicker reveal">世界排排队</div>
+    <div class="sec-head reveal"><span class="sec-no">伍</span><h2 class="sec-title">一条线，照出一种性格</h2></div>
+    <p class="sec-intro reveal">
+      怎么排队，几乎是一种文化的指纹。有人把排队当成信仰，有人觉得灵活变通更重要。没有绝对的优劣，只有不同的默契。
+    </p>
+    <div class="culture-grid" id="cultureGrid"></div>
+  </div>
+</section>
+
+<!-- ================= 公平争议 ================= -->
+<section id="fair">
+  <div class="wrap">
+    <div class="sec-kicker reveal">公平的边界</div>
+    <div class="sec-head reveal"><span class="sec-no">陆</span><h2 class="sec-title">先到先得，一定公平吗？</h2></div>
+    <p class="sec-intro reveal">
+      排队默认「先来后到」最公平，但它并不总对。当规则被绕过、被金钱收买、或被紧急状况打破时，这条线就会暴露出它脆弱的一面。
+    </p>
+    <div class="fair-grid" id="fairGrid"></div>
+  </div>
+</section>
+
+<!-- ================= 时间线 ================= -->
+<section id="timeline">
+  <div class="wrap">
+    <div class="sec-kicker reveal">排队的进化</div>
+    <div class="sec-head reveal"><span class="sec-no">柒</span><h2 class="sec-title">从身体排到云端</h2></div>
+    <div class="timeline" id="tlList"></div>
+  </div>
+</section>
+</main>
+
+<!-- ================= 结尾 ================= -->
+<div class="finale">
+  <div class="wrap">
+    <p class="big-q reveal">
+      每一次你安静地站进一条队伍，都是在参与一场古老的投票：<em>我相信规则对所有人一致</em>。<br>
+      队伍还在，公平就还活着。
+    </p>
+    <p class="sub reveal">—— 谢谢排到这里。</p>
+    <div class="ticket reveal">取号成功 · 你是第 1,024 位耐心的人</div>
+  </div>
+</div>
+
+<footer>
+  <b>排队：人类最古老的公平实验</b> · 网页工厂 工位 JG · 单文件交互页 · 数据为演示模拟，非真实统计
+</footer>
+
+<script>
+/* ============ 顶部进度条 ============ */
+const progress=document.getElementById('progress');
+addEventListener('scroll',()=>{
+  const h=document.documentElement;
+  const p=h.scrollTop/(h.scrollHeight-h.clientHeight);
+  progress.style.width=(p*100)+'%';
+},{passive:true});
+
+/* ============ reveal 动画 ============ */
+const io=new IntersectionObserver(es=>{
+  es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});
+},{threshold:0.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+/* ============ HERO 行进队伍 ============ */
+(function(){
+  const track=document.getElementById('marchTrack');
+  const N=14; // 每组的图例数
+  let html='';
+  for(let g=0;g<2;g++){
+    for(let i=0;i<N;i++){
+      html+='<span class="person-fig" style="--c:'+(i%2?'#2e6f68':'#c39a3f')+'"></span>';
+    }
+  }
+  track.innerHTML=html;
+  // 取号屏跳号
+  let n=41;const el=document.getElementById('nowServing');
+  setInterval(()=>{n=(n%99)+1;el.textContent='A-'+String(n).padStart(3,'0');},2600);
+})();
+
+/* ============ 排队模拟器 ============ */
+(function(){
+  const W=460,H=240,SPACING=27;
+  const SERVER_X=W-64;
+  const SINGLE_Y=126;
+  const MULTI_Y=[72,168];
+  const NUM=2;
+
+  const cvS=document.getElementById('cvSingle'),ctxS=cvS.getContext('2d');
+  const cvM=document.getElementById('cvMulti'),ctxM=cvM.getContext('2d');
+
+  // dpr 适配
+  function setupDPR(cv,ctx){
+    const dpr=Math.min(2,window.devicePixelRatio||1);
+    cv.width=W*dpr;cv.height=H*dpr;cv.style.aspectRatio=W+'/'+H;ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  setupDPR(cvS,ctxS);setupDPR(cvM,ctxM);
+
+  const state={
+    running:false,time:0,speed:1,
+    rate:0.5,svcBase:3.4,
+    spawnAcc:0,nextInterval:1.2,
+    single:{queue:[],servers:[],served:0,totalWait:0,people:[]},
+    multi:{lines:[[],[]],servers:[],served:0,totalWait:0,people:[]},
+    uid:0
+  };
+  function initServers(){
+    state.single.servers=Array.from({length:NUM},(_,i)=>({idx:i,busy:false,person:null,serveUntil:0}));
+    state.multi.servers=Array.from({length:NUM},(_,i)=>({idx:i,busy:false,person:null,serveUntil:0}));
+  }
+  initServers();
+
+  function makePerson(enqAt){
+    const hues=['#2e6f68','#c8452f','#c39a3f','#5a6acf','#7a8a3f'];
+    return {
+      id:++state.uid,hue:hues[state.uid%hues.length],
+      enqAt,x:-24,y:SINGLE_Y,tx:-24,ty:SINGLE_Y,
+      st:'wait',lineIdx:0,dead:false
+    };
+  }
+
+  function randSvc(){
+    // 混合分布：多数客人服务较快，少数很慢——制造「被慢窗口卡住」的真实情况
+    const u=Math.random();
+    const m=u<0.7 ? 0.55+0.5*Math.random() : 1.2+0.8*Math.random();
+    return state.svcBase*m;
+  }
+
+  function spawn(){
+    const t=state.time;
+    // 方案 A：进唯一队列
+    const pa=makePerson(t);state.single.queue.push(pa);state.single.people.push(pa);
+    // 方案 B：挑最短的队
+    const L=state.multi.lines;let mi=0;
+    for(let i=1;i<L.length;i++)if(L[i].length<L[mi].length)mi=i;
+    const pb=makePerson(t);pb.lineIdx=mi;pb.y=MULTI_Y[mi];pb.ty=MULTI_Y[mi];
+    L[mi].push(pb);state.multi.people.push(pb);
+  }
+
+  function resetSim(){
+    state.time=0;state.spawnAcc=0;state.nextInterval=1/state.rate;
+    state.single={queue:[],servers:[],served:0,totalWait:0,people:[]};
+    state.multi={lines:[[],[]],servers:[],served:0,totalWait:0,people:[]};
+    initServers();updateStats();
+    drawScene(ctxS,state.single,false);
+    drawScene(ctxM,state.multi,true);
+  }
+
+  function step(dt){
+    state.time+=dt;
+    // 到达
+    state.spawnAcc+=dt;
+    if(state.spawnAcc>=state.nextInterval){
+      state.spawnAcc=0;state.nextInterval=(1/state.rate)*(0.7+0.6*Math.random());
+      spawn();
+    }
+    processSim(state.single,dt,false);
+    processSim(state.multi,dt,true);
+    movePeople(state.single,dt);movePeople(state.multi,dt);
+    // 清理
+    state.single.people=state.single.people.filter(p=>!p.dead);
+    state.multi.people=state.multi.people.filter(p=>!p.dead);
+  }
+
+  function processSim(sim,dt,multi){
+    const servers=sim.servers;
+    // 分配空闲窗口
+    for(const s of servers){
+      if(s.busy)continue;
+      let person=null;
+      if(multi){
+        // 每个窗口服务自己那条队
+        const line=sim.lines[s.idx];
+        if(line.length)person=line.shift();
+      }else{
+        if(sim.queue.length)person=sim.queue.shift();
+      }
+      if(person){
+        s.busy=true;s.person=person;person.st='serve';
+        person.wait=state.time-person.enqAt;
+        sim.totalWait+=person.wait;sim.served++;
+        s.serveUntil=state.time+randSvc();
+      }
+    }
+    // 完成
+    for(const s of servers){
+      if(s.busy&&state.time>=s.serveUntil){
+        s.person.st='leave';s.busy=false;s.person=null;
+      }
+    }
+  }
+
+  function movePeople(sim,dt){
+    const k=1-Math.exp(-dt*7);
+    // 更新等待者目标位置
+    if(sim===state.multi){
+      sim.lines.forEach((line,li)=>{
+        line.forEach((p,i)=>{
+          p.tx=SERVER_X-(i+1)*SPACING;
+          p.ty=MULTI_Y[li];
+        });
+      });
+    }else{
+      sim.queue.forEach((p,i)=>{
+        p.tx=SERVER_X-(i+1)*SPACING;
+        p.ty=SINGLE_Y;
+      });
+    }
+    for(const p of sim.people){
+      if(p.st==='serve'){p.tx=SERVER_X;p.ty=(sim===state.multi?MULTI_Y[p.lineIdx]:SINGLE_Y);}
+      else if(p.st==='leave'){p.tx=W+40;}
+      p.x+=(p.tx-p.x)*k;
+      p.y+=(p.ty-p.y)*k;
+      if(p.st==='leave'&&p.x>W+20)p.dead=true;
+    }
+  }
+
+  function drawScene(ctx,sim,multi){
+    ctx.clearRect(0,0,W,H);
+    // 地面
+    ctx.strokeStyle='#e2d7bf';ctx.lineWidth=1;
+    const grounds=multi?MULTI_Y:[SINGLE_Y];
+    grounds.forEach(y=>{ctx.beginPath();ctx.moveTo(0,y+16);ctx.lineTo(W,y+16);ctx.stroke();});
+    // 窗口柜台
+    const ys=multi?MULTI_Y:[SINGLE_Y];
+    ys.forEach((y,i)=>{
+      ctx.fillStyle='#2e6f68';
+      ctx.fillRect(SERVER_X+6,y-26,40,44);
+      ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';
+      ctx.fillText((i+1)+'号',SERVER_X+26,y+2);
+      // 遮雨棚
+      ctx.fillStyle='rgba(46,111,104,.25)';
+      ctx.fillRect(SERVER_X+2,y-34,48,8);
+    });
+    // 排队分隔提示（多队）
+    if(multi){
+      ctx.fillStyle='rgba(139,130,114,.5)';ctx.font='10px sans-serif';ctx.textAlign='left';
+      MULTI_Y.forEach((y,i)=>{ctx.fillText('分队 '+(i+1),6,y-18);});
+    }
+    // 画人（先画等待，再画办理/离开，避免遮挡）
+    const order=[...sim.people].sort((a,b)=>(a.st==='wait'?0:1)-(b.st==='wait'?0:1));
+    for(const p of order)drawPerson(ctx,p);
+  }
+
+  function drawPerson(ctx,p){
+    const x=p.x,y=p.y;
+    ctx.save();
+    // 阴影
+    ctx.fillStyle='rgba(60,45,20,.10)';
+    ctx.beginPath();ctx.ellipse(x,y+14,8,2.5,0,0,Math.PI*2);ctx.fill();
+    // 身体
+    ctx.fillStyle=p.hue;
+    roundRect(ctx,x-6,y-8,12,20,5);ctx.fill();
+    // 头
+    ctx.beginPath();ctx.arc(x,y-13,5.5,0,Math.PI*2);ctx.fill();
+    // 办理中高亮
+    if(p.st==='serve'){
+      ctx.strokeStyle='rgba(195,154,63,.9)';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(x,y-2,16,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function roundRect(ctx,x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+  }
+
+  function updateStats(){
+    const s1=state.single,s2=state.multi;
+    const w1=s1.queue.length,w2=s2.lines.reduce((a,l)=>a+l.length,0);
+    document.getElementById('s1Wait').textContent=w1;
+    document.getElementById('s2Wait').textContent=w2;
+    document.getElementById('s1Done').textContent=s1.served;
+    document.getElementById('s2Done').textContent=s2.served;
+    document.getElementById('s1Avg').textContent=s1.served?(s1.totalWait/s1.served).toFixed(1):'—';
+    document.getElementById('s2AvgV').textContent=s2.served?(s2.totalWait/s2.served).toFixed(1):'—';
+  }
+
+  let last=performance.now();
+  function loop(now){
+    let dt=(now-last)/1000;last=now;
+    if(dt>0.1)dt=0.1;
+    if(state.running){
+      step(dt*state.speed);
+      updateStats();
+    }
+    drawScene(ctxS,state.single,false);
+    drawScene(ctxM,state.multi,true);
+    requestAnimationFrame(loop);
+  }
+
+  // 控件
+  const rateEl=document.getElementById('rate'),svcEl=document.getElementById('svc');
+  rateEl.addEventListener('input',()=>{
+    state.rate=parseFloat(rateEl.value);
+    document.getElementById('rateVal').textContent=state.rate.toFixed(1)+' 人/秒';
+  });
+  svcEl.addEventListener('input',()=>{
+    state.svcBase=parseFloat(svcEl.value);
+    document.getElementById('svcVal').textContent=state.svcBase.toFixed(1)+' 秒';
+  });
+  const playBtn=document.getElementById('playBtn');
+  playBtn.addEventListener('click',()=>{
+    state.running=!state.running;
+    playBtn.textContent=state.running?'⏸ 暂停':'▶ 开始';
+  });
+  document.getElementById('resetBtn').addEventListener('click',resetSim);
+
+  resetSim();
+  requestAnimationFrame(loop);
+})();
+
+/* ============ Little 定律计算器 ============ */
+(function(){
+  const btn=document.getElementById('calcBtn');
+  const out=document.getElementById('calcOut');
+  function doCalc(){
+    const l=parseFloat(document.getElementById('inLambda').value);
+    const w=parseFloat(document.getElementById('inW').value);
+    if(isNaN(l)||isNaN(w))return;
+    document.getElementById('calcL').textContent=(l*w).toFixed(1);
+  }
+  btn.addEventListener('click',doCalc);
+  document.querySelectorAll('.preset').forEach(b=>{
+    b.addEventListener('click',()=>{
+      document.getElementById('inLambda').value=b.dataset.l;
+      document.getElementById('inW').value=b.dataset.w;
+      doCalc();
+    });
+  });
+})();
+
+/* ============ Maister 八原则 ============ */
+(function(){
+  const data=[
+    {t:'忙碌的请求，等待显短',vs:['被占用','干等着'],d:'有事做时，时间过得更快。所以排队时给你发杂志、放音乐、让你填单子，都在「偷走」你的等待感。'},
+    {t:'过程前的等待，更难受',vs:['还没开始','已在进行'],d:'「马上就到你了」比「你被叫号了」更煎熬。预等待（pre-process）比真正的过程更磨人。'},
+    {t:'不确定的等待，最长',vs:['未知','已知'],d:'不知道还要等多久，比知道要等很久更焦虑。给个明确数字，哪怕不短，也让人安心。'},
+    {t:'无解释的等待，更短不了',vs:['沉默','有说法'],d:'告诉人们「为什么还要等」，能显著降低不满。解释是免费的安抚剂。'},
+    {t:'不公平的等待，最刺眼',vs:['被插队','守规则'],d:'人对自己等得久可以忍，但无法忍受别人不守规则。公平感比时长更敏感。'},
+    {t:'服务越值钱，越觉得等得久',vs:['高价值','低价值'],d:'人们对重要服务会下意识提高期待，因此同样的时间在「大事」上显得更长。'},
+    {t:'独自等待，比有人陪更孤单',vs:['一个人','一群人'],d:'孤独的等待被放大。所以预等待区常安排同伴，或让等待本身成为共同经历。'},
+    {t:'没要求的退还，感觉更久',vs:['被挽留','想退钱'],d:'如果服务方主动挽留、让你改主意，这段「被争取」的时间会比原本更漫长。'}
+  ];
+  const grid=document.getElementById('maisterGrid');
+  grid.innerHTML=data.map((m,i)=>`
+    <div class="m-card reveal">
+      <div class="no">${String(i+1).padStart(2,'0')}</div>
+      <h4>${m.t}</h4>
+      <p>${m.d}</p>
+      <div class="vs"><span class="a">${m.vs[0]}</span><span style="color:var(--muted)">vs</span><span class="b">${m.vs[1]}</span></div>
+    </div>`).join('');
+  document.querySelectorAll('#maisterGrid .reveal').forEach(el=>io.observe(el));
+})();
+
+/* ============ 文化卡片 ============ */
+(function(){
+  const data=[
+    {f:'🇬🇧',name:'英国',alias:'QUEUE 即信仰',d:'排队近乎国家宗教。车站、巴士、甚至 ATM 前都默契成线。「保持冷静、继续排队」是刻进骨子里的提示。有人专门研究英式队列的礼仪与破坏它的尴尬。'},
+    {f:'🇯🇵',name:'日本',alias:'整列 · 列を正す',d:'从地铁车门到便利店收银，人们自觉排成笔直的线，几乎不交谈、不越线。「不给别人添麻烦」是队伍背后的隐形规则。'},
+    {f:'🇩🇪',name:'德国',alias:'Ordnung muss sein',d:'秩序必须存在。排队不仅是效率，更是一种道德。插队会被明显地侧目，甚至被直接指出。规则感渗透进每一次等待。'},
+    {f:'🇨🇳',name:'中国',alias:'从「排大队」到取号机',d:'从物资年代的人山人海，到银行、政务大厅的取号叫号，再到手机上的「远程排号、过号提醒」。中国的排队完成了一次数字化跃迁。'},
+    {f:'🇺🇸',name:'美国',alias:'Standing in Line',d:'排队意识存在但更松弛，「the line」是常用词。免下车通道（drive-through）、预约制、优先级通道发达——人们愿意用便利换时间。'},
+    {f:'🌍',name:'地中海 / 拉美',alias:'弹性队列',d:'队伍边界更模糊，人际交流更多，「谁算排在前面」靠协商而非绝对位置。灵活性高，但对「严格排队」文化的人来说可能缺乏安全感。'}
+  ];
+  document.getElementById('cultureGrid').innerHTML=data.map(c=>`
+    <div class="c-card reveal">
+      <div class="flag">${c.f}</div>
+      <h4>${c.name}</h4>
+      <div class="alias">${c.alias}</div>
+      <p>${c.d}</p>
+    </div>`).join('');
+  document.querySelectorAll('#cultureGrid .reveal').forEach(el=>io.observe(el));
+})();
+
+/* ============ 公平争议 ============ */
+(function(){
+  const data=[
+    {ic:'🚑',t:'分诊：紧急推翻先来',d:'急诊室里，「先到先治」会让轻症挤走重症。医学分诊按病情危重程度排序，主动打破了排队的公平——这是「生命优先」对「顺序优先」的正当覆盖。',q:'当等待代价是生命，顺序还公平吗？'},
+    {ic:'🎫',t:'黄牛：把队位卖成钱',d:'一旦队伍位置可以用钱买卖，「先到先得」就名存实亡。黄牛本质是在排队系统上再叠一层出价竞争，让最守规则的人反而拿不到。',q:'能用钱插队，队伍还算数吗？'},
+    {ic:'📱',t:'虚拟队：把身体解放出来',d:'取号机、小程序远程排队、过号提醒——人们不再需要 physically 站着等。效率高了，但也带来新问题：手机没电、错过提醒、「线上排队」是否也算数？',q:'不用身体的等待，还算排队吗？'},
+    {ic:'⚡',t:'优先通道：公平的特例',d:'母婴、老人、残障、急救——优先通道对「先来后到」做了有温度的修正。它在效率与关怀之间取舍：给特定人让路，是否也是对另一部分人的不公？',q:'照顾少数，算不算破坏多数人的公平？'},
+    {ic:'🎰',t:'抽签：放弃顺序的公平',d:'当申请远超供给（如摇号买房、车牌），排队失效，社会转而用随机抽签。它承认「顺序无法解决稀缺」，用概率换取另一种公平。',q:'当人人都在排，运气算不算公平？'},
+    {ic:'⏱️',t:'插队：裂缝的瞬间',d:'插队之所以惹众怒，不只是多等一会儿，而是它当众撕毁了「规则一致」的契约。目击者的愤怒，是对社会合作被破坏的本能捍卫。',q:'我们为何对插队如此敏感？'}
+  ];
+  document.getElementById('fairGrid').innerHTML=data.map(c=>`
+    <div class="f-card reveal">
+      <div class="ic">${c.ic}</div>
+      <h4>${c.t}</h4>
+      <p>${c.d}</p>
+      <div class="q">Q · ${c.q}</div>
+    </div>`).join('');
+  document.querySelectorAll('#fairGrid .reveal').forEach(el=>io.observe(el));
+})();
+
+/* ============ 时间线 ============ */
+(function(){
+  const data=[
+    {y:'古代',t:'配给与秩序',d:'粮食配给、市集供应——只要稀缺，人类就自发形成「按先后领取」的习惯。队伍是最早的公共资源管理方式之一。'},
+    {y:'1909',t:'排队论诞生',d:'丹麦工程师 A.K. 厄兰为电话交换台发表第一篇排队论论文，等待从此有了数学。'},
+    {y:'1955',t:'迪士尼把排队做成体验',d:'迪士尼乐园把「排队」本身变成景点设计：动线、遮蔽、惊喜布置，让等待成为故事的一部分。主题乐园的队列设计由此成为显学。'},
+    {y:'1961',t:'Little 定律',d:'John Little 证明 L=λW 对任何稳定排队系统成立。一个简单的公式，成为排队论的基石。'},
+    {y:'1985',t:'等待心理学',d:'David Maister 发表《排队等待的心理学》，指出感受比时长更重要，排队设计进入「体验时代」。'},
+    {y:'1990s',t:'取号机时代',d:'银行、医院、政务大厅普及自动取号叫号系统，「物理队伍」开始被「号码」替代，过号重排成为新规则。'},
+    {y:'2010s',t:'云上排队',d:'智能手机与小程序让远程排号、实时进度、过号提醒成为日常。人们不再站着等，排队从「身体在场」变成「时间在场」。'},
+    {y:'2020s',t:'距离中的队伍',d:'公共卫生事件让「保持间隔的队」「预约制」「无接触叫号」成为常态。排队学会了与距离共处。'}
+  ];
+  document.getElementById('tlList').innerHTML=data.map(t=>`
+    <div class="tl-item reveal">
+      <div class="yr">${t.y}</div>
+      <h4>${t.t}</h4>
+      <p>${t.d}</p>
+    </div>`).join('');
+  document.querySelectorAll('#tlList .reveal').forEach(el=>io.observe(el));
+})();
+</script>
+</body>
+</html>

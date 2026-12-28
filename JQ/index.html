@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星期：天空从未给过我们的时间单位</title>
+<meta name="description" content="日、月、年都来自天上，唯独「一周七天」在天空找不到对应。一个由人类发明、却被全世界遵循的时间单位。">
+<style>
+  :root{
+    --bg:#0a0e1f;
+    --ink:#ece7da;
+    --muted:#a29b8c;
+    --gold:#e6c37a;
+    --gold-soft:rgba(230,195,122,.55);
+    --blue:#8fb7ff;
+    --line:rgba(230,195,122,.16);
+    --card:rgba(255,255,255,.028);
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:var(--sans);
+    color:var(--ink);
+    line-height:1.85;
+    background:
+      radial-gradient(1100px 700px at 75% -8%, #161d40 0%, transparent 60%),
+      radial-gradient(900px 620px at 8% 108%, #101632 0%, transparent 55%),
+      var(--bg);
+    overflow-x:hidden;
+  }
+  #stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+  .wrap{position:relative;z-index:1}
+
+  /* ---------- 顶栏 ---------- */
+  header{
+    position:sticky;top:0;z-index:10;
+    backdrop-filter:blur(10px);
+    background:rgba(10,14,31,.72);
+    border-bottom:1px solid var(--line);
+  }
+  .bar{
+    max-width:960px;margin:0 auto;padding:.65rem 1.4rem;
+    display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  }
+  .brand{font-family:var(--serif);font-size:1.05rem;letter-spacing:.35em;color:var(--gold)}
+  nav{display:flex;gap:1.1rem;flex-wrap:wrap}
+  nav a{color:var(--muted);text-decoration:none;font-size:.82rem;letter-spacing:.08em;transition:color .25s}
+  nav a:hover{color:var(--gold)}
+  @media (max-width:720px){nav{display:none}}
+
+  /* ---------- 英雄区 ---------- */
+  .hero{
+    max-width:960px;margin:0 auto;
+    padding:9vh 1.4rem 4rem;
+    display:flex;flex-direction:column;align-items:center;text-align:center;
+  }
+  .wheel-box{width:min(72vw,330px);aspect-ratio:1;margin-bottom:2.2rem;position:relative}
+  .wheel-box svg{width:100%;height:100%;overflow:visible}
+  .ring-slow{transform-origin:150px 150px;animation:spin 120s linear infinite}
+  .ring-fast{transform-origin:150px 150px;animation:spinr 200s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes spinr{to{transform:rotate(-360deg)}}
+  .sym{font-family:var(--serif);font-size:27px;fill:var(--gold)}
+  .core{font-family:var(--serif);font-size:92px;fill:var(--gold);opacity:.92}
+  h1{
+    font-family:var(--serif);font-weight:600;
+    font-size:clamp(3rem,9vw,5.2rem);
+    letter-spacing:.22em;text-indent:.22em;
+    line-height:1.15;margin-bottom:.6rem;
+  }
+  .sub{
+    font-family:var(--serif);color:var(--gold);
+    font-size:clamp(1rem,2.6vw,1.3rem);letter-spacing:.28em;text-indent:.28em;
+    margin-bottom:2rem;
+  }
+  .lede{max-width:38em;color:var(--muted);font-size:1.02rem;margin-bottom:2.2rem}
+  .lede strong{color:var(--ink);font-weight:600}
+  .today{
+    display:inline-flex;align-items:center;gap:.6rem;
+    border:1px solid var(--gold-soft);border-radius:99px;
+    padding:.5rem 1.3rem;font-size:.92rem;color:var(--ink);
+    background:rgba(230,195,122,.06);
+  }
+  .today .dot{width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+
+  /* ---------- 章节 ---------- */
+  section{max-width:880px;margin:0 auto;padding:4.2rem 1.4rem}
+  .sec-head{display:flex;align-items:baseline;gap:1rem;margin-bottom:.6rem}
+  .sec-num{
+    font-family:var(--serif);color:var(--gold);
+    font-size:.95rem;letter-spacing:.15em;opacity:.85;
+  }
+  h2{
+    font-family:var(--serif);font-weight:600;
+    font-size:clamp(1.5rem,4vw,2.05rem);letter-spacing:.06em;
+  }
+  .sec-rule{height:1px;background:linear-gradient(90deg,var(--gold-soft),transparent);margin:1rem 0 1.8rem}
+  .sec-intro{color:var(--muted);max-width:40em;margin-bottom:1.8rem}
+
+  /* 卡片 */
+  .grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+  .card{
+    border:1px solid var(--line);border-radius:14px;
+    background:var(--card);padding:1.4rem 1.3rem;
+  }
+  .card h3{font-family:var(--serif);font-size:1.15rem;color:var(--gold);margin-bottom:.35rem;letter-spacing:.05em}
+  .card .num{font-family:var(--serif);font-size:1.7rem;color:var(--ink);margin:.2rem 0 .3rem}
+  .card p{font-size:.92rem;color:var(--muted)}
+  .card .tag{display:inline-block;font-size:.75rem;color:var(--blue);letter-spacing:.12em;margin-bottom:.5rem}
+
+  .pull{
+    margin-top:2rem;padding:1.2rem 1.5rem;
+    border-left:2px solid var(--gold);
+    background:rgba(230,195,122,.05);
+    font-family:var(--serif);font-size:1.06rem;color:var(--ink);
+    border-radius:0 12px 12px 0;
+  }
+  .pull em{color:var(--gold);font-style:normal}
+
+  /* 叙事块 */
+  .story{display:flex;flex-direction:column;gap:1.1rem}
+  .story .card{display:flex;gap:1.1rem;align-items:flex-start}
+  .story .glyph{
+    flex:0 0 auto;width:46px;height:46px;border-radius:50%;
+    border:1px solid var(--gold-soft);
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--serif);font-size:1.3rem;color:var(--gold);
+  }
+  .story h3{margin-bottom:.25rem}
+  .story p{font-size:.95rem}
+
+  .chaldean{
+    margin-top:1.8rem;text-align:center;
+    font-family:var(--serif);font-size:1.5rem;color:var(--gold);letter-spacing:.35em;
+  }
+  .chaldean .arrow{color:var(--muted);font-size:1rem;margin:0 .1em}
+  .chaldean-cap{text-align:center;color:var(--muted);font-size:.85rem;margin-top:.4rem}
+
+  /* ---------- 星期词源 ---------- */
+  .chips{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:1.4rem}
+  .chip{
+    font-family:var(--sans);font-size:.92rem;letter-spacing:.05em;
+    color:var(--ink);background:transparent;
+    border:1px solid var(--line);border-radius:99px;
+    padding:.42rem 1.15rem;cursor:pointer;transition:all .25s;
+  }
+  .chip:hover{border-color:var(--gold-soft);color:var(--gold)}
+  .chip.active{background:var(--gold);border-color:var(--gold);color:#1a1508;font-weight:600}
+  .panel{
+    border:1px solid var(--line);border-radius:16px;background:var(--card);
+    padding:1.6rem 1.5rem;
+    display:grid;grid-template-columns:auto 1fr;gap:1.6rem;align-items:start;
+  }
+  @media (max-width:640px){.panel{grid-template-columns:1fr}}
+  .panel-sym{text-align:center;min-width:110px}
+  .panel-sym .big{font-family:var(--serif);font-size:4rem;color:var(--gold);line-height:1.2}
+  .panel-sym .pname{color:var(--muted);font-size:.9rem;margin-top:.3rem}
+  .panel-sym .pnamezh{font-family:var(--serif);font-size:1.25rem;color:var(--ink);margin-top:.15rem}
+  .etym{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1.1rem;font-size:.95rem;align-items:baseline}
+  .etym dt{color:var(--muted);font-size:.82rem;letter-spacing:.1em;white-space:nowrap}
+  .etym dd{color:var(--ink)}
+  .etym dd small{color:var(--muted);font-size:.82rem;margin-left:.4em}
+  .panel-note{grid-column:1/-1;border-top:1px dashed var(--line);padding-top:1rem;margin-top:.4rem;color:var(--muted);font-size:.93rem}
+  .panel-note b{color:var(--gold);font-weight:600}
+
+  /* ---------- 时间线 ---------- */
+  .timeline{position:relative;margin:1.5rem 0 0;padding-left:1.6rem}
+  .timeline::before{
+    content:"";position:absolute;left:5px;top:6px;bottom:6px;width:1px;
+    background:linear-gradient(180deg,var(--gold-soft),transparent);
+  }
+  .tl-item{position:relative;padding:0 0 1.7rem}
+  .tl-item::before{
+    content:"";position:absolute;left:-1.6rem;top:.5em;
+    width:11px;height:11px;border-radius:50%;
+    background:var(--bg);border:2px solid var(--gold);
+  }
+  .tl-item .when{font-family:var(--serif);color:var(--gold);font-size:.95rem;letter-spacing:.08em}
+  .tl-item h3{font-family:var(--serif);font-size:1.1rem;margin:.15rem 0 .3rem}
+  .tl-item p{color:var(--muted);font-size:.94rem;max-width:42em}
+
+  /* ---------- 结语 ---------- */
+  .coda{
+    max-width:880px;margin:0 auto;padding:4.5rem 1.4rem 5rem;text-align:center;
+  }
+  .coda .line{
+    font-family:var(--serif);font-size:clamp(1.15rem,3vw,1.5rem);
+    line-height:2.1;color:var(--ink);
+  }
+  .coda .line span{color:var(--gold)}
+  .coda .sig{margin-top:2.6rem;color:var(--muted);font-size:.82rem;letter-spacing:.2em}
+
+  footer{
+    border-top:1px solid var(--line);
+    padding:1.6rem 1.4rem 2.4rem;text-align:center;
+    color:var(--muted);font-size:.8rem;letter-spacing:.06em;
+  }
+
+  /* 浮现动画 */
+  .reveal{opacity:0;transform:translateY(20px);transition:opacity .8s ease,transform .8s ease}
+  .reveal.on{opacity:1;transform:none}
+
+  @media (prefers-reduced-motion:reduce){
+    .ring-slow,.ring-fast{animation:none}
+    .reveal{opacity:1;transform:none;transition:none}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+
+<div class="wrap">
+
+<header>
+  <div class="bar">
+    <div class="brand">星 期</div>
+    <nav>
+      <a href="#sky">天上没有七</a>
+      <a href="#origin">七从哪来</a>
+      <a href="#names">诸神接力</a>
+      <a href="#religion">信仰之周</a>
+      <a href="#reform">被废除的周</a>
+      <a href="#weekend">周末</a>
+    </nav>
+  </div>
+</header>
+
+<!-- 英雄区 -->
+<div class="hero">
+  <div class="wheel-box" aria-hidden="true">
+    <svg viewBox="0 0 300 300">
+      <circle cx="150" cy="150" r="132" fill="none" stroke="rgba(230,195,122,.22)" stroke-width="1"/>
+      <circle class="ring-fast" cx="150" cy="150" r="142" fill="none" stroke="rgba(143,183,255,.25)" stroke-width="1" stroke-dasharray="2 9"/>
+      <circle cx="150" cy="150" r="96" fill="none" stroke="rgba(230,195,122,.12)" stroke-width="1"/>
+      <g class="ring-slow">
+        <text class="sym" x="150"   y="38"    text-anchor="middle" dominant-baseline="central">☉</text>
+        <text class="sym" x="237.6" y="80.2"  text-anchor="middle" dominant-baseline="central">☽</text>
+        <text class="sym" x="259.2" y="174.9" text-anchor="middle" dominant-baseline="central">♂</text>
+        <text class="sym" x="198.6" y="250.9" text-anchor="middle" dominant-baseline="central">☿</text>
+        <text class="sym" x="101.4" y="250.9" text-anchor="middle" dominant-baseline="central">♃</text>
+        <text class="sym" x="40.8"  y="174.9" text-anchor="middle" dominant-baseline="central">♀</text>
+        <text class="sym" x="62.4"  y="80.2"  text-anchor="middle" dominant-baseline="central">♄</text>
+      </g>
+      <text class="core" x="150" y="150" text-anchor="middle" dominant-baseline="central">7</text>
+    </svg>
+  </div>
+
+  <h1>星期</h1>
+  <div class="sub">天空从未给过我们的时间单位</div>
+
+  <p class="lede">
+    日，来自地球自转；月，来自月亮圆缺；年，来自地球绕日运行——每一种自然时间单位，天上都有出处。
+    唯独<strong>星期</strong>不同：天空从未说过「七天」。
+    它是人类凭空发明、然后全世界不约而同遵循的一个约定。
+  </p>
+
+  <div class="today" id="today-chip"><span class="dot"></span><span id="today-text">正在计算今天是星期几……</span></div>
+</div>
+
+<!-- 01 天上没有七 -->
+<section id="sky" class="reveal">
+  <div class="sec-head"><span class="sec-num">壹</span><h2>天上没有「七」</h2></div>
+  <div class="sec-rule"></div>
+  <p class="sec-intro">
+    先看自然界给出的三个单位。它们都精确、都重要，但它们和「七」都合不上拍——
+    无论怎么除，七总是余下一截。
+  </p>
+  <div class="grid">
+    <div class="card">
+      <span class="tag">自转</span>
+      <h3>日</h3>
+      <div class="num">23时56分04秒</div>
+      <p>地球自转一周（恒星日）。时间最基本的刻度，写在天上。</p>
+    </div>
+    <div class="card">
+      <span class="tag">朔望</span>
+      <h3>月</h3>
+      <div class="num">≈ 29.53 天</div>
+      <p>月相圆缺一个周期。29.53 ÷ 7 ≈ 4.22——除不尽。</p>
+    </div>
+    <div class="card">
+      <span class="tag">公转</span>
+      <h3>年</h3>
+      <div class="num">≈ 365.24 天</div>
+      <p>地球绕太阳一周。365.24 ÷ 7 ≈ 52.18——还是除不尽。</p>
+    </div>
+  </div>
+  <div class="pull">
+    怎么算，七都放不进去。星期和天空是<em>不同步</em>的——而这恰恰是它的身份：<em>它不是自然单位，是文化单位。</em>
+  </div>
+</section>
+
+<!-- 02 七从哪来 -->
+<section id="origin" class="reveal">
+  <div class="sec-head"><span class="sec-num">贰</span><h2>「七」从哪里来</h2></div>
+  <div class="sec-rule"></div>
+  <p class="sec-intro">既然天上没有现成的七，古人就从自己看得见的星星里，凑出了一个七。</p>
+
+  <div class="story">
+    <div class="card">
+      <div class="glyph">✦</div>
+      <div>
+        <h3>七个「游走者」</h3>
+        <p>古人抬头，看见七颗在恒星背景上「游走」的光点：太阳、月亮，以及水星、金星、火星、木星、土星这五颗行星。从巴比伦到古代中国，这七曜都被赋予了特殊地位——「七」有了天文学的底子。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="glyph">六＋一</div>
+      <div>
+        <h3>六加一的节奏</h3>
+        <p>《创世记》里，上帝用六天创造世界，第七天安息。这种「六日做工、一日安息」的节奏，随犹太教扎根，又随基督教传入地中海世界，成为星期最深的文化底层。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="glyph">☿</div>
+      <div>
+        <h3>时辰的接力</h3>
+        <p>希腊化时代的星象家把七曜按固定顺序排好，轮流管辖一天里的时辰，史称「喀勒底次序」。哪一颗行星当值一天第一个时辰，这一天就归它管。七曜轮转一圈，正好七天——一周七天，由此定型。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="chaldean" aria-hidden="true">
+    ☉<span class="arrow">→</span>☽<span class="arrow">→</span>♂<span class="arrow">→</span>☿<span class="arrow">→</span>♃<span class="arrow">→</span>♀<span class="arrow">→</span>♄
+  </div>
+  <div class="chaldean-cap">喀勒底次序：七曜轮流值时的顺序，也是它们变成一周七天的顺序。</div>
+
+  <div class="pull">
+    罗马人渐渐丢掉了自己旧的八日「nundinal 循环」。公元 321 年，君士坦丁大帝把<strong>星期日</strong>定为法定休息日。七天的轮子一旦转动，就再也没有停不下来——它随着信仰与贸易，滚向了整个世界。
+  </div>
+</section>
+
+<!-- 03 诸神接力 -->
+<section id="names" class="reveal">
+  <div class="sec-head"><span class="sec-num">叁</span><h2>名字，是一场诸神的接力</h2></div>
+  <div class="sec-rule"></div>
+  <p class="sec-intro">
+    点一点某一天，看看它在英语、西班牙语和日语里怎么被称呼。你会发现：全世界的星期名，其实是同一批神在接力。
+  </p>
+
+  <div class="chips" id="chips"></div>
+
+  <div class="panel" id="panel">
+    <div class="panel-sym">
+      <div class="big" id="p-sym">☉</div>
+      <div class="pname" id="p-planet">太阳</div>
+      <div class="pnamezh" id="p-zh">星期日</div>
+    </div>
+    <dl class="etym">
+      <dt>英语</dt><dd><span id="p-en">Sunday</span><small id="p-en-note">太阳之日</small></dd>
+      <dt>西语</dt><dd><span id="p-es">domingo</span><small id="p-es-note">主日</small></dd>
+      <dt>日语</dt><dd><span id="p-ja">日曜日</span></dd>
+      <dt>七曜</dt><dd><span id="p-cn">太阳日</span></dd>
+    </dl>
+    <div class="panel-note" id="p-note"></div>
+  </div>
+
+  <div class="pull" style="margin-top:1.6rem">
+    日耳曼人借用罗马历法时，把罗马神换成了自己的神：<b>马尔斯</b>变成了 <b>Tiw</b>，<b>墨丘利</b>变成了 <b>Woden</b>，<b>朱庇特</b>变成了 <b>Thor</b>，<b>维纳斯</b>变成了 <b>Frigg</b>——英语的星期名，是一场<b>罗马天文学与北欧神话的混血</b>。只有星期六留住了罗马神萨图恩的名字，因为日耳曼诸神里没人接得住他。
+    <br><br>
+    而在东亚的「七曜」传统里，五颗行星对应五行：火星属火、水星属水、木星属木、金星属金、土星属土，与日月合称七曜。日本至今完整保留着这套叫法——日曜、月曜、火曜、水曜、木曜、金曜、土曜。
+  </div>
+</section>
+
+<!-- 04 信仰之周 -->
+<section id="religion" class="reveal">
+  <div class="sec-head"><span class="sec-num">肆</span><h2>被信仰握住的周</h2></div>
+  <div class="sec-rule"></div>
+  <p class="sec-intro">七天的节奏之所以能传遍全球，靠的不只是贸易，更是三大信仰各自在它上面盖了章。</p>
+  <div class="grid">
+    <div class="card">
+      <span class="tag">犹太教</span>
+      <h3>安息日</h3>
+      <p>第七日（星期六）。上帝六日创世、第七日安息，安息日因此成为一周中最核心的制度，是信仰与约的记号。</p>
+    </div>
+    <div class="card">
+      <span class="tag">基督教</span>
+      <h3>主日</h3>
+      <p>第一日（星期日），为纪念耶稣复活。早期基督徒渐渐把休息日从安息日移到主日；公元 321 年，君士坦丁使其成为法定休息日。</p>
+    </div>
+    <div class="card">
+      <span class="tag">伊斯兰教</span>
+      <h3>主麻日</h3>
+      <p>星期五。穆斯林在这一天聚集做礼拜、听讲经。伊斯兰的周同样是七天，周五是它团聚的日子。</p>
+    </div>
+  </div>
+  <div class="pull">
+    星期是人类历史上最成功的「信仰输出」之一——哪怕在早已不进教堂的地方，一周的节律仍被原样保留。<em>我们还在按周一到周日生活，却未必再信那个让七天成立的故事。</em>
+  </div>
+</section>
+
+<!-- 05 被废除的周 -->
+<section id="reform" class="reveal">
+  <div class="sec-head"><span class="sec-num">伍</span><h2>星期征服世界，也差点被废掉</h2></div>
+  <div class="sec-rule"></div>
+  <p class="sec-intro">革命者想抹掉上帝，苏维埃想抹掉星期日。他们都失败了。</p>
+
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="when">1793 · 法国</div>
+      <h3>十年一周</h3>
+      <p>革命者嫌七天太「宗教」，把共和历改成十天一旬：每十天为一周，第十天（décadi）休息。可人们记不住、也不喜欢，这种制度不到十几年就被废黜，七天卷土重来。</p>
+    </div>
+    <div class="tl-item">
+      <div class="when">1929 · 苏联</div>
+      <h3>连续周实验</h3>
+      <p>新生政权试图打断宗教之周，用「连续制」重新安排休息日。十几年间，一周的长度与休息节奏反复变动，换来的是普遍的混乱。</p>
+    </div>
+    <div class="tl-item">
+      <div class="when">1940 · 回头</div>
+      <h3>回到七天</h3>
+      <p>苏联恢复每周七天、固定星期日的制度。兜兜转转，七天又赢了。</p>
+    </div>
+    <div class="tl-item">
+      <div class="when">中国 · 并行</div>
+      <h3>「旬」的同行</h3>
+      <p>在中国，十天为「旬」（上旬、中旬、下旬）的习惯与七天并行已久，至今仍在报账、农事与日程里使用。</p>
+    </div>
+  </div>
+
+  <div class="pull">
+    无论怎么改，七天总会回来。它或许是人类制度里最成功的一个单位：因为它同时满足了<em>做工、休息与信仰</em>三种节奏——而这三样，恰好是人身上最固执的东西。
+  </div>
+</section>
+
+<!-- 06 周末 -->
+<section id="weekend" class="reveal">
+  <div class="sec-head"><span class="sec-num">陆</span><h2>周末：星期里最年轻的部分</h2></div>
+  <div class="sec-rule"></div>
+  <div class="story">
+    <div class="card">
+      <div class="glyph">19</div>
+      <div>
+        <h3>从前只有星期日</h3>
+        <p>十九世纪的大多数劳动者，一周只歇星期日一天。「周末」这个词，那时候还不存在。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="glyph">1926</div>
+      <div>
+        <h3>五天工作制</h3>
+        <p>伴随工业社会与劳工运动，工作周被一点点缩短。1926 年，福特汽车公司率先实行五天四十小时工作制，把星期六「解放」了出来。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="glyph">今</div>
+      <div>
+        <h3>两天成为默认</h3>
+        <p>双休日成了现代生活的默认节奏。周末是星期这个古老制度里，唯一由人类在最近一百年「追加发明」的部分。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 结语 -->
+<div class="coda reveal">
+  <p class="line">
+    星期不来自天上，<br>
+    来自<span>人类的约定</span>。<br>
+    它不对应任何一次自转或公转，<br>
+    它只对应人的<span>做工、休息、崇拜与想象</span>。<br><br>
+    也许正因如此，星期是所有时间单位里<br>
+    最「人」的一个——<br>
+    每当你说出「这周」，<br>
+    你都在使用一种<span>人类共同编造、又共同当真</span>的语言。
+  </p>
+  <div class="sig">网页工厂 · 工位 JQ · 2026</div>
+</div>
+
+<footer>
+  素材：巴比伦七曜 · 《创世记》· 喀勒底次序 · 日耳曼—罗马译名传统 · 东亚七曜命名 · 法国共和历与苏联周制改革
+</footer>
+
+</div><!-- /wrap -->
+
+<script>
+  /* ---------- 星期数据 ---------- */
+  const DAYS = [
+    { zh:'星期日', sym:'☉', planet:'太阳',   en:'Sunday',    enNote:'太阳之日',            es:'domingo',   esNote:'主日（复活之日）', ja:'日曜日', cn:'太阳日',
+      note:'罗马人以太阳为这一天命名，基督徒则称它为「主日」。英语 Sunday 与西语 domingo，各自保留了一个来源：一个记得太阳，一个记得复活。' },
+    { zh:'星期一', sym:'☽', planet:'月亮',   en:'Monday',    enNote:'月亮之日',            es:'lunes',      esNote:'同样意为月亮之日',   ja:'月曜日', cn:'太阴日',
+      note:'月亮是除太阳之外，唯一进入西方星期名的行星——英语与西语里都是如此。' },
+    { zh:'星期二', sym:'♂', planet:'火星',   en:'Tuesday',   enNote:'提尔（Tiw）之日',     es:'martes',     esNote:'马尔斯之日',       ja:'火曜日', cn:'火星日',
+      note:'日耳曼战神提尔（Tiw）顶替了罗马的战神马尔斯：日耳曼人借用罗马历法时，把「打仗的日子」交给了自己的神。' },
+    { zh:'星期三', sym:'☿', planet:'水星',   en:'Wednesday', enNote:'沃登（Woden）之日',   es:'miércoles',  esNote:'墨丘利之日',       ja:'水曜日', cn:'水星日',
+      note:'北欧众神之王沃登（即奥丁）对应罗马的墨丘利——二者都是引导亡魂的「送行者」，也都是机敏多智之神。' },
+    { zh:'星期四', sym:'♃', planet:'木星',   en:'Thursday',  enNote:'托尔（Thor）之日',    es:'jueves',     esNote:'朱庇特之日',       ja:'木曜日', cn:'木星日',
+      note:'雷神托尔手持锤子，对应罗马众神之王朱庇特。两个文化里的雷霆，都落在同一天。' },
+    { zh:'星期五', sym:'♀', planet:'金星',   en:'Friday',    enNote:'弗丽嘉（Frigg）之日', es:'viernes',    esNote:'维纳斯之日',       ja:'金曜日', cn:'金星日',
+      note:'日耳曼的婚姻与家庭女神弗丽嘉（一说为众神之后），对应罗马的爱与美之女神维纳斯。' },
+    { zh:'星期六', sym:'♄', planet:'土星',   en:'Saturday',  enNote:'萨图恩之日',          es:'sábado',     esNote:'星期六',           ja:'土曜日', cn:'土星日',
+      note:'英语里唯一直接保留罗马神名字的一天——萨图恩。因为日耳曼诸神中无人接得住他，原名得以幸存至今。' }
+  ];
+
+  /* ---------- 词源面板 ---------- */
+  const chipsBox = document.getElementById('chips');
+  const order = [1,2,3,4,5,6,0]; // 周一→周日
+  order.forEach(i=>{
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.textContent = DAYS[i].zh;
+    b.dataset.day = i;
+    b.addEventListener('click', ()=>renderDay(i));
+    chipsBox.appendChild(b);
+  });
+
+  function renderDay(i){
+    const d = DAYS[i];
+    document.getElementById('p-sym').textContent    = d.sym;
+    document.getElementById('p-planet').textContent = d.planet;
+    document.getElementById('p-zh').textContent     = d.zh;
+    document.getElementById('p-en').textContent     = d.en;
+    document.getElementById('p-en-note').textContent= d.enNote;
+    document.getElementById('p-es').textContent     = d.es;
+    document.getElementById('p-es-note').textContent= d.esNote;
+    document.getElementById('p-ja').textContent     = d.ja;
+    document.getElementById('p-cn').textContent     = d.cn;
+    document.getElementById('p-note').innerHTML     = '<b>' + d.zh + '</b> · ' + d.note;
+    document.querySelectorAll('.chip').forEach(c=>{
+      c.classList.toggle('active', Number(c.dataset.day) === i);
+    });
+  }
+
+  /* ---------- 今日 ---------- */
+  const today = new Date().getDay(); // 0=周日
+  renderDay(today);
+  const td = DAYS[today];
+  document.getElementById('today-text').textContent =
+    '今天是 ' + td.zh + ' · ' + td.planet + ' ' + td.sym + ' 当值';
+
+  /* ---------- 星空 ---------- */
+  const cv = document.getElementById('stars'), cx = cv.getContext('2d');
+  let stars = [], W = 0, H = 0;
+  function resize(){
+    W = cv.width = window.innerWidth;
+    H = cv.height = window.innerHeight;
+    stars = Array.from({length:150}, ()=>({
+      x:Math.random()*W, y:Math.random()*H,
+      r:Math.random()*1.25+0.3,
+      p:Math.random()*Math.PI*2,
+      s:Math.random()*0.9+0.3
+    }));
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function draw(t){
+    cx.clearRect(0,0,W,H);
+    for(const st of stars){
+      const a = reduced ? 0.5 : 0.32 + 0.34*Math.sin(t/1000*st.s + st.p);
+      cx.globalAlpha = Math.max(0.08, a);
+      cx.fillStyle = '#cdd6ff';
+      cx.beginPath();
+      cx.arc(st.x, st.y, st.r, 0, 7);
+      cx.fill();
+    }
+    cx.globalAlpha = 1;
+    if(!reduced) requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+
+  /* ---------- 浮现 ---------- */
+  const io = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){ e.target.classList.add('on'); io.unobserve(e.target); }
+    });
+  }, {threshold:0.1});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>

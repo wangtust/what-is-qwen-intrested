@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>谜窟 · 一个可以边玩边读的谜语页</title>
+<meta name="description" content="从斯芬克斯之谜到上元灯棚：谜语是人类最古老的双人游戏。一页可以边猜边读的谜语小史。">
+<style>
+  :root{
+    --bg:#131019;
+    --bg2:#1c1828;
+    --card:#201b2e;
+    --ink:#e9e2d3;
+    --muted:#a99f8c;
+    --faint:#6f675a;
+    --amber:#e8b05a;
+    --amber-soft:#f3cd8e;
+    --line:rgba(232,176,90,.28);
+    --line-soft:rgba(232,176,90,.14);
+    --serif:Georgia,'Times New Roman','Noto Serif SC','Source Han Serif SC','Songti SC','STSong',SimSun,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--serif);
+    line-height:1.85;
+    font-size:17px;
+    overflow-x:hidden;
+  }
+  /* 夜色里的灯晕 */
+  .glow{
+    position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(60rem 30rem at 50% -8rem, rgba(232,176,90,.14), transparent 60%),
+      radial-gradient(40rem 24rem at 90% 105%, rgba(120,90,200,.08), transparent 60%);
+  }
+  main{position:relative;z-index:1}
+  .wrap{max-width:46rem;margin:0 auto;padding:0 1.25rem}
+
+  /* 顶栏 */
+  .bar{
+    position:sticky;top:0;z-index:9;
+    background:rgba(19,16,25,.88);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line-soft);
+  }
+  .bar .wrap{display:flex;align-items:center;justify-content:space-between;padding-top:.55rem;padding-bottom:.55rem}
+  .bar .brand{letter-spacing:.35em;font-size:.85rem;color:var(--amber)}
+  .bar .score{font-size:.85rem;color:var(--muted);display:flex;gap:.8rem;align-items:center}
+  .bar .score b{color:var(--amber-soft);font-weight:normal}
+  .bar button{
+    font-family:var(--serif);font-size:.8rem;color:var(--muted);
+    background:none;border:1px solid var(--line-soft);border-radius:99px;
+    padding:.15rem .7rem;cursor:pointer;transition:.2s;
+  }
+  .bar button:hover{color:var(--amber-soft);border-color:var(--line)}
+
+  /* 引首：第一条谜语直接当门牌 */
+  header{padding:5.5rem 0 3.5rem;text-align:center}
+  .kicker{letter-spacing:.5em;font-size:.8rem;color:var(--faint);text-transform:uppercase;margin-bottom:2.2rem}
+  .hero-q{
+    font-size:clamp(1.5rem,4.5vw,2.3rem);
+    line-height:1.7;
+    color:var(--amber-soft);
+    max-width:24em;margin:0 auto 1.6rem;
+    text-shadow:0 0 30px rgba(232,176,90,.25);
+  }
+  .hero-sub{color:var(--muted);max-width:34em;margin:0 auto 2.4rem;font-size:.98rem}
+  .hero-sub em{color:var(--ink);font-style:normal;border-bottom:1px dotted var(--line)}
+
+  /* 章节标题 */
+  section{padding:3.2rem 0}
+  .sec-head{display:flex;align-items:baseline;gap:1rem;margin-bottom:.6rem}
+  .sec-no{color:var(--amber);font-size:.9rem;letter-spacing:.2em}
+  .sec-title{font-size:1.5rem;letter-spacing:.12em}
+  .sec-en{color:var(--faint);font-size:.75rem;letter-spacing:.3em;text-transform:uppercase}
+  .sec-lede{color:var(--muted);font-size:.95rem;margin-bottom:2.2rem;max-width:38em}
+
+  .divider{
+    display:flex;align-items:center;gap:1rem;color:var(--faint);
+    margin:0 auto;max-width:46rem;padding:0 1.25rem;
+  }
+  .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line-soft)}
+  .divider span{font-size:.8rem;letter-spacing:.5em}
+
+  /* 谜语卡片 */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem}
+  @media (max-width:640px){.grid{grid-template-columns:1fr}}
+  .riddle{
+    background:linear-gradient(180deg,var(--card),rgba(32,27,46,.6));
+    border:1px solid var(--line-soft);
+    border-radius:14px;
+    padding:1.3rem 1.35rem 1.2rem;
+    display:flex;flex-direction:column;gap:.8rem;
+    transition:border-color .25s, box-shadow .25s, transform .25s;
+  }
+  .riddle:hover{border-color:var(--line);box-shadow:0 0 24px rgba(232,176,90,.08);transform:translateY(-2px)}
+  .riddle .tag{
+    align-self:flex-start;
+    font-size:.72rem;letter-spacing:.18em;color:var(--amber);
+    border:1px solid var(--line-soft);border-radius:99px;
+    padding:.1rem .7rem;
+  }
+  .riddle .q{font-size:1.05rem;line-height:1.8}
+  .riddle .btn{
+    align-self:flex-start;margin-top:auto;
+    font-family:var(--serif);font-size:.85rem;
+    color:var(--amber-soft);background:rgba(232,176,90,.08);
+    border:1px solid var(--line);border-radius:99px;
+    padding:.3rem 1.1rem;cursor:pointer;transition:.2s;
+  }
+  .riddle .btn:hover{background:rgba(232,176,90,.16)}
+  .riddle .a{display:none;border-top:1px dashed var(--line-soft);padding-top:.8rem;animation:fade .5s ease}
+  .riddle.revealed .a{display:block}
+  .riddle.revealed{border-color:var(--line)}
+  .riddle.revealed .tag{background:rgba(232,176,90,.12)}
+  .riddle .a strong{color:var(--amber-soft);font-weight:normal;font-size:1.02rem}
+  .riddle .a p{color:var(--muted);font-size:.88rem;margin-top:.35rem}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .complete{
+    display:none;margin-top:1.4rem;text-align:center;color:var(--amber-soft);
+    font-size:.95rem;letter-spacing:.1em;
+  }
+  .complete.show{display:block;animation:fade .6s ease}
+
+  /* 时间轴 */
+  .timeline{list-style:none;border-left:1px solid var(--line-soft);margin-left:.4rem;padding-left:1.6rem}
+  .timeline li{position:relative;padding-bottom:1.7rem}
+  .timeline li::before{
+    content:"";position:absolute;left:-1.6rem;top:.62rem;
+    width:9px;height:9px;border-radius:50%;
+    background:var(--bg);border:1px solid var(--amber);
+    transform:translateX(-5px);
+  }
+  .timeline .era{display:block;color:var(--amber);font-size:.85rem;letter-spacing:.15em;margin-bottom:.15rem}
+  .timeline p{color:var(--ink);font-size:.95rem}
+  .timeline p .note{color:var(--muted);font-size:.85rem}
+
+  /* 解剖 */
+  .mech{margin-bottom:1.8rem}
+  .mech h3{font-size:1.08rem;color:var(--amber-soft);letter-spacing:.08em;margin-bottom:.3rem}
+  .mech h3 small{color:var(--faint);font-size:.72rem;letter-spacing:.25em;margin-left:.6rem;text-transform:uppercase}
+  .mech p{color:var(--ink);font-size:.95rem}
+  .mech p + p{margin-top:.5rem;color:var(--muted);font-size:.9rem}
+  .social{
+    border-left:2px solid var(--line);
+    padding:.2rem 0 .2rem 1.2rem;margin-top:2.2rem;
+    color:var(--muted);font-size:.92rem;
+  }
+  .social b{color:var(--ink);font-weight:normal}
+
+  /* 结尾 */
+  .closing{text-align:center;padding:4rem 0 3rem}
+  .closing .big{font-size:1.25rem;color:var(--amber-soft);line-height:2}
+  .closing .small{color:var(--muted);font-size:.9rem;margin-top:1rem}
+
+  footer{
+    border-top:1px solid var(--line-soft);
+    padding:1.6rem 0 2.4rem;color:var(--faint);font-size:.78rem;line-height:1.9;
+  }
+  footer .wrap{max-width:46rem}
+</style>
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+
+<div class="bar">
+  <div class="wrap">
+    <span class="brand">谜 窟</span>
+    <span class="score">已猜 <b id="count">0</b> / <b id="total">9</b>
+      <button id="toggleAll" type="button">全部翻开</button>
+    </span>
+  </div>
+</div>
+
+<main>
+
+<header class="wrap">
+  <p class="kicker">Riddle Hall · 一个可以边玩边读的谜语页</p>
+  <h1 class="hero-q">「什么生物，清晨用四条腿走路，正午用两条，黄昏用三条？<br>而它变换形态时，力量却最大。」</h1>
+  <p class="hero-sub">底比斯城外，狮身人面的斯芬克斯拦住每一个过路人。答不出的，被它吃掉；答得上的，<em>把整个王国让给他</em>。这大概是西方文学里最有名的一条谜语——先别急着查，往下走，长廊里还有八条在等你。</p>
+</header>
+
+<div class="divider"><span>◆</span></div>
+
+<section id="corridor">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-no">壹</span>
+      <h2 class="sec-title">猜谜长廊</h2>
+      <span class="sec-en">The Corridor of Riddles</span>
+    </div>
+    <p class="sec-lede">九条谜语，九种语言，九种藏东西的方式。点开「看答案」之前，先允许自己想一会儿——谜语的全部乐趣，就在那一点「想不通」到「原来如此」的距离里。</p>
+
+    <div class="grid">
+
+      <article class="riddle" data-riddle>
+        <span class="tag">古希腊 · 神话</span>
+        <p class="q">「清晨四条腿，正午两条腿，黄昏三条腿。」——答不出的人，把命留在了城门下。</p>
+        <button class="btn" type="button">看答案</button>
+        <div class="a">
+          <strong>答案：人。</strong>
+          <p>婴儿爬行是四条腿，成年直立是两条，老年拄拐是三条。俄狄浦斯答对了，斯芬克斯羞愤之下跳崖而死，俄狄浦斯则应验了城门的约定，成了底比斯之王。一条谜语，换一座城。顺便说一句：希腊神话里的斯芬克斯是带翅膀的女妖，和埃及田野里趴着的那尊狮子身人面像，不是同一位。</p>
+        </div>
+      </article>
+
+      <article class="riddle" data-riddle>
+        <span class="tag">希伯来圣经 · 士师记</span>
+        <p class="q">「吃的从吃者出来，甜的从强者出来。」</p>
+        <button class="btn" type="button">看答案</button>
+        <div class="a">
+          <strong>答案：狮子的尸骨里，藏着的蜂蜜。</strong>
+          <p>参孙在婚礼上设下这条谜语作赌局。宾客们猜了七天，猜不出，便拿他的妻子逼问；第七天谜底泄出——先前狮子死过的地方，一群蜜蜂在那里筑了巢，人取食了蜂蜜。这是成文最早、流传最广的谜语之一：答案不在语言里，而在讲故事的人没告诉你的那段经历里。</p>
+        </div>
+      </article>
+
+      <article class="riddle" data-riddle>
+        <span class="tag">英语世界 · 古典谜</span>
+        <p class="q">「它有口不说话，有床不睡觉，有腿不走动，水流它不休。」</p>
+        <button class="btn" type="button">看答案</button>
+        <div class="a">
+          <strong>答案：河。</strong>
+          <p>河口是口，河床是床，水流是「跑」。这条谜语在英语里流传了几百年，妙处在于它逼你把人的词借给一条河用——谜底一直站在你面前，只是你从没这样看过它。</p>
+        </div>
+      </article>
+
+      <article class="riddle" data-riddle>
+        <span class="tag">英语世界 · 脑筋谜</span>
+        <p class="q">「有的月份三十一天，有的月份三十天。请问，有多少个月份有二十八天？」</p>
+        <button class="btn" type="button">看答案</button>
+        <div class="a">
+          <strong>答案：十二个月全都有。</strong>
+          <p>问题诱着你去挑「哪一个」，可它问的是「有多少个」——每个月都至少包含二十八天。这条谜语的机关是语法，不是常识：它用你熟悉的句式，偷换了你的注意力。</p>
+        </div>
+      </article>
+
+      <article class="riddle" data-riddle>
+        <span class="tag">古英语 · 埃克塞特书</span>
+        <p class="q">「层层外衣裹其身，剥其衣者泪纷纷；虽处陋室无人问，调和鼎鼐味最真。」<br><span style="color:var(--faint);font-size:.8rem">（据古英语谜语大意改写）</span></p>
+        <button class="btn" type="button">看答案</button>
+        <div class="a">
+          <strong>答案：洋葱。</strong>
+          <p>约十世纪末，一位不知名的抄写员把约九十首古英语谜语抄进了《埃克塞特书》，许多以一声「Hwæt!」（喂，听着！）开场。书里的题材琐细得可爱：书、轮子、风暴、蜘蛛，还有一颗洋葱——一层层剥下去会流泪，却是最贫寒的炖锅里最提味的东西。谜语在这里成了识字人的文字游戏：把最平常之物，写得最不相认。</p>
+        </div>
+      </article>
+
+      <article class="riddle" data-riddle>
+        <span class="tag">中国 · 字谜</span>
+        <p class="q">「一个字，嘴巴大不大不知道，就是一竖通到底。」</p>
+        <button class="btn" type="button">看答案</button>
+        <div class="a">
+          <strong>答案：中。</strong>
+          <p>「口」里通一竖，正是「中」字。汉字谜语（离合谜）靠的是增笔、损笔、拆合——把一个字当积木拆装。这是表意文字特有的游戏：英语的 letter 没有这种可拆的形体，所以英文谜语多玩一词多义，中文谜语多玩字形，语言各自给谜语定了调。</p>
+        </div>
+      </article>
+
+      <article class="riddle" data-riddle>
+        <span class="tag">世界 · 抽象谜</span>
+        <p class="q">「它永远在你面前，你却永远看不见它。」</p>
+        <button class="btn" type="button">看答案</button>
+        <div class="a">
+          <strong>答案：未来。</strong>
+          <p>关于时间的谜语各地都有，而这条的机关在「面前」二字：未来不在前方等你，它根本还没来，所以无处可「看」。抽象概念的谜语最难猜，因为谜面没有实物可以挂靠——你得在自己的经验里找一条缝。</p>
+        </div>
+      </article>
+
+      <article class="riddle" data-riddle>
+        <span class="tag">世界 · 反转谜</span>
+        <p class="q">「你从它里面拿走的越多，它反而越大。它是什么？」</p>
+        <button class="btn" type="button">看答案</button>
+        <div class="a">
+          <strong>答案：坑。</strong>
+          <p>「拿走」通常让东西变小，可这里被拿走的不是坑本身，而是坑四周的土——土越搬走，坑越大。优秀的谜语往往是一台小型的方向反转机：它让你默认的常识掉个头，然后在另一侧等你。</p>
+        </div>
+      </article>
+
+      <article class="riddle" data-riddle>
+        <span class="tag">元谜语 · 此页</span>
+        <p class="q">「人人出题考别人，人人被考心喜欢；猜中不算真本事，猜不中也无难。」</p>
+        <button class="btn" type="button">看答案</button>
+        <div class="a">
+          <strong>答案：谜。</strong>
+          <p>最后一条谜语，谜底就是这一页正在做的事。谜语是少数几种「输赢无害」的游戏：猜中了笑一场，猜错了也笑一场。它考验你，也保护你——因为答案早就摆在那里，只差一层窗户纸。</p>
+        </div>
+      </article>
+
+    </div>
+    <p class="complete" id="complete">九条全中——你现在有资格出题了。去写一条，给身边随便什么人。</p>
+  </div>
+</section>
+
+<div class="divider"><span>◆</span></div>
+
+<section id="history">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-no">贰</span>
+      <h2 class="sec-title">谜语长河</h2>
+      <span class="sec-en">A Short History of Riddles</span>
+    </div>
+    <p class="sec-lede">谜语比文字古老，却比文字活得讲究。它从火塘边的口头问答出发，一路走进悲剧、圣经、修道院的抄本、上元的灯棚，最后散进今天的课堂和聚会里。</p>
+
+    <ol class="timeline">
+      <li>
+        <span class="era">史前 · 口头的火塘</span>
+        <p>几乎所有已知文化的童谣、劳动号子与婚礼歌里都藏着谜语。人类学家猜想，谜语可能伴随着语言本身一起出现——它是最早的「语言游戏」：用陌生话描述熟悉物，考验一个人是否真懂共同的语言。<span class="note">（有文字可考之前，谜语只存在于开口的那一瞬间。）</span></p>
+      </li>
+      <li>
+        <span class="era">古希腊 · 成为命运的关口</span>
+        <p>斯芬克斯之谜被写进底比斯的传说，后来又在悲剧家的笔下流传。从此谜语有了一种身份：它是关口——答不上去的人被淘汰，答得上去的人获得王位。谜语第一次和「命运」绑定在一起。</p>
+      </li>
+      <li>
+        <span class="era">古代以色列 · 成为宴席上的赌局</span>
+        <p>参孙的谜语写在《士师记》里：七天的婚宴、三十个宾客、一场拿婚姻当赌注的较量。谜语在这里是荣誉的游戏——猜谜是为了在众人面前不输阵。</p>
+      </li>
+      <li>
+        <span class="era">约公元 1000 年 · 进入抄本</span>
+        <p>《埃克塞特书》保存了约九十首古英语谜语，从轮子到洋葱无所不包。谜语在修道院的墨水里落了户，从口头娱乐变成书面文学——这是它第一次有了「文本」。</p>
+      </li>
+      <li>
+        <span class="era">北欧中世纪 · 成为英雄的表演</span>
+        <p>萨迦与埃达里，神与英雄常常以猜谜决胜：一句谜面出口，满座皆惊。猜谜成了智力的斗剑，谜底的精度就是口才的精度。</p>
+      </li>
+      <li>
+        <span class="era">宋代 · 上元灯棚下的谜语</span>
+        <p>上元节（元宵）前后，都城把谜语写在纸或绢上，贴于灯彩之上，任人猜射，称为「灯谜」。文人士大夫也参与其中，甚至有人以猜谜多少论才学。中国的「隐语」从此长成了我们熟悉的「谜语」，并沿袭元明清不衰。</p>
+      </li>
+      <li>
+        <span class="era">明清 · 成为小说里的才学戏</span>
+        <p>《红楼梦》这样的世情小说里，也见制谜、猜谜的场面——谜语成了人物才情的点缀，红学家还常从其中的谜底读出人物命运的谶语。谜语的关口意味，在这里变成了一语成谶的预感。</p>
+      </li>
+      <li>
+        <span class="era">今天 · 散进日常</span>
+        <p>谜语退出了灯棚，藏进了儿童故事、聚会热身、逻辑趣味题和编剧的伏笔里。它不再决定王位，也不再决定钱袋，但那个「啊，原来如此」的瞬间，三千年来没有变过。</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<div class="divider"><span>◆</span></div>
+
+<section id="anatomy">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-no">叁</span>
+      <h2 class="sec-title">谜语解剖</h2>
+      <span class="sec-en">How a Riddle Works</span>
+    </div>
+    <p class="sec-lede">拆开一条谜语，里面只有三样东西：一层伪装、一把钥匙、一次转弯。</p>
+
+    <div class="mech">
+      <h3>伪装 <small>Metaphor</small></h3>
+      <p>谜语用陌生话描述熟悉物：人是「四条腿的早晨」，河是「有床不睡的旅人」。答案一直站在你面前，谜语只是把它装扮成陌生人的样子，看你认不认得出来。</p>
+    </div>
+    <div class="mech">
+      <h3>钥匙 <small>Double Meaning</small></h3>
+      <p>每条谜语都埋着词的第二重意思：「口」既是嘴也是河口，「中」既是方向也是字形，「吃者」既是猎手也是尸体。钥匙就藏在谜面自己用过的词里——谜语从不撒谎，它只是引用。</p>
+    </div>
+    <div class="mech">
+      <h3>转弯 <small>The Aha</small></h3>
+      <p>猜谜的快感不在「知道」，在「换轨」：注意力先被带上表面义的小径，忽然被拨到另一条路上。大脑喜欢这个转弯，所以谜语是少数几种能让人会心一笑的认知游戏。</p>
+    </div>
+
+    <p class="social">
+      同一种小游戏，不同的分量：<b>斯芬克斯的谜是关口</b>，答错了要命；<b>参孙的谜是赌局</b>，答错了要赔面子；<b>上元的灯谜是习俗</b>，猜不中也无妨，灯下人多，热闹就是答案；<b>家里老人出的谜是疼惜</b>，谜底是什么早已不重要。谜语从来不只是语言游戏——它是人类给「知道」与「不知道」之间，搭的一座小小的桥。
+    </p>
+  </div>
+</section>
+
+<div class="divider"><span>◆</span></div>
+
+<section class="closing">
+  <div class="wrap">
+    <p class="big">「吃的从吃者出来，甜的从强者出来。」<br>三千年前有人这样猜谜，三千年后我们这样读它。</p>
+    <p class="small">下一次有人出题给你，别急着答——先问问自己：这条谜语，想瞒住我什么？<br>然后，试着为身边的人写一条。题材随意，越难伪装越好。</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>谜窟 · 工位 MN 出品。谜语文本系据希腊神话、《士师记》、古英语《埃克塞特书》、中国传统灯谜与字谜等改写，非逐字转录；古英语谜语为大意改写。历史叙述从简，细节以各家研究为准。愿你猜得尽兴。</p>
+  </div>
+</footer>
+
+</main>
+
+<script>
+(function(){
+  var cards = Array.prototype.slice.call(document.querySelectorAll('[data-riddle]'));
+  var countEl = document.getElementById('count');
+  var totalEl = document.getElementById('total');
+  var completeEl = document.getElementById('complete');
+  var toggleBtn = document.getElementById('toggleAll');
+  totalEl.textContent = cards.length;
+
+  function update(){
+    var n = cards.filter(function(c){ return c.classList.contains('revealed'); }).length;
+    countEl.textContent = n;
+    completeEl.classList.toggle('show', n === cards.length);
+    toggleBtn.textContent = (n === cards.length) ? '全部收起' : '全部翻开';
+  }
+
+  cards.forEach(function(card){
+    var btn = card.querySelector('.btn');
+    btn.addEventListener('click', function(){
+      card.classList.toggle('revealed');
+      btn.textContent = card.classList.contains('revealed') ? '收起' : '看答案';
+      update();
+    });
+  });
+
+  toggleBtn.addEventListener('click', function(){
+    var allOpen = cards.every(function(c){ return c.classList.contains('revealed'); });
+    cards.forEach(function(card){
+      var btn = card.querySelector('.btn');
+      card.classList.toggle('revealed', !allOpen);
+      btn.textContent = allOpen ? '看答案' : '收起';
+    });
+    update();
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>

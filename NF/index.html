@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="岛屿手账：八座岛，人类住在断裂处的八种方式。从奥吉吉亚到中途岛的一份沿海笔记。">
+<title>岛屿手账：八座岛，人类住在断裂处的八种方式</title>
+<style>
+  :root{
+    --paper:#f2ead9;
+    --paper2:#f9f4e6;
+    --ink:#1d3448;
+    --ink2:#54718a;
+    --line:rgba(29,52,72,.30);
+    --seal:#a63d2f;
+    --gold:#a97e2f;
+    --sea:#2c5871;
+    --moss:#4e6b3f;
+    --plum:#7a4a68;
+    --teal:#2f5d5a;
+    --slate:#4a6076;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:Georgia,'Noto Serif SC','Songti SC','STSong','SimSun',serif;
+    color:var(--ink);
+    background-color:var(--paper);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(29,52,72,.05) 0 1px, transparent 1px 52px),
+      repeating-linear-gradient(90deg, rgba(29,52,72,.05) 0 1px, transparent 1px 52px);
+    line-height:1.9;
+    font-size:17px;
+  }
+  ::selection{background:rgba(166,61,47,.22)}
+
+  /* ---------- 顶部航线导航 ---------- */
+  #route{
+    position:fixed;top:0;left:0;right:0;z-index:50;
+    background:rgba(242,234,217,.92);
+    backdrop-filter:blur(4px);
+    border-bottom:1px solid var(--line);
+  }
+  .route-inner{
+    max-width:64rem;margin:0 auto;
+    display:flex;gap:.2rem;align-items:center;
+    overflow-x:auto;white-space:nowrap;
+    padding:.5rem 1rem;
+    scrollbar-width:none;
+  }
+  .route-inner::-webkit-scrollbar{display:none}
+  .route-brand{
+    font-size:.8rem;letter-spacing:.2em;color:var(--ink2);
+    padding-right:.9rem;margin-right:.4rem;
+    border-right:1px dashed var(--line);
+    flex:none;
+  }
+  #route a{
+    flex:none;
+    font-size:.82rem;color:var(--ink2);text-decoration:none;
+    padding:.18rem .55rem;border-radius:.4rem;
+    transition:color .25s, background .25s;
+  }
+  #route a:hover{color:var(--ink);background:rgba(29,52,72,.07)}
+  #route a.on{color:var(--seal);background:rgba(166,61,47,.10);font-weight:700}
+  .progress{height:2px;background:rgba(29,52,72,.10)}
+  .progress i{display:block;height:100%;width:0;background:var(--seal);transition:width .1s linear}
+
+  /* ---------- 主体 ---------- */
+  main{max-width:46rem;margin:0 auto;padding:0 1.2rem 4rem}
+  section{scroll-margin-top:76px}
+
+  /* ---------- 报头 ---------- */
+  .masthead{text-align:center;padding:6.2rem 0 1.6rem}
+  .stamp{
+    display:inline-block;font-size:.78rem;letter-spacing:.28em;
+    color:var(--seal);border:1px solid rgba(166,61,47,.5);
+    padding:.25rem .9rem;border-radius:.3rem;margin-bottom:1.6rem;
+    transform:rotate(-1.2deg);
+  }
+  .masthead h1{
+    font-size:clamp(2.6rem,7vw,4.2rem);
+    letter-spacing:.32em;text-indent:.32em;
+    font-weight:700;margin-bottom:.9rem;
+  }
+  .masthead .sub{
+    font-size:clamp(1rem,2.6vw,1.25rem);
+    color:var(--ink2);letter-spacing:.14em;margin-bottom:.5rem;
+  }
+  .masthead .epigraph{
+    font-size:.85rem;color:var(--ink2);opacity:.8;
+    letter-spacing:.1em;margin-bottom:2rem;
+  }
+  .chart-art{width:100%;max-width:52rem;height:auto;display:block;margin:0 auto;color:var(--ink)}
+  .chart-art .snd{font-size:9px;font-style:italic;fill:var(--ink2);opacity:.55}
+
+  /* ---------- 章节标题 ---------- */
+  .sec-head{margin:3.4rem 0 1.4rem}
+  .sec-head .kicker{
+    font-size:.8rem;letter-spacing:.3em;color:var(--seal);
+    display:block;margin-bottom:.35rem;
+  }
+  .sec-head h2{
+    font-size:1.75rem;letter-spacing:.12em;font-weight:700;
+    display:inline-block;position:relative;padding-bottom:.4rem;
+  }
+  .sec-head h2::after{
+    content:"";position:absolute;left:0;bottom:0;width:100%;
+    border-bottom:2px solid var(--seal);opacity:.6;
+  }
+
+  p{margin:0 0 1.1em}
+  .lead::first-letter{font-size:1.5em;color:var(--seal)}
+
+  /* ---------- 岛屿卡片 ---------- */
+  .island{
+    background:var(--paper2);
+    border:1px solid var(--line);
+    box-shadow:5px 6px 0 rgba(29,52,72,.09);
+    padding:1.8rem 1.9rem 1.6rem;
+    margin:2.2rem 0;
+    position:relative;
+  }
+  .island::before{
+    content:"";position:absolute;inset:7px;
+    border:1px solid rgba(29,52,72,.13);
+    pointer-events:none;
+  }
+  .isl-head{display:flex;align-items:flex-start;gap:1.1rem;margin-bottom:.4rem}
+  .isl-no{
+    font-size:2.5rem;line-height:1;color:var(--gold);
+    opacity:.9;flex:none;padding-top:.2rem;
+    font-weight:700;
+  }
+  .isl-titles{flex:1;min-width:0}
+  .isl-titles h2{
+    font-size:1.5rem;letter-spacing:.08em;font-weight:700;
+    display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap;
+  }
+  .isl-titles .latin{
+    font-size:.85rem;color:var(--ink2);font-style:italic;
+    letter-spacing:.06em;font-weight:400;
+  }
+  .isl-sub{font-size:.95rem;color:var(--ink2);margin-top:.25rem;letter-spacing:.05em}
+  .seal{
+    flex:none;width:3.1rem;height:3.1rem;
+    background:var(--seal);color:#f6efe2;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Kaiti SC','STKaiti','KaiTi','Noto Serif SC',serif;
+    font-size:1.85rem;border-radius:.45rem;
+    transform:rotate(-4deg);
+    box-shadow:inset 0 0 0 2px rgba(246,239,226,.35), 2px 3px 0 rgba(29,52,72,.15);
+  }
+  .meta-row{
+    display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;
+    margin:.7rem 0 1.2rem;
+    font-size:.8rem;color:var(--ink2);
+  }
+  .tag{
+    font-size:.75rem;letter-spacing:.12em;
+    color:var(--tc,var(--sea));
+    border:1px solid var(--tc,var(--sea));
+    padding:.12rem .6rem;border-radius:99px;
+    background:rgba(255,255,255,.35);
+  }
+  .coords{
+    font-family:'Courier New',Courier,monospace;
+    font-size:.78rem;letter-spacing:.04em;color:var(--ink2);
+  }
+  .isl-body p{margin-bottom:1em}
+  .isl-body p:last-child{margin-bottom:0}
+
+  .log{
+    margin-top:1.4rem;padding:.9rem 1.1rem;
+    background:rgba(29,52,72,.045);
+    border-left:3px solid var(--tc,var(--sea));
+    font-size:.88rem;
+  }
+  .log h3{
+    font-size:.78rem;letter-spacing:.28em;color:var(--ink2);
+    margin-bottom:.5rem;font-weight:700;
+  }
+  .log ul{list-style:none}
+  .log li{padding:.14rem 0 .14rem 1.1rem;position:relative;line-height:1.7}
+  .log li::before{
+    content:"·";position:absolute;left:.2rem;color:var(--seal);font-weight:700;
+  }
+
+  .takeaway{
+    margin-top:1.3rem;padding-top:1rem;
+    border-top:1px dashed var(--line);
+    color:var(--seal);font-size:1.02rem;letter-spacing:.03em;
+  }
+  .takeaway::before{content:"❝ ";opacity:.7}
+
+  /* 每岛强调色 */
+  .i1{--tc:var(--seal)} .i2{--tc:var(--sea)} .i3{--tc:var(--gold)}
+  .i4{--tc:var(--slate)} .i5{--tc:var(--moss)} .i6{--tc:var(--plum)}
+  .i7{--tc:var(--teal)} .i8{--tc:var(--ink)}
+
+  /* ---------- 航路分隔 ---------- */
+  .passage{
+    display:flex;align-items:center;gap:1rem;
+    margin:2.8rem 0;color:var(--ink2);
+  }
+  .passage .wline{flex:1;height:10px;opacity:.45;min-width:2rem}
+  .passage em{
+    font-style:normal;font-size:.85rem;letter-spacing:.08em;
+    text-align:center;flex:none;max-width:70%;
+  }
+  @media (max-width:560px){
+    .passage{flex-wrap:wrap}
+    .passage em{max-width:100%;order:-1;flex-basis:100%}
+  }
+
+  /* ---------- 间奏 / 洋流 / 归航 ---------- */
+  .panel{
+    background:var(--paper2);
+    border:1px solid var(--line);
+    box-shadow:5px 6px 0 rgba(29,52,72,.09);
+    padding:1.9rem 2rem;
+    margin:2.2rem 0;
+  }
+  .panel h2{font-size:1.45rem;letter-spacing:.1em;margin-bottom:1rem}
+  .panel h2 .en{font-size:.8rem;color:var(--ink2);font-style:italic;margin-left:.5rem}
+
+  blockquote{
+    margin:1.4rem 0;padding:1rem 1.3rem;
+    border-left:3px solid var(--seal);
+    background:rgba(166,61,47,.06);
+    font-size:1.05rem;line-height:2;
+  }
+  blockquote .who{
+    display:block;margin-top:.5rem;font-size:.8rem;
+    color:var(--ink2);letter-spacing:.1em;text-align:right;
+  }
+
+  /* ---------- 页脚 ---------- */
+  footer{
+    max-width:46rem;margin:0 auto;padding:2.5rem 1.2rem 4rem;
+    border-top:1px solid var(--line);
+    font-size:.82rem;color:var(--ink2);line-height:2;
+  }
+  footer .sig{
+    margin-top:1.2rem;letter-spacing:.2em;color:var(--seal);
+    font-size:.78rem;
+  }
+
+  /* ---------- 归港按钮 ---------- */
+  #top{
+    position:fixed;right:1.2rem;bottom:1.4rem;z-index:60;
+    width:3rem;height:3rem;border-radius:50%;
+    border:1px solid var(--line);
+    background:var(--paper2);color:var(--ink);
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+    box-shadow:3px 4px 0 rgba(29,52,72,.12);
+    opacity:0;pointer-events:none;transform:translateY(8px);
+    transition:opacity .3s, transform .3s, background .2s;
+  }
+  #top.show{opacity:1;pointer-events:auto;transform:translateY(0)}
+  #top:hover{background:#fff}
+  #top svg{width:1.4rem;height:1.4rem}
+
+  /* ---------- 显现动画 ---------- */
+  .reveal{opacity:0;transform:translateY(16px);transition:opacity .7s ease, transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    .reveal{opacity:1;transform:none;transition:none}
+    *{animation:none!important}
+  }
+
+  @media (max-width:640px){
+    body{font-size:16px}
+    .masthead{padding-top:5rem}
+    .island,.panel{padding:1.4rem 1.2rem}
+    .isl-no{font-size:2rem}
+    .seal{width:2.7rem;height:2.7rem;font-size:1.6rem}
+  }
+</style>
+</head>
+<body>
+
+<!-- 航线导航 -->
+<nav id="route" aria-label="岛屿航线">
+  <div class="route-inner">
+    <span class="route-brand">岛屿手账</span>
+    <a href="#intro" data-sec="intro">序</a>
+    <a href="#s1" data-sec="s1">壹·滞</a>
+    <a href="#s2" data-sec="s2">贰·归</a>
+    <a href="#s3" data-sec="s3">叁·守</a>
+    <a href="#s4" data-sec="s4">肆·憩</a>
+    <a href="#s5" data-sec="s5">伍·异</a>
+    <a href="#s6" data-sec="s6">陆·摹</a>
+    <a href="#s7" data-sec="s7">柒·绝</a>
+    <a href="#s8" data-sec="s8">捌·鉴</a>
+    <a href="#syndrome" data-sec="syndrome">症</a>
+    <a href="#currents" data-sec="currents">流</a>
+    <a href="#ashore" data-sec="ashore">岸</a>
+  </div>
+  <div class="progress"><i></i></div>
+</nav>
+
+<header class="masthead">
+  <p class="stamp">网页工厂 · NF 工位 · 2026·12·28</p>
+  <h1>岛屿手账</h1>
+  <p class="sub">八座岛，人类住在断裂处的八种方式</p>
+  <p class="epigraph">—— 一份关于「切断与连接」的沿海笔记</p>
+
+  <!-- 手绘海图 -->
+  <svg class="chart-art" viewBox="0 0 900 160" role="img" aria-label="手绘海图：一条虚线航线穿过几座岛，右下角有罗盘">
+    <!-- 航线 -->
+    <path d="M18 100 C 140 58, 235 128, 360 92 C 470 62, 545 118, 665 82 C 745 58, 815 82, 884 64"
+          fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="7 6" opacity=".5"/>
+    <!-- 岛 -->
+    <g fill="#e7dcc3" stroke="currentColor" stroke-width="1.4">
+      <path d="M128 100 q 10 -20 36 -18 q 24 2 26 17 q 2 13 -22 16 q -32 4 -40 -15 z"/>
+      <path d="M305 84 q 8 -16 28 -14 q 20 2 21 14 q 1 11 -18 13 q -26 3 -31 -13 z"/>
+      <path d="M498 104 q 9 -18 32 -16 q 22 2 23 15 q 1 12 -20 14 q -29 3 -35 -13 z"/>
+      <path d="M672 76 q 7 -14 25 -12 q 18 2 19 12 q 1 10 -16 12 q -23 3 -28 -12 z"/>
+      <path d="M560 60 q 5 -10 17 -9 q 13 1 13 9 q 0 8 -12 9 q -16 1 -18 -9 z"/>
+    </g>
+    <!-- 山形 -->
+    <g stroke="currentColor" stroke-width="1.2" fill="none" opacity=".7">
+      <path d="M140 92 l 8 -10 l 8 10 M160 94 l 7 -8 l 7 8"/>
+      <path d="M508 98 l 7 -9 l 7 9"/>
+    </g>
+    <!-- 小船 -->
+    <g transform="translate(412,108)">
+      <path d="M-16 4 Q 0 14 16 4 L 11 11 Q 0 16 -11 11 Z" fill="currentColor"/>
+      <line x1="0" y1="4" x2="0" y2="-16" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M0 -16 L 13 1 L 0 1 Z" fill="#a63d2f" opacity=".85"/>
+    </g>
+    <!-- 罗盘 -->
+    <g transform="translate(828,52)" opacity=".85">
+      <circle r="27" fill="none" stroke="currentColor" stroke-width="1.2"/>
+      <circle r="2" fill="currentColor"/>
+      <path d="M0 -27 L 4 -4 L 27 0 L 4 4 L 0 27 L -4 4 L -27 0 L -4 -4 Z" fill="currentColor" opacity=".8"/>
+      <path d="M0 -27 L 4 -4 L 0 0 Z" fill="#a63d2f"/>
+    </g>
+    <!-- 水深记号 -->
+    <text class="snd" x="228" y="132">17</text>
+    <text class="snd" x="452" y="140">23</text>
+    <text class="snd" x="620" y="128">9</text>
+    <text class="snd" x="760" y="120">31</text>
+  </svg>
+</header>
+
+<main>
+
+  <!-- 序 -->
+  <section id="intro" class="reveal">
+    <div class="sec-head">
+      <span class="kicker">起锚之前</span>
+      <h2>什么是岛</h2>
+    </div>
+    <p class="lead">岛，是被水四面围住的陆地。这个定义听起来无懈可击，却在一个问题上立刻露馅：澳大利亚是大陆，格陵兰是岛——两块被海围住的大陆，待遇为何不同？差别不在地理，而在惯例。「大陆」是称号，「岛」是身份；称号可以谈判，身份只能承认。</p>
+    <p>岛还是时间的问题。地质学上讲，大不列颠直到不久以前还与欧罗巴大陆相连：冰消雪融，海平面上升，低地没入水下，今天的岛民于是忘了，自己的祖先曾经可以步行回家。每一座岛的海底，都沉着一条没走完的路。北海的拖网有时会带起树根与兽骨——那都是「半岛时代」的遗物。</p>
+    <p>岛的谱系很长：有火山从洋底冒出来的洋岛，还有珊瑚虫一代代堆出来的环礁——达尔文在「小猎犬号」上，就是从珊瑚环礁读出了它们的一生：先是岸礁，再是堡礁，最后当火山沉入水下，海面上只留下一圈珊瑚。还有半岛（paene insula，「近乎岛」）、群岛、礁与沙洲。汉语为这一族土地备下了整整一列字：岛、屿、半岛、群岛、环礁、沙洲、洲、渚。「洲」是水中可居之地，《关雎》说「在河之洲」——那是岛的前身，河中的沙洲。</p>
+    <p>拉丁语的岛是 insula。它生出了 peninsula（近乎岛），也生出了 insulate（使绝缘）——把一个人「绝缘」，字面意思就是把他变成一座岛。英语 island 来自古英语 īgland，「被水围住的地」。词比地图更诚实：人类很早就知道，岛首先是一个关于「分隔」的词，然后才是一块地。</p>
+    <p>这本手账挑了八道岸：有的真在海上，有的只在故事里，有的干脆是「脑中的岛」。它们的共同点是，逼同一群聪明人回答同一个问题——<strong>当海把你从人群中切断，你靠什么生活？</strong></p>
+  </section>
+
+  <!-- 壹 -->
+  <div class="passage reveal" aria-hidden="true">
+    <svg class="wline" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M0 5 Q 7.5 0 15 5 T 30 5 T 45 5 T 60 5 T 75 5 T 90 5 T 105 5 T 120 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+    <em>第一道岸，从一座从未被定位的岛开始。</em>
+    <svg class="wline" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M0 5 Q 7.5 0 15 5 T 30 5 T 45 5 T 60 5 T 75 5 T 90 5 T 105 5 T 120 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+  </div>
+
+  <section class="island i1 reveal" id="s1">
+    <div class="isl-head">
+      <div class="isl-no">壹</div>
+      <div class="isl-titles">
+        <h2>奥吉吉亚 <span class="latin">Ogygia</span></h2>
+        <p class="isl-sub">让人忘记回家的岛</p>
+      </div>
+      <div class="seal" aria-hidden="true">滞</div>
+    </div>
+    <div class="meta-row">
+      <span class="tag">神话之岛</span>
+      <span class="coords">坐标 · 未定位（荷马没有说）</span>
+    </div>
+    <div class="isl-body">
+      <p>《奥德赛》第五卷里，仙女卡吕普索住在一座叫奥吉吉亚的岛上。她用美食、美酒和「永不死亡」的承诺，留住了归心似箭的奥德修斯。他在岛上住了七年。岛不折磨他，它只是让时间变慢：没有冬天，没有分别，没有需要做的事，除了望着海。</p>
+      <p>这座岛的残酷，不在于囚禁，而在于供给。它提供的是「再也不必出发」。奥德修斯最终要走了，是诸神的干预提醒他：伊萨卡还有人在等他。他造了木筏，出海，遇风暴，海神几乎要了他的命——但他是自愿离开天堂的。</p>
+      <p>后世用「奥吉吉亚」指一切让人忘记离开的地方——温柔的浴场、舒适的床、比朋友更懂你的算法。岛换了形状，问题没有变：你还想回家吗？荷马的答案是想的。因为奥德修斯要的从来不是永生，而是回到自己的位置，做回自己的人。</p>
+    </div>
+    <aside class="log">
+      <h3>岛日志</h3>
+      <ul>
+        <li>出处：荷马《奥德赛》第五卷（约公元前 8 世纪）</li>
+        <li>滞留时长：七年</li>
+        <li>岛屿位置：至今没有定位——它是文学的地平线</li>
+        <li>现代对应：让人「忘了时间」的一切</li>
+      </ul>
+    </aside>
+    <p class="takeaway">最糟的岛不沉船，它只是让你不想走。</p>
+  </section>
+
+  <!-- 贰 -->
+  <div class="passage reveal" aria-hidden="true">
+    <svg class="wline" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M0 5 Q 7.5 0 15 5 T 30 5 T 45 5 T 60 5 T 75 5 T 90 5 T 105 5 T 120 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+    <em>离开让人滞留的岛，海到这里改名叫「家」。</em>
+    <svg class="wline" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M0 5 Q 7.5 0 15 5 T 30 5 T 45 5 T 60 5 T 75 5 T 90 5 T 105 5 T 120 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+  </div>
+
+  <section class="island i2 reveal" id="s2">
+    <div class="isl-head">
+      <div class="isl-no">贰</div>
+      <div class="isl-titles">
+        <h2>伊萨基 <span class="latin">Ithaka</span></h2>
+        <p class="isl-sub">教人归来的窄岛</p>
+      </div>
+      <div class="seal" aria-hidden="true">归</div>
+    </div>
+    <div class="meta-row">
+      <span class="tag">家园之岛</span>
+      <span class="coords">38.4°N 20.7°E · 爱奥尼亚海</span>
+    </div>
+    <div class="isl-body">
+      <p>伊萨基是真的岛，在爱奥尼亚海，又窄又皱，出产不多。按传统，它是奥德修斯的王国。漂泊二十年之后，他念念不忘的不是特洛伊的功勋，而是这座其貌不扬的小岛——岛上有他的老狗、他的儿子，和他尚未结束的日常。</p>
+      <p>二十世纪初，希腊诗人卡瓦菲写了一首《伊萨基》，把这个意思推到极致。诗的大意是：当你启程前往伊萨基，但愿道路漫长，但愿每个夜晚都是奇异的冒险。伊萨基会给你许多金子，但别指望它给你许多荣誉；明智的旅人早就知道，漫长的旅程才是目的。而即使你发现它荒凉，你也不会受骗——你已经获得了智慧，知道伊萨基对你从不许诺什么。</p>
+      <p>这是岛的第二副面孔：不是终点，而是尺度。大的地方使人分散，小的岛迫使人认识每一条路、每一张脸。伊萨基没有港口能容纳史诗，却容纳了史诗的结论：家不在于大小，而在于你从多远的地方认识它。</p>
+    </div>
+    <aside class="log">
+      <h3>岛日志</h3>
+      <ul>
+        <li>出处：《奥德赛》；C.P. 卡瓦菲《伊萨基》（二十世纪早期）</li>
+        <li>现实：爱奥尼亚海中的小岛，多山、窄长、人不多</li>
+        <li>诗句：「但愿道路漫长」</li>
+      </ul>
+    </aside>
+    <p class="takeaway">岛的意义不在抵达，而在让道路不失方向。</p>
+  </section>
+
+  <!-- 叁 -->
+  <div class="passage reveal" aria-hidden="true">
+    <svg class="wline" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M0 5 Q 7.5 0 15 5 T 30 5 T 45 5 T 60 5 T 75 5 T 90 5 T 105 5 T 120 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+    <em>从这里开始，海开始记录天数。</em>
+    <svg class="wline" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M0 5 Q 7.5 0 15 5 T 30 5 T 45 5 T 60 5 T 75 5 T 90 5 T 105 5 T 120 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+  </div>
+
+  <section class="island i3 reveal" id="s3">
+    <div class="isl-head">
+      <div class="isl-no">叁</div>
+      <div class="isl-titles">
+        <h2>四十天 <span class="latin">Quarantena</span></h2>
+        <p class="isl-sub">一座用来等待的岛</p>
+      </div>
+      <div class="seal" aria-hidden="true">守</div>
+    </div>
+    <div class="meta-row">
+      <span class="tag">制度之岛</span>
+      <span class="coords">45.4°N 12.3°E · 威尼斯潟湖 · 波韦利亚岛</span>
+    </div>
+    <div class="isl-body">
+      <p>1377 年，亚得里亚海边的拉古萨共和国（今克罗地亚杜布罗夫尼克）颁布法令：来自瘟疫港口的船只，必须先在外海锚泊，船上人员等待三十天，方可入城。这是历史上最早的检疫——三十天，意大利人称 trentino。后来，天数变成了四十：quarantena，英语的 quarantine（检疫）一词由此而来。</p>
+      <p>十五世纪初，威尼斯把这套制度搬进了潟湖里的一座岛：波韦利亚。隔离医院当时叫 lazaretto，名字一般认为来自《圣经》里被基督治愈的乞丐拉撒路（Lazarus）。病人、疑似病人、刚靠岸的船，都在这座岛上一起「等」——等天数走完，等身体给出答案。</p>
+      <p>在这里，岛不是家园，也不是监狱，而是第三种地方：一个插在「外部世界」与「城市」之间的缓冲带，用时间换安全。四十天，是人类为「恐惧」量出的第一段精确距离。瘟疫会过去，隔离的记忆留了下来：此后每一座城市遇见看不见的敌人，都会下意识地想起把谁送去岛上，或者把岛送去空处。</p>
+    </div>
+    <aside class="log">
+      <h3>岛日志</h3>
+      <ul>
+        <li>1377 · 拉古萨：三十天（trentino），世界最早的检疫法令</li>
+        <li>四十天 · quarantena → 英语 quarantine</li>
+        <li>十五世纪初 · 威尼斯在波韦利亚岛设 lazaretto</li>
+        <li>lazaretto ← Lazarus（拉撒路）</li>
+      </ul>
+    </aside>
+    <p class="takeaway">检疫是人类最早的「公共卫生之岛」：用距离与时间，同看不见的事物谈判。</p>
+  </section>
+
+  <!-- 肆 -->
+  <div class="passage reveal" aria-hidden="true">
+    <svg class="wline" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M0 5 Q 7.5 0 15 5 T 30 5 T 45 5 T 60 5 T 75 5 T 90 5 T 105 5 T 120 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+    <em>绕过四十天的浮标，风向转南。</em>
+    <svg class="wline" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M0 5 Q 7.5 0 15 5 T 30 5 T 45 5 T 60 5 T 75 5 T 90 5 T 105 5 T 120 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+  </div>
+
+  <section class="island i4 reveal" id="s4">
+    <div class="isl-head">
+      <div class="isl-no">肆</div>
+      <div class="isl-titles">
+        <h2>圣赫勒拿 <span class="latin">Santa Elena</span></h2>
+        <p class="isl-sub">历史按下暂停键的岛</p>
+      </div>
+      <div class="seal" aria-hidden="true">憩</div>
+    </div>
+    <div class="meta-row">
+      <span class="tag">流亡之岛</span>
+      <span class="coords">16.0°S 5.7°W · 南大西洋中部</span>
+    </div>
+    <div class="isl-body">
+      <p>圣赫勒拿孤悬南大西洋中部，距最近的大陆近两千公里。几个世纪里，它只是东印度公司航线上一个补充淡水和水果的站点。1815 年滑铁卢之后，英国人把刚刚退位的法国皇帝送上了这座岛：拿破仑·波拿巴。他在岛上度过了生命的最后六年，住在长屋（Longwood House），写回忆录，摆弄园艺，同副官们争吵，看着同一阵贸易风每天绕岛。</p>
+      <p>流亡有一种奇特的声学。在欧陆，拿破仑是舞台上的演员；在圣赫勒拿，舞台塌了，只剩下演员本人。偏偏是在这种「无事发生」里，他写完了卷帙浩繁的回忆录——把失败变成一千多页的自我讲述，再把讲述变成神话。岛没有改变他，只是拿走了遮盖他的一切，让后人看清一个被剥去权力的人。</p>
+      <p>岛对流亡者向来是这样：从厄尔巴到罗本岛——曼德拉在那里过了十八年（1964–1982）——海把身体从人群中隔开，也把一个人放大成展品。流亡者最终会发现：岛很小，人可以很大；世界可以假装看不见你，而你在岛上，看见了整个世界。</p>
+    </div>
+    <aside class="log">
+      <h3>岛日志</h3>
+      <ul>
+        <li>1815–1821 · 拿破仑被流放于此，1821 年病逝，享年五十一岁</li>
+        <li>长屋（Longwood House）；回忆录写于此处</li>
+        <li>另一座流亡之岛：罗本岛 · 曼德拉十八年（1964–1982）</li>
+      </ul>
+    </aside>
+    <p class="takeaway">流亡之岛是世界举给一个人看的镜子：舞台撤走之后，剩下什么。</p>
+  </section>
+
+  <!-- 伍 -->
+  <div class="passage reveal" aria-hidden="true">
+    <svg class="wline" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M0 5 Q 7.5 0 15 5 T 30 5 T 45 5 T 60 5 T 75 5 T 90 5 T 105 5 T 120 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+    <em>越过赤道，日志开始自己写字。</em>
+    <svg class="wline" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M0 5 Q 7.5 0 15 5 T 30 5 T 45 5 T 60 5 T 75 5 T 90 5 T 105 5 T 120 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+  </div>
+
+  <section class="island i5 reveal" id="s5">
+    <div class="isl-head">
+      <div class="isl-no">伍</div>
+      <div class="isl-titles">
+        <h2>科隆群島 <span class="latin">Galápagos</span></h2>
+        <p class="isl-sub">把演化写进日志的岛</p>
+      </div>
+      <div class="seal" aria-hidden="true">异</div>
+    </div>
+    <div class="meta-row">
+      <span class="tag">实验之岛</span>
+      <span class="coords">0.5°S 90.5°W · 赤道线上</span>
+    </div>
+    <div class="isl-body">
+      <p>1835 年，「小猎犬号」停在赤道上一串火山岛的锚地上。群岛以巨龟得名——西班牙语 galápago 就是龟。岛上还有潜入海底啃藻的海鬣蜥，和已经放弃飞行、把翅膀收回去当船桨用的鸬鹚。达尔文在各岛之间行走，把所见记进笔记本：不同岛上的雀，喙不一样——厚的用来砸开硬壳种子，细的用来捉虫，还有的干脆像仙人掌，用来凿开木头。</p>
+      <p>这个故事常被讲得太轻巧，仿佛一眼雀喙就孵出了演化论。但真正震动他的，是整套「岛的逻辑」：每座岛都像一间独立的实验室，物种一旦与同类切断往来，就开始走不同的路——有的膨胀，有的退化，有的变成全宇宙仅此一份的孤本。隔离不让生命变单调，隔离让生命分叉。</p>
+      <p>科隆群島也教会世界另一课：岛上的动物往往不怕人。这种「不怕」是它们的魅力，也是它们致命的弱点——当老鼠、猪和蛇被商船带上岸，许多物种从未有过学习「恐惧」的机会。今天的群岛是保护区，但它替生物学写下的那本日志，至今没有合上。</p>
+    </div>
+    <aside class="log">
+      <h3>岛日志</h3>
+      <ul>
+        <li>1835 · 「小猎犬号」到访；1859 年《物种起源》出版</li>
+        <li>特有种：海鬣蜥、不会飞的鸬鹚、巨龟</li>
+        <li>岛效应：隔离 → 分化；也 → 不怕人 → 脆弱</li>
+        <li>群岛之名来自巨龟（galápago）</li>
+      </ul>
+    </aside>
+    <p class="takeaway">岛是演化为自己设置的实验室：切断，然后分叉。</p>
+  </section>
+
+  <!-- 陆 -->
+  <div class="passage reveal" aria-hidden="true">
+    <svg class="wline" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M0 5 Q 7.5 0 15 5 T 30 5 T 45 5 T 60 5 T 75 5 T 90 5 T 105 5 T 120 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+    <em>前方没有岛——或者说，前方就是一座岛。</em>
+    <svg class="wline" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M0 5 Q 7.5 0 15 5 T 30 5 T 45 5 T 60 5 T 75 5 T 90 5 T 105 5 T 120 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+  </div>
+
+  <section class="island i6 reveal" id="s6">
+    <div class="isl-head">
+      <div class="isl-no">陆</div>
+      <div class="isl-titles">
+        <h2>乌托邦 <span class="latin">Utopia</span></h2>
+        <p class="isl-sub">不存在、却人人住过的岛</p>
+      </div>
+      <div class="seal" aria-hidden="true">摹</div>
+    </div>
+    <div class="meta-row">
+      <span class="tag">想象之岛</span>
+      <span class="coords">坐标 · ou-topos，「无之地」</span>
+    </div>
+    <div class="isl-body">
+      <p>1516 年，英国大臣托马斯·莫尔出版了一本书，书名很长，中间有一句：「论最幸福的共和国的状态，以及新岛乌托邦」。书里那座岛上没有私有财产，没有货币，人人劳动，宗教自由，连城市的布局都一模一样。莫尔用两个希腊词拼出了这个岛名：ou（不）与 topos（地方）——乌托邦，「不存在的地方」；读快一点，又成了 eu（好）——「好的地方」。一个词里同时藏着「没有」与「最好」，这大概就是双关语最初的野心。</p>
+      <p>想象的岛，是人类最古老的思想实验。笛福的《鲁滨逊漂流记》（1719）让一个水手在岛上落了难，一待近三十年：计数、造船、驯羊、立法——岛成了人性的放大镜，既照出他的勤劳，也照出他的孤独。戈尔丁的《蝇王》（1954）则把一群男孩送上一座无人的岛：没有大人，没有救援，文明在沙滩上倒着退。</p>
+      <p>有意思的是，汉语里的对应物常常不是岛，而是与世隔绝的山谷——陶渊明笔下的桃花源，「忘路之远近」，忽逢桃花林。同样是切断，一个靠海，一个靠山；一个想象渡海而去，一个想象误入深山。海与山，大概早就决定了两种文明想象「别处」的方式。</p>
+      <p>想象的岛不是避风港，是秤。人每说一次「事情不该是这样」，海里就会升起一座新的岛。</p>
+    </div>
+    <aside class="log">
+      <h3>岛日志</h3>
+      <ul>
+        <li>1516 · 莫尔造「乌托邦」（ou-topos / eu-topos 双关）</li>
+        <li>1719 · 《鲁滨逊漂流记》：岛作为人性的放大镜</li>
+        <li>1954 · 《蝇王》：岛作为文明的实验场</li>
+        <li>汉语的对应：桃花源——山谷，而非岛</li>
+      </ul>
+    </aside>
+    <p class="takeaway">乌托邦不是地图上的坐标，是人举起来量现实的一把尺。</p>
+  </section>
+
+  <!-- 柒 -->
+  <div class="passage reveal" aria-hidden="true">
+    <svg class="wline" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M0 5 Q 7.5 0 15 5 T 30 5 T 45 5 T 60 5 T 75 5 T 90 5 T 105 5 T 120 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+    <em>离开想象的航线，驶向地图的留白处。</em>
+    <svg class="wline" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M0 5 Q 7.5 0 15 5 T 30 5 T 45 5 T 60 5 T 75 5 T 90 5 T 105 5 T 120 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+  </div>
+
+  <section class="island i7 reveal" id="s7">
+    <div class="isl-head">
+      <div class="isl-no">柒</div>
+      <div class="isl-titles">
+        <h2>特里斯坦-达库尼亚 <span class="latin">Tristan da Cunha</span></h2>
+        <p class="isl-sub">世界边缘的岛</p>
+      </div>
+      <div class="seal" aria-hidden="true">绝</div>
+    </div>
+    <div class="meta-row">
+      <span class="tag">偏远之岛</span>
+      <span class="coords">37.1°S 12.3°W · 南大西洋中部</span>
+    </div>
+    <div class="isl-body">
+      <p>特里斯坦-达库尼亚在南大西洋中部，距最近的大陆两千多公里，被普遍认为是「地球上最偏远的有人栖息的群岛」。全岛住着两百来号人。这里没有汽车，没有红绿灯；生活以潮汐和天气计价，不以钟表计价。要去看一场病，得先爬上陡路到码头，再看第二天的船期。</p>
+      <p>但「世界的边缘」也躲不过海的脾气。1961 年 10 月，岛上的火山突然苏醒，熔岩下海，火山灰盖住了屋顶和牧场。英国政府组织撤离：全岛居民分批登上英国海军的船，先去了南非，两年后回家，看着被火山灰埋掉的村庄重新长出来。这是历史上少见的「整个岛搬家」。</p>
+      <p>人们爱问「偏远」意味着什么。对岛民来说，偏远不是孤独，是一种清晰：海就这么远，世界就这么小，邻居就是这几张脸。卫星可以覆盖地球的每个角落，却覆盖不了这种「小」。世界边缘的岛提醒中心：在地图的留白处，生活仍然可以按照自己的方式过。</p>
+    </div>
+    <aside class="log">
+      <h3>岛日志</h3>
+      <ul>
+        <li>地球上最偏远的有人定居群岛 · 人口约两百余人</li>
+        <li>1961 · 火山爆发，全岛撤离，1963 年返岛重建</li>
+        <li>补给要靠船，船要看天气</li>
+      </ul>
+    </aside>
+    <p class="takeaway">偏远不是被世界遗忘，而是把世界调到了静音。</p>
+  </section>
+
+  <!-- 捌 -->
+  <div class="passage reveal" aria-hidden="true">
+    <svg class="wline" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M0 5 Q 7.5 0 15 5 T 30 5 T 45 5 T 60 5 T 75 5 T 90 5 T 105 5 T 120 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+    <em>最后一道岸，也是第一面镜子。</em>
+    <svg class="wline" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M0 5 Q 7.5 0 15 5 T 30 5 T 45 5 T 60 5 T 75 5 T 90 5 T 105 5 T 120 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+  </div>
+
+  <section class="island i8 reveal" id="s8">
+    <div class="isl-head">
+      <div class="isl-no">捌</div>
+      <div class="isl-titles">
+        <h2>中途岛 <span class="latin">Midway</span></h2>
+        <p class="isl-sub">把人类扔掉的都还回来的岛</p>
+      </div>
+      <div class="seal" aria-hidden="true">鉴</div>
+    </div>
+    <div class="meta-row">
+      <span class="tag">镜面之岛</span>
+      <span class="coords">28.2°N 177.4°W · 北太平洋</span>
+    </div>
+    <div class="isl-body">
+      <p>中途岛是北太平洋中的一枚小小珊瑚环礁。1942 年，这里爆发了太平洋战争中最著名的一场海空战，双方的航母沉在岛周围的海底。但中途岛真正的主角不是军舰，是鸟：每年有数十万对黑脚信天翁和莱桑信天翁在此营巢，这是世界上最大的莱桑信天翁繁殖地之一。</p>
+      <p>信天翁的故事，是一个「回来」的故事。它们在海上觅食，回巢时把胃里的东西喂给雏鸟。但它们带回来的「食物」，常常不是鱼——是打火机、瓶盖、塑料片。多项调查显示，岛上超过八成的信天翁雏鸟，胃里被检出了塑料。人类在几千公里外扔掉的垃圾，被洋流聚到这里，再由信天翁衔回巢里，一口一口喂大。</p>
+      <p>这是现代海洋留给人类最刺痛的一个比喻：原来没有「扔掉」这回事。最偏远的岛，早已不在人类世界之外——它是人类世界最先抵达的地方。镜子摆在这里：我们所谓「丢弃」，海都替我们记着账，一样一样，还回来。</p>
+    </div>
+    <aside class="log">
+      <h3>岛日志</h3>
+      <ul>
+        <li>1942 · 中途岛海战（太平洋战争的转折点之一）</li>
+        <li>莱桑信天翁：全球最大的繁殖地之一</li>
+        <li>调查：逾八成雏鸟胃部分检出塑料（不同样本口径有出入）</li>
+        <li>塑料来自数千公里外的洋流</li>
+      </ul>
+    </aside>
+    <p class="takeaway">最偏远的岛，是人类寄给「别处」的信件最先送到的地址。</p>
+  </section>
+
+  <!-- 间奏 -->
+  <div class="passage reveal" aria-hidden="true">
+    <svg class="wline" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M0 5 Q 7.5 0 15 5 T 30 5 T 45 5 T 60 5 T 75 5 T 90 5 T 105 5 T 120 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+    <em>船靠岸了，但海还在。</em>
+    <svg class="wline" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M0 5 Q 7.5 0 15 5 T 30 5 T 45 5 T 60 5 T 75 5 T 90 5 T 105 5 T 120 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+  </div>
+
+  <section class="panel reveal" id="syndrome">
+    <h2>间奏 · 岛症 <span class="en">Island Syndrome</span></h2>
+    <p>生物学里有一个词，叫「岛屿法则」：动物上了岛，大的往往变小——地中海某些岛上出现过矮化的大象；小的往往变大——渡渡鸟不会飞了，长得又笨又重，几百年间就绝了迹；几维鸟干脆把翅膀收进了羽毛里。在没有大型捕食者的世界，「防御」不再是刚需，身体开始重新算账。</p>
+    <p>岛上的动物还常常失去两样东西：飞行能力，和对人的恐惧。前者在不需要远行的地方显得多余，后者在引入天敌的世界里致命。大航海时代以来被记录的鸟类灭绝，绝大多数发生在岛上——凶手多半不是人，而是人带去的鼠、猪、蛇和蚂蚁。</p>
+    <p>岛的铡刀，总是最先落向最孤立的地方。这个规律，人类自己还没有学会：你可以上岛，但不能把大陆的逻辑一起带过去。</p>
+    <p class="takeaway">岛症：隔离授予自由，也收走铠甲。</p>
+  </section>
+
+  <!-- 洋流 -->
+  <section class="panel reveal" id="currents">
+    <h2>洋流 <span class="en">Currents</span></h2>
+    <p>海在涨。对基里巴斯、马尔代夫、图瓦卢这样的低地岛国来说，「气候变化」不是报纸上的名词，是每天的读数：马尔代夫的平均海拔只有一米出头，满月的大潮能漫过街道；图瓦卢的最高点也只有几米。有的岛已经开始在别的国家买土地，为「举国成为气候难民」的那一天做准备。</p>
+    <p>洋流也在涨——用塑料。中途岛不是孤例：北太平洋的垃圾带是一片没人申请的「新岛」，面积按吨计，居民只有微生物。人类同时也在造新岛：填海、人工岛、设计中的浮城。「岛」的定义正在被改写——从「海给的」，变成「人造的」。</p>
+    <p>但无论海怎么变，它最后都会回到最初的那个问题：当切断发生，靠什么生活？低地的岛选择离开，保护区的岛选择守住，想象的岛选择记住。三种答案，没有一种轻松。</p>
+  </section>
+
+  <!-- 归航 -->
+  <section class="panel reveal" id="ashore">
+    <h2>归航 · 没有人是一座孤岛</h2>
+    <p>1624 年，英国玄学派诗人约翰·多恩出版了一部《灵修》，记录他病中的一次次「紧急时段」。其中最被后人传诵的，写在葬礼的钟声里：</p>
+    <blockquote>
+      没有人是一座孤岛，可以自全；任何人的死亡都是我的损失，因为我是人类的一员。……不要问钟声为谁而敲；它是为你而敲。
+      <span class="who">—— 约翰·多恩，《灵修》，1624</span>
+    </blockquote>
+    <p>多恩没有否认岛。他说的是另一件事：你之所以觉得孤独，是因为你见过「被切断」的样子；但海并没有把人隔开——是陆地教会了人划分，海只是把划分冲刷成岛。任何人的损失都波及我，因为我住在人类这块大陆上。</p>
+    <p>手账写到这里就靠岸了。八座岛：从滞留到归来，从等待到暂停，从分叉到描摹，从偏远到照镜子。如果你一路读到这里，你已经绕着这片群岛航了一整圈。现在起锚，归港——只是请记住：岛可以是小的，海必须是宽的；而毕竟，没有人是一座孤岛。</p>
+  </section>
+
+</main>
+
+<footer>
+  <p>本页为「网页工厂」NF 工位的产出，单文件，无外部依赖，可离线打开。</p>
+  <p>史实据通行说法；数字（如雏鸟塑料比例、岛屿人口）取常见研究口径，或有出入。奥吉吉亚、乌托邦为文学地点，不是地理坐标。</p>
+  <p>八座岛：奥吉吉亚 · 伊萨基 · 四十天 · 圣赫勒拿 · 科隆群島 · 乌托邦 · 特里斯坦-达库尼亚 · 中途岛。</p>
+  <p class="sig">岛屿手账 · NF · 2026-12-28 ⚓</p>
+</footer>
+
+<button id="top" title="归港" aria-label="回到页首">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+    <circle cx="12" cy="4.6" r="2.1"/>
+    <path d="M12 6.7 V 19.5"/>
+    <path d="M4.8 12.5 q .4 7.6 7.2 7.6 q 6.8 0 7.2 -7.6"/>
+    <path d="M4.8 12.5 l -2.2 2.7 M4.8 12.5 l 2.9 1"/>
+    <path d="M19.2 12.5 l 2.2 2.7 M19.2 12.5 l -2.9 1"/>
+  </svg>
+</button>
+
+<noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
+
+<script>
+(function(){
+  var links = Array.prototype.slice.call(document.querySelectorAll('#route a'));
+  var secs = links.map(function(a){ return document.getElementById(a.getAttribute('data-sec')); })
+                  .filter(Boolean);
+
+  // 滚动侦测：高亮当前岛
+  var spy = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(l){
+          l.classList.toggle('on', l.getAttribute('data-sec') === e.target.id);
+        });
+      }
+    });
+  }, {rootMargin:'-30% 0px -60% 0px'});
+  secs.forEach(function(s){ spy.observe(s); });
+
+  // 显现动画
+  var ro = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){ e.target.classList.add('in'); ro.unobserve(e.target); }
+    });
+  }, {threshold:.08});
+  document.querySelectorAll('.reveal').forEach(function(el){ ro.observe(el); });
+
+  // 进度条 + 归港按钮
+  var bar = document.querySelector('.progress i');
+  var topBtn = document.getElementById('top');
+  function onScroll(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    var p = max > 0 ? h.scrollTop / max : 0;
+    bar.style.width = (p*100) + '%';
+    topBtn.classList.toggle('show', h.scrollTop > 600);
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+  topBtn.addEventListener('click', function(){ window.scrollTo({top:0, behavior:'smooth'}); });
+})();
+</script>
+
+</body>
+</html>

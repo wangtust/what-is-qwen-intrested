@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>骰子 · 人类最早的随机数生成器</title>
+<meta name="description" content="从一枚距骨到二十面体 D20：一页可以上手掷的骰子微历史。3D 骰子、概率直方图、德·梅雷悖论模拟器、骰子黑话。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='8' y='8' width='84' height='84' rx='18' fill='%23f7f1e3'/><circle cx='32' cy='32' r='9' fill='%23232323'/><circle cx='68' cy='32' r='9' fill='%23232323'/><circle cx='50' cy='50' r='9' fill='%23d94f3d'/><circle cx='32' cy='68' r='9' fill='%23232323'/><circle cx='68' cy='68' r='9' fill='%23232323'/></svg>">
+<style>
+  :root{
+    --felt:#0e4033;
+    --felt-deep:#08241d;
+    --cream:#f2e9d8;
+    --cream-dim:#c9bfa9;
+    --red:#d94f3d;
+    --gold:#d9a441;
+    --ink:#16211c;
+    --card:rgba(255,250,240,.055);
+    --card-line:rgba(242,233,216,.14);
+    --dice:#f7f1e3;
+    --pip:#232323;
+    --die:140px;
+    --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:var(--sans);
+    color:var(--cream);
+    line-height:1.75;
+    background:
+      radial-gradient(rgba(255,255,255,.028) 1px, transparent 1.6px) 0 0/22px 22px,
+      linear-gradient(160deg,#10473a 0%, var(--felt) 34%, #0a2c23 70%, var(--felt-deep) 100%);
+    background-attachment:fixed;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--red);color:#fff}
+
+  /* ---------- 顶栏 ---------- */
+  header.topbar{
+    position:sticky;top:0;z-index:50;
+    backdrop-filter:blur(10px);
+    background:rgba(8,36,29,.72);
+    border-bottom:1px solid var(--card-line);
+  }
+  .topbar-inner{
+    max-width:1080px;margin:0 auto;padding:.6rem 1.2rem;
+    display:flex;align-items:center;gap:1rem;flex-wrap:wrap;
+  }
+  .brand{font-family:var(--serif);font-weight:700;font-size:1.05rem;letter-spacing:.06em;white-space:nowrap}
+  .brand .dot{color:var(--red)}
+  nav.chapters{display:flex;gap:.2rem;flex-wrap:wrap;margin-left:auto}
+  nav.chapters a{
+    color:var(--cream-dim);text-decoration:none;font-size:.82rem;
+    padding:.28rem .6rem;border-radius:999px;transition:.2s;white-space:nowrap;
+  }
+  nav.chapters a:hover{color:var(--cream);background:rgba(255,255,255,.08)}
+
+  main{max-width:1080px;margin:0 auto;padding:0 1.2rem}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    min-height:92vh;display:flex;flex-direction:column;justify-content:center;align-items:center;
+    text-align:center;padding:4rem 1rem 3rem;position:relative;
+  }
+  .kicker{
+    font-size:.85rem;letter-spacing:.35em;color:var(--gold);
+    text-transform:uppercase;margin-bottom:1.2rem;
+  }
+  .hero h1{
+    font-family:var(--serif);font-weight:900;
+    font-size:clamp(3.2rem,11vw,7rem);line-height:1.05;letter-spacing:.04em;
+    margin-bottom:.4rem;
+  }
+  .hero h1 .accent{color:var(--red)}
+  .hero .tagline{
+    font-family:var(--serif);font-size:clamp(1.05rem,2.6vw,1.5rem);
+    color:var(--cream-dim);margin-bottom:2.2rem;letter-spacing:.08em;
+  }
+  .hero .lede{max-width:620px;color:var(--cream-dim);font-size:1rem;margin-bottom:2.6rem}
+
+  .scene{width:var(--die);height:var(--die);perspective:700px;margin:0 auto 1.4rem;cursor:pointer}
+  .cube{
+    width:100%;height:100%;position:relative;transform-style:preserve-3d;
+    transition:transform 1.15s cubic-bezier(.22,.72,.28,1);
+  }
+  .face{
+    position:absolute;inset:0;width:var(--die);height:var(--die);
+    background:linear-gradient(145deg,#fffaf0,var(--dice) 55%,#e8dfc9);
+    border-radius:18px;
+    box-shadow:inset 0 0 18px rgba(120,100,60,.18), 0 0 0 1px rgba(0,0,0,.06);
+    backface-visibility:hidden;
+  }
+  .pipgrid{position:absolute;inset:16%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center}
+  .pip{width:72%;aspect-ratio:1/1;border-radius:50%;background:var(--pip);box-shadow:inset 0 -2px 3px rgba(0,0,0,.4)}
+  .pip.red{background:var(--red)}
+  .hero .rollhint{font-size:.85rem;color:var(--cream-dim);letter-spacing:.1em}
+  .hero .readout{
+    font-family:var(--serif);font-size:1.1rem;margin-top:.6rem;min-height:1.8em;color:var(--gold);
+  }
+  .scrollcue{position:absolute;bottom:1.4rem;left:50%;transform:translateX(-50%);color:var(--cream-dim);font-size:.8rem;letter-spacing:.2em;animation:bob 2.2s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,8px)}}
+
+  /* ---------- 章节骨架 ---------- */
+  section.chapter{padding:4.5rem 0 1rem}
+  .chap-head{display:flex;align-items:baseline;gap:1rem;margin-bottom:1.6rem;flex-wrap:wrap}
+  .chap-no{
+    font-family:var(--serif);font-weight:900;font-size:2.6rem;color:transparent;
+    -webkit-text-stroke:1.5px var(--gold);line-height:1;
+  }
+  .chap-head h2{font-family:var(--serif);font-weight:800;font-size:clamp(1.5rem,4vw,2.1rem);letter-spacing:.04em}
+  .chap-head .sub{color:var(--cream-dim);font-size:.9rem;width:100%}
+  p.body{max-width:720px;color:var(--cream);margin-bottom:1rem;font-size:1rem}
+  p.body strong{color:var(--gold);font-weight:700}
+  p.body em{color:var(--red);font-style:normal;font-weight:600}
+  .divider{
+    display:flex;align-items:center;gap:.6rem;margin:2.2rem 0;color:var(--gold);opacity:.7;
+  }
+  .divider .pipdot{width:8px;height:8px;border-radius:50%;background:currentColor}
+  .divider .line{flex:1;height:1px;background:linear-gradient(90deg,transparent,currentColor,transparent)}
+
+  .card{
+    background:var(--card);border:1px solid var(--card-line);border-radius:16px;
+    padding:1.4rem 1.5rem;backdrop-filter:blur(4px);
+  }
+  .grid{display:grid;gap:1rem}
+  .grid.cols-2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .grid.cols-3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+
+  .fact{
+    border-left:3px solid var(--red);background:rgba(217,79,61,.08);
+    padding:.9rem 1.1rem;border-radius:0 12px 12px 0;margin:1.2rem 0;max-width:720px;
+    font-size:.95rem;color:var(--cream);
+  }
+  .fact .tag{color:var(--red);font-weight:700;margin-right:.4rem}
+
+  /* ---------- 时间轴 ---------- */
+  .timeline{position:relative;margin:1.5rem 0 1rem;padding-left:1.6rem}
+  .timeline::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;
+    background:linear-gradient(180deg,var(--gold),rgba(217,164,65,.15))}
+  .tl-item{position:relative;padding:0 0 1.5rem 1rem}
+  .tl-item::before{content:"";position:absolute;left:-1.6rem;top:.45rem;width:14px;height:14px;border-radius:50%;
+    background:var(--felt);border:3px solid var(--gold);transform:translateX(0)}
+  .tl-item .tl-era{font-family:var(--serif);color:var(--gold);font-weight:700;font-size:1.02rem;letter-spacing:.03em}
+  .tl-item p{color:var(--cream-dim);font-size:.95rem;max-width:680px}
+  .tl-item.hl::before{border-color:var(--red);background:var(--red)}
+  .tl-item.hl .tl-era{color:var(--red)}
+
+  /* ---------- 骰子图鉴 ---------- */
+  .die-card{
+    background:var(--card);border:1px solid var(--card-line);border-radius:18px;
+    padding:1.4rem 1.2rem 1.2rem;text-align:center;transition:.25s;position:relative;overflow:hidden;
+  }
+  .die-card:hover{transform:translateY(-4px);border-color:rgba(217,164,65,.5)}
+  .die-graphic{height:110px;display:flex;align-items:center;justify-content:center;margin-bottom:.8rem}
+  .die-graphic svg{width:96px;height:96px}
+  .die-card.rolling .die-graphic{animation:shake .5s ease}
+  @keyframes shake{
+    0%,100%{transform:rotate(0)}
+    20%{transform:rotate(-14deg) translateY(-4px)}
+    40%{transform:rotate(12deg)}
+    60%{transform:rotate(-8deg) translateY(-3px)}
+    80%{transform:rotate(6deg)}
+  }
+  .die-name{font-family:var(--serif);font-weight:800;font-size:1.15rem;color:var(--cream)}
+  .die-use{font-size:.85rem;color:var(--cream-dim);margin:.3rem 0 .9rem;min-height:2.6em}
+  .die-result{
+    font-family:var(--serif);font-weight:900;font-size:2rem;color:var(--gold);
+    min-height:2.4rem;line-height:1.2;margin-bottom:.7rem;
+  }
+  .die-result.pop{animation:pop .4s ease}
+  @keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+  button.btn{
+    font-family:var(--sans);font-size:.9rem;font-weight:600;letter-spacing:.05em;
+    background:transparent;color:var(--gold);border:1.5px solid var(--gold);
+    padding:.5rem 1.3rem;border-radius:999px;cursor:pointer;transition:.2s;
+  }
+  button.btn:hover{background:var(--gold);color:var(--felt-deep)}
+  button.btn:active{transform:scale(.96)}
+  button.btn.red{color:var(--red);border-color:var(--red)}
+  button.btn.red:hover{background:var(--red);color:#fff}
+
+  /* d6 二维骰面 */
+  .face2d{
+    width:96px;height:96px;border-radius:16px;position:relative;
+    background:linear-gradient(145deg,#fffaf0,var(--dice) 55%,#e8dfc9);
+    box-shadow:inset 0 0 14px rgba(120,100,60,.18),0 6px 16px rgba(0,0,0,.3);
+  }
+  .face2d .pipgrid{inset:14%}
+
+  /* ---------- 直方图 ---------- */
+  .hist-wrap{margin-top:1rem}
+  .hist{display:flex;align-items:flex-end;gap:6px;height:220px;padding:0 .2rem;border-bottom:2px solid var(--card-line)}
+  .hist .bar{
+    flex:1;background:linear-gradient(180deg,var(--gold),rgba(217,164,65,.35));
+    border-radius:6px 6px 0 0;min-height:2px;transition:height .5s cubic-bezier(.2,.7,.3,1);
+    position:relative;cursor:default;
+  }
+  .hist .bar.seven{background:linear-gradient(180deg,var(--red),rgba(217,79,61,.35))}
+  .hist .bar .tip{
+    position:absolute;top:-1.7rem;left:50%;transform:translateX(-50%);
+    font-size:.72rem;color:var(--cream-dim);white-space:nowrap;opacity:0;transition:.2s;
+  }
+  .hist .bar:hover .tip{opacity:1}
+  .hist-labels{display:flex;gap:6px;padding:.4rem .2rem 0}
+  .hist-labels span{flex:1;text-align:center;font-size:.8rem;color:var(--cream-dim)}
+  .hist-controls{display:flex;gap:.7rem;flex-wrap:wrap;align-items:center;margin-top:1.2rem}
+  .hist-stats{font-size:.9rem;color:var(--cream-dim);margin-top:.8rem}
+  .hist-stats b{color:var(--gold);font-family:var(--serif)}
+
+  /* ---------- 德·梅雷 ---------- */
+  .mere-grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:1rem}
+  .mere-card{background:var(--card);border:1px solid var(--card-line);border-radius:16px;padding:1.3rem}
+  .mere-card h3{font-family:var(--serif);font-size:1.05rem;margin-bottom:.4rem}
+  .mere-card .q{font-size:.88rem;color:var(--cream-dim);margin-bottom:1rem;min-height:3.2em}
+  .meter{height:14px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin:.6rem 0}
+  .meter .fill{height:100%;width:0;border-radius:999px;transition:width .8s cubic-bezier(.2,.7,.3,1)}
+  .meter .fill.good{background:linear-gradient(90deg,var(--gold),#e8c069)}
+  .meter .fill.bad{background:linear-gradient(90deg,var(--red),#e07a6c)}
+  .mere-num{font-family:var(--serif);font-weight:900;font-size:1.8rem}
+  .mere-num.good{color:var(--gold)}
+  .mere-num.bad{color:var(--red)}
+  .mere-theory{font-size:.82rem;color:var(--cream-dim)}
+
+  /* ---------- 黑话翻牌 ---------- */
+  .flip-grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:1rem}
+  .flip{perspective:800px;height:150px;cursor:pointer}
+  .flip-inner{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}
+  .flip.flipped .flip-inner{transform:rotateY(180deg)}
+  .flip-face{
+    position:absolute;inset:0;backface-visibility:hidden;border-radius:14px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:1rem;text-align:center;border:1px solid var(--card-line);
+  }
+  .flip-front{background:var(--card)}
+  .flip-front .term{font-family:var(--serif);font-weight:800;font-size:1.15rem;color:var(--cream)}
+  .flip-front .en{font-size:.78rem;color:var(--gold);letter-spacing:.08em;margin-top:.3rem}
+  .flip-front .hint{font-size:.72rem;color:var(--cream-dim);margin-top:.6rem;opacity:.7}
+  .flip-back{background:linear-gradient(150deg,#123f33,#0c2f26);transform:rotateY(180deg)}
+  .flip-back p{font-size:.86rem;color:var(--cream)}
+
+  /* ---------- 亲戚 / 词源 ---------- */
+  .etym{display:flex;flex-direction:column;gap:.8rem;margin-top:1rem}
+  .etym-row{display:flex;gap:1rem;align-items:baseline;flex-wrap:wrap}
+  .etym-row .word{font-family:var(--serif);font-weight:800;color:var(--gold);min-width:120px;font-size:1.05rem}
+  .etym-row .from{color:var(--cream-dim);font-size:.92rem}
+
+  /* ---------- 代码 / 随机数 ---------- */
+  pre.code{
+    background:#0a1f19;border:1px solid var(--card-line);border-radius:12px;
+    padding:1rem 1.2rem;overflow-x:auto;font-size:.88rem;line-height:1.6;margin:1rem 0;
+    font-family:"SF Mono",Menlo,Consolas,monospace;color:#a8e0c8;
+  }
+  pre.code .fn{color:var(--gold)}
+  pre.code .num{color:var(--red)}
+  .rng-result{font-family:var(--serif);font-weight:900;font-size:2.4rem;color:var(--gold);min-height:2.6rem;margin:.4rem 0}
+
+  /* ---------- 页脚 ---------- */
+  footer{margin-top:4rem;padding:2.5rem 1.2rem 3rem;border-top:1px solid var(--card-line);text-align:center}
+  footer .f-title{font-family:var(--serif);font-weight:800;font-size:1.2rem;margin-bottom:.5rem}
+  footer p{color:var(--cream-dim);font-size:.85rem;max-width:560px;margin:0 auto .4rem}
+  footer a{color:var(--gold);text-decoration:none}
+  footer a:hover{text-decoration:underline}
+  .footer-dice{display:flex;gap:.5rem;justify-content:center;margin:1.2rem 0}
+  .footer-dice .pipdot{width:10px;height:10px;border-radius:50%;background:var(--gold);opacity:.6}
+  .footer-dice .pipdot:nth-child(2){background:var(--red);opacity:.9}
+
+  /* ---------- 滚动显现 ---------- */
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  @media (max-width:640px){
+    :root{--die:110px}
+    .scene{transform:scale(.95)}
+    nav.chapters{display:none}
+    .chap-no{font-size:2rem}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">骰子<span class="dot">·</span>LD</div>
+    <nav class="chapters">
+      <a href="#origin">楔子</a>
+      <a href="#timeline">时间轴</a>
+      <a href="#bestiary">图鉴</a>
+      <a href="#math">数学</a>
+      <a href="#mere">德·梅雷</a>
+      <a href="#jargon">黑话</a>
+      <a href="#cheats">老千</a>
+      <a href="#relatives">亲戚</a>
+      <a href="#rng">随机数</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <!-- ============ HERO ============ -->
+  <section class="hero" id="top">
+    <div class="kicker">从距骨到 D20 · 一部可以上手玩的微历史</div>
+    <h1>骰<span class="accent">子</span></h1>
+    <div class="tagline">人类最早的随机数生成器</div>
+    <p class="lede">在计算机出生之前的几千年里，人类已经靠一枚小东西向「随机」索取答案：它当过占卜的法器、赌桌上的主角、棋类的心脏，也是概率论的接生婆。这一页，请你亲手掷一掷。</p>
+
+    <div class="scene" id="scene" title="点我掷一把" aria-label="3D 骰子，点击掷一把">
+      <div class="cube" id="cube"></div>
+    </div>
+    <div class="rollhint">点上面的骰子，掷一把</div>
+    <div class="readout" id="heroReadout">—— 尚未开掷 ——</div>
+
+    <div class="scrollcue">↓ 往下，看一根骨头如何变成 D20</div>
+  </section>
+
+  <!-- ============ 楔子 ============ -->
+  <section class="chapter reveal" id="origin">
+    <div class="chap-head">
+      <div class="chap-no">〇</div>
+      <h2>一枚骨头的意外</h2>
+      <div class="sub">一切始于一块被忽略的踝骨</div>
+    </div>
+    <p class="body">最早被人类当作「掷具」的，不是谁精心切削的立方体，而是羊、山羊、猪等动物脚踝里的一块小骨头——<strong>距骨</strong>。它形状不规则，却天然带着几个大致能立住的面，往地上一抛，总会停在某一种状态上。古希腊人叫它 <em>astragalos</em>，中国人叫它「距骨」「髀石」，英文里它有个可爱的名字：knucklebone（指骨）。</p>
+    <p class="body">问题在于：既然抛出去的结果你控制不了，它就成了「让天来定」的天然工具。占卜、抓阄、决定谁请客、决定先手——人类很乐意把一小部分决定权，交给一块连作者都不知道会落在哪面的骨头。</p>
+    <div class="fact"><span class="tag">小知识</span>距骨通常只有几个可用面，所以早期玩法常常只有二到四种结果——和抛硬币、掷筊是同一个思路：<em>结果越少，越像天意</em>。后来才慢慢演化出更多面。</div>
+    <p class="body">考古与文献把「掷骨头」的历史推得很早：从两河流域、古埃及、古希腊，到古代中国，都有它的踪迹。它后来的亲戚更是五花八门——中国的六博、日本的双六、波斯的纳尔德、今天的双陆棋（backgammon）……但内核几千年没变：<strong>把决定权交给一个你控制不了的小东西。</strong></p>
+  </section>
+
+  <!-- ============ 时间轴 ============ -->
+  <section class="chapter reveal" id="timeline">
+    <div class="chap-head">
+      <div class="chap-no">一</div>
+      <h2>一根骨头的旅行</h2>
+      <div class="sub">从史前踝骨到数字时代的随机数</div>
+    </div>
+    <div class="timeline">
+      <div class="tl-item"><div class="tl-era">史前 — 上古</div><p>距骨（knucklebones）在各文明流行，既是玩具也是占卜器。</p></div>
+      <div class="tl-item"><div class="tl-era">古代地中海</div><p>六面骰子（拉丁语 tessera）已然成形，罗马人用骨、象牙、玻璃或黏土制骰，赌风极盛。</p></div>
+      <div class="tl-item hl"><div class="tl-era">公元前 49 年</div><p>凯撒率军渡过卢比孔河，抛下一句 <em>alea iacta est</em>——「骰子已掷下」。事已至此，无法回头。（据苏埃托尼乌斯记载）</p></div>
+      <div class="tl-item"><div class="tl-era">中国 · 战国至汉</div><p>「六博」盛行，一般认为以骰行棋；骰子也走进宫廷与市井，成为酒令与赌戏的主角。</p></div>
+      <div class="tl-item"><div class="tl-era">唐 · 相传</div><p>传统骰子上「一」和「四」被涂成朱红。民间相传这与唐玄宗时期的宫廷赌戏有关——皇帝要的那几点，从此有了红妆。</p></div>
+      <div class="tl-item"><div class="tl-era">中世纪</div><p>教会屡禁掷骰赌博，禁而不绝；骰子一边被指责为 idle（怠惰）与贪欲的象征，一边照掷不误。</p></div>
+      <div class="tl-item hl"><div class="tl-era">1654</div><p>德·梅雷向帕斯卡请教两个掷骰难题，帕斯卡与费马书信往还——<strong>概率论由此奠基</strong>。骰子成了数学的产床。</p></div>
+      <div class="tl-item"><div class="tl-era">1913</div><p>著名的「蒙特卡洛故事」：轮盘连续二十余次开出黑色，押注的赌徒输得血肉模糊。「赌徒谬误」就此出名。</p></div>
+      <div class="tl-item"><div class="tl-era">1956</div><p>以《The Yacht Game》之名出版的掷骰游戏问世，后来因商标纠纷改名——它就是今天的 <em>Yahtzee</em>。</p></div>
+      <div class="tl-item hl"><div class="tl-era">1974</div><p>《龙与地下城》（D&amp;D）问世，<strong>d20</strong> 成为一代人的「命运骰」，「自然 20」写入流行文化。</p></div>
+      <div class="tl-item"><div class="tl-era">今天</div><p>骰子退居玩具与桌游，但「随机数」成了数字时代的燃料：摇号、抽卡、发牌、加密——全是它的转世。</p></div>
+    </div>
+  </section>
+
+  <!-- ============ 图鉴 ============ -->
+  <section class="chapter reveal" id="bestiary">
+    <div class="chap-head">
+      <div class="chap-no">二</div>
+      <h2>骰子图鉴 · 柏拉图立体</h2>
+      <div class="sub">点一下，掷一次。你会发现骰子家族远不止六面</div>
+    </div>
+    <p class="body">桌游与角色扮演游戏把骰子变成了一个家族：d4、d6、d8、d10、d12、d20。其中 <strong>d4、d6、d8、d12、d20</strong> 正好凑齐了五种<strong>柏拉图立体</strong>——古代几何学家认定的、最对称最完美的立体。用它们当骰子，不是偷懒，是审美。</p>
+    <div class="grid cols-3" id="bestiaryGrid">
+      <!-- 由 JS 生成 -->
+    </div>
+    <div class="fact"><span class="tag">彩蛋</span>d10 常常成对使用：一颗读十位、一颗读个位，合起来就是 00–99 的「百分比骰」（percentile）。想掷 1–100？两颗十面骰足矣。</div>
+  </section>
+
+  <!-- ============ 数学 ============ -->
+  <section class="chapter reveal" id="math">
+    <div class="chap-head">
+      <div class="chap-no">三</div>
+      <h2>两颗骰子的数学</h2>
+      <div class="sub">为什么 7 是最容易掷出的点数？</div>
+    </div>
+    <p class="body">把两颗六面骰一起掷，和有多少种可能？答案是 2 到 12，共 11 种。但这 11 种<strong>并不平等</strong>：两枚骰子一共有 6×6=36 种等可能的组合，其中和为 <em>7</em> 的组合多达 6 种（1+6、2+5、3+4、4+3、5+2、6+1），而和为 2 或 12 的组合各只有 1 种。</p>
+    <p class="body">所以 7 出现的概率是 6/36≈16.7%，几乎是 2 或 12（各 1/36≈2.8%）的六倍。把大量掷骰的结果画出来，你会看到一条熟悉的<strong>钟形曲线</strong>——中间高、两边低。老派《龙与地下城》就是用 3 颗六面骰（3d6）来决定角色的六项属性，所以大多数属性都落在平均值 10.5 附近。</p>
+
+    <div class="card hist-wrap">
+      <div class="hist" id="hist"></div>
+      <div class="hist-labels" id="histLabels"></div>
+      <div class="hist-controls">
+        <button class="btn" data-n="100">掷 100 次</button>
+        <button class="btn" data-n="1000">掷 1 000 次</button>
+        <button class="btn red" data-n="10000">掷 10 000 次</button>
+        <button class="btn" id="histReset">清空</button>
+      </div>
+      <div class="hist-stats" id="histStats">还没有掷过。点上面的按钮，看看钟形曲线长出来。</div>
+    </div>
+    <div class="fact"><span class="tag">想一想</span>单颗骰子的「期望值」是 (1+2+3+4+5+6)÷6 = <strong>3.5</strong>。骰子上并没有 3.5，但掷得足够多，平均下来就是它——期望不是某一次的结果，而是长期平均的锚点。</div>
+  </section>
+
+  <!-- ============ 德·梅雷 ============ -->
+  <section class="chapter reveal" id="mere">
+    <div class="chap-head">
+      <div class="chap-no">四</div>
+      <h2>德·梅雷之问</h2>
+      <div class="sub">一个赌徒的两个疑惑，奠定了整个概率论</div>
+    </div>
+    <p class="body">17 世纪的法国赌徒兼作家<strong>德·梅雷</strong>（Chevalier de Méré）发现两件让他想不通的事。其一：掷一颗骰子 4 次，「至少出现一个 6」似乎稳赚；其二：掷两颗骰子 24 次，「出现双 6」却总是输。两个问题看起来一模一样（都是 4×6=24 这个量级），命运为何不同？他百思不解，写信请教了帕斯卡。</p>
+    <p class="body">这封 1654 年的信，把帕斯卡和费马牵到了一起。两人的通信奠定了概率论的地基——而出发点，只是赌桌上两个掷骰子的疑惑。</p>
+
+    <div class="mere-grid">
+      <div class="mere-card">
+        <h3>问题一 · 占优</h3>
+        <div class="q">掷一颗骰子 4 次，至少出现一个 6 的概率？</div>
+        <div class="mere-num good" id="mereA">—</div>
+        <div class="meter"><div class="fill good" id="meterA"></div></div>
+        <div class="mere-theory">理论值 = 1 − (5/6)⁴ ≈ 51.8% · 略高于半数，所以赌它划算</div>
+        <div style="margin-top:.8rem"><button class="btn" id="runA">模拟 20 000 次</button></div>
+      </div>
+      <div class="mere-card">
+        <h3>问题二 · 不占优</h3>
+        <div class="q">掷两颗骰子 24 次，出现双 6 的概率？</div>
+        <div class="mere-num bad" id="mereB">—</div>
+        <div class="meter"><div class="fill bad" id="meterB"></div></div>
+        <div class="mere-theory">理论值 = 1 − (35/36)²⁴ ≈ 49.1% · 略低于半数，所以赌它吃亏</div>
+        <div style="margin-top:.8rem"><button class="btn red" id="runB">模拟 20 000 次</button></div>
+      </div>
+    </div>
+    <div class="fact"><span class="tag">关键</span>两个答案都紧贴着 50%，一线之隔，命运两样。<strong>概率不是「感觉」，是可以精确算出来的东西</strong>——这正是德·梅雷想不通、而帕斯卡想通了的地方。</div>
+  </section>
+
+  <!-- ============ 黑话 ============ -->
+  <section class="chapter reveal" id="jargon">
+    <div class="chap-head">
+      <div class="chap-no">五</div>
+      <h2>骰子黑话</h2>
+      <div class="sub">牌桌与桌面角色扮演里，人们怎么说</div>
+    </div>
+    <p class="body">任何圈子都有自己的行话，骰子圈尤其丰富。点一下卡片，翻面看解释。</p>
+    <div class="flip-grid" id="flipGrid">
+      <!-- 由 JS 生成 -->
+    </div>
+  </section>
+
+  <!-- ============ 老千 ============ -->
+  <section class="chapter reveal" id="cheats">
+    <div class="chap-head">
+      <div class="chap-no">六</div>
+      <h2>老千与公平</h2>
+      <div class="sub">骰子凭什么代表「公平」？它一直被针对</div>
+    </div>
+    <p class="body">骰子之所以能当「公平」的化身，是因为六个面在几何上<strong>彼此对等</strong>——没有哪一面天生更容易朝上。但正因为它是公平的化身，它也从古至今被反复针对。</p>
+    <p class="body">作弊的路数古已有之：<em>灌铅</em>让重心偏移、<em>磨角</em>改变滚动、用药水浸泡、甚至指掌间藏骰。相对的，现代赌场的「公平骰」是一门精密工程：刻穴用同密度的材料填补、棱角修得锋利、掷骰有严格的落骰规范，确保每一面真的等概率。</p>
+    <p class="body">还有个有趣的争议叫「控骰」（dice control）：据说熟手能靠掷法影响落点。但统计上，技巧能撬动的空间小得可怜——骰子终究是骰子，<strong>随机性不是「没有规律」，而是「规律对你不可见」。</strong></p>
+    <div class="fact"><span class="tag">冷知识</span>即便一颗骰子看起来「很公平」，连续掷出同一面也不是奇迹。掷 6 次，出现「至少一次连续两面相同」的概率其实相当高——随机本就包含「看起来像有规律」的片段。</div>
+  </section>
+
+  <!-- ============ 亲戚 ============ -->
+  <section class="chapter reveal" id="relatives">
+    <div class="chap-head">
+      <div class="chap-no">七</div>
+      <h2>骰子的亲戚与远亲</h2>
+      <div class="sub">「把决定交给随机」这件事，到处都是</div>
+    </div>
+    <p class="body">骰子不是孤例。华人庙宇里的<strong>掷筊</strong>（杯筊）、各种<strong>抽籤</strong>、抛硬币、轮盘、点球大战前的挑边……本质都是同一台「天意发生器」的不同型号。</p>
+    <p class="body">语言也记得它。英语里的 <strong>hazard</strong>（机会 / 危险）来自阿拉伯语 <em>az-zahr</em>（骰子）；西班牙语、葡萄牙语里的 <strong>azar</strong>（运气）也是同一源头。拉丁语 <em>alea</em> 既指骰子、也指「机会」，凯撒那句 alea iacta est 说的就是它。</p>
+    <div class="etym">
+      <div class="etym-row"><span class="word">hazard</span><span class="from">← 阿拉伯语 az-zahr「骰子」→ 机会、危险、冒险</span></div>
+      <div class="etym-row"><span class="word">azar</span><span class="from">西班牙语 / 葡萄牙语「运气」，同出 az-zahr</span></div>
+      <div class="etym-row"><span class="word">alea</span><span class="from">拉丁语「骰子 / 机会」→ aleatory（偶然的）、alea iacta est</span></div>
+      <div class="etym-row"><span class="word">双六</span><span class="from">すごろく：掷骰行棋，一般认为自中国传入日本，至今盛行</span></div>
+      <div class="etym-row"><span class="word">纳尔德</span><span class="from">Nard：波斯的掷骰行棋游戏，被视为双陆棋（backgammon）的前身之一</span></div>
+    </div>
+  </section>
+
+  <!-- ============ 随机数 ============ -->
+  <section class="chapter reveal" id="rng">
+    <div class="chap-head">
+      <div class="chap-no">八</div>
+      <h2>从骰子到随机数</h2>
+      <div class="sub">你掷的从来不是骰子，是「不可知」本身</div>
+    </div>
+    <p class="body">今天，「随机」多半由算法和硬件提供。但无论载体怎么变，人类要的东西几千年没变：一个<strong>自己控制不了、又信得过</strong>的「天意发生器」。骰子是最早的一台，随机数是它的数字化身。</p>
+    <p class="body">比如下面这颗「数字骰子」——它和木头骰子的区别，大约只在于它转得太快：</p>
+    <pre class="code"><span class="fn">function</span> rollDigital() {
+  <span class="fn">return</span> Math.floor(Math.random() * <span class="num">6</span>) + <span class="num">1</span>;  <span class="com">// 1–6</span>
+}</pre>
+    <div style="text-align:center;margin:1rem 0">
+      <button class="btn red" id="rngBtn">掷一颗数字骰子</button>
+      <div class="rng-result" id="rngResult">—</div>
+    </div>
+    <p class="body">下一次掷骰子、抽卡、摇号、洗牌——你用的仍是那枚古老的骨头，只是它偶尔换上了硅的骨架。</p>
+    <div class="divider"><span class="pipdot"></span><span class="line"></span><span class="pipdot"></span></div>
+    <p class="body" style="text-align:center;font-family:var(--serif);font-size:1.15rem;color:var(--gold)">愿你的每一次掷骰，都是自然 20。</p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="footer-dice"><span class="pipdot"></span><span class="pipdot"></span><span class="pipdot"></span></div>
+  <div class="f-title">骰子 · 人类最早的随机数生成器</div>
+  <p>网页工厂 · LD 工位 · 单文件，无外部依赖，离线可玩。</p>
+  <p>史实尽量考证，传说皆标「相传」；数字与概率可在页内亲手验证。</p>
+  <p style="margin-top:.8rem"><a href="#top">↑ 回到骰子</a></p>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- 通用 ---------- */
+  function roll(n){ return 1 + Math.floor(Math.random()*n); }
+
+  /* ---------- 3D 骰子 ---------- */
+  var PIPS = {1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
+  var FACE_TRANSFORM = {
+    1:"translateZ(70px)",
+    6:"rotateY(180deg) translateZ(70px)",
+    3:"rotateY(90deg) translateZ(70px)",
+    4:"rotateY(-90deg) translateZ(70px)",
+    2:"rotateX(90deg) translateZ(70px)",
+    5:"rotateX(-90deg) translateZ(70px)"
+  };
+  var FACE_ROT = {
+    1:{x:0,y:0}, 6:{x:0,y:180}, 3:{x:0,y:-90},
+    4:{x:0,y:90}, 2:{x:-90,y:0}, 5:{x:90,y:0}
+  };
+  var cube = document.getElementById("cube");
+  var scene = document.getElementById("scene");
+  var heroReadout = document.getElementById("heroReadout");
+
+  function buildPipGrid(face){
+    var g = document.createElement("div");
+    g.className = "pipgrid";
+    PIPS[face].forEach(function(c){
+      var pip = document.createElement("div");
+      pip.className = "pip" + ((face===1||face===4) ? " red" : "");
+      pip.style.gridArea = Math.ceil(c/3) + " / " + (((c-1)%3)+1);
+      g.appendChild(pip);
+    });
+    return g;
+  }
+  for (var f=1; f<=6; f++){
+    var face = document.createElement("div");
+    face.className = "face";
+    face.style.transform = FACE_TRANSFORM[f];
+    face.appendChild(buildPipGrid(f));
+    cube.appendChild(face);
+  }
+
+  var cur = {x:0,y:0};
+  var curFace = 1;
+  var heroCount = 0;
+  function rollCube(){
+    var nf;
+    do { nf = roll(6); } while (nf === curFace);
+    var t = FACE_ROT[nf];
+    var dx = ((t.x - cur.x) % 360 + 360) % 360;
+    var dy = ((t.y - cur.y) % 360 + 360) % 360;
+    var spin = reduceMotion ? 0 : (1 + Math.floor(Math.random()*2));
+    cur.x += dx + 360*spin;
+    cur.y += dy + 360*spin;
+    cube.style.transform = "rotateX("+cur.x+"deg) rotateY("+cur.y+"deg)";
+    curFace = nf;
+    heroCount++;
+    heroReadout.textContent = "第 "+heroCount+" 掷 · 点数 "+nf;
+  }
+  scene.addEventListener("click", rollCube);
+
+  /* ---------- 骰子图鉴 ---------- */
+  var BESTIARY = [
+    {sides:4,  name:"d4 · 四面体",   use:"老派 RPG 里决定「势」与小额伤害；也常用来标记目标。"},
+    {sides:6,  name:"d6 · 立方体",   use:"最经典的骰子，六个面绝对对等，一切故事的起点。"},
+    {sides:8,  name:"d8 · 八面体",   use:"幻想角色常用的伤害骰，八个三角面利落干脆。"},
+    {sides:10, name:"d10 · 十面体",  use:"常成对当「百分比骰」，一颗读十位一颗读个位。"},
+    {sides:12, name:"d12 · 十二面体",use:"十二个五边形面，掷出「命运」的分量更足。"},
+    {sides:20, name:"d20 · 二十面体",use:"D&D 的命运骰。掷出 20 叫「自然 20」，即大成功。"}
+  ];
+  function svgFor(sides){
+    var s = 'stroke="#d9a441" stroke-width="2.5" fill="rgba(217,164,65,.08)" stroke-linejoin="round"';
+    switch(sides){
+      case 4:  return '<polygon points="50,8 92,86 8,86" '+s+'/>';
+      case 8:  return '<polygon points="50,6 94,50 50,94 6,50" '+s+'/><line x1="6" y1="50" x2="94" y2="50" stroke="#d9a441" stroke-width="1.5" opacity=".5"/><line x1="50" y1="6" x2="50" y2="94" stroke="#d9a441" stroke-width="1.5" opacity=".5"/>';
+      case 10: return '<polygon points="50,6 92,38 76,92 24,92 8,38" '+s+'/><line x1="8" y1="38" x2="92" y2="38" stroke="#d9a441" stroke-width="1.5" opacity=".5"/><line x1="50" y1="6" x2="50" y2="38" stroke="#d9a441" stroke-width="1.5" opacity=".5"/>';
+      case 12: return '<polygon points="50,6 92,38 76,92 24,92 8,38" '+s+'/><polygon points="50,30 72,46 64,72 36,72 28,46" stroke="#d9a441" stroke-width="1.5" fill="none" opacity=".6"/>';
+      case 20: return '<polygon points="50,4 90,27 90,73 50,96 10,73 10,27" '+s+'/><polygon points="50,22 74,62 26,62" stroke="#d9a441" stroke-width="1.5" fill="none" opacity=".6"/><line x1="10" y1="27" x2="26" y2="62" stroke="#d9a441" stroke-width="1.2" opacity=".4"/><line x1="90" y1="27" x2="74" y2="62" stroke="#d9a441" stroke-width="1.2" opacity=".4"/>';
+      default: return '';
+    }
+  }
+  var bGrid = document.getElementById("bestiaryGrid");
+  BESTIARY.forEach(function(d){
+    var card = document.createElement("div");
+    card.className = "die-card";
+    var graphic;
+    if (d.sides === 6){
+      graphic = '<div class="face2d"><div class="pipgrid" data-d6></div></div>';
+    } else {
+      graphic = '<svg viewBox="0 0 100 100" aria-hidden="true">'+svgFor(d.sides)+'</svg>';
+    }
+    card.innerHTML =
+      '<div class="die-graphic">'+graphic+'</div>'+
+      '<div class="die-name">'+d.name+'</div>'+
+      '<div class="die-use">'+d.use+'</div>'+
+      '<div class="die-result">—</div>'+
+      '<button class="btn">掷一次</button>';
+    bGrid.appendChild(card);
+
+    var resultEl = card.querySelector(".die-result");
+    var btn = card.querySelector("button");
+    // 初始化 d6 骰面为 1
+    if (d.sides === 6){
+      var pg = card.querySelector("[data-d6]");
+      PIPS[1].forEach(function(c){
+        var pip = document.createElement("div");
+        pip.className = "pip red";
+        pip.style.gridArea = Math.ceil(c/3)+" / "+(((c-1)%3)+1);
+        pg.appendChild(pip);
+      });
+    }
+    btn.addEventListener("click", function(){
+      var v = roll(d.sides);
+      card.classList.remove("rolling");
+      void card.offsetWidth; // 重启动画
+      card.classList.add("rolling");
+      setTimeout(function(){
+        if (d.sides === 6){
+          var pg = card.querySelector("[data-d6]");
+          pg.innerHTML = "";
+          PIPS[v].forEach(function(c){
+            var pip = document.createElement("div");
+            pip.className = "pip" + ((v===1||v===4) ? " red" : "");
+            pip.style.gridArea = Math.ceil(c/3)+" / "+(((c-1)%3)+1);
+            pg.appendChild(pip);
+          });
+        }
+        resultEl.textContent = v;
+        resultEl.classList.remove("pop");
+        void resultEl.offsetWidth;
+        resultEl.classList.add("pop");
+      }, reduceMotion ? 0 : 320);
+    });
+  });
+
+  /* ---------- 2d6 直方图 ---------- */
+  var histEl = document.getElementById("hist");
+  var histLabels = document.getElementById("histLabels");
+  var histStats = document.getElementById("histStats");
+  var SUMS = [];
+  for (var s=2; s<=12; s++) SUMS.push(s);
+  var counts = {}; SUMS.forEach(function(s){counts[s]=0;});
+  var totalRolls = 0;
+
+  // 建条形
+  SUMS.forEach(function(s){
+    var bar = document.createElement("div");
+    bar.className = "bar" + (s===7 ? " seven" : "");
+    bar.style.height = "2px";
+    bar.id = "bar-"+s;
+    var tip = document.createElement("span");
+    tip.className = "tip";
+    tip.textContent = s;
+    bar.appendChild(tip);
+    histEl.appendChild(bar);
+    var lab = document.createElement("span");
+    lab.textContent = s;
+    histLabels.appendChild(lab);
+  });
+
+  function updateHist(){
+    var max = 1;
+    SUMS.forEach(function(s){ if(counts[s]>max) max=counts[s]; });
+    SUMS.forEach(function(s){
+      var bar = document.getElementById("bar-"+s);
+      var h = counts[s]===0 ? 2 : Math.max(4, Math.round(counts[s]/max*100));
+      bar.style.height = h+"%";
+      bar.querySelector(".tip").textContent = s+"："+counts[s]+" 次";
+    });
+    if (totalRolls===0){
+      histStats.textContent = "还没有掷过。点上面的按钮，看看钟形曲线长出来。";
+    } else {
+      var p7 = (counts[7]/totalRolls*100).toFixed(1);
+      var p2 = (counts[2]/totalRolls*100).toFixed(1);
+      var p12 = (counts[12]/totalRolls*100).toFixed(1);
+      histStats.innerHTML = "已掷 <b>"+totalRolls+"</b> 次 · 和为 7 占 <b>"+p7+"%</b>（理论 16.7%）· 和为 2 占 "+p2+"% · 和为 12 占 "+p12+"%";
+    }
+  }
+  document.querySelectorAll(".hist-controls .btn[data-n]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var n = parseInt(btn.getAttribute("data-n"),10);
+      for (var i=0;i<n;i++){
+        var a = roll(6), b = roll(6);
+        counts[a+b]++;
+      }
+      totalRolls += n;
+      updateHist();
+    });
+  });
+  document.getElementById("histReset").addEventListener("click", function(){
+    SUMS.forEach(function(s){counts[s]=0;});
+    totalRolls = 0;
+    updateHist();
+  });
+  updateHist();
+
+  /* ---------- 德·梅雷模拟 ---------- */
+  var TRIALS = 20000;
+  document.getElementById("runA").addEventListener("click", function(){
+    var wins = 0;
+    for (var t=0;t<TRIALS;t++){
+      var got6 = false;
+      for (var i=0;i<4;i++){ if (roll(6)===6){ got6=true; break; } }
+      if (got6) wins++;
+    }
+    var pct = wins/TRIALS*100;
+    document.getElementById("mereA").textContent = pct.toFixed(1)+"%";
+    document.getElementById("meterA").style.width = Math.min(100,pct)+"%";
+  });
+  document.getElementById("runB").addEventListener("click", function(){
+    var wins = 0;
+    for (var t=0;t<TRIALS;t++){
+      var dbl = false;
+      for (var i=0;i<24;i++){ if (roll(6)===6 && roll(6)===6){ dbl=true; break; } }
+      if (dbl) wins++;
+    }
+    var pct = wins/TRIALS*100;
+    document.getElementById("mereB").textContent = pct.toFixed(1)+"%";
+    document.getElementById("meterB").style.width = Math.min(100,pct)+"%";
+  });
+
+  /* ---------- 黑话翻牌 ---------- */
+  var JARGON = [
+    {term:"蛇眼", en:"Snake Eyes", back:"两颗骰子都掷出一（1-1）。在许多桌面游戏里是最背的点数，眼睛也像两条蛇。"},
+    {term:"火车厢", en:"Boxcars", back:"两颗骰子都掷出六（6-6）。两个六点像两节火车厢，故得名。"},
+    {term:"天骰", en:"Natural 20", back:"d20 直接掷出 20。在 D&D 里意味「大成功」，是桌面角色扮演的高光时刻。"},
+    {term:"骰子已掷下", en:"Alea iacta est", back:"凯撒渡过卢比孔河时的名言：事情已定，无法回头。"},
+    {term:"灌铅骰", en:"Loaded Dice", back:"内部配重、重心被做手脚的骰子，老千的最爱——公平就此失效。"},
+    {term:"赌徒谬误", en:"Gambler's Fallacy", back:"「连开这么多次，下次该轮到另一边了」——错。每一次掷骰都独立，不欠你任何结果。"},
+    {term:"红一四", en:"Red Ones & Fours", back:"传统骰子上 1 和 4 常涂红色。相传与唐玄宗时期的宫廷赌戏有关。"},
+    {term:"百分比骰", en:"Percentile", back:"两颗十面骰，一颗读十位、一颗读个位，合起来表示 00–99，用来掷 1–100。"}
+  ];
+  var flipGrid = document.getElementById("flipGrid");
+  JARGON.forEach(function(j){
+    var flip = document.createElement("div");
+    flip.className = "flip";
+    flip.setAttribute("role","button");
+    flip.setAttribute("tabindex","0");
+    flip.innerHTML =
+      '<div class="flip-inner">'+
+        '<div class="flip-face flip-front"><div class="term">'+j.term+'</div><div class="en">'+j.en+'</div><div class="hint">点我翻面</div></div>'+
+        '<div class="flip-face flip-back"><p>'+j.back+'</p></div>'+
+      '</div>';
+    function toggle(){ flip.classList.toggle("flipped"); }
+    flip.addEventListener("click", toggle);
+    flip.addEventListener("keydown", function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); toggle(); } });
+    flipGrid.appendChild(flip);
+  });
+
+  /* ---------- 数字骰子 ---------- */
+  var rngBtn = document.getElementById("rngBtn");
+  var rngResult = document.getElementById("rngResult");
+  rngBtn.addEventListener("click", function(){
+    var v = Math.floor(Math.random()*6)+1;
+    rngResult.textContent = v;
+    rngResult.classList.remove("pop");
+    void rngResult.offsetWidth;
+    rngResult.classList.add("pop");
+  });
+
+  /* ---------- 滚动显现 ---------- */
+  var revealEls = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window && !reduceMotion){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); }
+      });
+    }, {threshold:0.12});
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add("in"); });
+  }
+})();
+</script>
+</body>
+</html>

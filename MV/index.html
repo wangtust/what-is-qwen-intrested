@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>烟往上走：烟囱、扫烟囱人与灶王爷</title>
+<meta name="description" content="一页读完烟囱的三千年：从火塘与烟孔，到炉灶税与窗户税，从爬烟囱的童工到灶王爷的上天通道。">
+<style>
+  :root{
+    --paper:#f3ede1;
+    --paper-deep:#ece4d3;
+    --ink:#2a251f;
+    --soot:#5a524a;
+    --faint:#8d8478;
+    --brick:#a03c22;
+    --brick-dark:#7c2d18;
+    --gold:#b98a2f;
+    --line:#d9d0bd;
+    --card:#faf6ec;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--paper);
+    background-image:radial-gradient(rgba(42,37,31,.045) 1px, transparent 1px);
+    background-size:26px 26px;
+    color:var(--ink);
+    font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+    line-height:1.95;
+    font-size:17px;
+  }
+  ::selection{background:var(--brick);color:#f7ead2}
+
+  /* ===== 顶部进度（一线烟） ===== */
+  #progress{
+    position:fixed;top:0;left:0;height:3px;width:0;
+    background:linear-gradient(90deg,var(--brick),var(--gold));
+    z-index:99;transition:width .15s linear;
+  }
+
+  /* ===== 左侧楼层导航 ===== */
+  #floorNav{
+    position:fixed;left:20px;top:50%;transform:translateY(-50%);
+    z-index:50;display:flex;flex-direction:column;gap:14px;
+  }
+  #floorNav a{
+    display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--faint);
+    font-size:12px;letter-spacing:2px;transition:color .3s;
+  }
+  #floorNav a .dot{
+    width:9px;height:9px;border-radius:50%;border:1.5px solid var(--faint);
+    background:transparent;transition:all .3s;flex:none;
+  }
+  #floorNav a.active{color:var(--brick)}
+  #floorNav a.active .dot{background:var(--brick);border-color:var(--brick);box-shadow:0 0 0 4px rgba(160,60,34,.15)}
+  #floorNav a:hover{color:var(--ink)}
+  @media (max-width:1100px){#floorNav{display:none}}
+
+  /* ===== 开场 ===== */
+  header.hero{
+    min-height:96vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:60px 20px 40px;position:relative;
+  }
+  .stage{position:relative;width:230px;height:250px;margin-bottom:8px}
+  .stage svg{width:100%;height:100%;overflow:visible}
+  .smoke-wisp{opacity:0;transform-origin:center bottom}
+  body.lit .smoke-wisp{animation:rise 7s ease-out infinite}
+  body.lit .smoke-wisp.w2{animation-delay:2.2s}
+  body.lit .smoke-wisp.w3{animation-delay:4.4s}
+  @keyframes rise{
+    0%{opacity:0;transform:translateY(14px) scale(.6)}
+    12%{opacity:.55}
+    70%{opacity:.25}
+    100%{opacity:0;transform:translateY(-120px) scale(1.6)}
+  }
+  .fire-glow{opacity:0}
+  body.lit .fire-glow{opacity:1;animation:flicker 1.6s ease-in-out infinite}
+  @keyframes flicker{0%,100%{opacity:1}50%{opacity:.55}}
+  #lightBtn{
+    margin-top:10px;font-family:inherit;font-size:15px;letter-spacing:6px;
+    padding:10px 30px 10px 36px;background:transparent;color:var(--brick);
+    border:1.5px solid var(--brick);border-radius:2px;cursor:pointer;transition:all .3s;
+  }
+  #lightBtn:hover{background:var(--brick);color:#f7ead2}
+  body.lit #lightBtn{border-color:var(--gold);color:var(--gold)}
+  body.lit #lightBtn:hover{background:var(--gold);color:#2a251f}
+
+  h1.title{
+    font-size:clamp(52px,9vw,96px);font-weight:700;letter-spacing:.18em;
+    margin:18px 0 6px;text-indent:.18em;
+  }
+  .subtitle{color:var(--soot);font-size:clamp(15px,2.2vw,19px);letter-spacing:3px}
+  .subtitle b{color:var(--brick);font-weight:600}
+  .scrollHint{
+    position:absolute;bottom:26px;left:50%;transform:translateX(-50%);
+    color:var(--faint);font-size:13px;letter-spacing:4px;
+    animation:bob 2.6s ease-in-out infinite;
+  }
+  @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,8px)}}
+
+  /* ===== 正文骨架 ===== */
+  main{max-width:760px;margin:0 auto;padding:20px 24px 80px}
+  section.floor{position:relative;padding:84px 0 30px;opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+  section.floor.in{opacity:1;transform:none}
+  .ghost{
+    position:absolute;top:34px;right:-30px;font-size:clamp(150px,24vw,250px);font-weight:700;
+    color:rgba(42,37,31,.055);line-height:1;user-select:none;pointer-events:none;z-index:0;
+  }
+  .floor > *:not(.ghost){position:relative;z-index:1}
+  .altitude{
+    display:inline-block;font-size:12px;letter-spacing:3px;color:var(--gold);
+    border:1px solid var(--line);background:var(--card);padding:3px 14px;border-radius:2px;margin-bottom:14px;
+  }
+  h2{font-size:clamp(26px,4vw,36px);letter-spacing:4px;margin-bottom:6px;font-weight:700}
+  h2 .no{color:var(--brick);font-size:.62em;letter-spacing:2px;margin-right:12px;vertical-align:2px}
+  .floor .kicker{color:var(--faint);font-size:14px;letter-spacing:2px;margin-bottom:26px}
+  .floor p{margin-bottom:1.2em;text-align:justify}
+  .floor p b{color:var(--brick-dark);font-weight:600}
+  .floor p .en{font-size:.82em;color:var(--soot);letter-spacing:1px}
+
+  .note{
+    margin:26px 0;padding:16px 20px;background:var(--card);border-left:3px solid var(--gold);
+    font-size:15px;color:var(--soot);
+  }
+  .note .tag{display:block;color:var(--gold);font-size:12px;letter-spacing:3px;margin-bottom:6px}
+
+  details{
+    margin:22px 0;border:1px dashed var(--faint);border-radius:3px;background:rgba(250,246,236,.6);
+    padding:12px 18px;font-size:15.5px;
+  }
+  details summary{cursor:pointer;color:var(--brick);letter-spacing:2px;font-weight:600;outline:none}
+  details summary::marker{color:var(--gold)}
+  details p{margin-top:10px;color:var(--soot)}
+
+  /* 灶王爷对联 */
+  .couplet{display:flex;gap:22px;justify-content:center;margin:34px 0 10px;flex-wrap:wrap}
+  .couplet .strip{
+    writing-mode:vertical-rl;background:var(--brick);color:#f7ead2;
+    font-size:clamp(20px,3vw,26px);letter-spacing:10px;padding:22px 12px;
+    border:2px solid var(--brick-dark);box-shadow:4px 4px 0 rgba(42,37,31,.15);
+    font-family:"Kaiti SC","STKaiti","KaiTi","Noto Serif SC",serif;
+  }
+  .couplet-cap{text-align:center;color:var(--faint);font-size:13px;letter-spacing:3px;margin-bottom:26px}
+
+  /* 年表 */
+  .timeline-sec{padding:70px 0 30px}
+  .timeline-sec h2{margin-bottom:30px}
+  .timeline{
+    border-top:3px double var(--ink);border-bottom:3px double var(--ink);
+    padding:26px 0;display:flex;gap:0;overflow-x:auto;scrollbar-width:thin;
+  }
+  .tl-item{flex:none;width:172px;padding:0 16px;border-right:1px solid var(--line)}
+  .tl-item:last-child{border-right:none}
+  .tl-item .yr{font-size:24px;font-weight:700;color:var(--brick);letter-spacing:1px;font-variant-numeric:tabular-nums}
+  .tl-item .ev{font-size:13.5px;color:var(--soot);line-height:1.7;margin-top:6px}
+  .tl-cap{color:var(--faint);font-size:13px;letter-spacing:2px;margin-top:12px;text-align:right}
+
+  /* 尾声 */
+  .finale{padding:90px 0 40px;text-align:center}
+  .finale .big{font-size:clamp(30px,5vw,44px);letter-spacing:8px;font-weight:700;margin-bottom:22px}
+  .finale p{color:var(--soot);max-width:560px;margin:0 auto 1.2em;text-align:center}
+  #roofTop{
+    display:inline-block;margin-top:26px;color:var(--brick);text-decoration:none;
+    border-bottom:1px solid var(--brick);letter-spacing:3px;font-size:14px;padding-bottom:2px;
+  }
+  #roofTop:hover{color:var(--brick-dark)}
+
+  footer{
+    border-top:1px solid var(--line);margin-top:40px;padding:34px 24px 46px;
+    text-align:center;color:var(--faint);font-size:13px;letter-spacing:2px;line-height:2.1;
+  }
+  footer .seal{
+    display:inline-block;border:1.5px solid var(--brick);color:var(--brick);
+    padding:2px 8px;border-radius:2px;font-size:12px;letter-spacing:2px;margin-bottom:10px;
+    transform:rotate(-3deg);
+  }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<nav id="floorNav" aria-label="楼层导航">
+  <a href="#f0" data-t="f0"><span class="dot"></span>引子</a>
+  <a href="#f1" data-t="f1"><span class="dot"></span>壹 · 火塘</a>
+  <a href="#f2" data-t="f2"><span class="dot"></span>贰 · 烟道</a>
+  <a href="#f3" data-t="f3"><span class="dot"></span>叁 · 税册</a>
+  <a href="#f4" data-t="f4"><span class="dot"></span>肆 · 爬童</a>
+  <a href="#f5" data-t="f5"><span class="dot"></span>伍 · 余灰</a>
+  <a href="#f6" data-t="f6"><span class="dot"></span>陆 · 象征</a>
+  <a href="#ftl" data-t="ftl"><span class="dot"></span>年表</a>
+  <a href="#f7" data-t="f7"><span class="dot"></span>尾声</a>
+</nav>
+
+<header class="hero">
+  <div class="stage" aria-hidden="true">
+    <svg viewBox="0 0 230 250">
+      <!-- 烟 -->
+      <g fill="none" stroke="#8d8478" stroke-width="7" stroke-linecap="round">
+        <path class="smoke-wisp w1" d="M115 78 q -14 -18 2 -34 q 16 -16 2 -34"/>
+        <path class="smoke-wisp w2" d="M103 80 q 12 -20 -4 -36 q -14 -14 4 -30"/>
+        <path class="smoke-wisp w3" d="M127 80 q 14 -16 -2 -32 q -12 -14 6 -32"/>
+      </g>
+      <!-- 烟囱帽 -->
+      <rect x="82" y="84" width="66" height="14" fill="#2a251f"/>
+      <rect x="88" y="78" width="54" height="8" fill="#5a524a"/>
+      <!-- 烟囱身 -->
+      <rect x="92" y="98" width="46" height="120" fill="#a03c22"/>
+      <g stroke="#7c2d18" stroke-width="1.5">
+        <line x1="92" y1="118" x2="138" y2="118"/>
+        <line x1="92" y1="138" x2="138" y2="138"/>
+        <line x1="92" y1="158" x2="138" y2="158"/>
+        <line x1="92" y1="178" x2="138" y2="178"/>
+        <line x1="92" y1="198" x2="138" y2="198"/>
+        <line x1="104" y1="98" x2="104" y2="118"/>
+        <line x1="126" y1="118" x2="126" y2="138"/>
+        <line x1="104" y1="138" x2="104" y2="158"/>
+        <line x1="126" y1="158" x2="126" y2="178"/>
+        <line x1="104" y1="178" x2="104" y2="198"/>
+        <line x1="126" y1="198" x2="126" y2="218"/>
+      </g>
+      <!-- 屋顶 -->
+      <path d="M20 250 L115 196 L210 250 Z" fill="#5a524a"/>
+      <path d="M20 250 L115 196 L210 250" fill="none" stroke="#2a251f" stroke-width="3"/>
+      <!-- 火 -->
+      <ellipse class="fire-glow" cx="115" cy="238" rx="16" ry="7" fill="#b98a2f"/>
+    </svg>
+  </div>
+
+  <h1 class="title">烟往上走</h1>
+  <p class="subtitle">烟囱的三千年 —— 从火塘到税册，从爬童到<b>灶王爷</b></p>
+  <button id="lightBtn" type="button">点一把火</button>
+  <p class="scrollHint">往下走 · 烟会带你上去</p>
+</header>
+
+<main>
+
+  <!-- 引子 -->
+  <section class="floor" id="f0">
+    <span class="ghost">序</span>
+    <span class="altitude">海拔 0 米 · 地面</span>
+    <h2><span class="no">引子</span>一柱烟的升迁之路</h2>
+    <p class="kicker">你见惯了一切，唯独没问过它去了哪儿</p>
+    <p>你大概见过烟囱。它站在屋顶上，像一截没用的管子，偶尔吐一口白气。我们从小就知道<b>烟往高处走</b>，却很少有人追问：它为什么必须往高处走？高多少才算高？是谁替它开的路，路上又挡过谁的税？</p>
+    <p>这一页讲的就是这条路。起点是火塘，终点是天空，中间挤着税吏、爬烟囱的孩子、最早识别出致癌物的医生，还有一年只走一趟这条 VIP 通道的灶王爷。</p>
+    <p>规则只有一条：跟着烟走，一层一层往上。</p>
+  </section>
+
+  <!-- 壹 -->
+  <section class="floor" id="f1">
+    <span class="ghost">壹</span>
+    <span class="altitude">海拔 0.5 米 · 灶台的高度</span>
+    <h2><span class="no">第一层</span>火塘时代：没有烟囱的房间</h2>
+    <p class="kicker">在烟找到出口之前，人是和烟住在一起的</p>
+    <p>罗马人其实懂烟。他们在地面下烧炉子，热气在悬空的地板下流通，再顺着墙里的砖管爬出去——这就是著名的地暖 <span class="en">hypocaust</span>。算起来，烟囱的远祖在公元一世纪就给过面子。</p>
+    <p>但中世纪的欧洲农舍没这个讲究。火塘就挖在屋子正中央，柴火一烧，烟从屋顶的烟孔里慢慢挤出去，挤不出去的，就从门窗缝里找路。墙上于是熏出一道黄褐色的界痕：以下是灶，以上是黑。</p>
+    <p>烟也不是全然的坏事。熏黑的木头更难被虫蛀和腐蚀；腊肉、鱼、麦芽，全靠那口烟才存过整个冬天；烟还能熏走蚊虫。换句话说，在烟囱出现之前，烟是房子的<b>化妆品、防腐剂兼驱虫剂</b>，代价是全家人的咳嗽、眼病，以及时不时的火灾。</p>
+    <div class="note"><span class="tag">旁注</span>中国乡间的老灶同样如此：灶门朝外，烟从灶头接出的烟道绕墙而上，锅台、炕头、烟囱本是一口气。东北的炕、南方的火墙，都是「让烟多走一段路、把热留下来」的聪明。</div>
+  </section>
+
+  <!-- 贰 -->
+  <section class="floor" id="f2">
+    <span class="ghost">贰</span>
+    <span class="altitude">海拔 3 米 · 屋檐的高度</span>
+    <h2><span class="no">第二层</span>烟道成形：建筑学会呼吸</h2>
+    <p class="kicker">烟囱不是被谁发明的，是慢慢「长」出来的</p>
+    <p>最初它只是墙上开个洞，后来有了竖井；谁先用、谁后用，各地节奏不一。总的原则很朴素：<b>越有钱的房子，烟越早找到独立的路</b>。烟囱要占地、要砌砖、要工匠，哪一样都不便宜，所以英国乡下直到近代，还有人家把火塘留在堂屋中央，让烟从所谓的「烟楼」缝隙里往外渗。</p>
+    <p>烟囱一旦立起来，附赠一份物理学的礼物：<b>烟囱效应</b>——热空气自己往上跑，拔火越旺，柴火越省。人类后来把这套原理原封不动搬进了整栋大楼：电梯井、中庭、管道井。火灾时浓烟顺着竖井狂奔，也是它。一根三百年前的老管子，至今仍是建筑学里的关键词。</p>
+    <p>再往后，工业时代的工厂烟囱成了城市的标高。在摩天楼统治天际线之前，许多城市最高的「建筑」不是教堂，是一根冒烟的柱子。</p>
+    <details>
+      <summary>再多问一句：烟囱为什么是方的、圆的、还有戴帽子的？</summary>
+      <p>方形省料、贴墙好砌；圆筒抽力均匀、抗风。顶上那只陶制的「帽子」叫烟囱帽<span class="en"> (chimney pot)</span>，维多利亚时代中产阶级的房顶上常排成一列，有圆有扁、带花带棱——功能上防雨防倒烟，身份上则是「我家有烟囱」的炫耀。烟囱帽至今还是英国老房子外墙上最便宜的奢侈品。</p>
+    </details>
+  </section>
+
+  <!-- 叁 -->
+  <section class="floor" id="f3">
+    <span class="ghost">叁</span>
+    <span class="altitude">海拔 5 米 · 账本的高度</span>
+    <h2><span class="no">第三层</span>税册上的烟囱：灶前的账本</h2>
+    <p class="kicker">火要烧，就得留痕；留痕，就能收钱</p>
+    <p>烟囱很快从建筑构件变成了账本上的数字。</p>
+    <p>1662 年，英国开征<b>炉灶税</b>：按每家灶头的数量收钱。乡间的应对之策朴素而有效——把灶封了。税册上于是凭空少了一排「灶」，穷人却在烟屋里继续烤火。</p>
+    <p>1696 年，<b>窗户税</b>登场：按窗户数量收税。富人的对策简单粗暴——把窗户砌死。今天走在英国一些老街上，还能看见墙上封死的窗洞，像睁着的瞎眼。税撤了，窗户又一一打开；家底从来不在墙里，在光里。</p>
+    <p>一段小公案：税吏查得越紧，登记在册的「烟囱」越少；等税取消了，烟又照冒、窗又照开。烟囱替窗户挨了大半天的税，而真正的烟火气，从来不在税册上。</p>
+    <div class="note"><span class="tag">旁注</span>这类「灶税」在欧洲各地换过不少名目，按灶、按烟囱、按炉口都有，本质一样：火是穷不了也藏不住的消费。东方也没少在灶上动脑筋——只是税记在田赋和盐引里，烟囱得以暂时清白。</div>
+  </section>
+
+  <!-- 肆 -->
+  <section class="floor" id="f4">
+    <span class="ghost">肆</span>
+    <span class="altitude">海拔 10 米 · 烟道中段</span>
+    <h2><span class="no">第四层</span>爬上去的孩子：烟囱里的双手</h2>
+    <p class="kicker">最险的活，留给最小的人</p>
+    <p>烟囱有了，得有人清理。烟道里的煤烟又硬又毒，又窄又烫，而清洁它的人，历史上常常是孩子。</p>
+    <p>十八、十九世纪的英国，「爬烟囱」是一门生意：学徒多为穷苦孩子或孤儿，被师傅用绳子系着塞进窄烟囱，上下挣命。摔断腿是常事，烧伤、窒息、终生的呼吸道病更是日常。烟囱越高，孩子越小——这本身就是一个时代的缩写。</p>
+    <p>1775 年，外科医生<b>珀西瓦尔·波特<span class="en"> (Percivall Pott)</span></b> 注意到：扫烟囱的工人里，阴囊癌高发。他把煤烟和癌症联系了起来——这被普遍认为是人类第一次把一种癌症归因于环境暴露。也就是说，烟囱不仅冒烟，它还真能致癌。这个发现比「细菌致病论」还早了近三十年。</p>
+    <p>改变却花了将近一个世纪：从 1788 年第一部勉强算数、管头不管尾的行业法案，到 <b>1875 年</b>真正禁止童工爬烟囱，中间隔着几十年的阳奉阴违。在机器刷子和旋转扫帚普及之前，那条窄路里全是孩子的手。</p>
+    <div class="note"><span class="tag">旁注</span>有趣的是，这位被榨干的职业，后来在一些地方反倒成了吉利的符号：扫烟囱匠人的小像被当作护身符摆进柜子——人们把最怕的事，供成了最吉利的东西。人间的账，常常就是这么记的。</div>
+  </section>
+
+  <!-- 伍 -->
+  <section class="floor" id="f5">
+    <span class="ghost">伍</span>
+    <span class="altitude">海拔 15 米 · 烟枝的高度</span>
+    <h2><span class="no">第五层</span>余灰：灰的几次生命</h2>
+    <p class="kicker">煤烟一度是肥料，后来是警告</p>
+    <p>烟囱的第一份遗产是麻烦。煤烟里析出的杂酚油遇热易燃，烟囱火灾在欧美城市史上是常客——于是有了定期清灰的行当、防火星的小帽子，以及「今天你清烟囱了吗」这样一句略带不吉利的问候。</p>
+    <p>第二份遗产是物尽其用。十九世纪的英国，煤烟甚至被当作肥料收集出售——那时人们只看见氮，还没看见酸雨和肺。灰不是废物，只是放错了地方的资源，这句话在烟囱上应验了两轮。</p>
+    <p>第三份遗产是警告。<b>1952 年 12 月</b>，伦敦烟雾事件<span class="en"> (Great Smog)</span>：煤烟与雾锁城五天，一周内夺去约四千人生命，后续影响更众。从那以后，烟囱不再只是各家自己的事——烟飘出屋顶之前，就先飘进了公共议程。清洁革命由此开始：燃气、电、除尘、脱硫，一根根烟囱先后熄火或改头换面。</p>
+    <p>烟少了，天蓝了。只是「先污染、后治理」的旧路，后来又被许多地方原样走了一遍。灰教会人类的事，人类总是学得很慢。</p>
+  </section>
+
+  <!-- 陆 -->
+  <section class="floor" id="f6">
+    <span class="ghost">陆</span>
+    <span class="altitude">海拔 25 米 · 屋脊之上</span>
+    <h2><span class="no">第六层</span>烟囱成为符号：从屋顶到神话</h2>
+    <p class="kicker">有炊烟，才有人家</p>
+    <p>走到这一层，烟囱已经不只是构件了，它是「家」最省事的图腾。</p>
+    <p>西方传说里，圣诞袜的来历和烟囱脱不开干系：善良的老者把金币从烟囱投进挂在炉边烘干的袜子，穷孩子的救急钱就这样从天而降。烟囱是奇迹的入口——难怪孩子们宁可相信圣诞，也不愿相信烟囱只是根管子。</p>
+    <p>中国的烟囱则更忙。腊月二十三（或二十四）送灶，灶王爷顺着那柱烟上天，向玉皇汇报这一家善恶。一副对联把流程写得明明白白：</p>
+    <div class="couplet" aria-label="灶王爷对联">
+      <span class="strip">上天言好事</span>
+      <span class="strip">下界保平安</span>
+    </div>
+    <p class="couplet-cap">—— 灶王爷，编制里最忙的公务员：一年汇报一次，走的全是烟囱这条 VIP 通道</p>
+    <p>工业时代，烟囱又是进步的图腾：钢厂的烟柱被当作产量，黑烟即繁荣；反过来，同一根管子又成了污染的图腾，被画进画里、写进诗里、装进口罩里。一根烟囱，两边都夸过，两边都骂过。</p>
+    <p>今天，许多老烟囱不再冒烟，改行做了地标：观景台、艺术装置、博物馆的烟囱、婚礼照片的背景。它们从生产设施毕业，成了城市的简历——一座城市最高的那根柱子，记录着它烧过什么，也决定它后来想记得什么。</p>
+  </section>
+
+  <!-- 年表 -->
+  <section class="floor timeline-sec" id="ftl">
+    <span class="ghost">表</span>
+    <h2><span class="no">附</span>一线年表</h2>
+    <div class="timeline" role="list">
+      <div class="tl-item" role="listitem"><div class="yr">古罗马</div><div class="ev">地暖 hypocaust：烟在地板下走墙里爬，烟囱的远亲</div></div>
+      <div class="tl-item" role="listitem"><div class="yr">中世纪</div><div class="ev">火塘与烟孔：烟与全家同住一室，顺便熏肉熏墙</div></div>
+      <div class="tl-item" role="listitem"><div class="yr">1662</div><div class="ev">英国开征炉灶税，民间以封灶应对</div></div>
+      <div class="tl-item" role="listitem"><div class="yr">1696</div><div class="ev">英国窗户税：富人砌窗，留下封死的窗洞</div></div>
+      <div class="tl-item" role="listitem"><div class="yr">1775</div><div class="ev">波特发现扫烟囱工阴囊癌高发，煤烟致癌的首次记录</div></div>
+      <div class="tl-item" role="listitem"><div class="yr">1788</div><div class="ev">英国第一部规范扫烟囱行业的法案，聊胜于无</div></div>
+      <div class="tl-item" role="listitem"><div class="yr">1875</div><div class="ev">童工爬烟囱被真正禁止，距离第一部法案近九十年</div></div>
+      <div class="tl-item" role="listitem"><div class="yr">1952</div><div class="ev">伦敦烟雾事件：煤烟与雾锁城五天，数千人丧生</div></div>
+      <div class="tl-item" role="listitem"><div class="yr">当代</div><div class="ev">老烟囱退役变身地标，烟往上走的故事告一段落</div></div>
+    </div>
+    <p class="tl-cap">↑ 横着看是一条线，竖着看是一座烟囱</p>
+  </section>
+
+  <!-- 尾声 -->
+  <section class="floor finale" id="f7">
+    <span class="ghost">尾</span>
+    <p class="big">烟散了</p>
+    <p>今天的烟囱越来越矮、越来越低调：燃气热水器的排烟管、壁炉上装饰用的烟囱帽、工厂顶上装好的除尘塔。烟还在，路变了。</p>
+    <p>但「烟往上走」这件事没有变——它仍然是热气最诚实的方向，也仍然是人类最古老的公告：<b>此处有人生火</b>。</p>
+    <p>下次路过屋顶上那截管子，不妨想起：它替人类挡了三千年的烟，也替人类记了三千年的家底。</p>
+    <a id="roofTop" href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">回到屋顶 ↑</a>
+  </section>
+
+</main>
+
+<footer>
+  <span class="seal">网页工厂 · 工位 MV</span><br>
+  主题：烟往上走 —— 烟囱、扫烟囱人与灶王爷<br>
+  独立单页 · 无外部依赖 · 2026-12-27<br>
+  内容据公开史料与常识写成，个别细节或出入，欢迎查证后一笑了之
+</footer>
+
+<script>
+  // 点火交互
+  var btn = document.getElementById('lightBtn');
+  btn.addEventListener('click', function(){
+    var lit = document.body.classList.toggle('lit');
+    btn.textContent = lit ? '火正旺 · 再点一下熄火' : '点一把火';
+  });
+
+  // 楼层浮现
+  var floors = document.querySelectorAll('section.floor');
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){ e.target.classList.add('in'); }
+    });
+  }, {threshold: 0.08});
+  floors.forEach(function(f){ io.observe(f); });
+
+  // 左侧导航高亮
+  var links = document.querySelectorAll('#floorNav a');
+  var navIO = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(l){ l.classList.toggle('active', l.getAttribute('data-t') === e.target.id); });
+      }
+    });
+  }, {rootMargin: '-40% 0px -50% 0px'});
+  floors.forEach(function(f){ navIO.observe(f); });
+
+  // 顶部进度
+  var bar = document.getElementById('progress');
+  window.addEventListener('scroll', function(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+  }, {passive: true});
+</script>
+
+</body>
+</html>

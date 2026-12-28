@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>八音盒：会记歌的滚筒</title>
+<meta name="description" content="一只上发条的小盒子，如何把旋律刻进金属。八音盒的机构、四百年小史，以及一支可以亲手排针的作曲滚筒。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;900&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#171210;
+    --bg2:#1f1813;
+    --panel:#241c15;
+    --panel2:#2c2218;
+    --line:#3a2d1f;
+    --brass:#d9a441;
+    --brass-hi:#f0c66a;
+    --brass-dim:#8a6a30;
+    --ink:#e9dfc9;
+    --ink-dim:#a89877;
+    --ink-faint:#6f6046;
+    --ember:#c2603a;
+    --serif:"Noto Serif SC", "Songti SC", serif;
+    --sans:"Noto Sans SC", "PingFang SC", sans-serif;
+    --hand:"Ma Shan Zheng", "Noto Serif SC", cursive;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-weight:300;
+    line-height:1.9;
+    overflow-x:hidden;
+  }
+  /* ambient glow */
+  .glow{
+    position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(60rem 40rem at 85% -10%, rgba(217,164,65,.10), transparent 60%),
+      radial-gradient(50rem 36rem at -10% 30%, rgba(194,96,58,.07), transparent 60%),
+      radial-gradient(40rem 30rem at 50% 110%, rgba(217,164,65,.05), transparent 60%);
+  }
+  .grain{
+    position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.5;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  main,header,footer{position:relative;z-index:2}
+  .wrap{max-width:960px;margin:0 auto;padding:0 24px}
+
+  /* ============ HERO ============ */
+  .hero{
+    min-height:92vh;display:flex;flex-direction:column;justify-content:center;
+    padding:80px 24px 40px;position:relative;
+  }
+  .hero .kicker{
+    font-family:var(--sans);font-weight:400;letter-spacing:.5em;text-indent:.5em;
+    color:var(--brass);font-size:.8rem;text-transform:uppercase;margin-bottom:28px;
+    opacity:0;animation:rise 1s .2s forwards;
+  }
+  .hero h1{
+    font-family:var(--serif);font-weight:900;line-height:1.15;
+    font-size:clamp(2.6rem,7vw,4.6rem);letter-spacing:.04em;
+    opacity:0;animation:rise 1s .4s forwards;
+  }
+  .hero h1 .thin{font-weight:400;color:var(--ink-dim)}
+  .hero .sub{
+    font-family:var(--hand);color:var(--brass-hi);
+    font-size:clamp(1.3rem,3.4vw,2rem);margin-top:14px;letter-spacing:.12em;
+    opacity:0;animation:rise 1s .6s forwards;
+  }
+  .hero .lede{
+    max-width:34em;margin-top:34px;color:var(--ink-dim);font-size:1.02rem;
+    opacity:0;animation:rise 1s .8s forwards;
+  }
+  .hero .lede em{font-style:normal;color:var(--ink)}
+
+  /* cylinder illustration */
+  .cyl-stage{margin-top:52px;opacity:0;animation:rise 1.2s 1s forwards}
+  .cyl{
+    position:relative;height:120px;border-radius:60px;overflow:hidden;
+    background:linear-gradient(180deg,#5a4322 0%,#8a6a30 18%,#d9a441 46%,#f0c66a 52%,#b98a38 78%,#4a3719 100%);
+    box-shadow:0 24px 60px -18px rgba(0,0,0,.7), inset 0 2px 6px rgba(255,235,190,.5), inset 0 -8px 18px rgba(0,0,0,.45);
+    border:1px solid #6b5226;
+  }
+  .cyl .pins{
+    position:absolute;top:0;left:0;height:100%;width:200%;
+    background-image:radial-gradient(circle 3px at 12px 24px, rgba(30,20,8,.85) 0 2.6px, transparent 3.4px),
+      radial-gradient(circle 3px at 44px 60px, rgba(30,20,8,.8) 0 2.6px, transparent 3.4px),
+      radial-gradient(circle 3px at 24px 92px, rgba(30,20,8,.8) 0 2.6px, transparent 3.4px);
+    background-size:64px 116px;
+    animation:spinpins 7s linear infinite;
+    animation-play-state:paused;
+    opacity:.9;
+  }
+  body.playing .cyl .pins{animation-play-state:running}
+  .cyl .sheen{
+    position:absolute;inset:0;
+    background:linear-gradient(105deg,transparent 30%,rgba(255,246,220,.5) 46%,rgba(255,246,220,.12) 54%,transparent 68%);
+    mix-blend-mode:screen;
+  }
+  .cyl .cap{position:absolute;top:-6px;bottom:-6px;width:14px;background:linear-gradient(180deg,#3a2c14,#7a5c28,#3a2c14);border-radius:7px}
+  .cyl .cap.l{left:-4px}.cyl .cap.r{right:-4px}
+  .cyl-caption{margin-top:14px;color:var(--ink-faint);font-size:.85rem;letter-spacing:.2em;text-align:center}
+  @keyframes spinpins{from{transform:translateX(0)}to{transform:translateX(-64px)}}
+  @keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+
+  .scroll-hint{
+    position:absolute;bottom:26px;left:50%;transform:translateX(-50%);
+    color:var(--ink-faint);font-size:.8rem;letter-spacing:.4em;text-indent:.4em;
+    animation:bob 2.4s ease-in-out infinite;
+  }
+  @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,8px)}}
+
+  /* ============ SECTIONS ============ */
+  section{padding:96px 0}
+  .sec-head{margin-bottom:48px}
+  .sec-head .no{
+    font-family:var(--serif);color:var(--brass-dim);font-size:.9rem;letter-spacing:.4em;
+    display:block;margin-bottom:10px;
+  }
+  .sec-head h2{
+    font-family:var(--serif);font-weight:600;font-size:clamp(1.7rem,4vw,2.4rem);
+    letter-spacing:.06em;color:var(--ink);
+  }
+  .sec-head .rule{
+    width:64px;height:2px;margin-top:18px;
+    background:linear-gradient(90deg,var(--brass),transparent);
+  }
+  .sec-head p.desc{margin-top:20px;color:var(--ink-dim);max-width:38em}
+
+  /* ============ COMPOSER ============ */
+  .composer{
+    background:linear-gradient(180deg,var(--panel),var(--bg2));
+    border:1px solid var(--line);border-radius:18px;padding:34px 30px 30px;
+    box-shadow:0 30px 80px -30px rgba(0,0,0,.8);
+  }
+  .toolbar{
+    display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:26px;
+  }
+  .btn{
+    font-family:var(--sans);font-weight:500;font-size:.92rem;letter-spacing:.08em;
+    color:var(--ink);background:var(--panel2);border:1px solid var(--line);
+    padding:10px 20px;border-radius:999px;cursor:pointer;transition:.25s;
+  }
+  .btn:hover{border-color:var(--brass-dim);color:var(--brass-hi)}
+  .btn.primary{
+    background:linear-gradient(180deg,var(--brass-hi),var(--brass));
+    color:#241a08;border-color:#b98a38;font-weight:600;
+    box-shadow:0 6px 20px -6px rgba(217,164,65,.5);
+  }
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.ghost{background:transparent}
+  .toolbar .spacer{flex:1}
+  .tempo{display:flex;align-items:center;gap:10px;color:var(--ink-dim);font-size:.85rem}
+  .tempo input[type=range]{accent-color:var(--brass);width:130px}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+  .presets .plabel{color:var(--ink-faint);font-size:.82rem;letter-spacing:.2em;align-self:center;margin-right:4px}
+  .chip{
+    font-size:.82rem;color:var(--ink-dim);background:transparent;border:1px dashed var(--line);
+    padding:6px 14px;border-radius:999px;cursor:pointer;transition:.25s;letter-spacing:.05em;
+  }
+  .chip:hover{color:var(--brass-hi);border-color:var(--brass-dim)}
+
+  .grid-scroll{overflow-x:auto;padding-bottom:8px}
+  .grid{
+    display:grid;grid-template-columns:auto repeat(16,minmax(26px,1fr));
+    gap:6px;min-width:640px;
+  }
+  .rowlabel{
+    display:flex;align-items:center;justify-content:flex-end;padding-right:12px;
+    font-size:.78rem;color:var(--ink-faint);letter-spacing:.05em;white-space:nowrap;
+  }
+  .rowlabel b{color:var(--brass-dim);font-weight:500;margin-right:6px;font-family:var(--serif)}
+  .cell{
+    aspect-ratio:1/1;border-radius:7px;cursor:pointer;position:relative;
+    background:rgba(255,235,190,.04);border:1px solid rgba(217,164,65,.12);
+    transition:background .18s,box-shadow .18s,transform .1s;
+  }
+  .cell:hover{background:rgba(217,164,65,.14)}
+  .cell:active{transform:scale(.92)}
+  .cell.pinned{
+    background:radial-gradient(circle at 35% 30%,var(--brass-hi),var(--brass) 60%,#8a6a30);
+    border-color:#f0c66a;
+    box-shadow:0 0 12px rgba(217,164,65,.55), inset 0 1px 2px rgba(255,246,220,.8);
+  }
+  .cell.head:not(.pinned){background:rgba(240,198,106,.16);border-color:rgba(240,198,106,.5)}
+  .cell.head.pinned{box-shadow:0 0 18px rgba(240,198,106,.95), inset 0 1px 2px #fff}
+  .cell.colbeat{border-color:rgba(217,164,65,.30)}
+  .grid-legend{margin-top:16px;color:var(--ink-faint);font-size:.82rem;display:flex;gap:22px;flex-wrap:wrap}
+  .grid-legend .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .hint{margin-top:20px;color:var(--ink-dim);font-size:.9rem;border-left:2px solid var(--brass-dim);padding-left:16px}
+  .hint .hand{font-family:var(--hand);color:var(--brass-hi);font-size:1.15em}
+
+  /* ============ MECHANISM ============ */
+  .mech-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:44px;align-items:center}
+  @media(max-width:760px){.mech-grid{grid-template-columns:1fr}}
+  .mech-figure{
+    background:radial-gradient(120% 120% at 50% 0%,var(--panel2),var(--bg2));
+    border:1px solid var(--line);border-radius:16px;padding:22px;
+  }
+  .parts{list-style:none;margin-top:8px}
+  .parts li{
+    padding:16px 0 16px 22px;border-bottom:1px solid var(--line);position:relative;
+  }
+  .parts li:last-child{border-bottom:none}
+  .parts li::before{
+    content:"";position:absolute;left:0;top:26px;width:8px;height:8px;border-radius:50%;
+    background:var(--brass);box-shadow:0 0 10px rgba(217,164,65,.7);
+  }
+  .parts b{font-family:var(--serif);color:var(--brass-hi);font-weight:600;margin-right:10px;letter-spacing:.05em}
+  .parts span{color:var(--ink-dim);font-size:.95rem}
+
+  /* ============ TIMELINE ============ */
+  .timeline{position:relative;margin-top:10px;padding-left:30px}
+  .timeline::before{
+    content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;
+    background:linear-gradient(180deg,var(--brass),var(--line) 85%);
+  }
+  .era{position:relative;padding:0 0 44px 22px}
+  .era:last-child{padding-bottom:0}
+  .era::before{
+    content:"";position:absolute;left:-30px;top:8px;width:16px;height:16px;border-radius:50%;
+    background:var(--bg);border:2px solid var(--brass);box-shadow:0 0 0 4px rgba(217,164,65,.12);
+  }
+  .era .when{
+    font-family:var(--serif);color:var(--brass);font-size:1.05rem;letter-spacing:.12em;font-weight:600;
+  }
+  .era .where{color:var(--ink-faint);font-size:.82rem;letter-spacing:.2em;margin-left:12px}
+  .era h3{font-family:var(--serif);font-weight:600;font-size:1.25rem;margin:8px 0 8px;color:var(--ink)}
+  .era p{color:var(--ink-dim);max-width:38em}
+
+  /* ============ MEMORY ============ */
+  .memory blockquote{
+    font-family:var(--serif);font-size:clamp(1.3rem,3.4vw,1.9rem);line-height:1.7;
+    color:var(--ink);font-weight:400;letter-spacing:.03em;max-width:26em;margin:0 0 40px;
+  }
+  .memory blockquote .mark{color:var(--brass);font-family:var(--hand)}
+  .memory .cols{display:grid;grid-template-columns:1fr 1fr;gap:36px}
+  @media(max-width:760px){.memory .cols{grid-template-columns:1fr}}
+  .memory .cols p{color:var(--ink-dim)}
+  .memory .cols p + p{margin-top:18px}
+  .bits{
+    display:inline-flex;gap:6px;margin:6px 0 2px;vertical-align:middle;
+  }
+  .bits i{
+    width:16px;height:16px;border-radius:4px;display:inline-block;font-style:normal;
+    border:1px solid var(--line);background:rgba(255,235,190,.05);
+  }
+  .bits i.on{background:radial-gradient(circle at 35% 30%,var(--brass-hi),var(--brass));border-color:#f0c66a;box-shadow:0 0 8px rgba(217,164,65,.6)}
+
+  /* ============ FOOTER ============ */
+  footer{
+    padding:70px 24px 60px;text-align:center;border-top:1px solid var(--line);
+    background:linear-gradient(180deg,transparent,rgba(217,164,65,.04));
+  }
+  footer .fin{font-family:var(--hand);color:var(--brass-hi);font-size:1.5rem;letter-spacing:.1em}
+  footer .note{margin-top:16px;color:var(--ink-faint);font-size:.85rem;letter-spacing:.1em}
+  footer .tiny{margin-top:8px;color:#4a3f2c;font-size:.75rem}
+
+  @media(max-width:600px){
+    section{padding:70px 0}
+    .composer{padding:24px 16px}
+    .hero{min-height:86vh}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="grain"></div>
+
+<!-- ================= HERO ================= -->
+<header class="hero">
+  <div class="kicker">网页工厂 · 工位 IS · 一件小机器的列传</div>
+  <h1>八音盒<span class="thin">，</span><br>会记歌的滚筒</h1>
+  <div class="sub">把一支歌，刻进金属里</div>
+  <p class="lede">
+    在安静的房间里，给小盒子拧几圈发条，旋律便会从钢齿间叮叮咚咚地淌出来——
+    像有一台小小的机器，<em>替你记住了一支旧歌</em>，又轻轻地把它唱回给你。
+    这一页讲它的机构、它的四百年，还给你一支<em>可以亲手排针的滚筒</em>。
+  </p>
+
+  <div class="cyl-stage">
+    <div class="cyl">
+      <div class="pins"></div>
+      <div class="sheen"></div>
+      <div class="cap l"></div>
+      <div class="cap r"></div>
+    </div>
+    <div class="cyl-caption">滚筒上的每一根小针，都是一个被记住的音</div>
+  </div>
+
+  <div class="scroll-hint">往下 · 给盒子的上弦处</div>
+</header>
+
+<main>
+  <!-- ================= COMPOSER ================= -->
+  <section id="compose">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="no">壹 · 动手</span>
+        <h2>亲手上一根「针」</h2>
+        <div class="rule"></div>
+        <p class="desc">
+          八音盒的旋律，是写在滚筒上的：某个位置压了一根针，对应的钢齿就在这一瞬被拨响；
+          没有针的地方，就是休止。下面的滚筒交给你——点亮格子，就是上针；再点一下，就是拔针。
+          排好之后按下「放音」，听听看，你写了一支什么样的歌。
+        </p>
+      </div>
+
+      <div class="composer">
+        <div class="toolbar">
+          <button class="btn primary" id="playBtn">▶ 放音</button>
+          <button class="btn" id="clearBtn">清空滚筒</button>
+          <div class="spacer"></div>
+          <div class="tempo">
+            <span>快</span>
+            <input type="range" id="tempo" min="60" max="170" value="104">
+            <span>慢</span>
+            <span id="tempoVal" style="min-width:3.2em;color:var(--brass)">104</span>
+          </div>
+        </div>
+
+        <div class="presets">
+          <span class="plabel">不会排？先听三支现成的：</span>
+          <button class="chip" data-preset="twinkle">小星星</button>
+          <button class="chip" data-preset="ode">欢乐颂</button>
+          <button class="chip" data-preset="birthday">生日快乐</button>
+        </div>
+
+        <div class="grid-scroll">
+          <div class="grid" id="grid"></div>
+        </div>
+
+        <div class="grid-legend">
+          <span><span class="dot" style="background:radial-gradient(circle at 35% 30%,#f0c66a,#d9a441)"></span>已上针（会响）</span>
+          <span><span class="dot" style="background:rgba(240,198,106,.25)"></span>播放头经过</span>
+          <span>纵向 = 音高（下低上高）· 横向 = 时间（一格一拍）</span>
+        </div>
+
+        <p class="hint">
+          <span class="hand">小提示</span> · 真正的八音盒滚筒是圆筒，针按螺旋排布；这里把它摊平成了一张网格，方便你阅读，也方便你下手。先试试「小星星」，再改成你自己的句子。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MECHANISM ================= -->
+  <section id="mechanism">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="no">贰 · 机构</span>
+        <h2>滚筒、琴齿，与一只风阻</h2>
+        <div class="rule"></div>
+      </div>
+
+      <div class="mech-grid">
+        <div class="mech-figure">
+          <svg viewBox="0 0 460 300" width="100%" role="img" aria-label="八音盒机构示意">
+            <defs>
+              <linearGradient id="gBrass" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#f0c66a"/><stop offset=".5" stop-color="#d9a441"/><stop offset="1" stop-color="#8a6a30"/>
+              </linearGradient>
+              <linearGradient id="gSteel" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#cfd4da"/><stop offset="1" stop-color="#7d848d"/>
+              </linearGradient>
+            </defs>
+
+            <!-- mainspring barrel -->
+            <circle cx="70" cy="90" r="42" fill="none" stroke="url(#gBrass)" stroke-width="5"/>
+            <path d="M70 90 m0 -30 a30 30 0 1 1 -21 51 a22 22 0 1 0 15 -37 a14 14 0 1 1 -7 24" fill="none" stroke="#b98a38" stroke-width="3" stroke-linecap="round"/>
+            <text x="70" y="160" fill="#a89877" font-size="13" text-anchor="middle">发条盒 · 动力</text>
+
+            <!-- gear train -->
+            <circle cx="150" cy="90" r="14" fill="none" stroke="#8a6a30" stroke-width="3"/>
+            <circle cx="182" cy="90" r="9" fill="none" stroke="#8a6a30" stroke-width="3"/>
+            <line x1="112" y1="90" x2="136" y2="90" stroke="#6f6046" stroke-width="2"/>
+            <line x1="164" y1="90" x2="173" y2="90" stroke="#6f6046" stroke-width="2"/>
+
+            <!-- cylinder with pins -->
+            <rect x="210" y="60" width="180" height="60" rx="30" fill="url(#gBrass)" stroke="#6b5226"/>
+            <g fill="#2a1d0c">
+              <circle cx="232" cy="76" r="2.6"/><circle cx="252" cy="96" r="2.6"/><circle cx="272" cy="72" r="2.6"/>
+              <circle cx="292" cy="100" r="2.6"/><circle cx="312" cy="80" r="2.6"/><circle cx="332" cy="98" r="2.6"/>
+              <circle cx="352" cy="74" r="2.6"/><circle cx="372" cy="94" r="2.6"/><circle cx="242" cy="104" r="2.6"/>
+              <circle cx="302" cy="70" r="2.6"/><circle cx="362" cy="102" r="2.6"/><circle cx="262" cy="84" r="2.6"/>
+            </g>
+            <text x="300" y="146" fill="#a89877" font-size="13" text-anchor="middle">带针滚筒 · 乐谱在此</text>
+
+            <!-- comb -->
+            <g>
+              <rect x="206" y="150" width="188" height="16" rx="3" fill="url(#gSteel)"/>
+              <g fill="url(#gSteel)">
+                <rect x="212" y="166" width="10" height="42" rx="2"/><rect x="228" y="166" width="10" height="38" rx="2"/>
+                <rect x="244" y="166" width="10" height="34" rx="2"/><rect x="260" y="166" width="10" height="30" rx="2"/>
+                <rect x="276" y="166" width="10" height="26" rx="2"/><rect x="292" y="166" width="10" height="22" rx="2"/>
+                <rect x="308" y="166" width="10" height="19" rx="2"/><rect x="324" y="166" width="10" height="16" rx="2"/>
+                <rect x="340" y="166" width="10" height="14" rx="2"/><rect x="356" y="166" width="10" height="12" rx="2"/>
+                <rect x="372" y="166" width="10" height="11" rx="2"/>
+              </g>
+            </g>
+            <text x="300" y="238" fill="#a89877" font-size="13" text-anchor="middle">音板琴齿 · 长短定音高</text>
+
+            <!-- governor -->
+            <g stroke="#cfd4da" stroke-width="3" fill="none" stroke-linecap="round">
+              <line x1="418" y1="70" x2="418" y2="120"/>
+              <line x1="418" y1="76" x2="442" y2="66"/><line x1="418" y1="76" x2="442" y2="86"/>
+            </g>
+            <circle cx="418" cy="95" r="4" fill="#d9a441"/>
+            <text x="424" y="150" fill="#a89877" font-size="12" text-anchor="middle">风阻调速</text>
+
+            <!-- motion arrows -->
+            <path d="M196 40 q20 -14 40 0" fill="none" stroke="#6f6046" stroke-width="2" marker-end="none"/>
+            <path d="M236 40 l-6 -8 l12 2 z" fill="#6f6046"/>
+          </svg>
+        </div>
+
+        <div>
+          <ul class="parts">
+            <li><b>发条盒</b><span>拧紧时存下弹性势能，松手后缓缓释放，是整只盒子的「心脏」与动力来源。</span></li>
+            <li><b>带针滚筒</b><span>铜滚筒表面按螺旋排着细小的针。针的位置就是乐谱——哪根针拨到哪根齿，哪个音就响。</span></li>
+            <li><b>音板琴齿</b><span>一排淬硬的钢齿，每根按长度调好音高。齿越长音越低；齿的自由端被针拨动后振动发声。</span></li>
+            <li><b>风阻调速器</b><span>两只小翼像风扇一样旋转，靠空气阻力把转速「压」均匀——没有它，发条会让曲子越放越快。</span></li>
+            <li><b>蜗形凸轮</b><span>控制重复段落的「小机关」：让某几小节循环若干遍，一支短曲才能听出回环的意味。</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HISTORY ================= -->
+  <section id="history">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="no">叁 · 小史</span>
+        <h2>一只盒子的四百年</h2>
+        <div class="rule"></div>
+      </div>
+
+      <div class="timeline">
+        <div class="era">
+          <span class="when">18 世纪</span><span class="where">日内瓦 · 汝拉山谷</span>
+          <h3>钟表匠的手，转向了会唱的金属</h3>
+          <p>八音盒通常被认为诞生于瑞士的钟表作坊。钟表匠本就擅长摆弄极小的齿轮与游丝，他们把这门手艺用来「让金属唱歌」。最早的装置庞大而昂贵，常被装进拟人偶与自动机里，作为炫技的奇珍。</p>
+        </div>
+        <div class="era">
+          <span class="when">19 世纪</span><span class="where">工业化 · 畅销全球</span>
+          <h3>黄金时代：从奇珍到嫁妆</h3>
+          <p>工业革命让八音盒进入批量生产。瑞士厂家（如 1865 年创立的 Reuge）与德国黑森林的作坊把成千上万只盒子运往世界各地。它成了家庭中触手可及的「音乐」，也是信物、嫁妆与慰藉——不会乐器的人，也能拥有一支属于自己的曲子。</p>
+        </div>
+        <div class="era">
+          <span class="when">20 世纪初</span><span class="where">留声机 · 无线电</span>
+          <h3>歌声的退场</h3>
+          <p>留声机与广播带来了「真实的人声与乐队」。滚筒再精巧，也只能是机械的模仿。八音盒逐渐从舞台中央退下，退居为床头的小物件与回忆。</p>
+        </div>
+        <div class="era">
+          <span class="when">今天</span><span class="where">收藏 · 手作 · 礼物</span>
+          <h3>作为「物件」的回归</h3>
+          <p>它不再主要是听音乐的工具，而成了一件值得把玩、收藏与赠送的物件。收藏者追逐老机芯的成色，手作者仍在一针一齿地调音。滚筒照旧转动，歌照旧响——只是听它的人，从「听歌」变成了「听记忆」。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MEMORY ================= -->
+  <section id="memory" class="memory">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="no">肆 · 记忆</span>
+        <h2>会记歌的，不只是人</h2>
+        <div class="rule"></div>
+      </div>
+
+      <blockquote>
+        一根针的有无，就是一位<span class="mark">「有 / 无」</span>；<br>
+        一整排针，便是一段能被重演的旋律。
+      </blockquote>
+
+      <div class="cols">
+        <div>
+          <p>
+            从信息的眼光看，滚筒是一种朴素的存储器：针压下去了，是 <b>1</b>；没压，是 <b>0</b>。
+            针的排列就是乐谱，滚筒每转一圈，这份「谱」就被 faithfully 重放一遍。
+            <span class="bits"><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i></span>
+          </p>
+          <p>
+            顺着这条线往前追溯，八音盒与后来的自动钢琴、打孔纸带、乃至早期计算机，共享着同一个念头——
+            <em style="font-style:normal;color:var(--brass-hi)">把过程刻进介质，让机器照着走</em>。
+            它提醒我们：记忆未必只住在大脑里，也可以住在金属、图案与一排小针的排布之中。
+          </p>
+        </div>
+        <div>
+          <p>
+            而八音盒动人的地方，恰恰在于它的「笨」：它不会即兴，不会忘词，也无法更改——
+            你上弦时它唱什么，它就唱什么。正因为如此，一支旧盒子里的曲子，成了某个时刻的封存。
+          </p>
+          <p>
+            我们至今仍会被这样的场景击中：在旧抽屉里翻出一只落灰的盒子，拧动发条，
+            一段多年前听过的旋律响起来——<em style="font-style:normal;color:var(--brass-hi)">原来有些歌，一直被谁记着，只等再次被上弦。</em>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="fin">愿世界里总有一件小盒子，替你记着一支歌。</div>
+  <div class="note">八音盒 · 会记歌的滚筒 —— 网页工厂 工位 IS 手作</div>
+  <div class="tiny">页面内的「放音」由 Web Audio 实时合成；所有针、齿与发条均为示意。</div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- data ----------
+  var STEPS = 16;
+  var NOTES = [ // 低 -> 高
+    {label:"C4", solfa:"do", freq:261.63},
+    {label:"D4", solfa:"re", freq:293.66},
+    {label:"E4", solfa:"mi", freq:329.63},
+    {label:"F4", solfa:"fa", freq:349.23},
+    {label:"G4", solfa:"sol",freq:392.00},
+    {label:"A4", solfa:"la", freq:440.00},
+    {label:"B4", solfa:"ti", freq:493.88},
+    {label:"C5", solfa:"do", freq:523.25}
+  ];
+  var PRESETS = {
+    twinkle:  [0,0,4,4,5,5,4,null, 3,3,2,2,1,1,0,null],
+    ode:      [2,2,3,4,4,3,2,1, 0,0,1,2,2,1,1,null],
+    birthday: [null,4,4,5,4,0,6, null, 4,4,5,4,1,0, null,null]
+  };
+
+  // pattern[row][col] = true when pinned. row indexes NOTES (low->high).
+  var pattern = [];
+  for(var r=0;r<NOTES.length;r++){ pattern.push(new Array(STEPS).fill(false)); }
+
+  var bpm = 104;
+
+  // ---------- audio ----------
+  var ctx=null, master=null;
+  function ensureCtx(){
+    if(!ctx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return null;
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = 0.9;
+      // gentle warmth
+      var lp = ctx.createBiquadFilter();
+      lp.type="lowpass"; lp.frequency.value=9000; lp.Q.value=0.4;
+      master.connect(lp); lp.connect(ctx.destination);
+    }
+    if(ctx.state==="suspended"){ ctx.resume(); }
+    return ctx;
+  }
+
+  // music-box-ish tone: bright attack, inharmonic partials, long shimmer
+  function pluck(freq, when, vel){
+    if(!ctx) return;
+    vel = (vel==null)?1:vel;
+    var t = (when!=null)?when:ctx.currentTime;
+    var partials = [
+      [1.00, 1.00, 1.9],
+      [2.76, 0.30, 1.1],
+      [5.40, 0.10, 0.55],
+      [8.90, 0.05, 0.30]
+    ];
+    for(var i=0;i<partials.length;i++){
+      var mult=partials[i][0], amp=partials[i][1], dec=partials[i][2];
+      var o=ctx.createOscillator();
+      o.type="sine";
+      o.frequency.setValueAtTime(freq*mult, t);
+      var g=ctx.createGain();
+      var peak=amp*vel*0.20;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.linearRampToValueAtTime(peak, t+0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t+dec);
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t+dec+0.05);
+    }
+  }
+
+  // ---------- grid build ----------
+  var gridEl = document.getElementById("grid");
+  var cellEls = new Array(NOTES.length); // cellEls[NOTESrow][col]
+  function buildGrid(){
+    gridEl.innerHTML="";
+    // display high -> low
+    for(var disp=0; disp<NOTES.length; disp++){
+      var row = NOTES.length-1-disp; // actual NOTES index
+      var note = NOTES[row];
+      var lab=document.createElement("div");
+      lab.className="rowlabel";
+      lab.innerHTML="<b>"+note.solfa+"</b>"+note.label;
+      gridEl.appendChild(lab);
+      var rowCells=[];
+      for(var c=0;c<STEPS;c++){
+        var cell=document.createElement("div");
+        cell.className="cell"+((c%4===0&&c!==0)?" colbeat":"");
+        cell.dataset.row=row; cell.dataset.col=c;
+        (function(rr,cc,el){
+          el.addEventListener("click", function(){ toggleCell(rr,cc,el); });
+        })(row,c,cell);
+        gridEl.appendChild(cell);
+        rowCells.push(cell);
+      }
+      cellEls[row] = rowCells;
+    }
+    // map row->cells for quick access
+    syncGrid();
+  }
+  function syncGrid(){
+    for(var r=0;r<NOTES.length;r++){
+      for(var c=0;c<STEPS;c++){
+        cellEls[r][c].classList.toggle("pinned", !!pattern[r][c]);
+      }
+    }
+  }
+  function toggleCell(row,col,el){
+    pattern[row][col]=!pattern[row][col];
+    el.classList.toggle("pinned", pattern[row][col]);
+    if(pattern[row][col]){
+      if(ensureCtx()) pluck(NOTES[row].freq, null, 1);
+    }
+  }
+
+  // ---------- sequencer ----------
+  var playing=false, curStep=0, nextTime=0, timer=null, startAt=0;
+  function stepDur(){ return (60/bpm)/2; } // one step = an eighth note
+
+  function schedule(){
+    var ahead=0.15;
+    while(nextTime < ctx.currentTime + ahead){
+      for(var r=0;r<NOTES.length;r++){
+        if(pattern[r][curStep]) pluck(NOTES[r].freq, nextTime, 1);
+      }
+      nextTime += stepDur();
+      curStep=(curStep+1)%STEPS;
+    }
+    timer=setTimeout(schedule,30);
+  }
+
+  var headCol=-1;
+  function setHead(col){
+    if(col===headCol) return;
+    if(headCol>=0){ for(var r=0;r<NOTES.length;r++) cellEls[r][headCol].classList.remove("head"); }
+    if(col>=0){ for(var r2=0;r2<NOTES.length;r2++) cellEls[r2][col].classList.add("head"); }
+    headCol=col;
+  }
+  function drawHead(){
+    if(!playing) return;
+    if(ctx.currentTime < startAt){ requestAnimationFrame(drawHead); return; }
+    var sd=stepDur();
+    var s=Math.floor((ctx.currentTime - startAt)/sd);
+    var col=((s%STEPS)+STEPS)%STEPS;
+    setHead(col);
+    requestAnimationFrame(drawHead);
+  }
+
+  var playBtn=document.getElementById("playBtn");
+  function startPlay(){
+    if(!ensureCtx()) return;
+    if(playing) return;
+    playing=true; curStep=0;
+    nextTime=ctx.currentTime+0.06; startAt=nextTime;
+    schedule();
+    document.body.classList.add("playing");
+    playBtn.textContent="■ 停止";
+    requestAnimationFrame(drawHead);
+  }
+  function stopPlay(){
+    playing=false;
+    if(timer) clearTimeout(timer);
+    document.body.classList.remove("playing");
+    setHead(-1);
+    playBtn.textContent="▶ 放音";
+  }
+  playBtn.addEventListener("click", function(){ playing?stopPlay():startPlay(); });
+
+  document.getElementById("clearBtn").addEventListener("click", function(){
+    for(var r=0;r<NOTES.length;r++) for(var c=0;c<STEPS;c++) pattern[r][c]=false;
+    syncGrid();
+  });
+
+  var tempo=document.getElementById("tempo"), tempoVal=document.getElementById("tempoVal");
+  tempo.addEventListener("input", function(){ bpm=+tempo.value; tempoVal.textContent=bpm; });
+
+  // presets
+  var chips=document.querySelectorAll(".chip");
+  for(var i=0;i<chips.length;i++){
+    chips[i].addEventListener("click", function(){
+      var key=this.dataset.preset; var arr=PRESETS[key]; if(!arr) return;
+      for(var r=0;r<NOTES.length;r++) for(var c=0;c<STEPS;c++) pattern[r][c]=false;
+      for(var c2=0;c2<arr.length;c2++){ if(arr[c2]!=null) pattern[arr[c2]][c2]=true; }
+      syncGrid();
+      if(!playing) startPlay();
+    });
+  }
+
+  buildGrid();
+
+  // gentle: preload a faint demo tone on first user gesture? (skip — keep silent until asked)
+})();
+</script>
+</body>
+</html>

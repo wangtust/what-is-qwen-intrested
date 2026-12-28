@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>睡眠：人类最私下的历史</title>
+<meta name="description" content="一座永不闭馆的深夜博物馆：从草原上的守夜篝火，到你手腕上的睡眠评分。睡眠不是自然状态，是一部被技术、工业与医学反复改写的历史。">
+<style>
+  :root{
+    --bg:#070b14;
+    --bg2:#0b1120;
+    --card:#0f1626;
+    --card2:#131c30;
+    --ink:#dde3ef;
+    --muted:#8b94a7;
+    --faint:#5a6478;
+    --amber:#e6b455;
+    --amber-dim:#b98f3e;
+    --moon:#9db4d0;
+    --line:rgba(230,180,85,.22);
+    --line-soft:rgba(157,180,208,.14);
+    --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:17px;
+    line-height:1.9;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:rgba(230,180,85,.3);color:#fff}
+
+  /* ---------- 背景：星空 + 月亮 ---------- */
+  .stars{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  .star{position:absolute;border-radius:50%;background:#cdd8ea;opacity:.5;animation:twinkle var(--d,4s) ease-in-out infinite}
+  @keyframes twinkle{0%,100%{opacity:.15;transform:scale(.8)}50%{opacity:.8;transform:scale(1.15)}}
+  .moon{
+    position:fixed;top:7vh;right:8vw;width:90px;height:90px;border-radius:50%;z-index:0;pointer-events:none;
+    background:radial-gradient(circle at 38% 35%,#f4f0e2,#c9c2ac 62%,#9a937d);
+    box-shadow:0 0 60px 18px rgba(220,215,190,.14),0 0 140px 50px rgba(180,190,220,.07);
+    opacity:.85;
+  }
+  .moon::after{content:"";position:absolute;inset:0;border-radius:50%;
+    background:radial-gradient(circle at 68% 60%,rgba(120,115,95,.35) 0 8%,transparent 9%),
+               radial-gradient(circle at 30% 68%,rgba(120,115,95,.28) 0 6%,transparent 7%),
+               radial-gradient(circle at 55% 25%,rgba(120,115,95,.22) 0 5%,transparent 6%);}
+  .vignette{position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 0%,transparent 40%,rgba(4,6,12,.55) 100%);}
+
+  /* ---------- 进度条 ---------- */
+  .progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:50;background:rgba(255,255,255,.05)}
+  .progress-bar{height:100%;width:0;background:linear-gradient(90deg,#e08a3c,#e6b455 40%,#7c9cbf 75%,#9db4d0);transition:width .1s linear}
+
+  /* ---------- 布局 ---------- */
+  .wrap{position:relative;z-index:2;max-width:760px;margin:0 auto;padding:0 24px}
+
+  /* ---------- HERO ---------- */
+  .hero{min-height:92vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;position:relative;z-index:2;padding:80px 24px 60px}
+  .hero-kicker{font-size:.8rem;letter-spacing:.35em;color:var(--amber-dim);text-transform:uppercase;margin-bottom:34px}
+  .hero-title{font-family:var(--serif);font-weight:700;font-size:clamp(4.2rem,16vw,8.5rem);line-height:1.05;letter-spacing:.06em;
+    background:linear-gradient(180deg,#f3ead2,#c9b98c 70%,#8f8465);-webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 80px rgba(230,180,85,.12);animation:breathe 7s ease-in-out infinite}
+  @keyframes breathe{0%,100%{filter:brightness(1)}50%{filter:brightness(1.12)}}
+  .hero-sub{font-family:var(--serif);font-size:clamp(1.2rem,3.4vw,1.7rem);color:var(--moon);letter-spacing:.28em;margin-top:18px}
+  .hero-tag{max-width:520px;color:var(--muted);font-size:.98rem;margin-top:30px;line-height:2}
+  .hero-stats{display:flex;gap:38px;margin-top:52px;flex-wrap:wrap;justify-content:center}
+  .hero-stats div{display:flex;flex-direction:column;gap:4px}
+  .hero-stats strong{font-family:var(--serif);font-size:1.9rem;color:var(--amber);font-weight:600}
+  .hero-stats span{font-size:.78rem;color:var(--faint);letter-spacing:.08em}
+  .hero-scroll{margin-top:64px;color:var(--faint);text-decoration:none;font-size:.85rem;letter-spacing:.2em;border-bottom:1px solid transparent;transition:.3s}
+  .hero-scroll:hover{color:var(--amber);border-bottom-color:var(--amber)}
+  .shooting{position:absolute;width:120px;height:1px;background:linear-gradient(90deg,transparent,#cdd8ea);top:22%;left:-140px;transform:rotate(18deg);opacity:0;animation:shoot 9s ease-in 3s infinite}
+  @keyframes shoot{0%{opacity:0;transform:rotate(18deg) translateX(0)}2%{opacity:.9}8%{opacity:0;transform:rotate(18deg) translateX(110vw)}100%{opacity:0}}
+
+  /* ---------- 目录 ---------- */
+  .toc{position:relative;z-index:2;padding:40px 0 20px}
+  .toc h2{font-family:var(--serif);font-size:1rem;letter-spacing:.4em;color:var(--amber-dim);text-align:center;margin-bottom:30px;font-weight:500}
+  .toc ol{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;max-width:760px;margin:0 auto;padding:0 24px}
+  .toc a{display:flex;align-items:baseline;gap:14px;padding:14px 18px;background:var(--card);border:1px solid var(--line-soft);border-radius:10px;text-decoration:none;color:var(--ink);transition:.3s;font-size:.95rem}
+  .toc a:hover{border-color:var(--line);transform:translateY(-2px);background:var(--card2)}
+  .toc a span{font-family:var(--serif);color:var(--amber);font-size:.85rem;min-width:26px}
+  .toc a em{font-style:normal;color:var(--faint);font-size:.78rem;display:block}
+
+  /* ---------- 展品 ---------- */
+  main{position:relative;z-index:2}
+  .exhibit{padding:90px 0 30px;opacity:0;transform:translateY(34px);transition:opacity .9s ease,transform .9s ease}
+  .exhibit.visible{opacity:1;transform:none}
+  .exhibit-head{margin-bottom:44px;position:relative}
+  .exhibit-no{display:inline-block;font-size:.75rem;letter-spacing:.4em;color:var(--amber-dim);border:1px solid var(--line);border-radius:999px;padding:5px 16px;margin-bottom:20px}
+  .exhibit-head h2{font-family:var(--serif);font-size:clamp(1.9rem,5vw,2.7rem);font-weight:700;line-height:1.3;letter-spacing:.02em}
+  .exhibit-lede{color:var(--moon);font-family:var(--serif);font-size:1.05rem;margin-top:14px;letter-spacing:.04em}
+  .exhibit-body p{margin-bottom:22px;color:#c6cddd}
+  .exhibit-body p strong{color:var(--ink);font-weight:600}
+  .exhibit-body em{color:var(--amber);font-style:normal}
+  .divider{text-align:center;color:var(--faint);letter-spacing:1.2em;padding:44px 0 8px;font-size:.8rem}
+
+  /* 文物卡 */
+  .object{background:linear-gradient(160deg,var(--card),#0a101d);border:1px solid var(--line-soft);border-radius:14px;padding:30px 26px 22px;margin:36px 0;position:relative}
+  .object::before{content:"文物";position:absolute;top:-11px;left:22px;background:var(--bg);padding:0 12px;font-size:.7rem;letter-spacing:.35em;color:var(--amber-dim)}
+  .object svg{display:block;width:100%;height:auto}
+  .object figcaption{text-align:center;color:var(--faint);font-size:.8rem;margin-top:16px;letter-spacing:.05em}
+
+  /* 守夜人笔记 */
+  .note{border-left:2px solid var(--amber);background:rgba(230,180,85,.05);padding:18px 22px;margin:30px 0;border-radius:0 10px 10px 0}
+  .note-tag{display:block;font-size:.72rem;letter-spacing:.3em;color:var(--amber);margin-bottom:8px}
+  .note p{margin-bottom:0!important;font-size:.95rem;color:#c9cfdd}
+
+  /* 引用 */
+  blockquote{font-family:var(--serif);font-size:1.15rem;line-height:2;color:#d8dce8;border-left:2px solid var(--line);padding:6px 0 6px 26px;margin:34px 0}
+  blockquote footer{font-family:var(--sans);font-size:.8rem;color:var(--faint);margin-top:12px;letter-spacing:.05em}
+
+  .source{font-size:.78rem;color:var(--faint);margin-top:34px;padding-top:16px;border-top:1px dashed var(--line-soft);line-height:1.8}
+  .source b{color:var(--muted);font-weight:500}
+
+  /* ---------- 分段夜晚 交互 ---------- */
+  .night-switch{display:flex;gap:10px;justify-content:center;margin-bottom:26px;flex-wrap:wrap}
+  .night-switch button{background:transparent;border:1px solid var(--line-soft);color:var(--muted);padding:9px 20px;border-radius:999px;font-size:.85rem;cursor:pointer;transition:.3s;font-family:var(--sans)}
+  .night-switch button.active{border-color:var(--amber);color:var(--amber);background:rgba(230,180,85,.08)}
+  .night-track{position:relative;height:64px;background:var(--bg2);border:1px solid var(--line-soft);border-radius:10px;overflow:hidden;margin-bottom:10px}
+  .seg{position:absolute;top:12px;bottom:12px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:.72rem;letter-spacing:.06em;transition:all .8s cubic-bezier(.6,.05,.2,1);white-space:nowrap;overflow:hidden}
+  .seg.sleep{background:linear-gradient(180deg,#2a3c5e,#1d2c47);color:#aebdd6;border:1px solid rgba(157,180,208,.3)}
+  .seg.awake{background:repeating-linear-gradient(45deg,rgba(230,180,85,.16) 0 8px,rgba(230,180,85,.05) 8px 16px);color:var(--amber);border:1px dashed rgba(230,180,85,.4)}
+  .night-axis{display:flex;justify-content:space-between;font-size:.72rem;color:var(--faint);padding:0 4px}
+  .night-caption{text-align:center;color:var(--muted);font-size:.88rem;margin-top:18px;min-height:2.6em;transition:.4s}
+
+  /* ---------- 睡眠图 ---------- */
+  .hypnogram-box{background:var(--bg2);border:1px solid var(--line-soft);border-radius:12px;padding:20px 14px 8px}
+  .hypnogram-box svg{width:100%;height:auto;display:block}
+  .hy-line{fill:none;stroke:var(--amber);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+  .hy-label{fill:var(--faint);font-size:11px;font-family:var(--sans)}
+  .hy-grid{stroke:rgba(255,255,255,.06);stroke-width:1}
+
+  /* ---------- 间奏 ---------- */
+  .interlude{background:linear-gradient(180deg,transparent,rgba(157,180,208,.04),transparent);border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft)}
+  .dream-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:34px 0}
+  .dream-card{background:var(--card);border:1px solid var(--line-soft);border-radius:12px;padding:22px;transition:.3s}
+  .dream-card:hover{border-color:var(--line);transform:translateY(-3px)}
+  .dream-card h4{font-family:var(--serif);color:var(--amber);font-size:1.02rem;margin-bottom:10px;font-weight:600}
+  .dream-card p{font-size:.88rem;color:var(--muted);margin-bottom:0;line-height:1.8}
+
+  /* ---------- 尾声 ---------- */
+  .epilogue{text-align:center;padding:120px 24px 90px;position:relative;z-index:2}
+  .epilogue h2{font-family:var(--serif);font-size:clamp(2rem,6vw,3rem);margin-bottom:30px;letter-spacing:.08em}
+  .epilogue p{max-width:560px;margin:0 auto 24px;color:var(--muted)}
+  .lights-btn{margin-top:44px;background:transparent;border:1px solid var(--amber);color:var(--amber);font-size:1rem;letter-spacing:.3em;padding:16px 44px;border-radius:999px;cursor:pointer;transition:.4s;font-family:var(--serif)}
+  .lights-btn:hover{background:rgba(230,180,85,.12);box-shadow:0 0 40px rgba(230,180,85,.18)}
+
+  /* 熄灯遮罩 */
+  .darkout{position:fixed;inset:0;z-index:100;background:#020409;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;opacity:0;pointer-events:none;transition:opacity 1.4s ease}
+  .darkout.on{opacity:1;pointer-events:auto}
+  .darkout .moon-big{width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 38% 35%,#f4f0e2,#c9c2ac 62%,#9a937d);box-shadow:0 0 80px 24px rgba(220,215,190,.16)}
+  .darkout p{font-family:var(--serif);color:var(--moon);letter-spacing:.3em;font-size:1.1rem}
+  .darkout button{background:none;border:none;color:var(--faint);cursor:pointer;font-size:.85rem;letter-spacing:.2em;border-bottom:1px solid transparent;transition:.3s;font-family:var(--sans)}
+  .darkout button:hover{color:var(--amber);border-bottom-color:var(--amber)}
+
+  footer{position:relative;z-index:2;border-top:1px solid var(--line-soft);padding:44px 24px 60px;text-align:center;color:var(--faint);font-size:.8rem;line-height:2}
+  footer b{color:var(--muted);font-weight:500}
+
+  @media (max-width:600px){
+    body{font-size:16px}
+    .moon{width:60px;height:60px;top:5vh;right:6vw}
+    .hero-stats{gap:24px}
+    .toc ol{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+<div class="stars" id="stars" aria-hidden="true"></div>
+<div class="moon" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="shooting" aria-hidden="true"></div>
+  <p class="hero-kicker">网页工厂 · 工位 JZ · 一座深夜博物馆</p>
+  <h1 class="hero-title">睡 眠</h1>
+  <p class="hero-sub">人类最私下的历史</p>
+  <p class="hero-tag">你每天都会参观这里，醒来时却把一切忘掉。<br>从草原上的守夜篝火，到你手腕上的睡眠评分——人类从未真正学会安心地睡去。</p>
+  <div class="hero-stats">
+    <div><strong>1/3</strong><span>你的人生在这里度过</span></div>
+    <div><strong>约3万</strong><span>次，你闭上眼睛</span></div>
+    <div><strong>4–6</strong><span>场晚会，大脑每晚开一次</span></div>
+  </div>
+  <a class="hero-scroll" href="#toc">下滑，入夜 ↓</a>
+</header>
+
+<!-- ============ 目录 ============ -->
+<nav class="toc" id="toc">
+  <h2>参 观 指 南</h2>
+  <ol>
+    <li><a href="#ex1"><span>壹</span><div>最早的床<em>守夜、轮班与脆弱</em></div></a></li>
+    <li><a href="#ex2"><span>贰</span><div>分段的夜晚<em>一夜睡两次是正常的</em></div></a></li>
+    <li><a href="#ex3"><span>叁</span><div>卧室<em>人类最新的房间</em></div></a></li>
+    <li><a href="#ex4"><span>肆</span><div>不熄的灯<em>电如何买断了夜晚</em></div></a></li>
+    <li><a href="#ex5"><span>伍</span><div>夜晚的地图<em>REM 与睡眠的建筑</em></div></a></li>
+    <li><a href="#dream"><span>奏</span><div>梦国的来信<em>间奏曲</em></div></a></li>
+    <li><a href="#ex6"><span>陆</span><div>诊所<em>当睡觉变成治疗</em></div></a></li>
+    <li><a href="#ex7"><span>柒</span><div>睡眠的不平等<em>谁有权整夜安睡</em></div></a></li>
+  </ol>
+</nav>
+
+<main class="wrap">
+
+  <!-- ============ 展品一 ============ -->
+  <section class="exhibit" id="ex1">
+    <div class="exhibit-head">
+      <span class="exhibit-no">展品 壹</span>
+      <h2>最早的床</h2>
+      <p class="exhibit-lede">睡眠，从来就不是一件私密的事。</p>
+    </div>
+    <div class="exhibit-body">
+      <p>先说一个反直觉的事实：<strong>睡觉是一件很危险的事</strong>。一个睡着的人几乎失去全部防御——看不清捕食者，听不见靠近的脚步，也逃不掉。可偏偏从老鼠到大象、从鸟类到人类，几乎所有哺乳动物都要睡觉。演化没有淘汰这个习惯，说明它一定换回了什么更重要的东西。直到今天，科学家仍在为"我们到底为什么睡觉"争吵：有人说是为了整理记忆，有人说是为了清除大脑的代谢废物，也有人认为这只是一个古老遗产的副产品。</p>
+      <p>对早期人类来说，睡觉还有一个更现实的问题：<strong>不能所有人都一起睡</strong>。人类学家对非洲一些狩猎采集群落（如!Xun 人、哈扎人）的田野观察发现，他们的睡眠是<em>轮班制</em>的——夜里总有人醒着守夜，其他人则睡下、醒来、再睡下，整晚断断续续。所谓"一觉睡到大天亮"，其实是现代人才享有的奢侈品。我们的祖先更像一支露营的军队：篝火不灭，总有人睁着眼。</p>
+
+      <figure class="object">
+        <svg viewBox="0 0 600 200" role="img" aria-label="篝火与守夜">
+          <g stroke="#e6b455" stroke-width="2" fill="none" stroke-linecap="round">
+            <!-- 月亮 -->
+            <circle cx="520" cy="46" r="18" stroke="#9db4d0"/>
+            <!-- 星星 -->
+            <circle cx="80" cy="40" r="1.6" fill="#cdd8ea" stroke="none"/>
+            <circle cx="180" cy="26" r="1.3" fill="#cdd8ea" stroke="none"/>
+            <circle cx="300" cy="50" r="1.5" fill="#cdd8ea" stroke="none"/>
+            <circle cx="420" cy="30" r="1.3" fill="#cdd8ea" stroke="none"/>
+            <!-- 篝火 -->
+            <path d="M300 150 q-14 -22 0 -40 q14 18 0 40 Z" fill="rgba(230,180,85,.25)"/>
+            <path d="M288 152 L312 152 M292 158 L308 158" stroke="#b98f3e"/>
+            <path d="M282 150 q18 -8 36 0" stroke="#b98f3e"/>
+            <!-- 睡着的人（弧线） -->
+            <path d="M150 158 q30 -18 60 0" stroke="#9db4d0"/>
+            <path d="M390 158 q30 -18 60 0" stroke="#9db4d0"/>
+            <!-- 守夜的人（坐起） -->
+            <path d="M220 160 q10 -34 26 -34 q14 0 16 20" stroke="#e6b455"/>
+            <circle cx="246" cy="118" r="9" stroke="#e6b455"/>
+          </g>
+        </svg>
+        <figcaption>复原想象：篝火、轮班守夜，与轮流入睡的营地（示意）</figcaption>
+      </figure>
+
+      <aside class="note">
+        <span class="note-tag">守夜人笔记</span>
+        <p>"守夜"可能是人类最古老职业之一。直到电灯时代之前，欧洲城市仍有更夫（night watchman）提灯巡街，敲梆报时、报告火警。他们守护的，正是所有人放下警惕的那几个小时。</p>
+      </aside>
+
+      <p>考古学家在旧石器时代遗址里发现过灰烬坑、可能用作睡铺的凹坑和堆放的枝干，但"床"作为一件家具出现得很晚。在漫长的岁月里，人类的睡处更接近于一堆干草、一处岩台、一段倒木——<strong>我们不是睡在床里，而是睡在火堆的余温旁边</strong>。睡眠的历史，首先是一部"如何在一个不安全的世界里放心闭眼"的历史。</p>
+
+      <p class="source"><b>延伸阅读</b> · 关于狩猎采集者睡眠的田野记录散见于人类学研究；"睡眠为何存在"仍是开放问题，可参看 Matthew Walker《我们为什么睡觉》（其中部分论断在学界有争议）。</p>
+    </div>
+  </section>
+
+  <div class="divider">✦ ✦ ✦</div>
+
+  <!-- ============ 展品二 ============ -->
+  <section class="exhibit" id="ex2">
+    <div class="exhibit-head">
+      <span class="exhibit-no">展品 贰</span>
+      <h2>分段的夜晚</h2>
+      <p class="exhibit-lede">在电灯之前，一夜要睡两次，中间醒来的你一个人名正言顺地活着。</p>
+    </div>
+    <div class="exhibit-body">
+      <p>历史学家罗杰·埃克奇（Roger Ekirch）在《夜晚的终结》（<i>At Day's Close</i>，2005）里梳理了五百多年的日记、病历、教会档案和诉讼记录，得出一个颠覆常识的结论：<strong>工业化之前，欧洲人普遍把夜睡眠成两段</strong>。天一擦黑就上床，睡"第一觉"（first sleep）；午夜前后自然醒来，清醒一个小时左右；然后再睡"第二觉"（second sleep），直到天亮。</p>
+      <p>那段"中间醒来的时间"并不让人焦虑，反而被安排得满满当当：做祷告、写信、聊天、构思、办事，甚至亲密。中世纪修道院每天深夜的"晨祷课"（Matins）会把修士们从床上叫起来，等于整个社会都在为夜间清醒提供正当理由。英语里的 <i>bedtime</i>，最早指的其实就是"第一觉"。</p>
+
+      <blockquote>
+        "在电的时代之前，夜间清醒不是失眠，而是一种被广泛接受的生命节律。"
+        <footer>—— 概括自罗杰·埃克奇《夜晚的终结》</footer>
+      </blockquote>
+
+      <p>这种"分段睡眠"是怎么消失的？埃克奇把账算给了19世纪：城市化、工厂钟点纪律、照明改善，让睡眠逐渐被压缩成一整块。到了20世纪，"半夜醒来"被重新定义为失眠的症状，而不是正常现象。今天许多人在凌晨三点睁开眼时焦虑不已，以为自己出了问题——<em>从历史上看，你只是退化得还不够彻底</em>。</p>
+
+      <figure class="object">
+        <figcaption style="margin:0 0 18px">拖动切换：两种夜晚</figcaption>
+        <div class="night-switch">
+          <button id="btnOld" class="active">电灯之前 · 约1800年</button>
+          <button id="btnNew">电灯时代 · 今天</button>
+        </div>
+        <div class="night-track" id="nightTrack"></div>
+        <div class="night-axis"><span>18时</span><span>21时</span><span>0时</span><span>3时</span><span>6时</span></div>
+        <p class="night-caption" id="nightCaption"></p>
+      </figure>
+
+      <p class="source"><b>依据</b> · Roger Ekirch, <i>At Day's Close: Night in Times Past</i> (2005)；20世纪睡眠研究（如 Nathaniel Kleitman）也注意到分段睡眠并未绝迹。</p>
+    </div>
+  </section>
+
+  <div class="divider">✦ ✦ ✦</div>
+
+  <!-- ============ 展品三 ============ -->
+  <section class="exhibit" id="ex3">
+    <div class="exhibit-head">
+      <span class="exhibit-no">展品 叁</span>
+      <h2>卧室</h2>
+      <p class="exhibit-lede">一扇能关上的门后放一张床——这是人类最新的房间。</p>
+    </div>
+    <div class="exhibit-body">
+      <p>"睡觉的地方"古已有之，但"一个人、在一间能锁门的房间里睡觉"是近代产物。中世纪的欧洲人往往全家、仆役甚至牲畜同处一室，床是昂贵的、可搬走的箱子（白天当坐具和储物柜）；穷人干脆睡在稻草上。古罗马人有木床，古埃及的床已带编织绳床面，但"私密"迟迟没有到来。</p>
+      <p>卧室的萌芽出现在宫廷。法语里卧室叫 <i>chambre à coucher</i>（用来睡觉的房间），以区别于会客的"大房间"（grande chambre）。在路易十四的凡尔赛宫，<strong>国王的睡眠是一场公开仪式</strong>：他的起床（grand lever）和就寝（petit lever）都有贵族围观列席，能目睹国王睁眼是一种荣幸。对君主来说，睡眠恰恰是最不私人的事。</p>
+      <p>真正的普及要等到19—20世纪：铁床量产、中产住宅定型，卧室才成为普通家庭的标配。与此同时，床的意义被不断改写——弗洛伊德把躺椅搬进诊室，让"躺着说话"成为精神分析的图腾；床垫广告开始许诺"世上最好的睡眠"；到21世纪，智能床垫又学会记录你的每一次翻身。<strong>我们越来越少地独处，却越来越多地单独睡觉。</strong></p>
+
+      <figure class="object">
+        <svg viewBox="0 0 600 180" role="img" aria-label="一张床">
+          <g stroke="#9db4d0" stroke-width="2" fill="none" stroke-linecap="round">
+            <path d="M80 130 L80 60 L520 60 L520 130"/>
+            <path d="M80 130 L520 130"/>
+            <path d="M80 60 L80 40 M520 60 L520 40"/>
+            <rect x="100" y="72" width="120" height="34" rx="8" stroke="#e6b455"/>
+            <path d="M240 106 L500 106" stroke="#e6b455" opacity=".6"/>
+            <path d="M80 130 L80 150 M520 130 L520 150"/>
+          </g>
+        </svg>
+        <figcaption>床：从箱柜、木榻到智能床垫（示意）</figcaption>
+      </figure>
+
+      <aside class="note">
+        <span class="note-tag">守夜人笔记</span>
+        <p>漫画里那个表示睡觉的"Zzz"，是20世纪初美国连环画的发明，后来成了全世界通用的睡眠符号。打呼噜的"呼——噜——"被画成一串 Z，越睡越深，Z 越来越大。</p>
+      </aside>
+
+      <p class="source"><b>依据</b> · 关于宫廷起床仪式见凡尔赛宫廷研究；床具史可参看一般物质文化史著作。</p>
+    </div>
+  </section>
+
+  <div class="divider">✦ ✦ ✦</div>
+
+  <!-- ============ 展品四 ============ -->
+  <section class="exhibit" id="ex4">
+    <div class="exhibit-head">
+      <span class="exhibit-no">展品 肆</span>
+      <h2>不熄的灯</h2>
+      <p class="exhibit-lede">人类第一次亲手制造了黑夜，又亲手买断了它。</p>
+    </div>
+    <div class="exhibit-body">
+      <p>在电灯之前，"夜晚"不是一个可以选择的时段，而是一种不得不接受的处境。日落而息不是美德，而是无奈。燃气灯在19世纪初先把"傍晚"拉长给了富人；1882年，爱迪生在纽约点亮珍珠街电站，电灯开始把黑夜一寸寸地从地图上擦掉。<strong>从此，"熬夜"第一次成为一个真实的选项。</strong></p>
+      <p>有趣的是，电力先驱自己都是"少睡派"。爱迪生以每天只睡几个小时、白天小憩著称，还记录过用按压眼球制造"光幻视"、在半梦半醒间捕捉灵感实验；一个多世纪后，撒切尔夫人公开宣称自己只睡四个小时，成了政坛佳话。<em>"伟人像用得着睡觉吗"</em>——这种叙事把睡眠少包装成意志力的证据，至今仍在职场里流传。</p>
+      <p>20世纪的工厂与办公室用时钟重新组织了时间，"睡懒觉"渐渐成了道德缺陷，睡眠被重新框定为"必要的维护"而非自然状态。美国疾病控制与预防中心（CDC）的数据显示，约<strong>三分之一的成年人</strong>睡不够推荐时长；而夜间光照（即使闭着眼也能透过眼睑感知）会抑制褪黑素分泌，把生物钟往后拖。</p>
+
+      <figure class="object">
+        <svg viewBox="0 0 600 180" role="img" aria-label="灯泡">
+          <g stroke="#e6b455" stroke-width="2" fill="none" stroke-linecap="round">
+            <circle cx="300" cy="78" r="42"/>
+            <path d="M286 120 L314 120 M288 132 L312 132 M292 144 L308 144"/>
+            <path d="M300 52 q-10 14 0 26 q10 -12 0 -26"/>
+            <g stroke="#9db4d0" opacity=".8">
+              <path d="M300 18 L300 4 M352 30 L362 20 M248 30 L238 20 M366 78 L382 78 M234 78 L218 78"/>
+            </g>
+          </g>
+        </svg>
+        <figcaption>电灯：把"夜晚"从一种处境变成一种选择（示意）</figcaption>
+      </figure>
+
+      <aside class="note">
+        <span class="note-tag">守夜人笔记</span>
+        <p>英语里的"curfew"（宵禁）源自古法语 <i>couvre-feu</i>，意思是"盖火"——中世纪的命令：就寝前必须盖好炉火，防止夜火。后来它才演变成"夜间不得外出"。我们至今还在用"盖火"这个词，提醒自己和黑夜保持距离。</p>
+      </aside>
+
+      <p class="source"><b>依据</b> · 珍珠街电站1882年；爱迪生睡眠习惯见其档案与传记；CDC 睡眠时长数据；光与褪黑素见相关综述。</p>
+    </div>
+  </section>
+
+  <div class="divider">✦ ✦ ✦</div>
+
+  <!-- ============ 展品五 ============ -->
+  <section class="exhibit" id="ex5">
+    <div class="exhibit-head">
+      <span class="exhibit-no">展品 伍</span>
+      <h2>夜晚的地图</h2>
+      <p class="exhibit-lede">在很长的历史里，睡眠是意识地图上的一块空白。1930年代，人们才画上第一条线。</p>
+    </div>
+    <div class="exhibit-body">
+      <p>1929年，德国精神学家汉斯·伯格（Hans Berger）首次记录到人脑的电活动，脑电图（EEG）诞生。1930年代，研究者用它发现睡眠时大脑并不安静：会出现成串的<em>睡眠纺锤波</em>和特殊的 K 复合波。我们终于能"看见"睡觉时脑子里在发生什么。</p>
+      <p>真正的转折在1953年。芝加哥大学的研究生尤金·阿瑟林斯基（Eugene Aserinsky）和他的导师纳撒尼尔·克莱特曼（Nathaniel Kleitman）注意到，睡眠中会周期性地出现快速眼动，并且伴随着做梦。这篇发表在《科学》上的论文，把睡眠从一个"开关"变成了一张有结构的地图：<strong>非快速眼动（N1、N2、N3）与快速眼动（REM）交替，每晚循环约90分钟，重复4—6次。</strong>前半夜以深睡（N3）为主，后半夜 REM 越来越长。</p>
+
+      <figure class="object">
+        <div class="hypnogram-box">
+          <svg id="hypnogram" viewBox="0 0 640 240" role="img" aria-label="睡眠结构图"></svg>
+        </div>
+        <figcaption>一夜的睡眠结构图（hypnogram）：从清醒沉入深睡，再浮向 REM，循环往复（示意）</figcaption>
+      </figure>
+
+      <p>这张地图改变了我们对睡眠的理解。深睡期与身体修复、生长激素分泌和记忆巩固有关；动物实验观察到，海马体会在睡眠中"回放"白天走过的路径。REM 期则与梦境和情绪处理相连——一些睡眠研究者把 REM 称为<em>"夜间的心理治疗"</em>：它在去甲肾上腺素几乎停分泌的"安全化学环境"里，重新加工白天的情绪记忆。2013年，科学家又发现"类淋巴系统"（glymphatic）在睡眠中更活跃，负责冲走大脑的代谢废物，包括与阿尔茨海默病相关的β-淀粉样蛋白。</p>
+
+      <aside class="note">
+        <span class="note-tag">守夜人笔记</span>
+        <p>1964年，17岁的兰迪·加德纳（Randy Gardner）为了打破纪录，在研究人员记录下清醒了约11天（264小时）。他事后出现短暂的注意力和言语问题，但睡几觉后基本恢复。这个非正式纪录至今没人正式打破——因为没人愿意再试一次。</p>
+      </aside>
+
+      <p>关于"我们为什么睡觉"，争论仍在继续：记忆巩固、能量代谢、免疫、废物清除……每个理论都能解释一部分，却都没有通吃。也许睡眠和意识本身一样，是我们尚未完全理解的礼物。<strong>每晚安睡，都是大脑在做一件你醒着时永远看不见的事。</strong></p>
+
+      <p class="source"><b>依据</b> · Aserinsky &amp; Kleitman, <i>Science</i> (1953)；Xie et al., <i>Science</i> (2013，类淋巴系统)； Berger 脑电图 (1929)。</p>
+    </div>
+  </section>
+
+  <div class="divider">✦ ✦ ✦</div>
+
+  <!-- ============ 间奏：梦国 ============ -->
+  <section class="exhibit interlude" id="dream">
+    <div class="exhibit-head">
+      <span class="exhibit-no">间奏曲</span>
+      <h2>梦国的来信</h2>
+      <p class="exhibit-lede">如果睡眠有邮差，他每晚都会出发。以下是签收的一些信。</p>
+    </div>
+    <div class="exhibit-body">
+      <p>在古希腊，"到神庙里睡觉"是一种正经的就医方式。病人会夜宿阿斯克勒庇俄斯神庙的"圣睡"之室（abaton），期待神在梦里显灵、开出药方——这种"神启梦"（incubation）在古代地中海世界相当普遍。中国《周礼》里也设有"占梦"一职，专门替君王解释梦的吉凶。梦，曾经是被严肃对待的公共事务。</p>
+      <p>后来，梦逐渐被赶进私人领域，但它偶尔还是会越狱——以最著名的灵感名义。</p>
+
+      <div class="dream-grid">
+        <div class="dream-card">
+          <h4>凯库勒与蛇</h4>
+          <p>化学家凯库勒后来自述，苯的环形结构是在打盹时一条"咬住自己尾巴的蛇"浮现眼前后想通的。无论真假，它成了"梦境灵感"最经典的证词。</p>
+        </div>
+        <div class="dream-card">
+          <h4>《Yesterday》的旋律</h4>
+          <p>保罗·麦卡特尼说，披头士名曲《Yesterday》的完整旋律是在梦里听到的，醒来赶紧摸到钢琴记下，最初连词都还没想好，只填了"Scrambled Eggs"。</p>
+        </div>
+        <div class="dream-card">
+          <h4>玛丽·雪莱的"苍白学生"</h4>
+          <p>她回忆，1814年病中做了一个梦：一位"修习邪术的苍白学生"跪在他刚造出的造物旁边——这被许多人视为《弗兰肯斯坦》的起点。</p>
+        </div>
+        <div class="dream-card">
+          <h4>缝纫机的针眼</h4>
+          <p>伊莱亚斯·豪据其自述，梦中被俘，看见土著长矛的尖端有一个孔，由此悟出缝纫机的针眼应开在针尖而非针尾。</p>
+        </div>
+        <div class="dream-card">
+          <h4>门捷列夫的元素表</h4>
+          <p>传说他在半睡半醒间看见元素周期表自动排列成形。这个故事的细节已难考证，但它太符合人们对"天才的馈赠"的想象。</p>
+        </div>
+        <div class="dream-card">
+          <h4>达·芬奇的"多相睡眠"</h4>
+          <p>流传最广的说法：达·芬奇每4小时睡20分钟，把一生切成若干段。没有文本证据，但它一直是"高效睡眠"神话的鼻祖。</p>
+        </div>
+      </div>
+
+      <p>梦也有它令人不安的一面。<strong>睡眠瘫痪</strong>——人在 REM 期肌肉张力几乎消失，若在醒来前后"卡"在这个状态里，就会动弹不得、还可能看见幻觉。世界各地几乎都有对应的传说：中国叫"鬼压床"，德国民间有压在胸口的女妖 <i>Mare</i>（nightmare 的词源），纽芬兰的"老巫婆"（Old Hag）、日本的"金缚り"（kanashibari）……在科学到来之前，人们只能为自己的睡瘫找一个名字。</p>
+
+      <figure class="object">
+        <svg viewBox="0 0 600 160" role="img" aria-label="梦的泡泡">
+          <g stroke="#9db4d0" stroke-width="2" fill="none" stroke-linecap="round">
+            <circle cx="180" cy="100" r="8"/>
+            <circle cx="220" cy="76" r="12"/>
+            <ellipse cx="300" cy="60" rx="70" ry="34" stroke="#e6b455"/>
+            <path d="M280 60 q20 -14 40 0" stroke="#e6b455"/>
+            <circle cx="288" cy="54" r="2" fill="#e6b455" stroke="none"/>
+            <circle cx="312" cy="54" r="2" fill="#e6b455" stroke="none"/>
+            <path d="M290 70 q10 8 20 0" stroke="#e6b455"/>
+            <circle cx="400" cy="40" r="1.6" fill="#cdd8ea" stroke="none"/>
+            <circle cx="440" cy="70" r="1.4" fill="#cdd8ea" stroke="none"/>
+            <circle cx="380" cy="96" r="1.5" fill="#cdd8ea" stroke="none"/>
+          </g>
+        </svg>
+        <figcaption>一串气泡，一封来自梦国的信（示意）</figcaption>
+      </figure>
+
+      <p class="source"><b>依据</b> · 神庙"圣睡"见古典医学史；占梦见《周礼》；梦的轶事多属"据称/传说"，学界对细节存疑；睡眠瘫痪为 REM 张力残留所致。</p>
+    </div>
+  </section>
+
+  <div class="divider">✦ ✦ ✦</div>
+
+  <!-- ============ 展品六 ============ -->
+  <section class="exhibit" id="ex6">
+    <div class="exhibit-head">
+      <span class="exhibit-no">展品 陆</span>
+      <h2>诊所</h2>
+      <p class="exhibit-lede">当睡觉从一种状态变成一个待解决的问题，诊所就诞生了。</p>
+    </div>
+    <div class="exhibit-body">
+      <p>20世纪初，在安定类药物之前，先有巴比妥类——1903年上市的"佛那罗"（Veronal）让"药片助眠"成为可能，也带来了依赖的阴影。1960年代，以安定（地西泮）为代表的镇静催眠药接棒，1980—90年代又有了唑吡坦（zolpidem）等"Z药"。与此同时，1958年科学家从松果体里分离出<em>褪黑素</em>——这个被笛卡尔称为"灵魂坐席"的腺体，最终被发现分泌的是"黑夜的激素"：光线一暗，它就升高，告诉身体该睡了。</p>
+      <p>诊断也在专业化。多导睡眠图（PSG）——整夜贴满电极，记录脑电、眼电、肌电——成了金标准；睡眠医学在20世纪后半叶成为专科。而治疗失眠的一线手段，如今被公认不是药，而是<strong>失眠的认知行为疗法（CBT-I）</strong>：限制卧床时间、重建床与睡意的联结、处理对失眠的恐惧。它起效慢一点，却更持久。</p>
+
+      <figure class="object">
+        <svg viewBox="0 0 600 150" role="img" aria-label="药丸">
+          <g stroke="#e6b455" stroke-width="2" fill="none" stroke-linecap="round">
+            <rect x="200" y="55" width="200" height="44" rx="22"/>
+            <path d="M300 55 L300 99"/>
+            <path d="M300 55 a22 22 0 0 1 0 44 Z" fill="rgba(230,180,85,.18)" stroke="none"/>
+            <circle cx="150" cy="40" r="1.6" fill="#cdd8ea" stroke="none"/>
+            <circle cx="470" cy="110" r="1.4" fill="#cdd8ea" stroke="none"/>
+          </g>
+        </svg>
+        <figcaption>从巴比妥到褪黑素：睡眠被装进了药瓶（示意）</figcaption>
+      </figure>
+
+      <p>但故事没有停在"治失眠"。进入21世纪，可穿戴设备把睡眠变成了一项可评分的指标——深睡多少分钟、REM 占比、"睡眠评分"。2017年，研究者给这种新的焦虑起了名字：<strong>数字失眠症（orthosomnia）</strong>——有人为了拿到"完美睡眠数据"反而越睡越差。当睡眠被量化、被排名、被优化，它离"放松地睡去"也越来越远。</p>
+
+      <aside class="note">
+        <span class="note-tag">守夜人笔记</span>
+        <p>笛卡尔认为松果体是"灵魂与身体交会的唯一座位"，因为它是一颗、不成对。几百年后，这个"灵魂的座位"被证明主要负责分泌褪黑素——灵魂没住在那儿，住在那儿的是夜晚。</p>
+      </aside>
+
+      <p class="source"><b>依据</b> · 褪黑素分离：Lerner et al. (1958)；CBT-I 为现行失眠一线治疗（见各国睡眠指南）；orthosomnia：Baron et al., <i>Sleep Health</i> (2017)。</p>
+    </div>
+  </section>
+
+  <div class="divider">✦ ✦ ✦</div>
+
+  <!-- ============ 展品七 ============ -->
+  <section class="exhibit" id="ex7">
+    <div class="exhibit-head">
+      <span class="exhibit-no">展品 柒</span>
+      <h2>睡眠的不平等</h2>
+      <p class="exhibit-lede">睡眠是最平等的本能，也是最不平等的特权。</p>
+    </div>
+    <div class="exhibit-body">
+      <p>"睡够觉"听起来是每个人的事，其实它取决于你住在哪、做什么工作、挣多少钱。19世纪以来，"八小时工作、八小时休息"的口号从工厂谈判桌走向立法——罗伯特·欧文在1817年喊出这句话，后来它成了国际劳动节旗号的一部分。<strong>睡眠权，从来是和时间、劳动绑在一起的。</strong></p>
+      <p>对轮班工作者来说，夜晚不是休息，而是战场。护士、工厂夜班、安保、应急人员长期在深夜工作、白天补觉，生物钟被反复撕扯。2019年，国际癌症研究机构（IARC）把"夜班工作"列为<strong>2A类"可能致癌"</strong>因素。流行病学家罗嫩贝格（Roenneberg）则用"社会时差"（social jetlag）描述周末补觉时，身体钟与钟表时间错位带来的慢性疲惫。</p>
+      <p>更隐蔽的不平等发生在空间里：临街的房子比深巷更吵，租住者比业主更睡不好；而露宿者面对的是另一重问题——许多城市在长椅上装扶手、装尖刺、分成不能躺的窄段，被称作"防御性建筑"。<em>连"能安全地睡着"都成了一种需要争取的东西。</em></p>
+
+      <figure class="object">
+        <svg viewBox="0 0 600 160" role="img" aria-label="凌晨的钟">
+          <g stroke="#9db4d0" stroke-width="2" fill="none" stroke-linecap="round">
+            <circle cx="300" cy="80" r="52"/>
+            <path d="M300 80 L300 46 M300 80 L322 96"/>
+            <circle cx="300" cy="80" r="3" fill="#e6b455" stroke="none"/>
+            <path d="M300 22 L300 30 M358 80 L350 80 M300 138 L300 130 M242 80 L250 80" stroke="#e6b455" opacity=".7"/>
+          </g>
+        </svg>
+        <figcaption>凌晨三点：有人刚下班，有人正要起床（示意）</figcaption>
+      </figure>
+
+      <aside class="note">
+        <span class="note-tag">守夜人笔记</span>
+        <p>社会学家霍克希尔德在《第二轮班》（1989）里指出：许多有工作的人下班后还要承担家务与照护，等于上了"第二班"。调查显示女性报告的睡眠问题更多，往往与这种双重负担有关。</p>
+      </aside>
+
+      <p>所以，睡眠史也是一部权力史：<strong>谁决定你几点睡、能不能睡、睡得好不好。</strong>从工厂的汽笛到办公室的邮件提醒，从城市的灯光到床头的评分 App，我们从未真正拥有过自己的夜晚——我们只是与它讨价还价。下一次关灯时，也许值得想一想：这一晚安稳的觉，是谁替你守住的？</p>
+
+      <p class="source"><b>依据</b> · IARC 2019 年关于夜班工作的评估；Roenneberg"社会时差"概念；Hochschild《The Second Shift》(1989)。</p>
+    </div>
+  </section>
+
+  <!-- ============ 尾声 ============ -->
+  <section class="epilogue">
+    <h2>晚安</h2>
+    <p>每一晚，我们都要练习一次小小的死亡，和一次小小的重生。关掉灯，把身体交给一张床，把意识交给一场不记得的电影——这在人类的全部历史里，都算是一种奇迹。</p>
+    <p>这座博物馆没有闭馆时间。它每晚打烊，每晚重新开门。</p>
+    <button class="lights-btn" id="lightsBtn">熄 灯</button>
+  </section>
+
+</main>
+
+<footer>
+  <p><b>睡眠：人类最私下的历史</b> · 网页工厂 · 工位 JZ</p>
+  <p>本页为独立单文件网页，无外部依赖。史实以正文标注之著作为主，轶事类内容已注明"传说/据称"。</p>
+</footer>
+
+<!-- 熄灯遮罩 -->
+<div class="darkout" id="darkout">
+  <div class="moon-big" aria-hidden="true"></div>
+  <p>晚安。明晚见。</p>
+  <button id="lightsBack">点灯</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 星空 ---------- */
+  var starsEl = document.getElementById('stars');
+  var N = 90;
+  for(var i=0;i<N;i++){
+    var s=document.createElement('div');
+    s.className='star';
+    var size=Math.random()*2+0.6;
+    s.style.width=size+'px';
+    s.style.height=size+'px';
+    s.style.left=(Math.random()*100)+'%';
+    s.style.top=(Math.random()*100)+'%';
+    s.style.setProperty('--d',(Math.random()*4+2.5)+'s');
+    s.style.animationDelay=(Math.random()*5)+'s';
+    starsEl.appendChild(s);
+  }
+
+  /* ---------- 进度条 ---------- */
+  var bar=document.getElementById('progressBar');
+  function onScroll(){
+    var h=document.documentElement;
+    var max=h.scrollHeight-h.clientHeight;
+    var p=max>0?(h.scrollTop/max):0;
+    bar.style.width=(p*100)+'%';
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});
+  onScroll();
+
+  /* ---------- 滚动显现 ---------- */
+  var exhibits=document.querySelectorAll('.exhibit');
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target);}
+      });
+    },{threshold:0.08});
+    exhibits.forEach(function(el){io.observe(el);});
+  }else{
+    exhibits.forEach(function(el){el.classList.add('visible');});
+  }
+
+  /* ---------- 分段夜晚交互 ---------- */
+  var track=document.getElementById('nightTrack');
+  var caption=document.getElementById('nightCaption');
+  var btnOld=document.getElementById('btnOld');
+  var btnNew=document.getElementById('btnNew');
+  var START=18, SPAN=12; // 18:00 -> 06:00 (次日)
+  var modes={
+    old:{
+      segs:[
+        {a:19,b:21.5,type:'sleep',label:'第一觉'},
+        {a:21.5,b:22.5,type:'awake',label:'清醒'},
+        {a:22.5,b:29,type:'sleep',label:'第二觉'}
+      ],
+      cap:'约1800年：天一黑就睡第一觉，午夜醒来活动一阵，再睡第二觉。夜里醒着，是正常的一部分。'
+    },
+    new:{
+      segs:[
+        {a:23,b:29,type:'sleep',label:'一整觉'}
+      ],
+      cap:'今天：睡眠被压缩成一整块，从深夜到清晨。半夜醒来，则常被当作需要解决的问题。'
+    }
+  };
+  function render(mode){
+    track.innerHTML='';
+    var segs=modes[mode].segs;
+    segs.forEach(function(sg){
+      var d=document.createElement('div');
+      d.className='seg '+sg.type;
+      var left=((sg.a-START)/SPAN)*100;
+      var w=((sg.b-sg.a)/SPAN)*100;
+      d.style.left=left+'%';
+      d.style.width=w+'%';
+      d.textContent=sg.label;
+      track.appendChild(d);
+    });
+    caption.textContent=modes[mode].cap;
+  }
+  btnOld.addEventListener('click',function(){btnOld.classList.add('active');btnNew.classList.remove('active');render('old');});
+  btnNew.addEventListener('click',function(){btnNew.classList.add('active');btnOld.classList.remove('active');render('new');});
+  render('old');
+
+  /* ---------- 睡眠结构图（hypnogram） ---------- */
+  var svg=document.getElementById('hypnogram');
+  // 阶段：0清醒 1REM 2N1 3N2 4N3
+  var data=[
+    [0,0],[0.2,0],[0.4,2],[0.6,3],[0.9,4],[1.3,4],[1.5,3],[1.7,1],
+    [2.0,2],[2.3,3],[2.6,4],[2.9,3],[3.2,1],[3.5,2],[3.8,1],
+    [4.2,2],[4.5,3],[4.8,1],[5.2,2],[5.5,1],[5.9,2],[6.2,1],
+    [6.6,2],[6.9,0],[7.4,0]
+  ];
+  var W=640,H=240,padL=46,padR=14,padT=18,padB=26;
+  var levels=['清醒','REM','N1','N2','N3'];
+  function yOf(stage){
+    var top=padT+6, bottom=H-padB-6;
+    return top+(stage/4)*(bottom-top);
+  }
+  function xOf(h){ return padL+(h/7.4)*(W-padL-padR); }
+
+  // 网格与标签
+  var gridNS='';
+  for(var g=0; g<5; g++){
+    var y=yOf(g);
+    gridNS+='<line class="hy-grid" x1="'+padL+'" y1="'+y+'" x2="'+(W-padR)+'" y2="'+y+'"/>';
+    gridNS+='<text class="hy-label" x="'+(padL-8)+'" y="'+(y+4)+'" text-anchor="end">'+levels[g]+'</text>';
+  }
+  for(var t=0;t<=7;t++){
+    var x=xOf(t);
+    gridNS+='<line class="hy-grid" x1="'+x+'" y1="'+padT+'" x2="'+x+'" y2="'+(H-padB)+'"/>';
+    gridNS+='<text class="hy-label" x="'+x+'" y="'+(H-8)+'" text-anchor="middle">'+t+'h</text>';
+  }
+
+  // 阶梯路径
+  var dPath='';
+  for(var k=0;k<data.length;k++){
+    var hh=data[k][0], st=data[k][1];
+    var x=xOf(hh), y=yOf(st);
+    if(k===0){ dPath+='M'+x+' '+y; }
+    else{
+      var ph=data[k-1][0], py=yOf(data[k-1][1]);
+      dPath+=' L'+x+' '+py+' L'+x+' '+y; // 阶梯
+    }
+  }
+  svg.innerHTML=gridNS+'<path id="hyPath" class="hy-line" d="'+dPath+'"/>';
+
+  // 动画：进入视口时描边
+  var hyPath=document.getElementById('hyPath');
+  var len=hyPath.getTotalLength();
+  hyPath.style.strokeDasharray=len;
+  hyPath.style.strokeDashoffset=len;
+  hyPath.style.transition='stroke-dashoffset 3s ease';
+  var hypDone=false;
+  if('IntersectionObserver' in window){
+    var io2=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting && !hypDone){
+          hypDone=true;
+          requestAnimationFrame(function(){ hyPath.style.strokeDashoffset='0'; });
+          io2.disconnect();
+        }
+      });
+    },{threshold:0.2});
+    io2.observe(svg);
+  }else{
+    hyPath.style.strokeDashoffset='0';
+  }
+
+  /* ---------- 熄灯 ---------- */
+  var darkout=document.getElementById('darkout');
+  document.getElementById('lightsBtn').addEventListener('click',function(){
+    darkout.classList.add('on');
+  });
+  document.getElementById('lightsBack').addEventListener('click',function(){
+    darkout.classList.remove('on');
+  });
+
+})();
+</script>
+</body>
+</html>

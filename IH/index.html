@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="一个关于张衡候风地动仪的互动网页：八龙八蛙、陇西轶事、仪器原理，直到今天仍在滚动的大地的声音。">
+<title>龙口落球 · 张衡的候风地动仪</title>
+<style>
+:root{
+  --bg:#141009;
+  --panel:#201a12;
+  --line:#3a2f1e;
+  --bronze:#c8a24a;
+  --bronze-hi:#e6c87a;
+  --bronze-dim:#8a6d33;
+  --ink:#ecdfc2;
+  --muted:#a5946f;
+  --seal:#a83a28;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  line-height:1.95;
+  letter-spacing:.02em;
+  overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(1100px 560px at 50% -8%, rgba(200,162,74,.10), transparent 62%),
+    radial-gradient(900px 520px at 88% 112%, rgba(124,138,92,.07), transparent 60%);
+}
+::selection{background:rgba(200,162,74,.35)}
+
+/* ---------- 进度条与导航 ---------- */
+#progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:60;
+  background:linear-gradient(90deg,var(--bronze-dim),var(--bronze-hi));}
+.nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:1.2rem;
+  padding:.65rem clamp(1rem,4vw,2.5rem);
+  background:rgba(20,16,9,.85);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);}
+.nav .brand{font-weight:800;color:var(--bronze-hi);letter-spacing:.16em;white-space:nowrap;font-size:.98rem}
+.nav nav{display:flex;gap:1.05rem;flex-wrap:wrap;margin-left:auto}
+.nav a{color:var(--muted);text-decoration:none;font-size:.9rem;letter-spacing:.1em;transition:color .2s}
+.nav a:hover{color:var(--bronze-hi)}
+
+/* ---------- 序 ---------- */
+.hero{position:relative;min-height:92vh;display:flex;flex-direction:column;justify-content:center;
+  align-items:center;text-align:center;padding:6rem 1.5rem 4.5rem;overflow:hidden}
+.hero .ring{position:absolute;width:min(72vmin,580px);height:min(72vmin,580px);
+  border:1px dashed rgba(200,162,74,.30);border-radius:50%;
+  animation:spin 90s linear infinite;pointer-events:none}
+.hero .ring::after{content:"";position:absolute;inset:26px;border:1px solid rgba(200,162,74,.14);border-radius:50%}
+@keyframes spin{to{transform:rotate(360deg)}}
+.eyebrow{color:var(--bronze);letter-spacing:.5em;text-indent:.5em;font-size:.85rem;margin-bottom:1.7rem}
+.hero h1{font-size:clamp(2.6rem,8vw,5rem);font-weight:900;letter-spacing:.12em;
+  text-shadow:0 0 44px rgba(200,162,74,.28)}
+.hero .sub{margin-top:1.2rem;color:var(--muted);font-size:clamp(1rem,2.4vw,1.25rem);letter-spacing:.22em}
+.hero .hook{margin-top:2.2rem;max-width:36em;opacity:.93}
+.stats{display:flex;gap:clamp(1.4rem,4vw,3.4rem);margin-top:2.8rem;flex-wrap:wrap;justify-content:center}
+.stat b{display:block;font-size:1.45rem;color:var(--bronze-hi);letter-spacing:.06em;font-weight:800}
+.stat span{font-size:.85rem;color:var(--muted);letter-spacing:.12em}
+.scrollhint{position:absolute;bottom:1.8rem;color:var(--muted);font-size:.85rem;letter-spacing:.34em;
+  animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+.seal{position:absolute;top:6.2rem;right:clamp(1rem,5vw,3.5rem);width:62px;height:62px;
+  background:var(--seal);color:#f6e8d8;display:flex;align-items:center;justify-content:center;
+  font-size:1.35rem;font-weight:700;writing-mode:vertical-rl;text-orientation:upright;letter-spacing:.18em;
+  transform:rotate(-6deg);border-radius:6px;
+  box-shadow:inset 0 0 0 2px rgba(246,232,216,.35),0 6px 18px rgba(0,0,0,.45);
+  user-select:none}
+
+/* ---------- 分隔 ---------- */
+.divider{display:flex;align-items:center;gap:1rem;max-width:1080px;margin:0 auto;
+  padding:0 clamp(1.2rem,4vw,2.5rem);color:var(--bronze-dim)}
+.divider::before,.divider::after{content:"";flex:1;height:1px;
+  background:linear-gradient(90deg,transparent,var(--line),transparent)}
+.divider i{font-style:normal;width:8px;height:8px;border:1px solid var(--bronze-dim);transform:rotate(45deg)}
+
+/* ---------- 章节 ---------- */
+.section{position:relative;max-width:1080px;margin:0 auto;
+  padding:5rem clamp(1.2rem,4vw,2.5rem);overflow:hidden}
+.wm{position:absolute;right:-1.5rem;top:.5rem;font-size:clamp(10rem,26vw,19rem);line-height:1;
+  color:var(--bronze);opacity:.05;font-weight:900;pointer-events:none;user-select:none;z-index:0}
+.section>.inner{position:relative;z-index:1}
+.kicker{display:inline-flex;align-items:center;gap:.8rem;color:var(--bronze);
+  font-size:.85rem;letter-spacing:.35em;margin-bottom:.9rem}
+.kicker::before{content:"";width:2.2rem;height:1px;background:var(--bronze-dim)}
+h2{font-size:clamp(1.6rem,4vw,2.3rem);letter-spacing:.1em;margin-bottom:1.6rem;font-weight:800}
+
+/* ---------- 引文 ---------- */
+.quote{border-left:3px solid var(--bronze-dim);
+  background:linear-gradient(90deg,rgba(200,162,74,.07),transparent);
+  padding:1.4rem 1.6rem;margin:1.6rem 0;font-size:1.06rem}
+.quote p+p{margin-top:.9rem}
+.quote .src{display:block;margin-top:.9rem;color:var(--muted);font-size:.85rem;letter-spacing:.12em}
+.trans{margin-top:1.4rem;opacity:.92}
+.note{margin-top:1.2rem;color:var(--muted);font-size:.9rem}
+
+/* ---------- 陇西轶事 ---------- */
+.story-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:2.5rem;align-items:start}
+@media(max-width:820px){.story-grid{grid-template-columns:1fr}}
+.story-step{display:none}
+.story-step.active{display:block;animation:fadein .6s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.story-step .day{color:var(--bronze);letter-spacing:.28em;font-size:.85rem;margin-bottom:.6rem}
+.story-step p{margin-bottom:1rem}
+.mini{display:flex;justify-content:center;padding:1.2rem;
+  background:rgba(200,162,74,.04);border:1px solid var(--line);border-radius:8px}
+.mini svg{width:100%;max-width:230px;height:auto}
+
+/* ---------- 按钮 ---------- */
+.btn{display:inline-block;margin-top:.9rem;margin-right:.7rem;padding:.55rem 1.5rem;
+  background:transparent;color:var(--bronze-hi);border:1px solid var(--bronze-dim);border-radius:3px;
+  font-family:inherit;font-size:.95rem;letter-spacing:.15em;cursor:pointer;transition:all .25s}
+.btn:hover{background:rgba(200,162,74,.12);border-color:var(--bronze)}
+
+/* ---------- 地动仪 ---------- */
+.device{background:radial-gradient(620px 300px at 50% 18%,rgba(200,162,74,.06),transparent),var(--panel);
+  border:1px solid var(--line);border-radius:10px;padding:clamp(.8rem,2.5vw,2rem);margin-top:1.6rem}
+.device svg{width:100%;height:auto;display:block}
+.device .tip{margin-top:.6rem;text-align:center;color:var(--muted);font-size:.85rem;letter-spacing:.1em}
+.dir-label{fill:var(--bronze);font-size:21px;text-anchor:middle;opacity:.85;letter-spacing:.05em;
+  font-family:"Noto Serif SC","Songti SC","SimSun",serif}
+.station{cursor:pointer}
+.station:hover .ball{filter:brightness(1.35)}
+.ball{fill:url(#dg-ball);stroke:#6b5220;stroke-width:1}
+.ball.fall{animation:dg-drop 1.15s cubic-bezier(.5,.02,.6,1) forwards}
+@keyframes dg-drop{
+  0%{transform:translateY(0)}
+  55%{transform:translateY(191px)}
+  70%{transform:translateY(163px)}
+  85%{transform:translateY(191px)}
+  100%{transform:translateY(191px)}
+}
+.mini-ball.fall{animation:dg-drop-mini 1s cubic-bezier(.5,.02,.6,1) forwards}
+@keyframes dg-drop-mini{
+  0%{transform:translateY(0)}
+  55%{transform:translateY(67px)}
+  72%{transform:translateY(56px)}
+  88%{transform:translateY(67px)}
+  100%{transform:translateY(67px)}
+}
+.toad.catch{animation:dg-catch .55s ease .55s;transform-box:fill-box;transform-origin:center}
+@keyframes dg-catch{0%,100%{transform:scale(1)}45%{transform:scale(1.14)}}
+.ripple{fill:none;stroke:var(--bronze-hi);stroke-width:2;opacity:0;
+  transform-box:fill-box;transform-origin:center}
+.ripple.on{animation:dg-ripple 1s ease-out .5s}
+@keyframes dg-ripple{0%{opacity:.85;transform:scale(.35)}100%{opacity:0;transform:scale(3.4)}}
+#quakeScene.shake{animation:dg-shake .6s ease-in-out}
+@keyframes dg-shake{
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-3px)}
+  40%{transform:translateX(3px)}
+  60%{transform:translateX(-2px)}
+  80%{transform:translateX(2px)}
+}
+.controls{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.4rem;align-items:center}
+.dir-btn{min-width:3.6rem;padding:.45rem .6rem;background:rgba(200,162,74,.06);
+  border:1px solid var(--line);color:var(--ink);border-radius:4px;font-family:inherit;
+  font-size:.95rem;letter-spacing:.05em;cursor:pointer;transition:all .2s}
+.dir-btn:hover{border-color:var(--bronze);color:var(--bronze-hi);background:rgba(200,162,74,.14)}
+.status{margin-top:1rem;color:var(--muted);min-height:1.9em;letter-spacing:.05em}
+.status b{color:var(--bronze-hi);font-weight:700}
+
+/* ---------- 卡片 ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.2rem;margin-top:1.8rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:1.4rem 1.5rem}
+.card h3{color:var(--bronze-hi);font-size:1.05rem;letter-spacing:.14em;margin-bottom:.7rem;font-weight:800}
+.card p{font-size:.95rem;opacity:.92}
+.card p+p{margin-top:.7rem}
+
+/* ---------- 张衡 ---------- */
+.facts{list-style:none;margin-top:.5rem}
+.facts li{padding:1rem 0;border-bottom:1px dashed var(--line);
+  display:grid;grid-template-columns:7.5em 1fr;gap:1rem}
+.facts li:last-child{border-bottom:none}
+.facts .k{color:var(--bronze);letter-spacing:.22em;white-space:nowrap}
+.coda{margin-top:2.4rem;padding:1.6rem 1.8rem;border:1px solid var(--line);border-radius:8px;
+  background:linear-gradient(135deg,rgba(200,162,74,.08),rgba(124,138,92,.05));font-size:1.05rem}
+
+/* ---------- 页脚 ---------- */
+footer{border-top:1px solid var(--line);margin:3rem auto 0;padding:2.4rem clamp(1.2rem,4vw,2.5rem) 3rem;
+  max-width:1080px;color:var(--muted);font-size:.88rem}
+footer p+p{margin-top:.6rem}
+footer .brandline{color:var(--bronze);letter-spacing:.2em;font-size:.8rem;margin-top:1.4rem}
+
+/* ---------- 入场 ---------- */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+.reveal.in{opacity:1;transform:none}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important}
+  .reveal{opacity:1;transform:none}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<!-- 共享图形：龙、蛤蟆、铜丸 -->
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+  <defs>
+    <linearGradient id="dg-bronze" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dcb763"/>
+      <stop offset="1" stop-color="#8a6a2e"/>
+    </linearGradient>
+    <linearGradient id="dg-bronze2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a3a878"/>
+      <stop offset="1" stop-color="#5c6b42"/>
+    </linearGradient>
+    <radialGradient id="dg-ball" cx="0.35" cy="0.3" r="0.95">
+      <stop offset="0" stop-color="#f6e0a2"/>
+      <stop offset="1" stop-color="#a87f33"/>
+    </radialGradient>
+
+    <!-- 龙头：朝下，口尖在局部 (0,0) 附近 -->
+    <g id="dg-dragon">
+      <path d="M -13 -50 C -27 -68, -7 -78, -2 -57" fill="none" stroke="url(#dg-bronze)" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M 13 -50 C 27 -68, 7 -78, 2 -57" fill="none" stroke="url(#dg-bronze)" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M -23 -40 Q -23 -54 -9 -54 L 9 -54 Q 23 -54 23 -40 L 15 -12 Q 15 -3 7 -3 L -7 -3 Q -15 -3 -15 -12 Z"
+            fill="url(#dg-bronze)" stroke="#5a431c" stroke-width="2"/>
+      <path d="M -16 -45 L -5 -41 M 16 -45 L 5 -41" stroke="#5a431c" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="-10" cy="-37" r="3.4" fill="#17110a"/>
+      <circle cx="10" cy="-37" r="3.4" fill="#17110a"/>
+      <ellipse cx="0" cy="-6" rx="7.5" ry="4.5" fill="#17110a"/>
+    </g>
+
+    <!-- 蛤蟆：仰头张口，口在局部 (0,-8) -->
+    <g id="dg-toad">
+      <ellipse cx="0" cy="8" rx="27" ry="16" fill="url(#dg-bronze2)" stroke="#4c5a3a" stroke-width="2"/>
+      <ellipse cx="0" cy="-8" rx="9.5" ry="6" fill="#17110a" stroke="#4c5a3a" stroke-width="1.5"/>
+      <circle cx="-14" cy="-14" r="5" fill="url(#dg-bronze2)" stroke="#4c5a3a" stroke-width="1.5"/>
+      <circle cx="14" cy="-14" r="5" fill="url(#dg-bronze2)" stroke="#4c5a3a" stroke-width="1.5"/>
+      <circle cx="-14" cy="-14" r="1.8" fill="#17110a"/>
+      <circle cx="14" cy="-14" r="1.8" fill="#17110a"/>
+    </g>
+  </defs>
+</svg>
+
+<header class="nav">
+  <span class="brand">龙口落球</span>
+  <nav>
+    <a href="#jizai">记载</a>
+    <a href="#longxi">陇西</a>
+    <a href="#longwa">龙蛙</a>
+    <a href="#zhangheng">张衡</a>
+    <a href="#jintian">今天</a>
+  </nav>
+</header>
+
+<!-- ============ 序 ============ -->
+<section class="hero">
+  <div class="ring" aria-hidden="true"></div>
+  <div class="seal" aria-hidden="true">平子</div>
+  <p class="eyebrow">公元一三二年 · 东汉 · 洛阳</p>
+  <h1>龙口落球</h1>
+  <p class="sub">张衡的候风地动仪 · 世上最早的地动仪器</p>
+  <p class="hook">那是一只不会说话的青铜巨尊。可当远方地动，它某条龙口里的铜丸便落进蛤蟆口中，
+    当啷一声——替一座城，先一步说出大地在哪个方向醒了过来。</p>
+  <div class="stats">
+    <div class="stat"><b>公元 132 年</b><span>造于东汉洛阳</span></div>
+    <div class="stat"><b>八龙八蛙</b><span>铜丸以候八方</span></div>
+    <div class="stat"><b>近 1900 年</b><span>落球的故事仍被传诵</span></div>
+  </div>
+  <p class="scrollhint">↓ 入 殿</p>
+</section>
+
+<div class="divider" aria-hidden="true"><i></i></div>
+
+<!-- ============ 一 · 纸上的记载 ============ -->
+<section class="section" id="jizai">
+  <span class="wm" aria-hidden="true">記</span>
+  <div class="inner reveal">
+    <p class="kicker">壹</p>
+    <h2>纸上的记载</h2>
+    <p>候风地动仪最早、也最可靠的记录，来自《后汉书·张衡传》。全文不长，却把它的形状、用法和一次著名的“误报”都写尽了。</p>
+    <div class="quote">
+      <p>“其牙机巧制，皆隐在尊中……员径八尺，合盖隆起，形似酒尊。”</p>
+      <p>“如有地动，尊则振龙，机发吐丸，而蟾蜍衔之。振声激扬，伺者因此觉知。”</p>
+      <p>“一龙发机，而七首不动……后数日驿至，果地震陇西，于是皆服其妙。”</p>
+      <span class="src">——《后汉书·张衡传》（南朝宋 · 范晔）</span>
+    </div>
+    <p class="trans">译成白话：机器机关都藏在尊中。如果发生地震，尊就振动，机关发动，龙口吐出铜丸，蛤蟆接住它，
+      声音激越清亮，守在一旁的人因此察觉。有一条龙的机关发动了，其余七条却纹丝不动——几天后驿站传来文书，
+      果然是陇西地震，于是众人都叹服它的精妙。</p>
+    <p class="note">《后汉书》成书于南朝宋，距张衡已三百余年，但这段文字成了后世一切复原与想象的起点。</p>
+  </div>
+</section>
+
+<div class="divider" aria-hidden="true"><i></i></div>
+
+<!-- ============ 二 · 一场迟到几天的确认 ============ -->
+<section class="section" id="longxi">
+  <span class="wm" aria-hidden="true">験</span>
+  <div class="inner reveal">
+    <p class="kicker">贰</p>
+    <h2>一场迟到几天的确认</h2>
+    <div class="story-grid">
+      <div>
+        <div class="story-step active" data-step="0">
+          <p class="day">洛阳 · 某日</p>
+          <p>候风地动仪西面的龙口忽然张开，铜丸落进蛤蟆口中，当啷一声，格外清亮。</p>
+          <p>可那一日，京城天清地平，连一片瓦都没掉下来。满朝文武面面相觑——这仪器，怕是坏的。</p>
+        </div>
+        <div class="story-step" data-step="1">
+          <p class="day">数日后 · 驿站</p>
+          <p>一骑尘奔入城，翻身下马：陇西地震了。</p>
+          <p>满朝愕然。龙口落球的方位，正对陇西。没有人提前知道，可那台青铜仪器“知道”。</p>
+        </div>
+        <div class="story-step" data-step="2">
+          <p class="day">此后 · 一千九百年</p>
+          <p>这件事被写进《后汉书》。从此，八龙八蛙成了中国人心中“防祸于未然”的模样：</p>
+          <p>大地最细微的变动，也会被一台沉默的机器提前接住。</p>
+        </div>
+        <button class="btn" id="btnNext" type="button">继续 ↓</button>
+      </div>
+      <div class="mini" aria-hidden="true">
+        <svg viewBox="0 0 220 230" role="img" aria-label="示意：龙口落球">
+          <use href="#dg-dragon" x="110" y="95"/>
+          <circle id="miniBall" class="ball mini-ball" cx="110" cy="103" r="6"/>
+          <use href="#dg-toad" x="110" y="185"/>
+          <line x1="30" y1="212" x2="190" y2="212" stroke="#8a6d33" stroke-width="1.5" opacity=".4"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider" aria-hidden="true"><i></i></div>
+
+<!-- ============ 三 · 八龙八蛙，怎么工作 ============ -->
+<section class="section" id="longwa">
+  <span class="wm" aria-hidden="true">龍</span>
+  <div class="inner reveal">
+    <p class="kicker">叁</p>
+    <h2>八龙八蛙，怎么工作</h2>
+    <p>据记载，仪器以精铜铸成，尊形，周围八条龙头各含一枚铜丸，下方八只蛤蟆张口承接。
+      哪个方向发生地震，那条龙口的丸就落进对应蛤蟆口中。点一点下面的龙，看看球会落在哪儿。</p>
+
+    <div class="device">
+      <svg viewBox="0 0 1200 470" role="img" aria-label="候风地动仪示意：八龙八蛙">
+        <g id="quakeScene">
+          <!-- 尊（背景示意） -->
+          <g fill="none" stroke="#8a6d33" stroke-width="2" opacity=".28">
+            <rect x="140" y="182" width="920" height="22" rx="8"/>
+            <path d="M164 204 C132 300 200 402 340 420 L860 420 C1000 402 1068 300 1036 204"/>
+            <path d="M170 252 Q600 288 1030 252" stroke-width="1.5"/>
+          </g>
+          <line x1="60" y1="424" x2="1140" y2="424" stroke="#8a6d33" stroke-width="1.5" opacity=".4"/>
+
+          <!-- 八龙八蛙 -->
+          <g class="station" data-i="0">
+            <text class="dir-label" x="180" y="70">北</text>
+            <circle id="ripple-0" class="ripple" cx="180" cy="392" r="10"/>
+            <use id="toad-0" class="toad" href="#dg-toad" x="180" y="400"/>
+            <circle id="ball-0" class="ball" cx="180" cy="193" r="8"/>
+            <use href="#dg-dragon" x="180" y="185"/>
+            <rect x="124" y="56" width="112" height="384" fill="transparent" pointer-events="all"/>
+          </g>
+          <g class="station" data-i="1">
+            <text class="dir-label" x="300" y="70">东北</text>
+            <circle id="ripple-1" class="ripple" cx="300" cy="392" r="10"/>
+            <use id="toad-1" class="toad" href="#dg-toad" x="300" y="400"/>
+            <circle id="ball-1" class="ball" cx="300" cy="193" r="8"/>
+            <use href="#dg-dragon" x="300" y="185"/>
+            <rect x="244" y="56" width="112" height="384" fill="transparent" pointer-events="all"/>
+          </g>
+          <g class="station" data-i="2">
+            <text class="dir-label" x="420" y="70">东</text>
+            <circle id="ripple-2" class="ripple" cx="420" cy="392" r="10"/>
+            <use id="toad-2" class="toad" href="#dg-toad" x="420" y="400"/>
+            <circle id="ball-2" class="ball" cx="420" cy="193" r="8"/>
+            <use href="#dg-dragon" x="420" y="185"/>
+            <rect x="364" y="56" width="112" height="384" fill="transparent" pointer-events="all"/>
+          </g>
+          <g class="station" data-i="3">
+            <text class="dir-label" x="540" y="70">东南</text>
+            <circle id="ripple-3" class="ripple" cx="540" cy="392" r="10"/>
+            <use id="toad-3" class="toad" href="#dg-toad" x="540" y="400"/>
+            <circle id="ball-3" class="ball" cx="540" cy="193" r="8"/>
+            <use href="#dg-dragon" x="540" y="185"/>
+            <rect x="484" y="56" width="112" height="384" fill="transparent" pointer-events="all"/>
+          </g>
+          <g class="station" data-i="4">
+            <text class="dir-label" x="660" y="70">南</text>
+            <circle id="ripple-4" class="ripple" cx="660" cy="392" r="10"/>
+            <use id="toad-4" class="toad" href="#dg-toad" x="660" y="400"/>
+            <circle id="ball-4" class="ball" cx="660" cy="193" r="8"/>
+            <use href="#dg-dragon" x="660" y="185"/>
+            <rect x="604" y="56" width="112" height="384" fill="transparent" pointer-events="all"/>
+          </g>
+          <g class="station" data-i="5">
+            <text class="dir-label" x="780" y="70">西南</text>
+            <circle id="ripple-5" class="ripple" cx="780" cy="392" r="10"/>
+            <use id="toad-5" class="toad" href="#dg-toad" x="780" y="400"/>
+            <circle id="ball-5" class="ball" cx="780" cy="193" r="8"/>
+            <use href="#dg-dragon" x="780" y="185"/>
+            <rect x="724" y="56" width="112" height="384" fill="transparent" pointer-events="all"/>
+          </g>
+          <g class="station" data-i="6">
+            <text class="dir-label" x="900" y="70">西</text>
+            <circle id="ripple-6" class="ripple" cx="900" cy="392" r="10"/>
+            <use id="toad-6" class="toad" href="#dg-toad" x="900" y="400"/>
+            <circle id="ball-6" class="ball" cx="900" cy="193" r="8"/>
+            <use href="#dg-dragon" x="900" y="185"/>
+            <rect x="844" y="56" width="112" height="384" fill="transparent" pointer-events="all"/>
+          </g>
+          <g class="station" data-i="7">
+            <text class="dir-label" x="1020" y="70">西北</text>
+            <circle id="ripple-7" class="ripple" cx="1020" cy="392" r="10"/>
+            <use id="toad-7" class="toad" href="#dg-toad" x="1020" y="400"/>
+            <circle id="ball-7" class="ball" cx="1020" cy="193" r="8"/>
+            <use href="#dg-dragon" x="1020" y="185"/>
+            <rect x="964" y="56" width="112" height="384" fill="transparent" pointer-events="all"/>
+          </g>
+        </g>
+      </svg>
+      <p class="tip">点一条龙，或选一个方向 · 示意图，非考古复原</p>
+    </div>
+
+    <div class="controls">
+      <button class="dir-btn" data-i="0" type="button">北</button>
+      <button class="dir-btn" data-i="1" type="button">东北</button>
+      <button class="dir-btn" data-i="2" type="button">东</button>
+      <button class="dir-btn" data-i="3" type="button">东南</button>
+      <button class="dir-btn" data-i="4" type="button">南</button>
+      <button class="dir-btn" data-i="5" type="button">西南</button>
+      <button class="dir-btn" data-i="6" type="button">西</button>
+      <button class="dir-btn" data-i="7" type="button">西北</button>
+      <button class="dir-btn" id="btnRandom" type="button">随机一震</button>
+      <button class="dir-btn" id="btnReset" type="button">复位</button>
+    </div>
+    <p class="status" id="quakeStatus" role="status">选一个方向，或直接点一条龙——看看是哪条龙的丸子会落下来。</p>
+
+    <div class="cards">
+      <div class="card">
+        <h3>形</h3>
+        <p>《后汉书》说它“形似酒尊”，以精铜铸成，尊径八尺，顶部封闭。八条龙头沿尊身分布，各含一枚铜丸，
+          分别朝向八方；尊下八只蛤蟆，都张着嘴，与八方相应。</p>
+      </div>
+      <div class="card">
+        <h3>机</h3>
+        <p>可惜内部构造语焉不详，图样失传，原件也没能留下。二十世纪以来，学者们按杠杆原理做过多轮复原：
+          有人说器中央立着一根沉重的摆柱，有人说该用悬垂的摆。无论哪一说，核心思路相同——
+          用重物的惯性，把远道而来的地震“接”住，再触发对应方向的机关。</p>
+      </div>
+      <div class="card">
+        <h3>限</h3>
+        <p>候风地动仪只能告诉你“哪个方向”，报不出震级、深度，也不能自动记录；球落了，就落在那里了。
+          它依赖极高的铸造与配重工艺，稍有不精便会失灵。但在那个年代，它是全世界唯一的、
+          能从远方“听见”地震的装置——直到近代地震仪出现。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider" aria-hidden="true"><i></i></div>
+
+<!-- ============ 四 · 造器之人 ============ -->
+<section class="section" id="zhangheng">
+  <span class="wm" aria-hidden="true">衡</span>
+  <div class="inner reveal">
+    <p class="kicker">肆</p>
+    <h2>造器之人</h2>
+    <ul class="facts">
+      <li><span class="k">其人</span><span>张衡（78—139），字平子，南阳西鄂人（今河南南阳）。</span></li>
+      <li><span class="k">其职</span><span>东汉的天文学家、发明家、文学家——他大概也是“工程师”这个职业最早的样子。</span></li>
+      <li><span class="k">其文</span><span>文学上，他的《二京赋》《归田赋》是名篇；科学上，他留意日月星辰，也留意一只铜球落地的方向。</span></li>
+      <li><span class="k">其后</span><span>地动仪的图样失传了，原件也没有留下。史书没来得及画下那只尊的内部，只留下几行字，和一个落球的故事。</span></li>
+    </ul>
+    <p class="coda">仪器会失传，故事却留了下来。一千九百年后，我们复原不出它的机芯，
+      却仍能一眼看懂它的设计意图：让大地的脉动，有一个可以被提前听见的出口。</p>
+  </div>
+</section>
+
+<div class="divider" aria-hidden="true"><i></i></div>
+
+<!-- ============ 五 · 球，还在落 ============ -->
+<section class="section" id="jintian">
+  <span class="wm" aria-hidden="true">震</span>
+  <div class="inner reveal">
+    <p class="kicker">伍</p>
+    <h2>球，还在落</h2>
+    <div class="cards">
+      <div class="card">
+        <h3>惯性，一脉相承</h3>
+        <p>现代地震仪的核心，仍是“不肯动”的惯性摆：地面震动时，框架跟着动，悬垂的重物因惯性几乎静止，
+          两者的相对位移被记录下来，就是大地的震动。从候风地动仪的摆，到今天地震台的宽频带摆，思路是一脉相承的。</p>
+      </div>
+      <div class="card">
+        <h3>从方向到一切</h3>
+        <p>今天的地震台网不只报方向：P 波（纵波）跑得快，S 波（横波）跑得慢，两者的时差能算出台站到震中的距离；
+          至少三个台站的圆交汇，才能定出震中。震级衡量释放了多少能量，震源深度决定它伤不伤人。</p>
+      </div>
+      <div class="card">
+        <h3>震级与能量</h3>
+        <p>震级每差一级，波形振幅约差 10 倍，释放的能量约差 32 倍。2008 年汶川地震（Ms 8.0）释放的能量，
+          约是一次 Ms 5.0 地震的 32³ ≈ 32768 倍——三万多倍。这就是为什么震级只差两三级，灾害却完全不是一个量级。</p>
+      </div>
+      <div class="card">
+        <h3>再也藏不起来</h3>
+        <p>如今，地震台站布满全球，一次大震的“球”几秒钟内就会传到世界每个角落。
+          我们再也无法把一场地震“藏”起来。</p>
+      </div>
+    </div>
+    <p class="coda">一千九百年前，一只铜丸从龙口落下，替洛阳接住了远方的震动。
+      球早就失传了，可“把大地的脉动提前接住”这件事，从那天起就再没停下。</p>
+  </div>
+</section>
+
+<footer>
+  <p>主要依据：《后汉书·张衡传》（南朝宋 · 范晔）；现代地震学入门资料。</p>
+  <p>说明：本页是“网页工厂”工位 IH 的手工应援页。龙与蛤蟆为示意绘图，并非考古复原；数据与说法供科普参考。</p>
+  <p class="brandline">工位 IH · 网页工厂 · 2026-12</p>
+</footer>
+
+<script>
+(function(){
+  var DIRS=['北','东北','东','东南','南','西南','西','西北'];
+  var scene=document.getElementById('quakeScene');
+  var status=document.getElementById('quakeStatus');
+
+  function drop(i){
+    var ball=document.getElementById('ball-'+i);
+    var toad=document.getElementById('toad-'+i);
+    var rip=document.getElementById('ripple-'+i);
+    ball.classList.remove('fall');
+    toad.classList.remove('catch');
+    rip.classList.remove('on');
+    scene.classList.remove('shake');
+    void scene.getBoundingClientRect(); /* 强制重排，保证动画可重复触发 */
+    ball.classList.add('fall');
+    toad.classList.add('catch');
+    rip.classList.add('on');
+    scene.classList.add('shake');
+    status.innerHTML='第 '+i+' 号<b>'+DIRS[i]+'</b>方龙口的丸子落进了蛤蟆口——大地在<b>'+DIRS[i]+'</b>方动了。';
+  }
+
+  function resetAll(){
+    for(var i=0;i<8;i++){
+      document.getElementById('ball-'+i).classList.remove('fall');
+      document.getElementById('toad-'+i).classList.remove('catch');
+      document.getElementById('ripple-'+i).classList.remove('on');
+    }
+    scene.classList.remove('shake');
+    status.textContent='铜丸归位，八龙安睡。';
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.dir-btn'),function(btn){
+    btn.addEventListener('click',function(){ drop(parseInt(btn.getAttribute('data-i'),10)); });
+  });
+  document.getElementById('btnRandom').addEventListener('click',function(){
+    drop(Math.floor(Math.random()*8));
+  });
+  document.getElementById('btnReset').addEventListener('click',resetAll);
+  Array.prototype.forEach.call(document.querySelectorAll('.station'),function(st){
+    st.addEventListener('click',function(){ drop(parseInt(st.getAttribute('data-i'),10)); });
+  });
+
+  /* 陇西轶事：分步 */
+  var steps=Array.prototype.slice.call(document.querySelectorAll('.story-step'));
+  var btnNext=document.getElementById('btnNext');
+  var miniBall=document.getElementById('miniBall');
+  var cur=0;
+  function showStep(n){
+    cur=n;
+    steps.forEach(function(s,i){ s.classList.toggle('active',i===n); });
+    btnNext.textContent = n<steps.length-1 ? '继续 ↓' : '再看一遍 ↺';
+    if(n===0){
+      miniBall.classList.remove('fall');
+      void miniBall.getBoundingClientRect();
+      setTimeout(function(){ miniBall.classList.add('fall'); },350);
+    }
+  }
+  btnNext.addEventListener('click',function(){ showStep(cur<steps.length-1?cur+1:0); });
+  showStep(0);
+
+  /* 阅读进度条 */
+  var bar=document.getElementById('progress');
+  window.addEventListener('scroll',function(){
+    var h=document.documentElement;
+    var max=h.scrollHeight-h.clientHeight;
+    bar.style.width=(max>0? (h.scrollTop/max):0)*100+'%';
+  },{passive:true});
+
+  /* 入场动画 */
+  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var revealEls=document.querySelectorAll('.reveal');
+  if(reduce||!('IntersectionObserver' in window)){
+    Array.prototype.forEach.call(revealEls,function(el){ el.classList.add('in'); });
+  }else{
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    },{threshold:0.12});
+    Array.prototype.forEach.call(revealEls,function(el){ io.observe(el); });
+  }
+})();
+</script>
+</body>
+</html>

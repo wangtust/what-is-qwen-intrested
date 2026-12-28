@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="弹性世纪：从美洲石球场到挑战者号密封圈，橡胶与人类互相拉长的三百年。">
+<title>弹性世纪 · 橡胶与人类互相拉长的三百年</title>
+<style>
+  :root{
+    --bg:#161310;
+    --bg2:#1d1913;
+    --panel:#221d15;
+    --line:#3a332a;
+    --ink:#ece4d4;
+    --ink-dim:#b3a892;
+    --muted:#8b8070;
+    --red:#e2542e;
+    --amber:#e3b04b;
+    --green:#8fae6a;
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+    --sans:"PingFang SC","Hiragino Sans GB","Source Han Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Courier New",monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(226,84,46,.07), transparent 60%),
+      radial-gradient(900px 500px at -10% 30%, rgba(227,176,75,.05), transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.9;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--amber);color:#161310}
+
+  /* ── 顶部“橡皮筋”进度条：拉得越长，带子越细 ───────────── */
+  #progressBand{
+    position:fixed;top:0;left:0;z-index:99;
+    width:0;height:14px;min-height:3px;
+    background:linear-gradient(90deg,var(--red),var(--amber));
+    border-radius:0 7px 7px 0;
+    box-shadow:0 1px 8px rgba(226,84,46,.45);
+    transition:height .15s linear;
+  }
+
+  .wrap{max-width:900px;margin:0 auto;padding:0 24px}
+
+  /* ── 首屏 ─────────────────────────────────────────── */
+  header.hero{
+    min-height:100svh;
+    display:flex;flex-direction:column;justify-content:center;align-items:center;
+    text-align:center;padding:64px 20px 48px;position:relative;
+  }
+  .kicker{
+    font-family:var(--mono);font-size:.78rem;letter-spacing:.35em;
+    color:var(--amber);text-transform:uppercase;margin-bottom:22px;
+  }
+  h1{
+    font-family:var(--serif);font-weight:900;
+    font-size:clamp(3.2rem,10vw,6.4rem);
+    letter-spacing:.08em;line-height:1.15;
+  }
+  h1 .accent{color:var(--red)}
+  .sub{
+    margin-top:18px;color:var(--ink-dim);
+    font-size:clamp(.95rem,2.4vw,1.15rem);
+    max-width:34em;
+  }
+  .band-stage{
+    margin-top:44px;width:min(640px,92vw);
+    user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab;
+  }
+  .band-stage:active{cursor:grabbing}
+  .band-stage svg{width:100%;height:auto;display:block;overflow:visible}
+  #bandPath{transition:opacity .25s}
+  .band-stage.snapped #bandPath{opacity:0}
+  #bandLabel{
+    margin-top:10px;font-size:.85rem;color:var(--muted);
+    font-family:var(--mono);letter-spacing:.08em;min-height:1.6em;
+  }
+  #bandLabel .snap{color:var(--red);font-weight:700}
+  .scroll-cue{
+    position:absolute;bottom:26px;left:50%;transform:translateX(-50%);
+    color:var(--muted);font-size:.8rem;letter-spacing:.3em;
+    animation:bob 2.4s ease-in-out infinite;
+  }
+  @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,8px)}}
+
+  /* ── 章节索引 ─────────────────────────────────────── */
+  nav.toc{
+    display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:center;
+    padding:26px 20px;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);
+    font-size:.88rem;
+  }
+  nav.toc a{color:var(--ink-dim);text-decoration:none;letter-spacing:.05em}
+  nav.toc a:hover{color:var(--amber)}
+  nav.toc .no{font-family:var(--serif);color:var(--red);margin-right:.35em}
+
+  /* ── 时间轴 ───────────────────────────────────────── */
+  .timeline{padding:70px 0 30px}
+  .timeline h3{
+    font-family:var(--serif);font-size:1.05rem;color:var(--amber);
+    letter-spacing:.2em;margin-bottom:26px;text-align:center;font-weight:700;
+  }
+  .tl-scroll{overflow-x:auto;padding-bottom:18px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+  .tl-track{
+    display:flex;gap:0;min-width:max-content;position:relative;
+    padding:26px 30px 8px;
+  }
+  .tl-track::before{
+    content:"";position:absolute;left:30px;right:30px;top:38px;height:2px;
+    background:repeating-linear-gradient(90deg,var(--red) 0 10px,transparent 10px 16px);
+    opacity:.55;
+  }
+  .tl-node{width:190px;padding:0 14px;position:relative;flex-shrink:0}
+  .tl-node::before{
+    content:"";position:absolute;top:-6px;left:50%;transform:translateX(-50%);
+    width:12px;height:12px;border-radius:50%;
+    background:var(--bg);border:3px solid var(--amber);
+  }
+  .tl-node .yr{
+    display:block;text-align:center;font-family:var(--mono);
+    color:var(--amber);font-size:.85rem;margin:10px 0 6px;letter-spacing:.05em;
+  }
+  .tl-node p{font-size:.82rem;color:var(--ink-dim);text-align:center;line-height:1.7}
+
+  /* ── 章节 ─────────────────────────────────────────── */
+  section.chapter{padding:88px 0 30px}
+  .ch-head{display:flex;align-items:baseline;gap:18px;margin-bottom:30px}
+  .ch-no{
+    font-family:var(--serif);font-size:clamp(2.6rem,6vw,3.6rem);
+    color:var(--red);font-weight:900;line-height:1;
+  }
+  .ch-head h2{
+    font-family:var(--serif);font-weight:800;
+    font-size:clamp(1.5rem,4vw,2.1rem);letter-spacing:.06em;
+  }
+  .ch-head .tag{
+    font-family:var(--mono);font-size:.72rem;color:var(--muted);
+    letter-spacing:.25em;margin-left:auto;white-space:nowrap;
+  }
+  .prose p{margin-bottom:1.15em;color:var(--ink)}
+  .prose{font-size:1.02rem}
+  .prose b{color:var(--amber);font-weight:600}
+  .prose .red{color:var(--red);font-weight:600}
+  .cols{display:grid;grid-template-columns:1fr;gap:26px}
+  @media(min-width:760px){.cols{grid-template-columns:1.7fr 1fr;align-items:start}}
+
+  aside.fact{
+    background:var(--panel);border:1px solid var(--line);
+    border-left:4px solid var(--amber);
+    padding:18px 20px;border-radius:6px;font-size:.9rem;
+  }
+  aside.fact .fl{
+    font-family:var(--mono);font-size:.7rem;letter-spacing:.3em;
+    color:var(--amber);display:block;margin-bottom:8px;
+  }
+  aside.fact p{color:var(--ink-dim);line-height:1.85}
+  aside.fact p+p{margin-top:.7em}
+  aside.fact.red{border-left-color:var(--red)}
+  aside.fact.red .fl{color:var(--red)}
+
+  .pull{
+    font-family:var(--serif);font-size:clamp(1.15rem,3vw,1.5rem);
+    line-height:1.9;color:var(--ink);
+    border-left:3px solid var(--red);
+    padding:6px 0 6px 22px;margin:34px 0;
+  }
+  .pull small{display:block;font-family:var(--sans);font-size:.8rem;color:var(--muted);margin-top:8px}
+
+  figure{margin:30px 0}
+  figure svg{width:100%;height:auto;display:block;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+  figcaption{font-size:.82rem;color:var(--muted);margin-top:10px;text-align:center;letter-spacing:.05em}
+
+  /* ── 万物皆橡：清单 ────────────────────────────────── */
+  .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:30px 0}
+  .chip{
+    background:var(--panel);border:1px solid var(--line);border-radius:8px;
+    padding:16px 18px;transition:transform .25s,border-color .25s;
+  }
+  .chip:hover{transform:translateY(-4px);border-color:var(--amber)}
+  .chip h4{font-family:var(--serif);font-size:1rem;color:var(--ink);margin-bottom:6px}
+  .chip h4::before{content:"◆ ";color:var(--red);font-size:.7em;vertical-align:.15em}
+  .chip p{font-size:.85rem;color:var(--ink-dim);line-height:1.75}
+
+  /* ── 测验 ─────────────────────────────────────────── */
+  .quiz{padding:80px 0 40px}
+  .quiz-box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:34px 30px}
+  .quiz-box h3{font-family:var(--serif);font-size:1.4rem;margin-bottom:6px}
+  .quiz-box .qsub{color:var(--muted);font-size:.88rem;margin-bottom:26px}
+  .q{margin-bottom:30px}
+  .q .qt{font-weight:600;margin-bottom:12px}
+  .q .qt .qn{font-family:var(--mono);color:var(--red);margin-right:.5em}
+  .opts{display:grid;gap:8px}
+  .opt{
+    text-align:left;background:var(--bg2);color:var(--ink);
+    border:1px solid var(--line);border-radius:6px;
+    padding:10px 14px;font-size:.92rem;cursor:pointer;font-family:var(--sans);
+    transition:border-color .2s,background .2s;
+  }
+  .opt:hover:not(:disabled){border-color:var(--amber)}
+  .opt:disabled{cursor:default;opacity:.85}
+  .opt.ok{border-color:var(--green);background:rgba(143,174,106,.12)}
+  .opt.ok::after{content:" ✓";color:var(--green);font-weight:700}
+  .opt.no{border-color:var(--red);background:rgba(226,84,46,.1)}
+  .opt.no::after{content:" ✗";color:var(--red);font-weight:700}
+  .expl{display:none;margin-top:10px;font-size:.85rem;color:var(--ink-dim);
+    border-left:3px solid var(--amber);padding-left:12px;line-height:1.8}
+  .expl.show{display:block}
+  #quizResult{
+    display:none;margin-top:8px;font-family:var(--serif);font-size:1.05rem;
+    color:var(--amber);text-align:center;padding-top:18px;border-top:1px dashed var(--line);
+  }
+  #quizResult.show{display:block}
+  #quizRestart{
+    display:none;margin:18px auto 0;background:none;border:1px solid var(--line);
+    color:var(--ink-dim);border-radius:6px;padding:8px 22px;cursor:pointer;font-size:.85rem;
+  }
+  #quizRestart.show{display:block}
+  #quizRestart:hover{border-color:var(--amber);color:var(--amber)}
+
+  /* ── 尾声与页脚 ────────────────────────────────────── */
+  .epilogue{padding:70px 0 90px;text-align:center}
+  .epilogue .big{
+    font-family:var(--serif);font-size:clamp(1.2rem,3.4vw,1.7rem);
+    line-height:2.1;color:var(--ink);max-width:26em;margin:0 auto;
+  }
+  .epilogue .big em{font-style:normal;color:var(--red)}
+  footer{
+    border-top:1px dashed var(--line);
+    padding:34px 24px 46px;text-align:center;
+    color:var(--muted);font-size:.78rem;line-height:2.1;letter-spacing:.05em;
+  }
+  footer .fin{font-family:var(--serif);color:var(--ink-dim);letter-spacing:.5em;margin-bottom:10px}
+
+  /* ── 入场动画 ─────────────────────────────────────── */
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.on{opacity:1;transform:none}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    html{scroll-behavior:auto}
+    .reveal{opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+
+<div id="progressBand" aria-hidden="true"></div>
+
+<!-- ═══════════ 首屏 ═══════════ -->
+<header class="hero">
+  <p class="kicker">Material Notes · 材料小志</p>
+  <h1>弹性<span class="accent">世纪</span></h1>
+  <p class="sub">从美洲的石球场到挑战者号的密封圈——橡胶与人类互相拉长的三百年。一种又软又弹的材料，怎样悄悄把世界拉成了今天的形状。</p>
+
+  <div class="band-stage" id="bandStage" title="拽我">
+    <svg viewBox="0 0 600 200" role="img" aria-label="一根可以拖拽的橡皮筋">
+      <!-- 两个木桩 -->
+      <rect x="34" y="52" width="42" height="56" rx="6" fill="#3a332a"/>
+      <rect x="524" y="52" width="42" height="56" rx="6" fill="#3a332a"/>
+      <circle cx="55" cy="80" r="5" fill="#161310"/>
+      <circle cx="545" cy="80" r="5" fill="#161310"/>
+      <!-- 橡皮筋 -->
+      <path id="bandPath" d="M 76 80 Q 300 80 524 80" fill="none"
+            stroke="#e2542e" stroke-width="13" stroke-linecap="round"/>
+    </svg>
+    <p id="bandLabel">↓ 拽住带子，往下拉 ↓</p>
+  </div>
+
+  <div class="scroll-cue">向 下 滚 动</div>
+</header>
+
+<!-- ═══════════ 章节索引 ═══════════ -->
+<nav class="toc">
+  <a href="#c1"><span class="no">一</span>会弹的球</a>
+  <a href="#c2"><span class="no">二</span>火与硫</a>
+  <a href="#c3"><span class="no">三</span>黑金与血</a>
+  <a href="#c4"><span class="no">四</span>轮上世界</a>
+  <a href="#c5"><span class="no">五</span>弹回来的科学</a>
+  <a href="#c6"><span class="no">六</span>万物皆橡</a>
+  <a href="#quiz"><span class="no">＋</span>弹性小测</a>
+</nav>
+
+<main class="wrap">
+
+  <!-- ═══════════ 时间轴 ═══════════ -->
+  <div class="timeline reveal">
+    <h3>一根被拉长的时间轴</h3>
+    <div class="tl-scroll">
+      <div class="tl-track">
+        <div class="tl-node"><span class="yr">约前1600年</span><p>奥尔梅克人踢起最早的橡胶球</p></div>
+        <div class="tl-node"><span class="yr">1736</span><p>法国考察队把「caoutchouc」带回欧洲</p></div>
+        <div class="tl-node"><span class="yr">1770</span><p>普利斯特利发现它能擦铅笔字，起名 rubber</p></div>
+        <div class="tl-node"><span class="yr">1823</span><p>麦金托什发明胶布雨衣</p></div>
+        <div class="tl-node"><span class="yr">1839</span><p>古德伊尔撞上硫化：橡胶有了脾气</p></div>
+        <div class="tl-node"><span class="yr">1876</span><p>威克姆把七万粒种子偷运出巴西</p></div>
+        <div class="tl-node"><span class="yr">1888</span><p>邓禄普发明充气轮胎</p></div>
+        <div class="tl-node"><span class="yr">1908</span><p>福特 T 型车下线，轮胎成了大宗商品</p></div>
+        <div class="tl-node"><span class="yr">1926</span><p>福特预言「橡胶的海啸」即将袭来</p></div>
+        <div class="tl-node"><span class="yr">1942</span><p>苏门答腊陷落，合成橡胶紧急上位</p></div>
+        <div class="tl-node"><span class="yr">1986</span><p>挑战者号：一枚密封圈坠入大西洋</p></div>
+        <div class="tl-node"><span class="yr">今天</span><p>轮胎磨损微粒与再生橡胶的世纪难题</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ 一 · 会弹的球 ═══════════ -->
+  <section class="chapter" id="c1">
+    <div class="ch-head reveal">
+      <span class="ch-no">一</span>
+      <h2>会弹的球</h2>
+      <span class="tag">公元前 · 中美洲</span>
+    </div>
+    <div class="cols">
+      <div class="prose reveal">
+        <p>橡胶的历史，比任何人想象的都早。大约<span class="red">三千年前</span>，墨西哥湾沿岸的奥尔梅克人就已经会玩一种球：把橡胶树的乳胶兑进某种旋花藤蔓的汁液里，乳胶凝固成球，拍在地上会弹起来——于是有了中美洲最古老的球赛。</p>
+        <p>这不是边缘游戏。在中美洲许多城邦，<b>球场就是城市的中心</b>，大石球场至今矗立在拉文塔、奇琴伊察遗址的核心。球赛关乎宗教、城邦荣誉，甚至天文历法。球的弹性是真实的魔法：没有弹簧、没有发条的年代，只有树汁和藤蔓，就能让一颗球在地上连弹数十次。</p>
+        <p>这套玩法沿袭了两千年，玛雅人、阿兹特克人轮流接管。欧洲人到来后，把这种「会弹的树胶」记作 <b>caoutchouc</b>（源自当地语言），带回了一个新的物质世界——但那时他们还不知道，这颗会弹的球，即将把整个现代世界拉得变形。</p>
+      </div>
+      <aside class="fact reveal">
+        <span class="fl">小档案 · 天然「共沉」</span>
+        <p>奥尔梅克人的工艺暗含化学智慧：酸性藤蔓汁让乳胶中的橡胶微粒凝聚析出，层层包裹滚压成球。考古学家在奥尔梅克遗址出土的石球模具与球场遗迹，把橡胶的使用史推到公元前一千六百年前后。</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ═══════════ 二 · 火与硫 ═══════════ -->
+  <section class="chapter" id="c2">
+    <div class="ch-head reveal">
+      <span class="ch-no">二</span>
+      <h2>火与硫</h2>
+      <span class="tag">1736 — 1860 · 从雨衣到硫化</span>
+    </div>
+    <div class="prose reveal">
+      <p>18世纪30年代，法国科学院派考察队去南美测地，队员<b>德·孔达米纳</b>在秘鲁见识了当地人的橡胶球与防水材料，把样品和这个名字带回欧洲。1770年，英国化学家<b>普利斯特利</b>发现这种材料能擦掉铅笔字迹，随手叫它 <b>rubber</b>——来自动词「rub，擦」。今天英语里这块材料的名字，最初只是一块橡皮擦的学名。</p>
+      <p>但早期的橡胶脾气很差：<span class="red">夏天晒得发黏，冬天冻得发脆</span>，沾了油就溶。1823年，苏格兰化学家<b>麦金托什</b>用煤焦油溶剂把橡胶化成浆，夹在两层布之间，做出了轻便不透水的雨衣——「mackintosh」从此进入英语，成为防水外套的代名词。可雨衣依旧怕冷怕热、气味刺鼻。</p>
+      <p>转机来自一个美国人：<b>查尔斯·古德伊尔</b>。这位推销失败、官司缠身的发明家迷上了橡胶，穷尽家财想让它稳定下来。流传最广的说法是1839年，他不慎把橡胶与硫的混合物碰上了热炉，眼看要毁于一旦，混合物却起泡、焦化而不熔融——<b>硫化</b>诞生了。真实的历史更可能是长期系统实验的某一次顿悟，但结果相同：硫原子像无数根<b>缝线</b>，把线状的橡胶分子链缝成一张网。橡胶从此不怕冷热、不再发黏，还能回弹。</p>
+      <p>他给新工艺取名叫 <b>Vulcanization</b>——以罗马火神武尔坎努斯（Vulcan）命名。几乎同时，英国的<b>汉考克</b>也独立研发并拿到专利。古德伊尔本人却没能等到财富：他把一生填进专利诉讼，几度入狱，<span class="red">1860年负债离世</span>。而「古德伊尔」这个名字，后来成了轮胎帝国的招牌。</p>
+    </div>
+    <div class="pull reveal">
+      「rubber 这个词的起点不是弹，是擦。<br>一种材料被命名两次：先被当成橡皮，再被当成世界的关节。」
+      <small>—— 本章按语</small>
+    </div>
+    <aside class="fact reveal">
+      <span class="fl">小档案 · 硬橡胶</span>
+      <p>硫加得多，链与链缝得密，橡胶就从软弹变成坚硬的<b>硬橡胶</b>（vulcanite / ebonite）——电话机壳、老式电池盒、保龄球瓶都曾用它。同一味硫，左右一种材料的软硬，这是橡胶化学最直观的一课。</p>
+    </aside>
+  </section>
+
+  <!-- ═══════════ 三 · 黑金与血 ═══════════ -->
+  <section class="chapter" id="c3">
+    <div class="ch-head reveal">
+      <span class="ch-no">三</span>
+      <h2>黑金与血</h2>
+      <span class="tag">1879 — 1928 · 亚马逊狂热</span>
+    </div>
+    <div class="cols">
+      <div class="prose reveal">
+        <p>19世纪后半叶，自行车与电话的苗头初现，野生橡胶需求暴涨，亚马逊雨林迎来<b>「黑金时代」</b>。马瑙斯城用橡胶王的财富建起歌剧院：意大利的大理石、法国铸的吊灯、波尔多运来的橡木桶，漂过整个大西洋，装进亚马逊腹地——一座雨林里的欧式梦。</p>
+        <p>光鲜的背面是血。在秘鲁的普图马约橡胶产地，英国外交官<b>凯斯门特</b>经过调查，于1912年发表报告，披露橡胶公司对当地原住民的殴打、抵押奴役与屠杀。黑金的「黑」，不只是颜色。</p>
+        <p>与此同时，巴西的垄断被一次「偷渡」终结：1876年，英国人<b>威克姆</b>从亚马逊采集约七万粒橡胶种子，经邱园转手，在<b>新加坡</b>等地培育出大面积种植园。巴西野生橡胶的命脉被剪断，东南亚从此主导全球橡胶供应链——直至今日。</p>
+        <p>荒诞剧还有尾声：1928年，福特汽车公司跑到亚马逊丛林深处买下土地，要按美国农场模式自建橡胶园，史称<b>福特兰迪亚</b>。病害、罢工、文化冲突让它沦为废墟。工业巨头想「种植」一种依赖雨林的语言，终究没能成功。</p>
+      </div>
+      <aside class="fact red reveal">
+        <span class="fl">小档案 · 马瑙斯歌剧院</span>
+        <p>亚马逊歌剧院（1896年落成）是橡胶 boom 的纪念碑：当年这里的钢材、大理石与艺术家船票都来自欧洲。橡胶潮退后它沉寂多年，2001年大修后才重新开门。一座剧院的兴衰，就是一部微缩的橡胶史。</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ═══════════ 四 · 轮上世界 ═══════════ -->
+  <section class="chapter" id="c4">
+    <div class="ch-head reveal">
+      <span class="ch-no">四</span>
+      <h2>轮上世界</h2>
+      <span class="tag">1888 — 1986 · 轮胎、战争与密封圈</span>
+    </div>
+    <div class="prose reveal">
+      <p>1888年，爱尔兰兽医<b>约翰·邓禄普</b>为了给儿子的三轮车换掉硌人的实心轮，装上充气轮胎——颠簸的马路突然变得可以忍受。随后米其林兄弟做出可拆卸轮胎，比赛开始贴着地面飞。轮子第一次真正「软」了下来。</p>
+      <p>1908年福特 T 型车、1913年流水线，把汽车变成大众商品，也把橡胶变成<b>大宗商品</b>：一条又一条轮胎从底特律的工厂里涌出，橡胶价格随之坐过山车。1926年，福特对外放话：<span class="red">「橡胶的海啸即将袭来」</span>——他笃信种植园与化学会把橡胶变得像小麦一样便宜。这一次他猜中了方向，没猜中节奏。</p>
+      <p>战争把橡胶推到生死线上。1930年代，德国已用煤与石灰石大规模合成橡胶（Buna）；1942年2月，日军占领苏门答腊与马来亚，盟军一夜之间失去绝大部分天然橡胶来源，美国紧急启动合成橡胶计划，产量从几乎为零飙到<b>每年数十万吨</b>——这是二战工业史上最惊人的逆袭之一。橡胶，成了两种阵营都输不起的物资。</p>
+      <p>和平时期的橡胶并不总温和。1986年1月28日，<b>挑战者号</b>航天飞机在低温中升空，一级火箭接缝里那枚橡胶密封圈变得又硬又慢，没能及时封住燃气——发射一分多钟后，航天飞机在空中解体，七人遇难，包括女教师麦考利夫。低温下发出警告的工程师博伊斯约利，没能拦住发射。人们这才想起：那个「又软又弹」的东西，在极端条件下会背叛你。</p>
+    </div>
+    <aside class="fact reveal">
+      <span class="fl">小档案 · 为什么是密封圈</span>
+      <p>挑战者号的事故点是一枚名为「O-ring」的橡胶密封圈。橡胶的弹性来自长链分子，低温让链的运动变慢、材料变硬，回弹延迟——密封面出现缝隙的瞬间只有几毫秒。工程师的警告与发射倒计时之间的取舍，至今仍是工程伦理课上的经典案例。</p>
+    </aside>
+  </section>
+
+  <!-- ═══════════ 五 · 弹回来的科学 ═══════════ -->
+  <section class="chapter" id="c5">
+    <div class="ch-head reveal">
+      <span class="ch-no">五</span>
+      <h2>弹回来的科学</h2>
+      <span class="tag">聚合物 · 熵 · 硫桥</span>
+    </div>
+    <div class="prose reveal">
+      <p>为什么拉长的橡皮筋会弹回来？答案不在「弹簧」里，而在<b>熵</b>里。</p>
+      <p>橡胶由无数条卷曲的长链分子构成，像一团煮乱的意大利面。放松时，链们蜷成一团最混乱（高熵）的状态；你拉伸它，等于强行把面条捋直（低熵）。松开手，分子们出于对混乱的「偏爱」，自发缩回卷曲——<b>宏观上，就是弹性</b>。所以橡胶的弹性不是储能的弹簧，而是热力学对无序的投票。</p>
+      <p>这个机制还留下一个可以亲手验证的痕迹，叫<b>古夫–焦耳效应</b>：1805年，铁匠约翰·古夫发现拉伸橡胶会发热。今天你可以把拉开的橡皮筋贴在嘴唇上再松手——<span class="red">拉伸时微温，收缩时微凉</span>。一根橡皮筋，就是一台温度计。</p>
+      <p>硫化则从另一头加固了这套系统：硫桥把各条链缝成一张整体网络，链与链不再各自滑走，材料才能反复回弹而不变形。没硫化的橡胶是「塑料」，硫化过的才是「橡皮」。</p>
+      <p>橡胶也有软肋。<b>滞后损耗</b>让反复形变变成热——所以轮胎会烫，所以橡胶球弹不过钢球。<b>穆林斯效应</b>则让第一次拉伸格外费力，之后材料反而「松」下来。一种材料自己的「脾气」，全是分子尺度的物理。</p>
+    </div>
+
+    <figure class="reveal">
+      <svg viewBox="0 0 640 240" aria-label="橡胶长链：卷曲与被拉直">
+        <!-- 左：卷曲 -->
+        <text x="160" y="34" text-anchor="middle" fill="#e3b04b" font-size="15" font-family="sans-serif">放松：卷曲的链（高熵）</text>
+        <path d="M 60 90 q 20 -34 40 0 q 20 34 40 0 q 20 -34 40 0 q 20 34 40 0 q 20 -34 40 0"
+              fill="none" stroke="#e2542e" stroke-width="5" stroke-linecap="round"/>
+        <path d="M 60 150 q 20 -34 40 0 q 20 34 40 0 q 20 -34 40 0 q 20 34 40 0 q 20 -34 40 0"
+              fill="none" stroke="#e2542e" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+        <!-- 中：箭头 -->
+        <path d="M 300 120 h 40 m 0 0 l -10 -8 m 10 8 l -10 8" stroke="#8b8070" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <!-- 右：拉直 -->
+        <text x="480" y="34" text-anchor="middle" fill="#e3b04b" font-size="15" font-family="sans-serif">拉伸：捋直的链（低熵）</text>
+        <path d="M 380 90 h 200" stroke="#e2542e" stroke-width="5" stroke-linecap="round"/>
+        <path d="M 380 150 h 200" stroke="#e2542e" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+        <path d="M 480 176 v 22 m 0 0 l -8 -10 m 8 10 l 8 -10" stroke="#8b8070" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <text x="320" y="226" text-anchor="middle" fill="#8b8070" font-size="13" font-family="sans-serif">松手后，链自发缩回卷曲——这就是弹性的来源</text>
+      </svg>
+      <figcaption>熵弹性：橡胶的「弹」，是分子想回到混乱状态的集体行为</figcaption>
+    </figure>
+
+    <figure class="reveal">
+      <svg viewBox="0 0 640 220" aria-label="硫化：硫桥把分子链缝成网">
+        <text x="320" y="30" text-anchor="middle" fill="#e3b04b" font-size="15" font-family="sans-serif">硫化：硫桥（黄色）把链缝成一张网</text>
+        <path d="M 80 70 q 40 -24 80 0 q 40 24 80 0 q 40 -24 80 0 q 40 24 80 0 q 40 -24 80 0"
+              fill="none" stroke="#e2542e" stroke-width="5" stroke-linecap="round"/>
+        <path d="M 80 130 q 40 24 80 0 q 40 -24 80 0 q 40 24 80 0 q 40 -24 80 0 q 40 24 80 0"
+              fill="none" stroke="#e2542e" stroke-width="5" stroke-linecap="round"/>
+        <path d="M 80 190 q 40 -24 80 0 q 40 24 80 0 q 40 -24 80 0 q 40 24 80 0 q 40 -24 80 0"
+              fill="none" stroke="#e2542e" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+        <circle cx="160" cy="98" r="8" fill="#e3b04b"/>
+        <circle cx="320" cy="102" r="8" fill="#e3b04b"/>
+        <circle cx="480" cy="98" r="8" fill="#e3b04b"/>
+        <circle cx="240" cy="160" r="8" fill="#e3b04b"/>
+        <circle cx="400" cy="160" r="8" fill="#e3b04b"/>
+        <text x="320" y="214" text-anchor="middle" fill="#8b8070" font-size="13" font-family="sans-serif">硫越多，网越密，材料越硬——硬橡胶与软橡胶的分野</text>
+      </svg>
+      <figcaption>1839 年的发现：一味硫，把「黏糊糊的树汁」变成可用百年的弹性材料</figcaption>
+    </figure>
+  </section>
+
+  <!-- ═══════════ 六 · 万物皆橡 ═══════════ -->
+  <section class="chapter" id="c6">
+    <div class="ch-head reveal">
+      <span class="ch-no">六</span>
+      <h2>万物皆橡</h2>
+      <span class="tag">今天 · 从橡皮擦到微塑料</span>
+    </div>
+    <div class="prose reveal">
+      <p>今天你很难一天不碰到橡胶。它退居幕后，藏在所有需要「软一点、弹一下、密封住、磨不烂」的地方。20世纪初，橡胶由南洋引种到中国的海南与云南，如今海南岛是中国最大的天然橡胶基地——这条带子也绕过了东亚。</p>
+    </div>
+    <div class="chips reveal">
+      <div class="chip"><h4>橡皮擦</h4><p>最古老的橡胶制品之一。名字就是它的出身：rubber，擦子。</p></div>
+      <div class="chip"><h4>雨衣与雨鞋</h4><p>从麦金托什的胶布外套到今天的冲锋衣涂层，防水的第一代方案。</p></div>
+      <div class="chip"><h4>轮胎</h4><p>橡胶最大的去处。全球每条轮胎里都有天然与合成橡胶的混合物。</p></div>
+      <div class="chip"><h4>橡胶沥青</h4><p>废橡胶粉铺进路面，降噪、抗裂——让「死去的轮胎」继续在路上。</p></div>
+      <div class="chip"><h4>密封圈与减震垫</h4><p>从水管接头到桥梁支座，凡需要「既密封又能动」的地方都是它。</p></div>
+      <div class="chip"><h4>手套与避孕套</h4><p>乳胶的贴合与弹性，让卫生与防护变得便宜而普遍。</p></div>
+      <div class="chip"><h4>气球、橡皮筋、橡皮鸭</h4><p>童年三件套：能拉长、能弹回、能漂在水上。</p></div>
+      <div class="chip"><h4>鞋底与运动场地</h4><p>跑鞋的中底、操场的塑胶地面，弹性是运动的第一块地基。</p></div>
+    </div>
+    <div class="prose reveal">
+      <p>但世纪之交，橡胶摊上了一个新问题：<b>轮胎磨损微粒</b>。轮胎在路上每天被磨下肉眼难见的颗粒，随雨水入河入海——研究显示，它是环境微塑料的主要来源之一。于是有了再生橡胶、胶粉改性沥青，有了寻找「脱硫化」方法的化学家：能不能把硫桥拆开，让橡胶重新变得可塑，再织一次网？</p>
+      <p>三百年前，一颗会弹的球让中美洲孩子欢呼；今天，人类正学着为这种材料收拾残局。<b>弹性</b>从来不只是材料的属性，也是一种相处的智慧：能屈，能伸，也要学会在极限到来之前松开手。</p>
+    </div>
+  </section>
+
+  <!-- ═══════════ 测验 ═══════════ -->
+  <section class="quiz" id="quiz">
+    <div class="quiz-box reveal">
+      <h3>弹性小测</h3>
+      <p class="qsub">四道题，测测这条带子在你手里拉了多长。</p>
+      <div id="quizList"></div>
+      <div id="quizResult"></div>
+      <button id="quizRestart" type="button">再来一次</button>
+    </div>
+  </section>
+
+  <!-- ═══════════ 尾声 ═══════════ -->
+  <div class="epilogue reveal">
+    <p class="big">
+      下次你捏扁一块橡皮、系紧一根鞋带、<br>
+      或贴着嘴唇感受橡皮筋的温度时，<br>
+      想一想这条被拉长了三百年的带子——<br>
+      它从<em>树汁</em>里来，把世界拉得<em>又软又弹</em>。
+    </p>
+  </div>
+
+</main>
+
+<footer>
+  <p class="fin">弹性世纪 · 完</p>
+  <p>网页工厂 · 工位 KF · 2026-12-28<br>
+  史实据公开资料整理（奥尔梅克球场、凯斯门特报告、福特「橡胶海啸」言论、挑战者号调查等），细节以专业文献为准。</p>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ── 顶部橡皮筋进度条：越拉越细 ── */
+  var band = document.getElementById('progressBand');
+  function onScroll(){
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - window.innerHeight;
+    var p = max > 0 ? Math.min(1, window.scrollY / max) : 0;
+    band.style.width = (p * 100) + '%';
+    band.style.height = Math.max(3, 14 - 10 * p) + 'px';
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+  /* ── 首屏可拖拽橡皮筋 ── */
+  var stage = document.getElementById('bandStage');
+  var path  = document.getElementById('bandPath');
+  var label = document.getElementById('bandLabel');
+  var AX = 76, AY = 80, CX = 300, MAX_DRAG = 150, SNAP = 128;
+  var dy = 0, vel = 0, dragging = false, interacted = false, snapped = false;
+  var startPointerY = 0, startDy = 0;
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function draw(){
+    var w = Math.max(4, 13 - Math.abs(dy) * 0.06);
+    path.setAttribute('stroke-width', w.toFixed(1));
+    path.setAttribute('d', 'M ' + AX + ' ' + AY + ' Q ' + CX + ' ' + (AY + dy * 2) + ' ' + (600 - AX) + ' ' + AY);
+  }
+
+  function setLabel(html){ label.innerHTML = html; }
+
+  function springBack(){
+    if (reduceMotion){ dy = 0; vel = 0; draw(); return; }
+    var k = 220, c = 14, last = performance.now();
+    function step(now){
+      var dt = Math.min(0.032, (now - last) / 1000); last = now;
+      vel += (-k * dy - c * vel) * dt;
+      dy += vel * dt;
+      if (Math.abs(dy) < 0.4 && Math.abs(vel) < 0.4){ dy = 0; vel = 0; draw(); return; }
+      draw();
+      requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* 空闲时的轻微颤动 */
+  function idle(now){
+    if (!interacted && !dragging && !snapped){
+      dy = 5 * Math.sin(now / 640);
+      draw();
+    }
+    requestAnimationFrame(idle);
+  }
+  requestAnimationFrame(idle);
+
+  stage.addEventListener('pointerdown', function(e){
+    if (snapped) return;
+    dragging = true; interacted = true; vel = 0;
+    startPointerY = e.clientY; startDy = dy;
+    stage.setPointerCapture(e.pointerId);
+    setLabel('拉——再拉——');
+    e.preventDefault();
+  });
+  stage.addEventListener('pointermove', function(e){
+    if (!dragging) return;
+    var scale = 200 / stage.getBoundingClientRect().width; /* viewBox 与像素比例 */
+    dy = startDy + (e.clientY - startPointerY) * scale;
+    dy = Math.max(-MAX_DRAG, Math.min(MAX_DRAG, dy));
+    draw();
+    if (Math.abs(dy) > SNAP) doSnap();
+  });
+  function endDrag(e){
+    if (!dragging) return;
+    dragging = false;
+    if (!snapped){ setLabel('松手，弹！'); springBack(); }
+  }
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+
+  function doSnap(){
+    snapped = true; dragging = false; dy = 0; vel = 0;
+    stage.classList.add('snapped');
+    setLabel('<span class="snap">啪——！超过弹性极限，带子断了。</span>');
+    setTimeout(function(){
+      stage.classList.remove('snapped');
+      snapped = false;
+      setLabel('↓ 拽住带子，往下拉 ↓');
+      draw();
+    }, 1400);
+  }
+  draw();
+
+  /* ── 滚动入场 ── */
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting){ en.target.classList.add('on'); io.unobserve(en.target); }
+    });
+  }, {threshold: 0.12});
+  document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+
+  /* ── 弹性小测 ── */
+  var QUESTIONS = [
+    {
+      q: '英语单词 rubber 最初的意思最接近哪一项？',
+      opts: ['会弹的东西', '能擦掉铅笔印的东西', '一种橡胶树'],
+      ans: 1,
+      ex: '1770 年普利斯特利发现这种材料能擦铅笔字，便以动词 rub（擦）为它命名。rubber 的出身，是一块橡皮擦。'
+    },
+    {
+      q: '古德伊尔的「硫化」，往橡胶里加的是什么？',
+      opts: ['硫', '碳黑', '树脂'],
+      ans: 0,
+      ex: '硫原子在长链分子之间架起「硫桥」，把线状链缝成网络，橡胶才不怕冷热、回弹不烂。碳黑是后来轮胎补强的主角，别混淆。'
+    },
+    {
+      q: '谁终结了巴西对天然橡胶的垄断？',
+      opts: ['福特汽车公司', '把种子偷运到亚洲的威克姆', '马瑙斯的橡胶王们'],
+      ans: 1,
+      ex: '1876 年威克姆带走约七万粒种子，经邱园培育后在新加坡等地建立种植园，东南亚从此取代巴西。福特后来反而在亚马逊栽了跟头（福特兰迪亚）。'
+    },
+    {
+      q: '拉开的橡皮筋松手会弹回，根本原因是？',
+      opts: ['它像弹簧一样储存了弹性势能', '被捋直的长链分子想回到卷曲混乱的状态（熵）', '橡胶带有静电'],
+      ans: 1,
+      ex: '这是「熵弹性」：拉伸让分子链从混乱变整齐，热力学驱使其回到高熵的卷曲态。同一机制还让拉伸的橡皮筋微微发热——古夫–焦耳效应。'
+    }
+  ];
+
+  var listEl = document.getElementById('quizList');
+  var resultEl = document.getElementById('quizResult');
+  var restartBtn = document.getElementById('quizRestart');
+  var answered = 0, correct = 0;
+
+  function renderQuiz(){
+    listEl.innerHTML = '';
+    answered = 0; correct = 0;
+    resultEl.classList.remove('show');
+    restartBtn.classList.remove('show');
+    QUESTIONS.forEach(function(item, qi){
+      var qDiv = document.createElement('div');
+      qDiv.className = 'q';
+      var t = document.createElement('p');
+      t.className = 'qt';
+      t.innerHTML = '<span class="qn">Q' + (qi + 1) + '</span>' + item.q;
+      qDiv.appendChild(t);
+      var opts = document.createElement('div');
+      opts.className = 'opts';
+      item.opts.forEach(function(text, oi){
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'opt'; b.textContent = text;
+        b.addEventListener('click', function(){
+          if (opts.dataset.done) return;
+          opts.dataset.done = '1';
+          answered++;
+          var buttons = opts.querySelectorAll('.opt');
+          buttons.forEach(function(btn, bi){
+            btn.disabled = true;
+            if (bi === item.ans) btn.classList.add('ok');
+          });
+          if (oi === item.ans){ correct++; }
+          else { b.classList.add('no'); }
+          var ex = document.createElement('p');
+          ex.className = 'expl show';
+          ex.textContent = item.ex;
+          qDiv.appendChild(ex);
+          if (answered === QUESTIONS.length) showResult();
+        });
+        opts.appendChild(b);
+      });
+      qDiv.appendChild(opts);
+      listEl.appendChild(qDiv);
+    });
+  }
+
+  function showResult(){
+    var msg;
+    if (correct === 4)      msg = '四题全对——弹性满分，这根带子在你手里运用自如。';
+    else if (correct === 3) msg = '答对 ' + correct + ' 题：弹性良好，再拉一点就到极限了。';
+    else if (correct === 2) msg = '答对 ' + correct + ' 题：带子有点松，回第五章看看熵怎么投票。';
+    else                    msg = '答对 ' + correct + ' 题：别灰心，连古德伊尔都破产过，重来一次？';
+    resultEl.textContent = msg;
+    resultEl.classList.add('show');
+    restartBtn.classList.add('show');
+  }
+
+  restartBtn.addEventListener('click', renderQuiz);
+  renderQuiz();
+})();
+</script>
+</body>
+</html>

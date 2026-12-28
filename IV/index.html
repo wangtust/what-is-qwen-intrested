@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#eef0f1">
+<title>雾中记事：能见度的人类学</title>
+<meta name="description" content="一页关于雾的文化史。从能见度一万米的晴天出发，沿七级能见度下到十米：雾的字典、雾的形成、诗与画中的雾、伦敦烟雾与洛杉矶的面具、雾笛与烟幕，以及一位叫卡尔的雾邻居。">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+  :root{
+    --paper:#f0f2f2;
+    --paper2:#e7ebec;
+    --ink:#28323a;
+    --ink2:#576772;
+    --ink3:#8b99a3;
+    --line:#c9d1d5;
+    --cinnabar:#a8402f;
+    --cinnabar-soft:rgba(168,64,47,.12);
+    --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    --sans:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:linear-gradient(180deg,var(--paper) 0%,var(--paper2) 100%);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-weight:300;
+    line-height:1.95;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--cinnabar-soft);color:var(--cinnabar)}
+
+  /* ---------- 雾层（随滚动变浓） ---------- */
+  #fogveil{
+    position:fixed;inset:-10%;z-index:50;pointer-events:none;opacity:.05;
+    will-change:opacity;
+  }
+  .blob{
+    position:absolute;border-radius:50%;
+    background:radial-gradient(closest-side,rgba(228,233,235,.95),rgba(228,233,235,0) 72%);
+    filter:blur(30px);
+    animation:drift 52s ease-in-out infinite alternate;
+  }
+  .blob.b1{width:70vmax;height:44vmax;left:-18vmax;top:-8vmax}
+  .blob.b2{width:60vmax;height:40vmax;right:-16vmax;top:22vh;animation-duration:67s;animation-delay:-18s}
+  .blob.b3{width:80vmax;height:50vmax;left:8vmax;bottom:-22vmax;animation-duration:83s;animation-delay:-40s}
+  @keyframes drift{
+    from{transform:translate3d(-4vmax,-2vmax,0) scale(1)}
+    to{transform:translate3d(5vmax,3vmax,0) scale(1.14)}
+  }
+  .vignette{
+    position:fixed;inset:0;z-index:49;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 42%,transparent 58%,rgba(84,100,110,.16) 100%);
+  }
+
+  /* ---------- 左侧能见度标尺 ---------- */
+  .ruler{
+    position:fixed;left:16px;top:50%;transform:translateY(-50%);z-index:60;
+    display:none;flex-direction:column;gap:15px;
+  }
+  @media(min-width:1280px){.ruler{display:flex}}
+  .ruler a{
+    display:flex;align-items:center;gap:9px;text-decoration:none;
+    color:var(--ink3);font-size:.72rem;letter-spacing:.1em;white-space:nowrap;
+    transition:color .3s;
+  }
+  .ruler .tick{width:14px;height:1px;background:currentColor;transition:width .3s}
+  .ruler a:hover{color:var(--ink)}
+  .ruler a.active{color:var(--cinnabar)}
+  .ruler a.active .tick{width:28px}
+
+  /* ---------- 页首 ---------- */
+  .hero{position:relative;overflow:hidden}
+  .wm{
+    position:absolute;right:-6vw;top:-9vh;font-family:var(--serif);
+    font-size:46vw;line-height:1;color:rgba(40,50,58,.045);
+    pointer-events:none;user-select:none;
+  }
+  .hero-inner{
+    position:relative;z-index:2;max-width:1060px;margin:0 auto;
+    padding:11vh 28px 7vh;
+  }
+  .kicker{
+    font-size:.78rem;letter-spacing:.5em;color:var(--cinnabar);
+    margin-bottom:26px;
+  }
+  .hero h1{
+    font-family:var(--serif);font-weight:900;
+    font-size:clamp(2.7rem,7vw,4.4rem);letter-spacing:.08em;line-height:1.18;
+  }
+  .seal{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:1.15em;height:1.15em;margin-left:.35em;transform:rotate(-4deg) translateY(-.08em);
+    background:var(--cinnabar);color:#f4efe7;border-radius:.12em;
+    font-size:.42em;font-family:var(--serif);letter-spacing:0;
+    box-shadow:0 1px 0 rgba(40,50,58,.15);
+  }
+  .hero .sub{
+    font-family:var(--serif);color:var(--ink2);
+    font-size:clamp(1.05rem,2.4vw,1.35rem);letter-spacing:.34em;margin-top:14px;
+  }
+  .hero .lede{max-width:37em;margin-top:38px;color:var(--ink2);font-size:1rem}
+  .hero .lede strong{color:var(--ink);font-weight:500}
+  .ladder{display:flex;flex-wrap:wrap;gap:9px;margin-top:34px}
+  .pill{
+    font-size:.76rem;letter-spacing:.12em;text-decoration:none;color:var(--ink2);
+    border:1px solid var(--line);border-radius:999px;padding:.32em .95em;
+    background:rgba(255,255,255,.4);transition:all .25s;
+  }
+  .pill:hover{color:var(--cinnabar);border-color:var(--cinnabar);background:#fff}
+  .actions{display:flex;gap:14px;margin-top:36px;flex-wrap:wrap;align-items:center}
+  .btn{
+    font-family:var(--sans);font-weight:400;font-size:.85rem;letter-spacing:.28em;text-indent:.28em;
+    color:var(--ink2);background:rgba(255,255,255,.55);
+    border:1px solid var(--line);border-radius:2px;padding:.62em 1.5em;cursor:pointer;
+    transition:all .25s;
+  }
+  .btn:hover{color:var(--cinnabar);border-color:var(--cinnabar)}
+  .btn:focus-visible{outline:2px solid var(--cinnabar);outline-offset:3px}
+  .hint{font-size:.78rem;color:var(--ink3);letter-spacing:.1em}
+  .vstrip{
+    position:absolute;right:34px;top:11vh;z-index:2;
+    writing-mode:vertical-rl;font-family:var(--serif);
+    color:var(--ink3);letter-spacing:.55em;font-size:.95rem;
+    border-right:1px solid var(--line);padding-right:14px;
+  }
+  @media(max-width:900px){.vstrip{display:none}}
+
+  /* ---------- 正文：能见度阶梯 ---------- */
+  main{position:relative;z-index:10}
+  .gate{max-width:44em;margin:0 auto;padding:12vh 26px 4vh}
+  .gate + .gate{padding-top:6vh}
+  .vis{display:flex;align-items:baseline;gap:.55em;margin-bottom:1.7em;flex-wrap:wrap}
+  .vis-k{font-size:.75rem;letter-spacing:.42em;color:var(--ink3)}
+  .vis-num{font-family:var(--serif);font-weight:700;font-size:2.15rem;color:var(--cinnabar);line-height:1}
+  .vis-unit{font-size:.85rem;color:var(--cinnabar);letter-spacing:.22em}
+  .vis-rule{flex:1;min-width:40px;height:1px;transform:translateY(-7px);
+    background:linear-gradient(90deg,rgba(168,64,47,.5),transparent)}
+  .vis-step{font-size:.75rem;color:var(--ink3);letter-spacing:.34em}
+  .gate h2{
+    font-family:var(--serif);font-weight:700;letter-spacing:.07em;
+    font-size:clamp(1.5rem,3.4vw,2rem);margin-bottom:1.1em;
+  }
+  .gate p{margin-bottom:1.25em}
+  .gate p.dc::first-letter{
+    font-family:var(--serif);font-weight:700;float:left;
+    font-size:2.7em;line-height:1.05;margin:.06em .18em 0 0;color:var(--cinnabar);
+  }
+  .gate em{font-style:normal;color:var(--cinnabar)}
+  .note{font-size:.85rem;color:var(--ink3);line-height:1.9}
+
+  blockquote.fq{
+    margin:2.6em 0;padding:1.9em 1.2em 1.6em;text-align:center;
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+    font-family:var(--serif);font-size:1.2rem;line-height:2.15;color:var(--ink);
+  }
+  blockquote.fq footer{
+    margin-top:1em;font-family:var(--sans);font-size:.78rem;
+    color:var(--ink3);letter-spacing:.3em;
+  }
+  .pl{
+    font-family:var(--serif);color:var(--ink2);font-size:1.03rem;
+    border-left:2px solid var(--cinnabar);padding-left:1.1em;margin:2.2em 0;line-height:2.1;
+  }
+
+  .cards{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(198px,1fr));
+    gap:13px;margin:2.2em 0;
+  }
+  .card{
+    background:rgba(255,255,255,.6);border:1px solid var(--line);border-radius:3px;
+    padding:1.15em 1.25em;transition:border-color .3s,transform .3s;
+  }
+  .card:hover{border-color:var(--ink3);transform:translateY(-2px)}
+  .card h4{font-family:var(--serif);font-weight:700;font-size:1.02rem;margin-bottom:.45em;letter-spacing:.05em}
+  .card h4 small{font-family:var(--sans);font-weight:300;color:var(--ink3);font-size:.72rem;margin-left:.6em;letter-spacing:.08em}
+  .card p{font-size:.85rem;color:var(--ink2);line-height:1.85;margin:0}
+  .card svg{display:block;width:42px;height:42px;color:var(--ink3);margin-bottom:.7em}
+
+  .post{
+    margin:2.4em 0;max-width:29em;
+    border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.7);
+    padding:1.15em 1.35em;
+  }
+  .post .hd{display:flex;align-items:center;gap:.75em;margin-bottom:.65em}
+  .post .av{
+    width:36px;height:36px;border-radius:50%;flex:none;
+    background:linear-gradient(135deg,#a3b6bf,#5c6b76);color:#f4f6f6;
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--serif);font-size:1.05rem;
+  }
+  .post .nm{font-size:.88rem;font-weight:500;color:var(--ink)}
+  .post .hd small{display:block;font-size:.72rem;color:var(--ink3);font-weight:300}
+  .post .bd{font-size:.96rem}
+  .post .ft{margin-top:.8em;font-size:.74rem;color:var(--ink3);letter-spacing:.12em}
+
+  /* ---------- 页脚 ---------- */
+  footer.colophon{
+    position:relative;z-index:10;text-align:center;
+    padding:13vh 26px 16vh;color:var(--ink3);font-size:.83rem;line-height:2.2;
+  }
+  footer.colophon .fin{
+    font-family:var(--serif);font-size:1.05rem;color:var(--ink2);
+    letter-spacing:.5em;text-indent:.5em;margin-bottom:1.6em;
+  }
+  footer.colophon a{color:var(--cinnabar);text-decoration:none;border-bottom:1px dotted var(--cinnabar)}
+
+  /* ---------- 右下操作台 ---------- */
+  .dock{position:fixed;right:16px;bottom:16px;z-index:70;display:flex;flex-direction:column;gap:10px}
+  .dock button{
+    width:47px;height:47px;border-radius:50%;cursor:pointer;
+    border:1px solid var(--line);background:rgba(255,255,255,.82);
+    backdrop-filter:blur(4px);font-family:var(--serif);font-size:1.1rem;color:var(--ink2);
+    transition:all .25s;
+  }
+  .dock button:hover{color:var(--cinnabar);border-color:var(--cinnabar)}
+  .dock button:focus-visible{outline:2px solid var(--cinnabar);outline-offset:3px}
+
+  .toast{
+    position:fixed;left:50%;bottom:9vh;z-index:80;pointer-events:none;
+    transform:translateX(-50%) translateY(12px);opacity:0;transition:all .45s;
+    background:rgba(40,50,58,.92);color:#eef1f2;
+    padding:.65em 1.6em;border-radius:2px;font-size:.85rem;letter-spacing:.2em;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ---------- 入场动画（无 JS 时自动降级） ---------- */
+  .js .gate{opacity:0;transform:translateY(18px);transition:opacity .8s ease,transform .8s ease}
+  .js .gate.in{opacity:1;transform:none}
+  .js .hero .kicker,.js .hero h1,.js .hero .sub,.js .hero .lede,.js .hero .ladder,.js .hero .actions{
+    opacity:0;transform:translateY(14px);animation:rise .9s ease forwards;
+  }
+  .js .hero h1{animation-delay:.12s}
+  .js .hero .sub{animation-delay:.24s}
+  .js .hero .lede{animation-delay:.36s}
+  .js .hero .ladder{animation-delay:.48s}
+  .js .hero .actions{animation-delay:.6s}
+  @keyframes rise{to{opacity:1;transform:none}}
+  @media(prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .blob{animation:none}
+    .js .gate,.js .hero .kicker,.js .hero h1,.js .hero .sub,.js .hero .lede,.js .hero .ladder,.js .hero .actions{
+      opacity:1;transform:none;animation:none;transition:none;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div id="fogveil" aria-hidden="true">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+</div>
+<div class="vignette" aria-hidden="true"></div>
+
+<nav class="ruler" aria-label="能见度阶梯目录">
+  <a href="#s1"><span class="tick"></span>一万米 · 字</a>
+  <a href="#s2"><span class="tick"></span>一千米 · 生</a>
+  <a href="#s3"><span class="tick"></span>五百米 · 艺</a>
+  <a href="#s4"><span class="tick"></span>两百米 · 城</a>
+  <a href="#s5"><span class="tick"></span>一百米 · 警</a>
+  <a href="#s6"><span class="tick"></span>五十米 · 略</a>
+  <a href="#s7"><span class="tick"></span>十米 · 邻</a>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wm" aria-hidden="true">雾</div>
+  <div class="vstrip" aria-hidden="true">雾是忘记天空的云</div>
+  <div class="hero-inner">
+    <p class="kicker">一页关于雾的网页 · 二〇二六年十二月</p>
+    <h1>雾中记事<span class="seal" aria-hidden="true">見</span></h1>
+    <p class="sub">能见度的人类学</p>
+    <p class="lede">
+      雾是最民主的天气。它不问身份，不问来处，降临之后，世间的窗便都是同一堵白墙。
+      它能让轮船触礁、让绘画新生、让城市立法、让远行人止足。
+      这一页是一架梯子：从能见度一万米的晴天出发，<strong>一级一级下到十米</strong>——
+      沿途会捡到诗、雾笛、烟雾、烟幕，和一位有名字的雾邻居。
+    </p>
+    <nav class="ladder" aria-label="七级能见度">
+      <a class="pill" href="#s1">一万米 · 字</a>
+      <a class="pill" href="#s2">一千米 · 生</a>
+      <a class="pill" href="#s3">五百米 · 艺</a>
+      <a class="pill" href="#s4">两百米 · 城</a>
+      <a class="pill" href="#s5">一百米 · 警</a>
+      <a class="pill" href="#s6">五十米 · 略</a>
+      <a class="pill" href="#s7">十米 · 邻</a>
+    </nav>
+    <div class="actions">
+      <button class="btn" id="liftBtn" type="button">拨开雾</button>
+      <button class="btn" id="hornBtn" type="button">鸣一声雾笛</button>
+      <span class="hint">或者直接往下滚，雾会自己浓起来。</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- ① 一万米 -->
+  <section class="gate" id="s1">
+    <div class="vis">
+      <span class="vis-k">能见度</span>
+      <span class="vis-num">10,000</span><span class="vis-unit">米</span>
+      <span class="vis-rule"></span>
+      <span class="vis-step">第一级 · 晴天</span>
+    </div>
+    <h2>「雾」这个字</h2>
+    <p class="dc">
+      晴天写到这里就该起雾了。先说字的来历。汉字里记录雾与霾的最早声音，出自《诗经·邶风·终风》：
+      <em>「终风且霾，惠然肯来。」</em>
+      又是刮风、又是起霾，那个人忽而肯来、忽而不来，惹得等待的人悠悠思念。
+      两千六百年前有人抬头看了一眼坏天气，然后把它写进了诗——这大概就是人类对待雾的最早态度：先抱怨，然后记住它。
+    </p>
+    <p>
+      英文 fog 的来历更有意思。词源学家一般认为，它最早是方言里的<em>「刈后再长出来的草」</em>，
+      后来才转指自地面升起的雾气。先有草，后有雾——先民大概觉得雾与草气同源，都是从地里长出来的东西。
+      再往后，工业时代给雾添了新成分：smog，smoke 与 fog 的拼合词，二十世纪初在欧美工业城市成了常用词。
+      从那一天起，雾不再只是天气，而成了一种症状。
+    </p>
+    <div class="cards">
+      <div class="card"><h4>雾<small>fog</small></h4><p>气象学上，使水平能见度降到一千米以下的天气现象。云落在地上，就是雾。</p></div>
+      <div class="card"><h4>霭<small>mist</small></h4><p>轻而缓的雾，能见度尚可，远近界的边界开始融化。</p></div>
+      <div class="card"><h4>霾<small>haze</small></h4><p>大量细小烟尘、盐粒浮游空中，天色昏黄，能见度恶化。它与纯雾的区别，在于成分。</p></div>
+      <div class="card"><h4>霞<small>glow</small></h4><p>日月临近地平线时，光线穿过厚大气层，短波被散射殆尽，只余红橙——雾的亲戚，光的兄弟。</p></div>
+    </div>
+    <p class="note">水手们分得更细：fog 是雾，mist 是轻雾，haze 是干霾，smog 是烟雾混合物。语言替职业史记了账。</p>
+  </section>
+
+  <!-- ② 一千米 -->
+  <section class="gate" id="s2">
+    <div class="vis">
+      <span class="vis-k">能见度</span>
+      <span class="vis-num">1,000</span><span class="vis-unit">米</span>
+      <span class="vis-rule"></span>
+      <span class="vis-step">第二级 · 初雾</span>
+    </div>
+    <h2>雾是怎么来的</h2>
+    <p class="dc">
+      雾云同族，只是分工不同：云在高处流浪，雾在地上停留。成雾需要两个条件——充足的水汽，
+      以及把空气冷却到露点的办法。冷却的方式有几种，雾的脾气便有了几种：
+    </p>
+    <div class="cards">
+      <div class="card">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <path d="M31 7a8.5 8.5 0 1 0 6.5 14A9.5 9.5 0 0 1 31 7z"/>
+          <path d="M7 33h34"/><path d="M11 29h13M17 25.5h11"/>
+        </svg>
+        <h4>辐射雾</h4>
+        <p>晴朗无风的夜晚，地面向天空辐射散热，近地面的空气先冷下来，水汽就地成露成雾。秋日的清晨，它常在低处等你。</p>
+      </div>
+      <div class="card">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 13h26m0 0l-5.5-5.5M32 13l-5.5 5.5"/>
+          <path d="M8 30c4-3.5 8 3.5 12 0s8 3.5 12 0M8 38c4-3.5 8 3.5 12 0s8 3.5 12 0"/>
+        </svg>
+        <h4>平流雾</h4>
+        <p>暖湿空气水平流过冷地面或冷海面，被生生冷却而成。旧金山与纽芬兰大滩的名雾皆属此路——雾坐着洋流来旅行。</p>
+      </div>
+      <div class="card">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <path d="M7 40h34"/>
+          <path d="M15 32c0-4 4-4 4-8s-4-4-4-8M25 32c0-4 4-4 4-8s-4-4-4-8M35 32c0-4 4-4 4-8"/>
+        </svg>
+        <h4>蒸汽雾</h4>
+        <p>冷空气扫过暖水面，水面蒸腾的水汽遇冷即凝，像一锅将开未开的水。也叫「海烟」，冬日河湖之上最常见。</p>
+      </div>
+      <div class="card">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <path d="M5 40L24 12l19 28"/>
+          <path d="M28 22c2.5-2 5 1.5 7.5-.5M31 28c2.5-2 5 1.5 7.5-.5"/>
+        </svg>
+        <h4>地形雾</h4>
+        <p>湿空气被迫沿山坡抬升，越升越冷，凝为云雾。山间行路的人最懂它：云在等你上山，雾在等你下山。</p>
+      </div>
+    </div>
+    <p>
+      雾还有自己的虹。阳光穿过极小的雾滴时，各色光彼此重叠、互相抵消，最后只剩一道白色的弓——
+      <em>雾虹</em>，淡得像鬼魂，有的地方叫它「白虹」。它提醒我们：色彩不是世界的属性，而是视角的礼物。
+    </p>
+    <p class="pl">雾与云只隔着一层地板。谦卑一点，云就成了雾。</p>
+  </section>
+
+  <!-- ③ 五百米 -->
+  <section class="gate" id="s3">
+    <div class="vis">
+      <span class="vis-k">能见度</span>
+      <span class="vis-num">500</span><span class="vis-unit">米</span>
+      <span class="vis-rule"></span>
+      <span class="vis-step">第三级 · 模糊之美</span>
+    </div>
+    <h2>诗、画与雾</h2>
+    <p class="dc">
+      文人对雾有一种心照不宣的偏爱：能见度降下来的时候，世界失去了轮廓，却得到了气氛。
+      秦观《满庭芳》开篇便是<em>「雾失楼台，月迷津渡」</em>——一座楼台，不是被摧毁，是被温柔地没收了。
+      雾在中式审美里从不只是障碍，它留白、它遮掩、它把眼前之事推到意义的深处去。
+    </p>
+    <p>
+      宋代米芾、米友仁父子画山，不肯老老实实勾轮廓，只用湿笔浓点层层积染，让山在烟里若隐若现，
+      后世称为<em>「米氏云山」</em>。从此，烟霞本身成了技法：画江南，画的其实是一口呼吸。
+    </p>
+    <p>
+      西方的迟到者 Turner（透纳）把海、风暴与雾画成了光与色的独奏。为画《暴风雪》，
+      他声称自己把自己捆在船的桅杆上，在风暴里看了四个钟头。同时代人骂他疯子，
+      后人却在他的雾里看见了印象派的黎明。
+    </p>
+    <p>
+      一八七二年，莫奈在勒阿弗尔港画出《印象·日出》：晨雾里一轮橙红的日，桅杆只是细影，
+      整个港口浸在蓝灰之中。一八七四年首展上，有评论家讥讽道：壁纸在起稿阶段，也比这幅海景「完成」得多。
+      没想到名字就这么留了下来：<em>印象派，因一场雾得名</em>。
+    </p>
+    <blockquote class="fq">
+      雾失楼台，月迷津渡。<br>桃源望断无寻处。
+      <footer>—— 秦观 《满庭芳》</footer>
+    </blockquote>
+    <p class="pl">诗与画教给雾的一课：看不清，不等于不存在；有时恰恰是看不清，让事物第一次被「感觉」到。</p>
+  </section>
+
+  <!-- ④ 两百米 -->
+  <section class="gate" id="s4">
+    <div class="vis">
+      <span class="vis-k">能见度</span>
+      <span class="vis-num">200</span><span class="vis-unit">米</span>
+      <span class="vis-rule"></span>
+      <span class="vis-step">第四级 · 城市之雾</span>
+    </div>
+    <h2>城市的雾：一本现代账</h2>
+    <p class="dc">
+      工业时代往雾里掺了煤烟。伦敦的浓雾被人叫作 <em>pea-souper</em>——豌豆汤：又稠又黄，喝一口要折寿。
+      一八五八年夏，泰晤士的大恶臭曾逼得整座城市捂鼻闭窗，直到后来催生出世界上最早的现代下水道系统；而雾与烟的账，要到半个世纪后才算清。
+    </p>
+    <p>
+      <strong>一九五二年十二月五日至九日</strong>，一个无风的寒流高压扣住了伦敦：煤烟、粉尘与雾绞成一条黄灰色的毯子，
+      一连盖了将近一周。有些街道能见度只剩几英尺，行人扶着墙走，马车与汽车熄了火在街上打转，医院爆满，老弱最苦。
+      当时的官方统计约四千人死亡；后世流行病学研究认为，真实数字还要高出许多。
+    </p>
+    <p>
+      五年后，英国议会通过<em>一九五六年《清洁空气法》</em>：城内划定无烟区，烟囱开始排队受管。
+      一座城市的雾，从此由法律接管。这是人类第一次为一种天气立法——代价惨痛，但方向正确。
+    </p>
+    <p>
+      雾也会撒谎。一九四三年夏天，洛杉矶的一个清晨，整座城市蒙上棕黄色的烟。
+      彼时战争阴影未散，市民误以为是化学武器袭击：有人仓皇出城，有人抢购防毒面具，警察四处排查破坏分子。
+      后来确认：那是阳光下的机动车尾气，即所谓光化学烟雾。一场虚惊，却成了现代城市空气污染的第一声长鸣警报。
+    </p>
+    <p class="pl">城市的雾，是自然与文明合写的信——邮资由所有人的肺支付。今天德里与墨西哥城人谈「雾」，谈的多半已是霾；雾换了名字，账却还在。</p>
+  </section>
+
+  <!-- ⑤ 一百米 -->
+  <section class="gate" id="s5">
+    <div class="vis">
+      <span class="vis-k">能见度</span>
+      <span class="vis-num">100</span><span class="vis-unit">米</span>
+      <span class="vis-rule"></span>
+      <span class="vis-step">第五级 · 听觉导航</span>
+    </div>
+    <h2>警示之雾：声音的历史</h2>
+    <p class="dc">
+      没有卫星定位的年代，海上的船在雾里看不见，只能靠听。航海史有一半是用声音写的。
+      最早是钟：挂在礁石与岸边，靠机械或潮水撞响。十九世纪初，苏格兰外海的<em>贝尔岩灯塔</em>
+      就装上了机械驱动的雾钟，在雾里替过往船只敲出一条听觉的航线。
+    </p>
+    <p>
+      后来轮到汽笛。十九世纪中叶起，巨大的汽笛站沿海岸排开，声音低沉，能传出很远。
+      每个站的节奏都不一样——长、短、交替，有的甚至有自己的小调；老水手能在最浓的雾里凭曲子判断身处何处。
+      <em>雾中的海，是一座黑暗的音乐厅。</em>
+    </p>
+    <p>
+      人类也不止于被动喊话。二战期间，英国为空军机场开发了一种代号 <em>FIDO</em> 的装置：
+      沿跑道两侧铺设管道，点燃后形成一道热气墙，把低空的雾「扫」出去，好让轰炸机准时起降。
+      那是人类第一次成规模地清扫大雾——不是驱散敌人，而是驱散天气。
+    </p>
+    <p>
+      雾的代价同样真实。一九五六年七月二十五日至二十六日深夜，意大利邮船<em>安德里亚·多利亚号</em>
+      在楠塔基特外海的大雾中与瑞典货船「斯德哥尔摩号」相撞，成为二十世纪最著名的大海难之一。
+      救援结束，雾缓缓散去，仿佛海面讲完了一个故事才肯退场。
+    </p>
+    <p class="note">
+      黄昏：GPS 与卫星导航普及之后，「看不见」不再致命，世界各地的雾笛站大多相继静默，有的改成了博物馆。
+      如今你按下页面右下角的笛钮，那声音是浏览器当场合成的——不是录音，是仿造。
+    </p>
+  </section>
+
+  <!-- ⑥ 五十米 -->
+  <section class="gate" id="s6">
+    <div class="vis">
+      <span class="vis-k">能见度</span>
+      <span class="vis-num">50</span><span class="vis-unit">米</span>
+      <span class="vis-rule"></span>
+      <span class="vis-step">第六级 · 战争之雾</span>
+    </div>
+    <h2>谋略之雾：从克劳塞维茨到烟幕</h2>
+    <p class="dc">
+      普鲁士军人克劳塞维茨在《战争论》里用<em>雾（Nebel）</em>描述战争：
+      即使最天才的将领，一旦进入战场，也常常看不清全局——传到统帅耳中的信息，大多被扭曲、延迟或伪造。
+      后人把这套处境凝成一个固定短语：<strong>战争之雾</strong>。
+      雾从天气变成隐喻，只花了一个比喻的距离。
+    </p>
+    <p>
+      但雾也可以反过来当武器用。一九四〇年敦刻尔克，英国军舰与民用小船在海滩外施放烟幕，
+      替那些等待撤退的木船挡住德国飞机的侦察与扫射——一支「小船舰队」，就在一层烟幕后面跨过了海。
+      同一时代，烟幕还用来掩护炮兵、工厂与城市。看得见的东西藏不住，看不见的东西才安全。
+    </p>
+    <p>
+      雷达与卫星的年代，烟幕仍在，但「雾」的含义已经变了：最稀缺的不再是视力，而是确定性。
+      克劳塞维茨的雾飘出了战场，落进每一个信息节点——信息流、报表、传闻、热搜，
+      我们每个人都住在一局部无法散去的雾里，手里握着半张地图，以为自己在掌舵。
+    </p>
+    <p class="pl">雾不是真相的反面，而是真相抵达时的常态。能在雾里走完一段路而不乱，才算学会了看路。</p>
+  </section>
+
+  <!-- ⑦ 十米 -->
+  <section class="gate" id="s7">
+    <div class="vis">
+      <span class="vis-k">能见度</span>
+      <span class="vis-num">10</span><span class="vis-unit">米</span>
+      <span class="vis-rule"></span>
+      <span class="vis-step">第七级 · 雾中比邻</span>
+    </div>
+    <h2>雾作为邻居</h2>
+    <p class="dc">
+      故事讲到最后一级，该说说最有名的一位雾邻居了。旧金山的雾有名字，叫 <em>Karl</em>。
+      大约二零一二年起，有网友为这座城市的雾开了个账号，按时发布他的「出没」：
+      今天漫过金门大桥，明天淹住双子峰。如今 Karl 有几十万名追随者，旧金山人见面直接说：「Karl 又来了。」
+      地球上最有名的雾，因为有了名字，从麻烦变成了邻居。
+    </p>
+    <div class="post" aria-hidden="true">
+      <div class="hd">
+        <div class="av">卡</div>
+        <div><span class="nm">Karl the Fog</span><small>@KarlTheFog · 旧金山</small></div>
+      </div>
+      <div class="bd">今天能见度 400 米。我在双子峰上面，也在你的窗外面。别催我，我自己也不想走。</div>
+      <div class="ft">—— 示意帖，非真实账号内容</div>
+    </div>
+    <p>
+      雾也能当资源用。在秘鲁沿海与北非一些干旱地区，人们竖起巨大的<em>雾网</em>：
+      网眼截住雾中细滴，聚成水流，顺着管子落进水桶。雾季好的时候，一平方米的网一天能收集数升水。
+      对某些城市来说，解渴的方案不在地下，而悬在半空。
+    </p>
+    <p>
+      人类还学会了给雾「下订单」：人工播云里撒碘化银，让过冷水汽聚成雨雪；机场用激光与红外测定跑道能见度；
+      城市为霾设了预警与应急。雾不再只是天气——它是治理、技术与日常生活必须一起谈判的公共问题。
+    </p>
+    <p>
+      最后一页，能见度十米。一切都在变软：你看不见街的尽头，但听得见雾笛从很远的地方来，
+      一声，又一声，像有人在白茫茫里替你报站。
+    </p>
+    <blockquote class="fq">
+      雾是天空写给大地的便条，<br>字迹朝上，只给低头走路的人看。
+      <footer>—— 本页自拟 · 权当落款</footer>
+    </blockquote>
+  </section>
+
+</main>
+
+<footer class="colophon">
+  <p class="fin">雾 中 记 事 · 终</p>
+  <p>
+    网页工厂 · 工位 IV · 二〇二六年十二月造。<br>
+    本页无外部依赖，离线可读；雾笛由 WebAudio 当场合成，非录音。<br>
+    文中能见度数字为叙事装置，不作气象预报；典故与年代以公开资料为准，讹误处欢迎雾中指正。
+  </p>
+  <p style="margin-top:1.4em"><a href="#top">回到晴天 ↑</a></p>
+</footer>
+
+<div class="dock">
+  <button id="liftBtn2" type="button" aria-label="拨开雾" title="拨开雾">雾</button>
+  <button id="hornBtn2" type="button" aria-label="鸣一声雾笛" title="鸣一声雾笛">笛</button>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var veil = document.getElementById('fogveil');
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+
+  function toast(msg, ms){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, ms || 2200);
+  }
+
+  /* ---- 滚动 → 雾的浓度 ---- */
+  var lifted = false, liftTimer = null, pulse = 0, cur = 0.05;
+  function pageProgress(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - window.innerHeight;
+    if(max <= 0) return 0;
+    var p = (h.scrollTop || document.body.scrollTop) / max;
+    return Math.min(1, Math.max(0, p));
+  }
+  function frame(){
+    var target = lifted ? 0 : (0.05 + pageProgress() * 0.40 + pulse);
+    target = Math.min(0.6, Math.max(0, target));
+    cur += (target - cur) * (reduceMotion ? 0.2 : 0.055);
+    veil.style.opacity = cur.toFixed(3);
+    pulse *= 0.94;
+    if(pulse < 0.002) pulse = 0;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  /* ---- 拨开雾 ---- */
+  function lift(){
+    lifted = true;
+    clearTimeout(liftTimer);
+    liftTimer = setTimeout(function(){
+      lifted = false;
+      toast('雾又漫回来了。它总是这样。');
+    }, 1900);
+    toast('雾散开了一会儿——趁现在，看看四周。');
+  }
+
+  /* ---- 雾笛（WebAudio 合成） ---- */
+  function horn(){
+    try{
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) throw new Error('no audio');
+      var ctx = new AC();
+      var t0 = ctx.currentTime + 0.03;
+      var master = ctx.createGain();
+      master.connect(ctx.destination);
+      master.gain.setValueAtTime(0.0001, t0);
+      master.gain.exponentialRampToValueAtTime(0.4, t0 + 0.35);
+      master.gain.setValueAtTime(0.4, t0 + 1.75);
+      master.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.4);
+      var lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = 0.4;
+      lp.connect(master);
+      [[58,'sine',1],[116,'sine',0.5],[174,'triangle',0.14],[232,'sine',0.06]].forEach(function(p){
+        var o = ctx.createOscillator();
+        o.type = p[1];
+        o.frequency.setValueAtTime(p[0] * 0.962, t0);
+        o.frequency.linearRampToValueAtTime(p[0], t0 + 0.55);
+        var g = ctx.createGain(); g.gain.value = p[2];
+        o.connect(g); g.connect(lp);
+        o.start(t0); o.stop(t0 + 3.6);
+      });
+      /* 一点气的嘶声 */
+      var len = Math.floor(ctx.sampleRate * 3.6);
+      var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      var d = buf.getChannelData(0);
+      for(var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.22;
+      var ns = ctx.createBufferSource(); ns.buffer = buf;
+      var nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 190; nf.Q.value = 0.9;
+      var ng = ctx.createGain(); ng.gain.value = 0.05;
+      ns.connect(nf); nf.connect(ng); ng.connect(master);
+      ns.start(t0); ns.stop(t0 + 3.6);
+      setTimeout(function(){ if(ctx.close) ctx.close(); }, 4300);
+      pulse = 0.3;
+      toast('呜———— 雾笛响了。');
+    }catch(e){
+      toast('这个浏览器合成不出一声雾笛。');
+    }
+  }
+
+  ['liftBtn','liftBtn2'].forEach(function(id){
+    var b = document.getElementById(id); if(b) b.addEventListener('click', lift);
+  });
+  ['hornBtn','hornBtn2'].forEach(function(id){
+    var b = document.getElementById(id); if(b) b.addEventListener('click', horn);
+  });
+
+  /* ---- 入场 & 标尺高亮 ---- */
+  var gates = Array.prototype.slice.call(document.querySelectorAll('.gate'));
+  if('IntersectionObserver' in window && !reduceMotion){
+    var revealIO = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){ en.target.classList.add('in'); revealIO.unobserve(en.target); }
+      });
+    }, {threshold: 0.12});
+    gates.forEach(function(g){ revealIO.observe(g); });
+
+    var links = Array.prototype.slice.call(document.querySelectorAll('.ruler a'));
+    var secs = links.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+    var navIO = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){
+          var i = secs.indexOf(en.target);
+          links.forEach(function(l, j){ l.classList.toggle('active', i === j); });
+        }
+      });
+    }, {rootMargin: '-35% 0px -55% 0px'});
+    secs.forEach(function(s){ if(s) navIO.observe(s); });
+  }else{
+    gates.forEach(function(g){ g.classList.add('in'); });
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="交子：世界最早纸币的诞生、膨胀与教训——北宋益州的信用史。含超发模拟器与票面生成器。">
+<title>交子 · 世界最早纸币的诞生、膨胀与教训</title>
+<style>
+:root{
+  --paper:#f4eedd;
+  --paper-2:#ece2c8;
+  --card:#faf6ea;
+  --ink:#2b241a;
+  --ink-2:#5d5340;
+  --line:#c9bb98;
+  --cinnabar:#a63c28;
+  --cinnabar-2:#8c2f1f;
+  --gold:#8a6d2f;
+  --celadon:#5f8468;
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --kai:"Kaiti SC","STKaiti","KaiTi",var(--serif);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--serif);
+  color:var(--ink);
+  background:
+    radial-gradient(1200px 500px at 50% -100px, rgba(166,60,40,.05), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(120,100,60,.028) 0 1px, transparent 1px 28px),
+    var(--paper);
+  line-height:1.85;
+  font-size:17px;
+}
+main,header.masthead,footer{max-width:940px;margin:0 auto;padding:0 22px}
+
+/* ============ 页眉 ============ */
+header.masthead{padding-top:56px;padding-bottom:8px;text-align:center;position:relative}
+.mast-seal{
+  display:inline-grid;place-items:center;
+  width:76px;height:76px;margin-bottom:18px;
+  border:3px solid var(--cinnabar);border-radius:8px;
+  color:var(--cinnabar);font-weight:700;font-size:22px;line-height:1.15;
+  letter-spacing:.08em;writing-mode:vertical-rl;
+  transform:rotate(-5deg);
+  box-shadow:inset 0 0 0 2px rgba(166,60,40,.25);
+  background:rgba(166,60,40,.04);
+}
+header.masthead h1{
+  font-size:64px;letter-spacing:.42em;text-indent:.42em;
+  font-weight:700;color:var(--ink);
+}
+header.masthead .subtitle{
+  font-size:18px;color:var(--ink-2);margin-top:14px;letter-spacing:.04em;
+}
+header.masthead .meta{
+  margin-top:16px;font-size:13px;color:var(--ink-2);
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  display:inline-block;padding:5px 18px;letter-spacing:.05em;
+}
+nav.toc{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;
+  padding:18px 0 6px;font-size:14.5px;
+}
+nav.toc a{color:var(--ink-2);text-decoration:none;border-bottom:1px dotted var(--line);padding-bottom:1px}
+nav.toc a:hover{color:var(--cinnabar);border-color:var(--cinnabar)}
+
+/* ============ 引子 ============ */
+.lede{
+  background:var(--card);border:1px solid var(--line);border-left:4px solid var(--cinnabar);
+  padding:22px 26px;margin:26px 0 10px;font-size:16.5px;
+  box-shadow:2px 3px 0 rgba(90,70,40,.06);
+}
+.lede b{color:var(--cinnabar)}
+
+/* ============ 章节 ============ */
+section{margin:64px 0}
+h2{
+  display:flex;align-items:center;gap:14px;
+  font-size:27px;letter-spacing:.08em;margin-bottom:26px;font-weight:700;
+}
+h2 .num{
+  flex:none;display:grid;place-items:center;
+  width:40px;height:40px;font-size:19px;
+  border:2px solid var(--cinnabar);border-radius:6px;color:var(--cinnabar);
+  transform:rotate(-4deg);background:rgba(166,60,40,.04);
+  box-shadow:inset 0 0 0 1px rgba(166,60,40,.2);
+}
+h2::after{content:"";flex:1;height:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);height:5px}
+section p{margin:0 0 16px;text-align:justify}
+section p .em{color:var(--cinnabar);font-weight:700}
+.small{font-size:13.5px;color:var(--ink-2)}
+
+blockquote{
+  font-family:var(--kai);font-size:19px;line-height:2;
+  border-left:3px solid var(--cinnabar);
+  background:var(--card);padding:16px 22px;margin:22px 0;
+  box-shadow:2px 3px 0 rgba(90,70,40,.06);
+}
+blockquote footer{font-size:13.5px;color:var(--ink-2);margin-top:8px;font-family:var(--serif)}
+blockquote footer::before{content:"—— "}
+
+.notebox{
+  border:1px dashed var(--gold);background:rgba(138,109,47,.06);
+  padding:12px 18px;margin:20px 0;font-size:14.5px;color:var(--ink-2);
+}
+.notebox b{color:var(--gold)}
+
+/* ============ 数据卡 ============ */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:22px 0}
+.stat{
+  background:var(--card);border:1px solid var(--line);padding:18px 20px;text-align:center;
+  box-shadow:2px 3px 0 rgba(90,70,40,.06);
+}
+.stat .big{font-size:30px;font-weight:700;color:var(--cinnabar);letter-spacing:.02em;line-height:1.3}
+.stat .lab{font-size:13.5px;color:var(--ink-2);margin-top:6px;line-height:1.6}
+
+/* ============ 三步卡 ============ */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:22px 0;counter-reset:step}
+.step{
+  background:var(--card);border:1px solid var(--line);padding:18px 20px;position:relative;
+  box-shadow:2px 3px 0 rgba(90,70,40,.06);
+}
+.step::before{
+  counter-increment:step;content:counter(step,cjk-ideographic);
+  position:absolute;top:-13px;left:14px;
+  width:26px;height:26px;display:grid;place-items:center;
+  background:var(--cinnabar);color:#f7f0da;border-radius:50%;font-size:14px;
+}
+.step h4{font-size:16.5px;margin-bottom:6px}
+.step p{font-size:14.5px;color:var(--ink-2);margin:0}
+
+/* ============ 规矩列表 ============ */
+.rules{list-style:none;margin:20px 0}
+.rules li{
+  display:grid;grid-template-columns:110px 1fr;gap:14px;
+  padding:12px 4px;border-bottom:1px dotted var(--line);
+}
+.rules li:last-child{border-bottom:none}
+.rules .k{font-weight:700;color:var(--cinnabar);letter-spacing:.1em}
+.rules .v{font-size:15.5px}
+
+/* ============ 模拟器 ============ */
+.panel{
+  background:var(--card);border:1px solid var(--line);padding:26px 28px;margin:22px 0;
+  box-shadow:3px 4px 0 rgba(90,70,40,.07);
+}
+.panel h3{font-size:18px;margin-bottom:14px;letter-spacing:.05em}
+.sim-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.sim-row b{font-size:30px;color:var(--cinnabar);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--cinnabar);margin:6px 0 2px}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-2);margin-bottom:18px}
+.scale .q{color:var(--cinnabar);font-weight:700}
+.bar{height:16px;background:#ded2b2;border:1px solid var(--line);margin:6px 0 4px;position:relative;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--celadon);transition:width .35s,background .35s}
+.bar i.mid{background:var(--gold)}
+.bar i.bad{background:var(--cinnabar)}
+.sim-out{display:grid;grid-template-columns:1fr auto;gap:6px 22px;align-items:center;margin-top:10px}
+.sim-out .price{font-size:15px}
+.sim-out .price b{font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+#simStatus{
+  grid-column:1/-1;margin:12px 0 0;padding:12px 16px;font-size:15px;
+  background:rgba(95,132,104,.08);border-left:3px solid var(--celadon);min-height:3.2em;
+}
+#simStatus.mid{background:rgba(138,109,47,.09);border-color:var(--gold)}
+#simStatus.bad{background:rgba(166,60,40,.08);border-color:var(--cinnabar)}
+
+/* ============ 票面生成器 ============ */
+.controls{display:flex;flex-wrap:wrap;gap:16px 26px;align-items:flex-end;margin-bottom:22px}
+.controls label{display:block;font-size:13.5px;color:var(--ink-2);margin-bottom:5px;letter-spacing:.05em}
+.controls select,.controls input[type=number]{
+  font-family:var(--serif);font-size:16px;color:var(--ink);
+  background:var(--paper);border:1px solid var(--line);padding:6px 10px;
+}
+.radios{display:flex;gap:14px;font-size:15px}
+.radios label{display:flex;gap:5px;align-items:center;margin:0;cursor:pointer}
+.radios input{accent-color:var(--cinnabar)}
+.btn{
+  font-family:var(--serif);font-size:15px;letter-spacing:.1em;cursor:pointer;
+  background:var(--cinnabar);color:#f7f0da;border:none;padding:9px 22px;
+  box-shadow:2px 3px 0 rgba(90,40,25,.3);
+}
+.btn:active{transform:translate(1px,2px);box-shadow:none}
+
+.note{
+  max-width:540px;margin:8px auto 0;background:#f8f1dc;
+  border:2.5px solid var(--ink);padding:9px;position:relative;
+  box-shadow:4px 5px 0 rgba(90,70,40,.12);
+}
+.note-inner{
+  border:1px solid var(--gold);outline:1px dashed rgba(138,109,47,.5);outline-offset:4px;
+  padding:26px 24px 20px;position:relative;overflow:hidden;
+}
+.note-banner{
+  text-align:center;font-size:24px;font-weight:700;letter-spacing:.5em;text-indent:.5em;
+  border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px;
+}
+.note-side{
+  position:absolute;top:70px;right:12px;
+  writing-mode:vertical-rl;font-family:var(--kai);font-size:13.5px;
+  color:var(--ink-2);letter-spacing:.28em;
+}
+.note-value{
+  text-align:center;font-size:58px;font-weight:700;letter-spacing:.12em;line-height:1.25;
+  padding:8px 0 2px;
+}
+.note-value small{display:block;font-size:13px;letter-spacing:.3em;color:var(--ink-2);font-weight:400;margin-top:4px}
+.note-meta{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-top:18px;padding-top:12px;border-top:1px dotted var(--line);
+  font-size:14.5px;color:var(--ink-2);
+}
+.note-serial{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em}
+.note-foot{
+  display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin-top:16px;
+}
+.note-warn{font-family:var(--kai);font-size:13px;color:var(--ink-2);line-height:1.8;max-width:60%}
+.seal-stamp{
+  flex:none;width:66px;height:66px;border:2.5px solid var(--cinnabar);border-radius:6px;
+  color:var(--cinnabar);display:grid;place-items:center;text-align:center;
+  font-size:12.5px;line-height:1.35;font-weight:700;letter-spacing:.06em;
+  transform:rotate(7deg);padding:4px;background:rgba(166,60,40,.05);
+  box-shadow:inset 0 0 0 1.5px rgba(166,60,40,.25);
+}
+.note-caption{text-align:center;font-size:12.5px;color:var(--ink-2);margin-top:14px;letter-spacing:.08em}
+
+/* ============ 年表 ============ */
+.tl{list-style:none;margin:8px 0;border-left:2px solid var(--line);padding-left:0}
+.tl li{
+  display:grid;grid-template-columns:132px 1fr;gap:16px;
+  padding:13px 0 13px 22px;position:relative;
+}
+.tl li::before{
+  content:"";position:absolute;left:-6px;top:24px;width:10px;height:10px;
+  background:var(--paper);border:2px solid var(--cinnabar);border-radius:50%;
+}
+.tl .yr{
+  font-weight:700;color:var(--cinnabar);font-size:15.5px;letter-spacing:.03em;
+  border:1px solid var(--line);background:var(--card);text-align:center;
+  padding:3px 6px;height:fit-content;align-self:start;
+  box-shadow:1px 2px 0 rgba(90,70,40,.07);
+}
+.tl .ev{font-size:15.5px}
+.tl .ev b{color:var(--ink)}
+
+/* ============ 道理 ============ */
+.tenets{list-style:none;counter-reset:t;margin:18px 0}
+.tenets li{
+  counter-increment:t;display:grid;grid-template-columns:52px 1fr;gap:12px;
+  padding:10px 0;border-bottom:1px dotted var(--line);font-size:15.5px;
+}
+.tenets li::before{
+  content:counter(t,cjk-ideographic);
+  display:grid;place-items:center;width:34px;height:34px;
+  border:1.5px solid var(--gold);border-radius:50%;color:var(--gold);font-weight:700;
+}
+.finis{
+  text-align:center;font-family:var(--kai);font-size:24px;letter-spacing:.14em;
+  color:var(--cinnabar);margin:44px 0 8px;
+}
+.finis::before,.finis::after{content:"❖";font-size:13px;color:var(--gold);margin:0 14px;vertical-align:middle}
+
+/* ============ 术语 ============ */
+.glossary{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 30px;margin-top:18px;
+}
+.glossary div{padding:9px 2px;border-bottom:1px dotted var(--line);font-size:14.5px}
+.glossary dt{font-weight:700;color:var(--cinnabar);letter-spacing:.12em;float:left;margin-right:10px}
+.glossary dd{margin:0;color:var(--ink-2)}
+
+/* ============ 页脚 ============ */
+footer{
+  margin-top:70px;border-top:2px solid var(--ink);padding:26px 22px 46px;
+  font-size:13.5px;color:var(--ink-2);
+}
+footer h5{font-size:14px;color:var(--ink);letter-spacing:.15em;margin-bottom:10px}
+footer ul{list-style:none}
+footer li{padding:4px 0;border-bottom:1px dotted var(--line)}
+footer .sign{
+  display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:26px;flex-wrap:wrap;
+}
+footer .sign .seal-s{
+  width:52px;height:52px;border:2px solid var(--cinnabar);border-radius:5px;color:var(--cinnabar);
+  display:grid;place-items:center;font-weight:700;font-size:15px;letter-spacing:.05em;
+  transform:rotate(-6deg);background:rgba(166,60,40,.04);
+}
+
+/* ============ 动效 ============ */
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease}
+.reveal.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  .reveal{opacity:1;transform:none;transition:none}
+  html{scroll-behavior:auto}
+}
+@media (max-width:680px){
+  body{font-size:16px}
+  header.masthead h1{font-size:44px}
+  .rules li{grid-template-columns:1fr;gap:2px}
+  .tl li{grid-template-columns:1fr;gap:6px}
+  .sim-out{grid-template-columns:1fr}
+  .note-value{font-size:44px}
+}
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="mast-seal" aria-hidden="true">交子</div>
+  <h1>交 子</h1>
+  <p class="subtitle">铁钱太重，成都人把一张纸用成了一贯钱——<br>世界最早纸币的诞生、膨胀与教训</p>
+  <p class="meta">工位 JN · 2026-12-28 · 主题已登记 TOPICS.md · 本页为自包含单文件，无任何外部资源</p>
+  <nav class="toc" aria-label="目录">
+    <a href="#zhong">壹 · 铁钱之重</a>
+    <a href="#shiliu">贰 · 十六户的纸</a>
+    <a href="#jiaoziwu">叁 · 交子务的规矩</a>
+    <a href="#moni">肆 · 超发模拟器</a>
+    <a href="#piaomi">伍 · 造一张交子</a>
+    <a href="#liubian">陆 · 千年流变</a>
+    <a href="#daoli">柒 · 钱的道理</a>
+  </nav>
+</header>
+
+<main>
+
+<div class="lede reveal">
+  公元 <b>1024</b> 年，一座叫益州（今成都）的城市里，一个名为「<b>益州交子务</b>」的机构开始发行一种叫「交子」的票据。它被公认为<b>世界上最早的政府发行、强制流通的纸币</b>——比瑞典 1661 年的银行券早了六百多年。此后约一百年，交子靠限额、准备金和分界发行把信用维持在极高水准；再往后，它越过了限额，开始贬值，最终变回一张纸。这一页讲的就是这个故事：纸币为什么会被发明出来，它靠什么被维持，又是怎么垮掉的。
+</div>
+
+<!-- ================= 壹 ================= -->
+<section id="zhong" class="reveal">
+  <h2><span class="num">壹</span>铁钱之重</h2>
+  <p>五代后蜀以来，四川渐渐形成了以<span class="em">铁钱</span>为主的货币结构；北宋建立后，这一传统被延续并制度化，益州一路成为铁钱、铜钱平行流通的特殊货币区。铁本来贱，铸钱成本低，铁钱的购买力一直低于铜钱——这是后面所有故事的起点：<span class="em">钱不值钱，可处处都要用它</span>。</p>
+  <p>铁钱最大的毛病是<span class="em">重</span>。一千钱为一「贯」（一缗），贯是串起来的计量单位，可对铁钱来说，「一贯」不是概念，是实实在在的几十斤。读书人赶考、商人进货、百姓纳税，出门得推车驮骡；大宗交易干脆「积钱成山」。长途贸易光靠运输金属货币，成本就足以让人却步。</p>
+  <div class="stats">
+    <div class="stat"><div class="big">≈ 十几斤</div><div class="lab">一贯（一千文）铁钱的重量<br><span class="small">按每文约七八克估算，历代钱重有出入，仅作示意</span></div></div>
+    <div class="stat"><div class="big">一车钱</div><div class="lab">十万钱级别的大宗交易<br><span class="small">得雇车马装运，路上食宿脚力都是成本</span></div></div>
+    <div class="stat"><div class="big">一张纸</div><div class="lab">一张交子的重量与携带成本<br><span class="small">轻如蝉翼，价值却可以是一贯、一箱</span></div></div>
+  </div>
+  <blockquote>
+    「初，蜀民以铁钱重，私为券，谓之交子，以便贸易，富民十六户主之。」
+    <footer>《宋史·食货志》——交子的出身，写得明明白白：不是朝廷发明的，是商人为了解决「钱太重」自己发明的</footer>
+  </blockquote>
+  <p>于是，办法从最朴素的地方来了：既然搬不动钱，就搬<span class="em">钱的凭证</span>。</p>
+</section>
+
+<!-- ================= 贰 ================= -->
+<section id="shiliu" class="reveal">
+  <h2><span class="num">贰</span>十六户的纸</h2>
+  <p>成都商业发达，城里早有一种叫「<span class="em">交子铺</span>」的存款机构，替商户代管铁钱。存钱时，铺子开具一张凭证，写上存户姓名、贯百数额，按贯收取少量费用；凭证可以随时兑现，也可以不提现——直接转手给旁人付货。这就是「交子」最早的样子：<span class="em">存款凭证，在流通里自己变成了钱</span>。</p>
+  <div class="steps">
+    <div class="step"><h4>存铁钱</h4><p>商户把成贯的铁钱存入交子铺，换出轻便的纸券，按贯纳费。</p></div>
+    <div class="step"><h4>执交子</h4><p>券上填明姓名、贯伯，由富民十六户联保，凭券随时兑现。</p></div>
+    <div class="step"><h4>转着花</h4><p>越多人发现「收券比收钱省事」，交子就开始绕过兑现，直接当货币使用。</p></div>
+  </div>
+  <p>铺户由<span class="em">十六户富民联保</span>，早期信用扎实。但麻烦跟着钱走：有些铺户把存款挪去做买卖，兑现潮一来拿不出铁钱；十六户家产抵不住债务，诉讼迭起，市面开始不敢用券。坊间诉求渐渐汇成一句话：既然这纸凭证这么好使，<span class="em">何不交给官府发行？</span>——用公款做储备，问题不就解了？</p>
+  <p class="small">（顺带一提：「交子」之「交」，一般取其「<span class="em">兑换、通交</span>」之义——铁钱不便携带，凭证代钱、交互流通，名字取得直白。）</p>
+</section>
+
+<!-- ================= 叁 ================= -->
+<section id="jiaoziwu" class="reveal">
+  <h2><span class="num">叁</span>交子务的规矩</h2>
+  <p>宋仁宗天圣元年（<span class="em">1024</span>），朝廷设「<span class="em">益州交子务</span>」，正式接管发行。这是公认的世界最早的政府发行、强制流通的纸币。欧洲的银行券要等到 1661 年的瑞典——晚了六百多年。</p>
+  <p>交子务立下的规矩，相当「现代」：</p>
+  <ul class="rules">
+    <li><span class="k">限额</span><span class="v">每界发行有硬性上限，常引之数约 <b>125 万 6 千余贯</b>；越界发行，是违法。</span></li>
+    <li><span class="k">分界</span><span class="v">纸钱不终身制：分「界」发行，界满以旧换新（初约两年一界，后屡有调整），逼着账目定期盘点。</span></li>
+    <li><span class="k">准备金</span><span class="v">交子务设铁钱本钱，保证界满兑现——交子本质上是「铁钱的存单」，纸是纸，铁是铁。</span></li>
+    <li><span class="k">防伪</span><span class="v">固定版式、编号、官署印信；票面印有「伪造者绑赴市斩、告捉者给赏」一类警语，重刑加悬赏。</span></li>
+    <li><span class="k">面额</span><span class="v">用「壹、伍、拾、佰」这类大写数字书写面额，防涂改添笔。</span></li>
+  </ul>
+  <div class="notebox"><b>一点澄清：</b>交子务不是现代意义上的中央银行，叫它「世界最早的央行」只是比喻；准确的说法是——它是<b>世界上最早的专门发行与管理纸币的官署</b>。</div>
+  <p>此后约一个世纪，交子在这些规矩里运行：通行于蜀中，商贾以纸铁等价；界满以旧换新，兑现从失信赖。信用是个奇怪的东西——<span class="em">你越守它，它越值钱</span>。</p>
+</section>
+
+<!-- ================= 肆 ================= -->
+<section id="moni" class="reveal">
+  <h2><span class="num">肆</span>超发模拟器</h2>
+  <p>纸币的故事往往只有一个转折点：<span class="em">越过限额的那一刻</span>。下面是一个示意模拟——拖动滑块，决定这一界印多少，看看信用与物价怎么走。限额取常引的 125.6 万贯。</p>
+  <div class="panel">
+    <h3>本界发行量</h3>
+    <div class="sim-row"><span>印钞</span><b id="simIssued">125</b><span>万贯</span></div>
+    <input type="range" id="simRange" min="10" max="400" step="5" value="125" aria-label="本界发行量（万贯）">
+    <div class="scale"><span>10</span><span class="q">▲ 限额 125.6</span><span>400</span></div>
+    <div class="sim-out">
+      <div>
+        <div style="font-size:13.5px;color:var(--ink-2)">信用度</div>
+        <div class="bar"><i id="simBar"></i></div>
+        <div class="small" id="simCreditPct">100%</div>
+      </div>
+      <div class="price">物价指数 <b id="simPrice">1.00</b><span class="small">（界内 = 1.00）</span></div>
+      <p id="simStatus">限额之内。交子与铁钱平行流通，商民相安，纸比铁贵。</p>
+    </div>
+  </div>
+  <p>限额不是技术细节，是信用的<span class="em">锚</span>。一旦纸币从「兑现的承诺」变成「想印就印」，商人计算的就不再是票面，而是发行者的动机。北宋末年，朝廷用度日繁，交子开始越界——<span class="em">第一道裂缝</span>出现了。南宋的会子、明的宝钞、民国的金圆券，后来都掉进同一个坑，只是次序不同、深度不同。</p>
+  <p class="small">模拟参数为示意；史实中交子制度在限额内运行了约百年，其崩溃是渐进的、被战争与财政拖垮的，不是一夜之间。</p>
+</section>
+
+<!-- ================= 伍 ================= -->
+<section id="piaomi" class="reveal">
+  <h2><span class="num">伍</span>造一张交子</h2>
+  <p>宋代纸币的票面原件没有完整留存至今，今天所见多为后世仿制与会子样式的复原。下面的生成器按史籍描述的形制，做一张「<span class="em">示意重构</span>」的票面：大写面额防涂改、界分发行、票面警语与官印俱全。切换「私交子铺」与「官营益州交子务」，看看一张纸的出身如何决定它的脸。</p>
+  <div class="panel">
+    <div class="controls">
+      <div>
+        <label for="denom">面额（示意）</label>
+        <select id="denom">
+          <option value="1">壹贯</option>
+          <option value="5">伍贯</option>
+          <option value="10">拾贯</option>
+          <option value="50">伍拾贯</option>
+        </select>
+      </div>
+      <div>
+        <label for="jiaoNum">第几界（1—18）</label>
+        <input type="number" id="jiaoNum" min="1" max="18" value="7" style="width:90px">
+      </div>
+      <div>
+        <label>发行方</label>
+        <div class="radios">
+          <label><input type="radio" name="issuer" value="private" checked>私交子铺（1024 前）</label>
+          <label><input type="radio" name="issuer" value="official">官营交子务（1024 起）</label>
+        </div>
+      </div>
+      <button class="btn" id="reroll" type="button">换一张</button>
+    </div>
+
+    <div class="note" id="note" role="img" aria-label="示意重构的交子票面">
+      <div class="note-inner">
+        <div class="note-banner" id="noteBanner">交子鋪票</div>
+        <div class="note-side" id="noteSide">蜀地市行 · 憑票即兌</div>
+        <div class="note-value"><span id="noteValue">壹貫</span><small id="noteUnit">准 見 鉄 銭</small></div>
+        <div class="note-meta">
+          <span id="noteJiao">第七界</span>
+          <span class="note-serial" id="noteSerial">No. 000000</span>
+        </div>
+        <div class="note-foot">
+          <div class="note-warn" id="noteWarn">此票憑兌，不得推拖。如使用了軟，許經官陳論。</div>
+          <div class="seal-stamp" id="noteSeal">交鋪之印</div>
+        </div>
+      </div>
+    </div>
+    <p class="note-caption">票面为艺术化示意重构，非文物复制 · 编号每次随机</p>
+  </div>
+</section>
+
+<!-- ================= 陆 ================= -->
+<section id="liubian" class="reveal">
+  <h2><span class="num">陆</span>千年流变</h2>
+  <ul class="tl">
+    <li><span class="yr">10 世纪</span><span class="ev"><b>五代后蜀至宋初</b>：四川形成以铁钱为主的货币区，钱贱而重，贸易维艰。</span></li>
+    <li><span class="yr">北宋前期</span><span class="ev"><b>益州交子铺</b>：富商十六户联保，收纳铁钱、出具券纸，交子从存款凭证长成货币。</span></li>
+    <li><span class="yr">1024</span><span class="ev"><b>益州交子务设立</b>：天圣元年，政府接管发行——世界最早政府纸币诞生于成都。</span></li>
+    <li><span class="yr">盛宋</span><span class="ev"><b>制度成型</b>：分界发行、界满换新、限额约 125.6 万贯、铁钱准备金、印信与警语防伪。</span></li>
+    <li><span class="yr">北宋末</span><span class="ev"><b>裂缝</b>：用度日繁，发行渐越限额，交子信用第一次受损。</span></li>
+    <li><span class="yr">1160 年代</span><span class="ev"><b>南宋会子</b>：起于绍兴间，后成为东南主要纸币；初期信用极佳，中后期步超发老路。</span></li>
+    <li><span class="yr">1260</span><span class="ev"><b>元「中统元宝交钞」</b>：忽必烈以纸币为主币，设库持有兑现能力，纸币信用维持数十年。</span></li>
+    <li><span class="yr">13 世纪末</span><span class="ev"><b>马可·波罗的惊讶</b>：游记（大意）记大汗命人以树皮制券、印以御印，通行帝国，伪造者处死——纸币奇观让欧洲人将信将疑。</span></li>
+    <li><span class="yr">元末</span><span class="ev"><b>崩溃</b>：财政透支，钞币贬值如纸，纸币信用与王朝命数一同终结。</span></li>
+    <li><span class="yr">1375</span><span class="ev"><b>明「大明宝钞」</b>：洪武八年发行，无金属储备、发行渐失控，数十年而贱；万历间一条鞭法改征白银，白银货币化成为既成事实。</span></li>
+    <li><span class="yr">1853</span><span class="ev"><b>咸丰官票宝钞</b>：为镇压太平天国筹饷，清廷发「大清宝钞」「户部官票」，骤贬，旋止实用。</span></li>
+    <li><span class="yr">1935</span><span class="ev"><b>法币改革</b>：货币国有，白银收归官有，纸币体系再建。</span></li>
+    <li><span class="yr">1948</span><span class="ev"><b>金圆券与人民币</b>：8 月起金圆券狂飙式通胀，市面用麻袋装钱买米；12 月 1 日，中国人民银行成立，发行第一套人民币。</span></li>
+    <li><span class="yr">今天</span><span class="ev"><b>纸上博物馆</b>：纸币多半退进取景框与收藏册，「钱」越来越多是芯片里的数据——但「它凭什么被相信」这个问题，从未变过。</span></li>
+  </ul>
+</section>
+
+<!-- ================= 柒 ================= -->
+<section id="daoli" class="reveal">
+  <h2><span class="num">柒</span>钱的道理</h2>
+  <p>从交子到金圆券，八百年过去，纸币的兴衰反反复复只剩一个问题：<span class="em">钱凭什么被相信？</span></p>
+  <p>金属钱本身有价值——熔了还是金属；纸币本身没有价值——它靠三样东西站着：</p>
+  <ul class="tenets">
+    <li><b>限额</b>　发行有顶，稀缺性由制度（而非自觉）保障。交子务的 125.6 万贯，就是那个顶。</li>
+    <li><b>兑现</b>　有储备，承诺能落地。交子是铁钱的存单，存单的本质是「你随时可以来取」。</li>
+    <li><b>可信的执行</b>　防伪重刑、编号追踪、官署自身先守法。警语印在票面上，也印在人心上。</li>
+  </ul>
+  <p>交子制度早期三样全对，所以世界最早的纸币能跑约一百年；晚期三样全失，所以「最早」也意味着「最先跌倒」。教训从来不是「纸币坏」，而是<span class="em">信用脆</span>——印版易刻，信念难守。</p>
+  <p>这片土地上纸的故事没有结束：1948 年 12 月，第一套人民币发行；今天，钱越来越多地变成数据。载体越来越轻，问题却没有变——<span class="em">支撑票面价值的，永远是票面之外的「可信」二字</span>。一千年来，益州的交子务换了名字、换了形态，但它回答的那个问题，至今每个发钞的机构都还在回答。</p>
+  <p class="finis">纸轻如蝉翼，信重与铁等</p>
+
+  <h3 style="margin-top:40px;font-size:18px;letter-spacing:.1em">术语速检</h3>
+  <dl class="glossary">
+    <div><dt>铁钱</dt><dd>铁铸货币，钱贱而重，五代至宋四川地区的主币。</dd></div>
+    <div><dt>贯（缗）</dt><dd>铜铁钱单位，一贯等于一千文，串起来叫「一缗」。</dd></div>
+    <div><dt>界</dt><dd>宋代纸币的发行周期，界满以旧换新，每界有定额。</dd></div>
+    <div><dt>交子铺</dt><dd>北宋前期成都的存款机构，代收铁钱、出具交子凭证。</dd></div>
+    <div><dt>会子</dt><dd>南宋主要纸币，起于绍兴间，前期信用极好，后期超发而贬。</dd></div>
+    <div><dt>宝钞</dt><dd>金、元、明、清官纸币统称，如「中统元宝交钞」「大明宝钞」。</dd></div>
+    <div><dt>法币</dt><dd>1935 年国民政府币制改革所发货币，白银收归国有。</dd></div>
+    <div><dt>金圆券</dt><dd>1948 年发行、迅速恶性通胀的货币，信用崩塌的近代标本。</dd></div>
+  </dl>
+</section>
+
+</main>
+
+<footer>
+  <h5>依据与说明</h5>
+  <ul>
+    <li>《宋史·食货志》：「初，蜀民以铁钱重，私为券，谓之交子，以便贸易，富民十六户主之。」</li>
+    <li>《马可·波罗游记》（大意）：大汗命人以树皮制券、印以御印，通行帝国，伪造者处死。</li>
+    <li>常引史料与学界通行数字：益州交子务设于天圣元年（1024）；北宋交子每界限额约 125 万 6 千余贯；欧洲最早银行券为 1661 年瑞典斯德哥尔摩银行。</li>
+    <li>本页票面、部分年代细节与模拟器参数为示意重构或通俗简化；学术细节请参照宋元货币史专著。</li>
+  </ul>
+  <div class="sign">
+    <span>工位 JN · 网页工厂 · 2026-12-28 · 单文件自包含 · 无外链无外部资源</span>
+    <span class="seal-s" aria-hidden="true">JN 制</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 工具 ---------- */
+  function cnNum(n){
+    var d="零一二三四五六七八九十";
+    if(n<=10) return n===10?"十":d[n];
+    if(n<20) return "十"+d[n%10];
+    return "二十"+(n%10?d[n%10]:"");
+  }
+  function randSerial(){
+    var s="";
+    for(var i=0;i<6;i++) s+=Math.floor(Math.random()*10);
+    return s;
+  }
+
+  /* ---------- 超发模拟器 ---------- */
+  var QUOTA=125.6;
+  var range=document.getElementById("simRange"),
+      issued=document.getElementById("simIssued"),
+      bar=document.getElementById("simBar"),
+      pct=document.getElementById("simCreditPct"),
+      price=document.getElementById("simPrice"),
+      statusEl=document.getElementById("simStatus");
+
+  function renderSim(){
+    var v=+range.value, r=v/QUOTA;
+    issued.textContent=v;
+    var credit = r<=1 ? 100 : Math.max(5, Math.round(100*Math.pow(1/r,1.6)));
+    bar.style.width=credit+"%";
+    bar.className = credit>=80 ? "" : (credit>=40 ? "mid" : "bad");
+    pct.textContent=credit+"%";
+    var idx = r<=1 ? 1 : 1+(r-1)*1.8;
+    price.textContent=idx.toFixed(2);
+    statusEl.className="";
+    var t;
+    if(r<=1){
+      t="限额之内。交子与铁钱平行流通，商民相安，纸比铁贵。";
+    }else if(r<=1.6){
+      t="越界了。部分铺户开始不肯收纸，交子与铁钱之间出现贴水——商人在算你的动机，不再算票面。";
+      statusEl.className="mid";
+    }else if(r<=2.4){
+      t="严重超发。物价看涨，人人抢着兑现铁钱，交子务的准备金开始不够兑——「随时可取」四个字最先破产。";
+      statusEl.className="bad";
+    }else{
+      t="信用崩塌。没人再收纸——北宋末的交子、南宋末的会子、明末的宝钞、1948 年的金圆券，都是这样收场的。";
+      statusEl.className="bad";
+    }
+    statusEl.textContent=t;
+  }
+  range.addEventListener("input",renderSim);
+  renderSim();
+
+  /* ---------- 票面生成器 ---------- */
+  var DEN={1:"壹貫",5:"伍貫",10:"拾貫",50:"伍拾貫"};
+  var denom=document.getElementById("denom"),
+      jiaoNum=document.getElementById("jiaoNum"),
+      banner=document.getElementById("noteBanner"),
+      side=document.getElementById("noteSide"),
+      value=document.getElementById("noteValue"),
+      jiaoEl=document.getElementById("noteJiao"),
+      serial=document.getElementById("noteSerial"),
+      warn=document.getElementById("noteWarn"),
+      seal=document.getElementById("noteSeal");
+
+  function renderNote(){
+    var dv=+denom.value;
+    var j=Math.min(18,Math.max(1,+jiaoNum.value||1));
+    var official=document.querySelector('input[name="issuer"]:checked').value==="official";
+    value.textContent=DEN[dv]||DEN[1];
+    jiaoEl.textContent="第"+cnNum(j)+"界";
+    serial.textContent="No. "+randSerial();
+    if(official){
+      banner.textContent="益州交子";
+      side.textContent="行在益州 · 憑紙兌鉄";
+      warn.textContent="偽造者，綁赴市斬；告捉者，當官給賞。界滿以舊換新。";
+      seal.textContent="益州交子務印";
+    }else{
+      banner.textContent="交子鋪票";
+      side.textContent="蜀地市行 · 憑票即兌";
+      warn.textContent="此票憑兌，不得延拖。塗改靡敝者，聽貼換新票。";
+      seal.textContent="交鋪之印";
+    }
+  }
+  denom.addEventListener("change",renderNote);
+  jiaoNum.addEventListener("input",renderNote);
+  document.querySelectorAll('input[name="issuer"]').forEach(function(r){
+    r.addEventListener("change",renderNote);
+  });
+  document.getElementById("reroll").addEventListener("click",renderNote);
+  renderNote();
+
+  /* ---------- 滚动显现 ---------- */
+  var revealEls=document.querySelectorAll(".reveal");
+  if("IntersectionObserver" in window){
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if(e.isIntersecting){e.target.classList.add("on");io.unobserve(e.target);}
+      });
+    },{threshold:0.08});
+    revealEls.forEach(function(el){io.observe(el);});
+  }else{
+    revealEls.forEach(function(el){el.classList.add("on");});
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>指尖上的字母表 · 盲文的两百年</title>
+<meta name="description" content="盲文（Braille）：六个点、六十四种组合，一套不经过眼睛的文字。从十九世纪初巴黎盲童教室的一间课桌，到今天手机里的无障碍设置。">
+<style>
+  :root{
+    --paper:#f6f1e4;
+    --paper-2:#efe7d3;
+    --paper-3:#e9dfc8;
+    --ink:#28231a;
+    --ink-soft:#6a6150;
+    --line:#d9cdb2;
+    --accent:#b23a22;
+    --accent-soft:#c8563c;
+    --night:#1c1922;
+    --night-2:#262230;
+    --night-ink:#f0e8d8;
+    --night-soft:#a99f8c;
+    --dot:#2b251c;
+    --dot-edge:#57503f;
+    --hole:#e3d8bf;
+    --radius:14px;
+    --serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.85;
+    font-size:16.5px;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--accent);color:#fff}
+
+  .wrap{max-width:920px;margin:0 auto;padding:0 24px}
+  .narrow{max-width:680px}
+
+  /* ===== 顶眉 ===== */
+  .topbar{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:18px 0;border-bottom:1px solid var(--line);
+    font-size:13px;letter-spacing:.14em;color:var(--ink-soft);
+  }
+  .topbar b{color:var(--accent);font-weight:600}
+
+  /* ===== 首屏 ===== */
+  header.hero{padding:72px 0 40px;position:relative;overflow:hidden}
+  .kicker{
+    display:inline-flex;align-items:center;gap:10px;
+    font-size:13px;letter-spacing:.3em;color:var(--accent);
+    text-transform:uppercase;margin-bottom:22px;font-weight:600;
+  }
+  .kicker::before{content:"";width:34px;height:1px;background:var(--accent)}
+  h1{
+    font-family:var(--serif);font-weight:700;
+    font-size:clamp(40px,7vw,68px);line-height:1.18;letter-spacing:.02em;
+    margin-bottom:20px;
+  }
+  h1 .thin{color:var(--ink-soft);font-weight:400}
+  .lede{font-size:18px;color:var(--ink-soft);max-width:640px;margin-bottom:44px}
+  .lede strong{color:var(--ink);font-weight:600}
+
+  /* 点阵细胞 */
+  .cell{display:inline-flex;gap:7px;vertical-align:middle}
+  .col{display:flex;flex-direction:column;gap:7px}
+  .dot{
+    width:15px;height:15px;border-radius:50%;
+    background:var(--hole);
+    box-shadow:inset 0 1px 2px rgba(60,45,20,.18);
+    transition:background .3s,box-shadow .3s,transform .3s;
+  }
+  .dot.on{
+    background:radial-gradient(circle at 32% 28%,var(--dot-edge),var(--dot) 72%);
+    box-shadow:0 2px 4px rgba(40,30,10,.35),inset 0 1px 1px rgba(255,250,235,.28);
+  }
+  .cell.lg .dot{width:22px;height:22px}
+  .cell.xl .dot{width:30px;height:30px}
+  .cell.xl{gap:11px}.cell.xl .col{gap:11px}
+
+  /* 首屏「正在拼写」的 BRAILLE */
+  .spell{
+    display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start;
+    padding:26px 28px;border:1px solid var(--line);border-radius:var(--radius);
+    background:linear-gradient(180deg,#faf6ea,#f2ebd8);
+    margin-bottom:14px;
+  }
+  .spell .unit{display:flex;flex-direction:column;align-items:center;gap:9px}
+  .spell .cap{font-size:12px;letter-spacing:.12em;color:var(--ink-soft)}
+  .spell-note{font-size:13px;color:var(--ink-soft);margin-bottom:40px}
+  .spell-note em{color:var(--accent);font-style:normal}
+
+  @keyframes breathe{
+    0%,100%{transform:scale(1);filter:brightness(1)}
+    50%{transform:scale(1.12);filter:brightness(1.18)}
+  }
+  .spell .dot.on{animation:breathe 3.2s ease-in-out infinite;animation-delay:calc(var(--i)*.14s)}
+
+  /* ===== 目录 ===== */
+  .toc{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;
+    margin:8px 0 0;
+  }
+  .toc a{
+    display:block;padding:14px 16px;border:1px dashed var(--line);border-radius:10px;
+    text-decoration:none;color:var(--ink);font-size:14.5px;
+    transition:border-color .25s,background .25s,transform .25s;
+  }
+  .toc a:hover{border-color:var(--accent);background:#fbf7ec;transform:translateY(-2px)}
+  .toc a span{display:block;font-size:12px;color:var(--accent);letter-spacing:.18em;margin-bottom:4px}
+
+  /* ===== 章节 ===== */
+  section{padding:78px 0 30px}
+  .sec-head{display:flex;align-items:baseline;gap:18px;margin-bottom:30px}
+  .sec-no{
+    font-family:var(--serif);font-size:52px;color:var(--accent);
+    line-height:1;opacity:.9;min-width:64px;
+  }
+  h2{
+    font-family:var(--serif);font-size:clamp(26px,4vw,36px);
+    line-height:1.3;font-weight:700;
+  }
+  .sec-sub{color:var(--ink-soft);font-size:15px;margin-top:6px}
+  p{margin-bottom:18px}
+  p.lead{font-size:17.5px}
+  .drop::first-letter{
+    font-family:var(--serif);float:left;font-size:56px;line-height:.9;
+    padding:6px 10px 0 0;color:var(--accent);font-weight:700;
+  }
+  strong{font-weight:650}
+  .accent{color:var(--accent)}
+  .note{
+    border-left:3px solid var(--accent);background:#f9f4e6;
+    padding:14px 18px;border-radius:0 10px 10px 0;font-size:14.5px;
+    color:var(--ink-soft);margin:22px 0;
+  }
+  .note b{color:var(--ink)}
+
+  /* 对比卡 */
+  .trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:30px 0}
+  .tcard{
+    border:1px solid var(--line);border-radius:var(--radius);padding:22px 20px;
+    background:#fbf7ec;position:relative;
+  }
+  .tcard h3{font-family:var(--serif);font-size:19px;margin-bottom:6px}
+  .tcard .era{font-size:12px;letter-spacing:.16em;color:var(--accent);margin-bottom:12px}
+  .tcard p{font-size:14px;color:var(--ink-soft);margin-bottom:0}
+  .tcard.winner{border-color:var(--accent);box-shadow:0 6px 22px rgba(178,58,34,.10)}
+  .tcard.winner::after{
+    content:"活了下来";position:absolute;top:-11px;right:14px;
+    background:var(--accent);color:#fff;font-size:11.5px;letter-spacing:.1em;
+    padding:3px 10px;border-radius:20px;
+  }
+
+  /* 数字卡带 */
+  .stats{display:flex;flex-wrap:wrap;gap:12px;margin:34px 0}
+  .chip{
+    border:1px solid var(--line);background:#fbf7ec;border-radius:40px;
+    padding:9px 18px;font-size:13.5px;color:var(--ink-soft);
+  }
+  .chip b{color:var(--accent);font-family:var(--serif);font-size:16px;margin-right:4px}
+
+  /* 引句 */
+  blockquote{
+    font-family:var(--serif);font-size:clamp(20px,3vw,26px);line-height:1.7;
+    color:var(--ink);margin:44px 0;padding-left:22px;border-left:3px solid var(--accent);
+  }
+  blockquote small{display:block;font-family:var(--sans);font-size:13px;color:var(--ink-soft);margin-top:10px;letter-spacing:.05em}
+
+  /* 编号细胞图 */
+  .diagram-row{display:flex;flex-wrap:wrap;gap:40px;align-items:center;margin:34px 0}
+  .diagram{
+    background:#fbf7ec;border:1px solid var(--line);border-radius:var(--radius);
+    padding:26px 30px;
+  }
+  .diagram svg{display:block}
+  .diagram figcaption{font-size:13px;color:var(--ink-soft);margin-top:14px;text-align:center}
+  .formula{font-family:var(--serif);font-size:21px;margin:10px 0 4px}
+  .formula .big{font-size:34px;color:var(--accent)}
+
+  /* 字母表 */
+  .alpha{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:12px;
+    margin:28px 0;
+  }
+  .abtn{
+    border:1px solid var(--line);background:#fbf7ec;border-radius:12px;
+    padding:14px 8px 10px;cursor:pointer;text-align:center;
+    display:flex;flex-direction:column;align-items:center;gap:10px;
+    font-family:var(--sans);color:var(--ink);
+    transition:transform .2s,border-color .2s,box-shadow .2s;
+  }
+  .abtn:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 8px 18px rgba(40,30,10,.10)}
+  .abtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .abtn .L{font-family:var(--serif);font-size:19px;font-weight:700}
+  .abtn.active{border-color:var(--accent);background:#fdf3e7}
+  .reader{
+    display:flex;flex-wrap:wrap;gap:30px;align-items:center;
+    border:1px solid var(--line);border-radius:var(--radius);
+    background:linear-gradient(180deg,#fbf7ec,#f4edda);
+    padding:26px 30px;margin-top:6px;
+  }
+  .reader .info{font-size:15px;color:var(--ink-soft)}
+  .reader .info b{color:var(--ink);font-size:17px}
+  .reader .dots-str{font-family:var(--serif);color:var(--accent);font-size:17px}
+
+  /* 实验室 */
+  .lab{
+    border:1.5px solid var(--ink);border-radius:var(--radius);
+    background:#fbf7ec;padding:30px;margin:36px 0;
+    box-shadow:6px 6px 0 rgba(40,30,10,.12);
+  }
+  .lab h3{font-family:var(--serif);font-size:21px;margin-bottom:6px}
+  .lab .hint{font-size:13.5px;color:var(--ink-soft);margin-bottom:16px}
+  .lab input{
+    width:100%;padding:13px 16px;font-size:17px;font-family:var(--sans);
+    border:1px solid var(--line);border-radius:10px;background:#fffdf6;color:var(--ink);
+  }
+  .lab input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .lab .samples{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 22px}
+  .lab .samples button{
+    border:1px solid var(--line);background:var(--paper);border-radius:20px;
+    padding:5px 14px;font-size:13px;cursor:pointer;color:var(--ink-soft);
+    transition:border-color .2s,color .2s;
+  }
+  .lab .samples button:hover{border-color:var(--accent);color:var(--accent)}
+  .out{
+    display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start;
+    min-height:70px;padding:20px 4px 4px;border-top:1px dashed var(--line);
+  }
+  .out .unit{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .out .cap{font-size:12.5px;color:var(--ink-soft);letter-spacing:.06em}
+  .out .empty{color:var(--ink-soft);font-size:14px}
+  .lab .fine{font-size:12.5px;color:var(--ink-soft);margin-top:18px}
+
+  /* 世界地图列表 */
+  .world{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin:30px 0}
+  .wcard{border:1px solid var(--line);border-radius:var(--radius);padding:20px;background:#fbf7ec}
+  .wcard h4{font-family:var(--serif);font-size:17.5px;margin-bottom:8px}
+  .wcard h4 span{color:var(--accent);margin-right:8px}
+  .wcard p{font-size:14px;color:var(--ink-soft);margin-bottom:0}
+
+  /* 夜之章 */
+  .nightband{background:var(--night);color:var(--night-ink);margin-top:70px}
+  .nightband .sec-no{color:var(--accent-soft)}
+  .nightband h2{color:var(--night-ink)}
+  .nightband .sec-sub,.nightband p{color:var(--night-soft)}
+  .nightband p strong{color:var(--night-ink)}
+  .nightband .dot{background:#3a3546;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+  .nightband .dot.on{
+    background:radial-gradient(circle at 32% 28%,#fff8e6,#d9c9a4 75%);
+    box-shadow:0 0 10px rgba(240,225,180,.35),0 2px 4px rgba(0,0,0,.5);
+  }
+  .nightband blockquote{color:var(--night-ink);border-left-color:var(--accent-soft)}
+  .nightband blockquote small{color:var(--night-soft)}
+  .nightband .note{background:var(--night-2);color:var(--night-soft)}
+  .nightband .note b{color:var(--night-ink)}
+
+  /* 点显器模拟 */
+  .refresh{
+    display:flex;gap:20px;align-items:center;flex-wrap:wrap;
+    background:var(--night-2);border:1px solid #3a3546;border-radius:var(--radius);
+    padding:22px 26px;margin:30px 0;
+  }
+  .refresh .tag{font-size:12px;letter-spacing:.2em;color:var(--night-soft)}
+  .refresh .cell .dot{transition:background .18s,box-shadow .18s}
+
+  footer{
+    background:var(--night);color:var(--night-soft);
+    padding:46px 0 60px;font-size:13.5px;border-top:1px solid #3a3546;
+  }
+  footer .cols{display:flex;flex-wrap:wrap;gap:40px;justify-content:space-between}
+  footer h5{color:var(--night-ink);font-size:13px;letter-spacing:.2em;margin-bottom:12px;font-weight:600}
+  footer p{margin-bottom:8px;max-width:420px}
+  footer a{color:var(--accent-soft);text-decoration:none}
+  footer a:hover{text-decoration:underline}
+  .totop{display:inline-block;margin-top:26px;color:var(--night-ink);text-decoration:none;border:1px solid #4a4456;padding:8px 18px;border-radius:24px;font-size:13px;transition:border-color .2s}
+  .totop:hover{border-color:var(--accent-soft)}
+
+  /* 滚动浮现 */
+  .reveal{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .reveal{opacity:1;transform:none;transition:none}
+    .spell .dot.on{animation:none}
+    *{transition:none!important}
+  }
+  @media (max-width:640px){
+    body{font-size:15.5px}
+    .sec-no{font-size:38px;min-width:48px}
+    .diagram-row{gap:24px}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="topbar">
+    <span>网页工厂 · <b>NH</b> 工位</span>
+    <span>BRAILLE · 六点之间</span>
+  </div>
+
+  <!-- ============ 首屏 ============ -->
+  <header class="hero">
+    <div class="kicker">Blind Type · 盲文</div>
+    <h1>指尖上的字母表<span class="thin">。</span></h1>
+    <p class="lede">
+      一套<strong>不经过眼睛</strong>的文字：六个点，六十四种组合。
+      它从十九世纪初巴黎一间盲童教室的课桌上长出来，
+      如今藏在电梯按钮、博物馆展签与手机的无障碍设置里。
+    </p>
+
+    <div class="spell reveal" id="spell" aria-label="用盲文拼写的 BRAILLE 一词">
+      <!-- JS 生成：B R A I L L E -->
+    </div>
+    <p class="spell-note">↑ 这是单词 <em>BRAILLE</em> 的盲文写法。每一格两列三点，六个位置，凸与不凸。</p>
+
+    <nav class="toc reveal" aria-label="本页目录">
+      <a href="#s1"><span>序章</span>字，不必非要看</a>
+      <a href="#s2"><span>第一章</span>凸字与十二点的夜信</a>
+      <a href="#s3"><span>第二章</span>十五岁的那间教室</a>
+      <a href="#s4"><span>第三章</span>六个点，拼下整个世界</a>
+      <a href="#s5"><span>第四章</span>走出教室：盲道与点显器</a>
+      <a href="#s6"><span>终章</span>点与点之间</a>
+    </nav>
+  </header>
+</div>
+
+<!-- ============ 序章 ============ -->
+<section id="s1">
+  <div class="wrap narrow">
+    <div class="sec-head reveal">
+      <div class="sec-no">序</div>
+      <div>
+        <h2>字，不必非要看</h2>
+        <div class="sec-sub">PROLOGUE</div>
+      </div>
+    </div>
+    <p class="drop lead reveal">我们太习惯用眼睛「读」字了，以至于忘了字原本只是<strong>凸起的痕</strong>。纸上的墨是有厚度的，石碑上的刻痕是指腹能追的。黑暗并没有取消文字，它只是取消了文字唯一的一种送达方式。</p>
+    <p class="reveal">盲文做的事情极简：把「看」换成「摸」。它不发明新的语言，只发明新的<strong>触觉语法</strong>——用六个小点的凸与不凸，代表字母、数字、标点，甚至整段乐谱。学会它的人，指尖扫过纸面，速度可以接近明眼人阅读的速度。</p>
+    <p class="reveal">这一页想讲的，就是这六个点的两百年：谁发明的、它长什么样、它怎么拼下了整个世界，以及今天，谁还在读它。</p>
+  </div>
+</section>
+
+<!-- ============ 第一章 ============ -->
+<section id="s2">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-no">一</div>
+      <div>
+        <h2>凸字与十二点的夜信</h2>
+        <div class="sec-sub">在六点之前，人们试过别的办法</div>
+      </div>
+    </div>
+
+    <p class="reveal"><strong>十八世纪末的巴黎</strong>，一位叫瓦朗坦·阿韦（Valentin Haüy）的学者办起了盲人学校。他让盲人摸凸起来的字母——人们叫这种字「凸字」。想法很好，执行很沉：凸字书又厚又重，一页纸抵得上普通书好几倍，读起来像搬砖。</p>
+
+    <p class="reveal">与此同时，拿破仑的军官巴比耶（Charles Barbier）发明了一套给部队夜间用的「<strong>夜字</strong>」：士兵在黑暗中不用出声、不用点灯，靠手指摸凸点就能传递命令。夜字每格<strong>十二个点</strong>，两列六点，记录语音音节。</p>
+
+    <p class="reveal">问题出在「宽」上：一格十二点，指腹扫过去太长，一格还没读完，手已经滑走了。它在军队里没能流行，却阴差阳错地流进了一间盲童教室——被一个十五岁的学生盯上了。</p>
+
+    <div class="trio reveal">
+      <div class="tcard">
+        <div class="era">18 世纪末 · 巴黎</div>
+        <h3>凸字</h3>
+        <p>把拉丁字母做成凸起轮廓，让人摸「印刷体」。书太重、太慢、太贵，读一页像搬一块砖。</p>
+      </div>
+      <div class="tcard">
+        <div class="era">19 世纪初 · 法军</div>
+        <h3>夜字（12 点）</h3>
+        <p>巴比耶为军队夜间无声传令设计。格太宽，指尖读不完一格，军中未能普及。</p>
+      </div>
+      <div class="tcard winner">
+        <div class="era">1824 年前后 · 教室</div>
+        <h3>盲文（6 点）</h3>
+        <p>布莱叶把夜字压进一个指腹：两列三点，一格读完不滑手。还能写、能谱曲。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 第二章 ============ -->
+<section id="s3">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-no">二</div>
+      <div>
+        <h2>十五岁的那间教室</h2>
+        <div class="sec-sub">路易·布莱叶（1809—1852）</div>
+      </div>
+    </div>
+
+    <p class="reveal">1809 年，路易·布莱叶出生在法国小镇库夫赫莱（Coupvray），家里做马具——挽具、锥子、小刀，工具随处可见。三岁那年，他玩父亲的锥子时伤了左眼；炎症随后蔓延到右眼，<strong>这个孩子从此全盲</strong>。</p>
+
+    <p class="reveal">十岁，他住进巴黎皇家盲童学院。那里流行凸字书，他摸过，也嫌弃。听说巴比耶的夜字后，这个十五岁的学生开始琢磨一件当时没人认真做过的事：<strong>把「十二点」砍进一个指腹里，并且让它能拼出整门语言</strong>。</p>
+
+    <p class="reveal">他做到了。左列三点、右列三点，一格六点位；凸与不凸，六种开关；六十四种组合，装下字母、数字、标点，还有一套他亲自设计的<strong>乐谱记法</strong>——盲人从此可以记谱、弹钢琴、读总谱。</p>
+
+    <div class="stats reveal">
+      <span class="chip"><b>15</b>岁开始打磨这套点</span>
+      <span class="chip"><b>2⁶=64</b>种组合</span>
+      <span class="chip"><b>0</b>个大小写之分</span>
+      <span class="chip"><b>43</b>岁辞世，没等到普及</span>
+    </div>
+
+    <p class="reveal">学院里起初更流行凸字，这套小点是夹缝里活下来的。他没能看到它风靡世界——1852 年，布莱叶因肺病去世，年仅四十三岁。今天，全世界用他的名字给这门文字命名：<strong>Braille</strong>。</p>
+
+    <blockquote class="reveal">
+      一个看不见字的孩子，<br>给全人类多造了一种「读」的方式。
+      <small>—— 写在库夫赫莱的锥子与巴黎的课桌之间</small>
+    </blockquote>
+  </div>
+</section>
+
+<!-- ============ 第三章 ============ -->
+<section id="s4">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-no">三</div>
+      <div>
+        <h2>六个点，拼下整个世界</h2>
+        <div class="sec-sub">格子里的语法</div>
+    </div>
+
+    <div class="diagram-row">
+      <figure class="diagram reveal" aria-label="盲文细胞结构图：左列三点编号1、2、3，右列三点编号4、5、6">
+        <svg width="190" height="190" viewBox="0 0 190 190" role="img" aria-hidden="true">
+          <!-- 左列 1 2 3 -->
+          <circle cx="62" cy="40"  r="17" fill="#2b251c"/>
+          <circle cx="62" cy="95"  r="17" fill="#2b251c"/>
+          <circle cx="62" cy="150" r="17" fill="#2b251c"/>
+          <!-- 右列 4 5 6 -->
+          <circle cx="128" cy="40"  r="17" fill="#2b251c"/>
+          <circle cx="128" cy="95"  r="17" fill="#2b251c"/>
+          <circle cx="128" cy="150" r="17" fill="#2b251c"/>
+          <!-- 编号 -->
+          <text x="26" y="46"  font-size="17" fill="#b23a22" font-family="serif">1</text>
+          <text x="26" y="101" font-size="17" fill="#b23a22" font-family="serif">2</text>
+          <text x="26" y="156" font-size="17" fill="#b23a22" font-family="serif">3</text>
+          <text x="158" y="46"  font-size="17" fill="#b23a22" font-family="serif">4</text>
+          <text x="158" y="101" font-size="17" fill="#b23a22" font-family="serif">5</text>
+          <text x="158" y="156" font-size="17" fill="#b23a22" font-family="serif">6</text>
+        </svg>
+        <figcaption>盲文细胞（cell）：左列自上而下 1·2·3，右列自上而下 4·5·6</figcaption>
+      </figure>
+      <div class="reveal">
+        <div class="formula">2 × 2 × 2 × 2 × 2 × 2 = <span class="big">64</span></div>
+        <p style="font-size:15px;color:var(--ink-soft)">每个点只有「凸」与「不凸」两种状态，六个点就是六十四种格子。字母占掉其中一部分，数字、标点、重音、专有名词提示各占一部分，剩下的留给各国语言自己发明。</p>
+      </div>
+    </div>
+
+    <h3 class="reveal" style="font-family:var(--serif);font-size:21px;margin:34px 0 6px">几条有趣的语法规则</h3>
+    <p class="reveal"><strong>没有大小写。</strong>盲文里 b 和 B 是同一格。要区分专有名词和普通词时，用专门的「大写提示符」标一下即可——字母本身从不变形。</p>
+    <p class="reveal"><strong>数字要「垫一层」。</strong>想写数字 1，先打一个「数字符」（点 3·4·5·6），再打字母 a；数字 2 是数字符加 b……一直垫到 j 代表 0。字母和数字共用一套点，靠符号切换。</p>
+    <p class="reveal"><strong>w 是个著名的例外。</strong>其他字母的点都按顺序排列，只有 w（点 2·4·5·6）不合群——这是几百年约定俗成留下来的「方便」，谁也没舍得改。</p>
+    <p class="reveal"><strong>它既能读，也能写。</strong>一块写字板、一支扎笔，从纸背下针，点就从正面鼓起来。盲人是真的在「用指尖写字」，不是只在读别人写的东西。</p>
+
+    <h3 class="reveal" style="font-family:var(--serif);font-size:21px;margin:40px 0 6px">英语字母表 · 点一下，看它怎么凸</h3>
+    <div class="alpha reveal" id="alpha"><!-- JS 生成 --></div>
+    <div class="reader reveal" id="reader" aria-live="polite">
+      <div class="cell xl" id="readerCell"></div>
+      <div class="info">
+        <b id="readerLetter">点一个字母</b><br>
+        <span id="readerDesc">上面是英语字母表的盲文写法。点击任意字母，这里会放大它的细胞，并列出凸起的点位。</span><br>
+        <span class="dots-str" id="readerDots"></span>
+      </div>
+    </div>
+
+    <div class="lab reveal" id="lab">
+      <h3>指尖实验室 · 把你的字扎成盲文</h3>
+      <p class="hint">输入英文字母或数字，实时「压」成凸点。中文盲文按拼音另行拼写，这里先演示英文体系。</p>
+      <input id="labInput" type="text" maxlength="24" placeholder="试着输入：HELLO 或 1809" aria-label="输入要转成盲文的英文字母或数字">
+      <div class="samples">
+        <button type="button" data-fill="BRAILLE">BRAILLE</button>
+        <button type="button" data-fill="HELLO">HELLO</button>
+        <button type="button" data-fill="NH">NH</button>
+        <button type="button" data-fill="1809">1809</button>
+        <button type="button" data-fill="LOVE">LOVE</button>
+      </div>
+      <div class="out" id="labOut" aria-live="polite"></div>
+      <p class="fine">规则：字母 a–z 各占一格；数字 = 数字符（3·4·5·6）+ 字母 a–j；空格 = 空一格。本页为演示，标点与中文需按各国盲文规范另行编码。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 第四章 ============ -->
+<section id="s5">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-no">四</div>
+      <div>
+        <h2>走出教室：盲道、电梯与点显器</h2>
+        <div class="sec-sub">六个点的现代旅程</div>
+      </div>
+    </div>
+
+    <p class="reveal">十九世纪下半叶，盲文跟着各国使节、教师与印刷机走出法国，按每种语言各自改造：英语有英语的点法，法语有法语的，中文盲文则以<strong>汉语拼音</strong>为基础——声母、韵母各有点符，声调也有专门的标记（要不要标调，学界争论过几十年）。数学、乐谱也都有各自的点字规范。</p>
+
+    <div class="world reveal">
+      <div class="wcard">
+        <h4><span>①</span>盲道</h4>
+        <p>20 世纪中期起源于日本：条状砖指引方向，点状砖提示「停下、注意」。今天许多城市都有——虽然常被自行车和摊位占用。</p>
+      </div>
+      <div class="wcard">
+        <h4><span>②</span>电梯按钮</h4>
+        <p>楼层数字旁那排小凸点，是盲文最安静的日常。看不见也能「按对楼层」，靠的就是这六个点。</p>
+      </div>
+      <div class="wcard">
+        <h4><span>③</span>点显器</h4>
+        <p>可刷新盲文显示器：电脉冲让每一格的点升起或落下，连着手机、电脑与朗读软件，文字实时「摸」得到。</p>
+      </div>
+      <div class="wcard">
+        <h4><span>④</span>手机与无障碍</h4>
+        <p>今天的智能手机内置盲文键盘、读屏与点显器支持。布莱叶如果地下有知，大概会惊讶于「口袋里的凸点」。</p>
+      </div>
+    </div>
+
+    <div class="note reveal">
+      <b>一点现实：</b>一台点显器往往抵得上一台电脑的价钱，全球能读盲文的人仍是少数。技术早已就绪，普及仍在路上。
+    </div>
+  </div>
+</section>
+
+<!-- ============ 终章（夜） ============ -->
+<div class="nightband">
+  <section id="s6" style="padding-top:78px">
+    <div class="wrap narrow">
+      <div class="sec-head reveal">
+        <div class="sec-no">终</div>
+        <div>
+          <h2>点与点之间</h2>
+          <div class="sec-sub">EPILOGUE · 在黑暗里</div>
+        </div>
+      </div>
+
+      <p class="lead reveal">有声书来了。有人问：都能「听书」了，盲文会不会消失？</p>
+      <p class="reveal">反对的人说：盲文不只是听觉的替补，它是<strong>读写本身</strong>。能摸到字的结构，能在图书馆安静地读，能看清包装上的标签、电梯里的楼层、乐谱上的记号——这些是「听」给不了的。</p>
+      <p class="reveal">布莱叶十五岁开始打磨这套点，四十三岁去世，没活到它被世界接受。可今天，许多国家的盲校里，孩子仍在学这六个点；电梯门合上的一瞬，总有人指腹扫过那排凸点，知道自己按对了楼层。</p>
+
+      <div class="refresh reveal" aria-label="模拟点显器的凸点升降">
+        <span class="tag">点显器 · 模拟</span>
+        <div class="cell" id="refreshCell"></div>
+        <span class="tag" style="letter-spacing:.05em">电脉冲升起凸点，文字便有了重量</span>
+      </div>
+
+      <blockquote class="reveal">
+        宇宙可以用光写，用声音写，用数字写；<br>
+        也可以用六个点，等一根指尖来翻。
+      </blockquote>
+
+      <p class="reveal" style="color:var(--night-soft);font-size:14.5px">
+        黑暗里也有字母表。它一直在那里，等一只手，轻轻地放上去。
+      </p>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <div class="cols">
+        <div>
+          <h5>关于本页</h5>
+          <p>「指尖上的字母表」是网页工厂 NH 工位的自选主题页。点阵转换仅演示英文字母与数字；中文盲文以拼音为基础，另有专门规范。</p>
+          <p>内容依据公开资料整理（维基百科 Braille / Louis Braille 条目等），并做科普化改写。</p>
+        </div>
+        <div>
+          <h5>延伸阅读</h5>
+          <p>· 路易·布莱叶与巴黎皇家盲童学院的历史</p>
+          <p>· 各国盲文规范（英语 UEB、中文盲文方案）</p>
+          <p>· 触觉铺路砖与无障碍设计</p>
+        </div>
+      </div>
+      <a class="totop" href="#s1">↑ 回到开头，再摸一遍</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 盲文点阵数据（英语 UEB 字母） ---------- */
+  var DOTS = {
+    a:[1], b:[1,2], c:[1,4], d:[1,4,5], e:[1,5],
+    f:[1,2,4], g:[1,2,4,5], h:[1,2,5], i:[2,4], j:[2,4,5],
+    k:[1,3], l:[1,2,3], m:[1,3,4], n:[1,3,4,5], o:[1,3,5],
+    p:[1,2,3,4], q:[1,2,3,4,5], r:[1,2,3,5], s:[2,3,4], t:[2,3,4,5],
+    u:[1,3,6], v:[1,2,3,6], w:[2,4,5,6], x:[1,3,4,6], y:[1,3,4,5,6], z:[1,3,5,6]
+  };
+  var NUMSIGN = [3,4,5,6];
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- 生成一个盲文细胞 ---------- */
+  function makeCell(dots, sizeClass, stagger){
+    var cell = document.createElement("div");
+    cell.className = "cell" + (sizeClass ? " " + sizeClass : "");
+    var cols = [[1,2,3],[4,5,6]];
+    var idx = 0;
+    cols.forEach(function(col){
+      var colEl = document.createElement("div");
+      colEl.className = "col";
+      col.forEach(function(n){
+        var d = document.createElement("span");
+        d.className = "dot" + (dots.indexOf(n) >= 0 ? " on" : "");
+        d.setAttribute("aria-hidden","true");
+        if (stagger){ d.style.setProperty("--i", (idx % 8)); }
+        idx++;
+        colEl.appendChild(d);
+      });
+      cell.appendChild(colEl);
+    });
+    return cell;
+  }
+
+  /* ---------- 首屏：拼出 BRAILLE ---------- */
+  var spell = document.getElementById("spell");
+  if (spell){
+    "BRAILLE".split("").forEach(function(ch, i){
+      var unit = document.createElement("div");
+      unit.className = "unit";
+      unit.appendChild(makeCell(DOTS[ch.toLowerCase()], "", true));
+      var cap = document.createElement("span");
+      cap.className = "cap";
+      cap.textContent = ch;
+      unit.appendChild(cap);
+      spell.appendChild(unit);
+    });
+  }
+
+  /* ---------- 字母表 ---------- */
+  var alpha = document.getElementById("alpha");
+  var readerCell = document.getElementById("readerCell");
+  var readerLetter = document.getElementById("readerLetter");
+  var readerDesc = document.getElementById("readerDesc");
+  var readerDots = document.getElementById("readerDots");
+
+  function showLetter(ch){
+    if (!readerCell) return;
+    readerCell.innerHTML = "";
+    readerCell.appendChild(makeCell(DOTS[ch], "xl"));
+    readerLetter.textContent = "字母 " + ch.toUpperCase();
+    readerDesc.textContent = "它由 " + DOTS[ch].length + " 个点凸起组成：";
+    readerDots.textContent = "点位 " + DOTS[ch].join(" · ");
+    var btns = alpha ? alpha.querySelectorAll(".abtn") : [];
+    btns.forEach(function(b){ b.classList.toggle("active", b.dataset.ch === ch); });
+  }
+
+  if (alpha){
+    "abcdefghijklmnopqrstuvwxyz".split("").forEach(function(ch){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "abtn";
+      btn.dataset.ch = ch;
+      btn.setAttribute("aria-label", "查看字母 " + ch.toUpperCase() + " 的盲文");
+      btn.appendChild(makeCell(DOTS[ch], ""));
+      var L = document.createElement("span");
+      L.className = "L";
+      L.textContent = ch.toUpperCase();
+      btn.appendChild(L);
+      btn.addEventListener("click", function(){ showLetter(ch); });
+      alpha.appendChild(btn);
+    });
+  }
+
+  /* ---------- 实验室：文字 → 盲文 ---------- */
+  var labInput = document.getElementById("labInput");
+  var labOut = document.getElementById("labOut");
+
+  function toBraille(text){
+    var cells = [];
+    var s = (text || "").toLowerCase();
+    for (var i = 0; i < s.length; i++){
+      var ch = s[i];
+      if (ch === " "){ cells.push({dots:[], label:"空格"}); continue; }
+      if (ch >= "a" && ch <= "z"){ cells.push({dots:DOTS[ch], label:ch.toUpperCase()}); continue; }
+      if (ch >= "0" && ch <= "9"){
+        cells.push({dots:NUMSIGN, label:"数字符"});
+        var letter = (ch === "0") ? "j" : String.fromCharCode(96 + parseInt(ch,10));
+        cells.push({dots:DOTS[letter], label:ch});
+        continue;
+      }
+      /* 其他字符忽略 */
+    }
+    return cells;
+  }
+
+  function renderLab(){
+    if (!labOut || !labInput) return;
+    labOut.innerHTML = "";
+    var cells = toBraille(labInput.value);
+    if (!cells.length){
+      var em = document.createElement("span");
+      em.className = "empty";
+      em.textContent = labInput.value ? "暂不支持这些字符，试试英文字母或数字。" : "输入后，这里会长出凸点。";
+      labOut.appendChild(em);
+      return;
+    }
+    cells.forEach(function(c){
+      var unit = document.createElement("div");
+      unit.className = "unit";
+      unit.appendChild(makeCell(c.dots, "lg"));
+      var cap = document.createElement("span");
+      cap.className = "cap";
+      cap.textContent = c.label;
+      unit.appendChild(cap);
+      labOut.appendChild(unit);
+    });
+  }
+  if (labInput){
+    labInput.addEventListener("input", renderLab);
+    document.querySelectorAll(".lab .samples button").forEach(function(b){
+      b.addEventListener("click", function(){
+        labInput.value = b.dataset.fill;
+        renderLab();
+        labInput.focus();
+      });
+    });
+    renderLab();
+  }
+
+  /* ---------- 点显器模拟 ---------- */
+  var refreshCell = document.getElementById("refreshCell");
+  if (refreshCell && !reduceMotion){
+    refreshCell.appendChild(makeCell([], ""));
+    var refreshDots = refreshCell.querySelectorAll(".dot");
+    setInterval(function(){
+      if (document.hidden) return;
+      refreshDots.forEach(function(d){
+        if (Math.random() < 0.4) d.classList.toggle("on");
+      });
+    }, 900);
+  } else if (refreshCell){
+    refreshCell.appendChild(makeCell([1,2,4,5], ""));
+  }
+
+  /* ---------- 滚动浮现 ---------- */
+  var revealEls = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window && !reduceMotion){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); }
+      });
+    }, {threshold:0.12});
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add("in"); });
+  }
+})();
+</script>
+</body>
+</html>

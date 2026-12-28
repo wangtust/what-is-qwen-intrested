@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<meta name="description" content="向下滑：一部滑雪的几千年。从白海岩画里的猎手、阿勒泰的岩画悬案，到冬季战争与单板革命——把整页做成一张雪道图，五条雪道，沿时间线一路滑到今天。">
+<title>向下滑 · 滑雪的几千年</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E%E2%9D%84%3C/text%3E%3C/svg%3E">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+:root{
+  --snow:#f2f7f9;
+  --snow2:#e7f0f4;
+  --card:#ffffff;
+  --ink:#16242e;
+  --ink2:#3d5261;
+  --ink3:#7e94a2;
+  --glacier:#3e7ca6;
+  --ice:#cfe3ec;
+  --line:#d8e5ec;
+  --deep:#0d1b25;
+  --deep2:#14293a;
+  --flag:#e05a4e;
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","SimSun",serif;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","WenQuanYi Micro Hei",sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:var(--sans);
+  background:var(--snow);
+  color:var(--ink2);
+  font-size:16.5px;
+  line-height:2.05;
+  overflow-x:hidden;
+}
+::selection{background:#bcd9e8;color:#0d1b25;}
+
+/* ---------- 雪花画布 ---------- */
+#snowfx{
+  position:fixed;inset:0;
+  width:100%;height:100%;
+  pointer-events:none;
+  z-index:70;
+}
+
+/* ---------- 英雄区 ---------- */
+.hero{
+  position:relative;
+  background:
+    radial-gradient(1100px 560px at 72% -12%, rgba(62,124,166,.38) 0%, rgba(62,124,166,0) 62%),
+    radial-gradient(800px 420px at 12% 8%, rgba(127,212,212,.10) 0%, rgba(127,212,212,0) 55%),
+    linear-gradient(180deg,#0c1922 0%, #14293a 58%, #10202d 100%);
+  color:#e8f1f6;
+  padding:72px 20px 0;
+  text-align:center;
+  overflow:hidden;
+}
+.kicker{
+  font-size:13px;
+  letter-spacing:.42em;
+  text-indent:.42em;
+  color:#8fb2c6;
+  margin-bottom:26px;
+}
+.hero h1{
+  font-size:clamp(64px,15vw,150px);
+  font-weight:900;
+  letter-spacing:.14em;
+  text-indent:.14em;
+  color:#ffffff;
+  line-height:1.12;
+  text-shadow:0 6px 40px rgba(90,160,200,.35);
+}
+.hero .tagline{
+  max-width:600px;
+  margin:26px auto 0;
+  font-size:16.5px;
+  line-height:2.1;
+  color:#b9cfdb;
+}
+.hero .tagline b{color:#e8f1f6;font-weight:600;}
+.chips{
+  display:flex;flex-wrap:wrap;gap:10px;justify-content:center;
+  margin:30px auto 0;
+  max-width:680px;
+}
+.chip{
+  border:1px solid rgba(190,215,228,.32);
+  border-radius:999px;
+  padding:5px 15px;
+  font-size:13px;
+  color:#cfe0ea;
+  background:rgba(255,255,255,.03);
+}
+.chip b{color:#fff;font-weight:600;}
+
+/* 雪道图 */
+.map-wrap{max-width:960px;margin:44px auto 0;}
+.map{width:100%;height:auto;display:block;}
+.map .ridge{fill:#1b3648;opacity:.62;}
+.map .ridge2{fill:#204054;opacity:.5;}
+.map .runline{fill:none;stroke-width:3.5;stroke-linecap:round;transition:stroke-width .18s;}
+.map .base{stroke:none;}
+.map .maplabel{fill:#a7c0cf;font-size:13px;font-family:var(--sans);transition:fill .18s;}
+.map .summit-label{fill:#dce9f0;font-size:13px;font-family:var(--sans);letter-spacing:.14em;}
+.map a{text-decoration:none;outline:none;}
+.map a:hover .runline,.map a:focus-visible .runline{stroke-width:6.5;}
+.map a:hover .maplabel,.map a:focus-visible .maplabel{fill:#ffffff;}
+.map a:focus-visible .runline{stroke-dasharray:none;}
+.map .hint{fill:#6f8ea1;font-size:12px;font-family:var(--sans);}
+.snowbtn{
+  margin:34px auto 0;
+  display:inline-block;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(190,215,228,.35);
+  color:#dce9f0;
+  font-family:var(--sans);
+  font-size:13.5px;
+  padding:8px 20px;
+  border-radius:999px;
+  cursor:pointer;
+  transition:background .2s,transform .2s;
+}
+.snowbtn:hover{background:rgba(255,255,255,.14);transform:translateY(-1px);}
+.scrollcue{
+  margin:46px auto 0;
+  font-size:13px;
+  letter-spacing:.3em;
+  color:#7fa0b3;
+  animation:cue 2.4s ease-in-out infinite;
+}
+@keyframes cue{0%,100%{transform:translateY(0);opacity:.65;}50%{transform:translateY(7px);opacity:1;}}
+.slope-divider{display:block;width:100%;height:70px;margin-top:-1px;}
+
+/* ---------- 坡道导航（左侧） ---------- */
+.rail{
+  position:fixed;
+  left:22px;
+  top:50%;
+  transform:translateY(-50%);
+  width:16px;
+  height:300px;
+  z-index:60;
+}
+.rail-line{
+  position:absolute;left:7px;top:0;bottom:0;width:2px;
+  background:linear-gradient(180deg,rgba(62,124,166,.15),rgba(62,124,166,.5),rgba(62,124,166,.15));
+  border-radius:2px;
+}
+.rail .node{
+  position:absolute;left:2px;
+  width:12px;height:12px;border-radius:50%;
+  background:#fff;
+  border:2.5px solid var(--nc,#3e7ca6);
+  transition:transform .2s,box-shadow .2s;
+  display:block;
+}
+.rail .node:hover{transform:scale(1.35);}
+.rail .node.active{box-shadow:0 0 0 4px rgba(62,124,166,.15);}
+.rail-dot{
+  position:absolute;left:1px;
+  width:14px;height:14px;border-radius:50%;
+  background:#3e7ca6;
+  box-shadow:0 0 10px rgba(62,124,166,.6);
+  transition:top .08s linear,background .3s;
+  z-index:2;
+}
+.rail-label{
+  position:absolute;
+  top:calc(100% + 14px);
+  left:-6px;
+  font-size:11.5px;
+  color:var(--ink3);
+  white-space:nowrap;
+  letter-spacing:.06em;
+}
+@media (max-width:1120px){.rail{display:none;}}
+
+/* ---------- 正文骨架 ---------- */
+main{
+  position:relative;
+  z-index:2;
+  max-width:860px;
+  margin:0 auto;
+  padding:26px 22px 40px;
+}
+section{scroll-margin-top:34px;}
+
+/* 引言 */
+.intro{padding:56px 0 10px;}
+.intro .sec-kicker{
+  font-size:13px;letter-spacing:.34em;color:var(--glacier);
+  margin-bottom:14px;font-weight:600;
+}
+.intro h2{
+  font-size:clamp(28px,5vw,40px);
+  color:var(--ink);
+  font-weight:800;
+  letter-spacing:.04em;
+  margin-bottom:26px;
+  line-height:1.4;
+}
+.intro p{margin:0 0 18px;color:var(--ink2);}
+.intro p b,.run p b{color:var(--ink);font-weight:700;}
+.quote{
+  font-family:var(--serif);
+  font-size:clamp(19px,3.2vw,24px);
+  line-height:1.95;
+  color:var(--ink);
+  text-align:center;
+  max-width:620px;
+  margin:52px auto 20px;
+  position:relative;
+  padding:0 12px;
+}
+.quote::before{
+  content:"❝";
+  display:block;
+  font-size:34px;
+  color:var(--ice);
+  margin-bottom:6px;
+}
+.quote .src{
+  display:block;
+  font-family:var(--sans);
+  font-size:13px;
+  color:var(--ink3);
+  margin-top:14px;
+  letter-spacing:.05em;
+}
+
+/* ---------- 雪道（章节） ---------- */
+.run{padding:64px 0 8px;}
+.runhead{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:12px 16px;
+  margin-bottom:8px;
+}
+.badge{
+  display:inline-flex;align-items:center;gap:9px;
+  background:var(--run-color,#3e7ca6);
+  color:#fff;
+  font-weight:700;
+  font-size:15.5px;
+  letter-spacing:.06em;
+  padding:8px 20px;
+  border-radius:999px;
+  box-shadow:0 4px 14px rgba(22,36,46,.14);
+}
+.badge .no{
+  font-family:Georgia,serif;
+  font-style:italic;
+  opacity:.85;
+  font-weight:400;
+}
+.diff{display:inline-flex;gap:5px;align-items:center;}
+.diff i{
+  width:10px;height:10px;border-radius:50%;
+  border:2px solid var(--run-color,#3e7ca6);
+  display:inline-block;
+}
+.diff i.on{background:var(--run-color,#3e7ca6);}
+.diff .inf{
+  font-size:15px;font-weight:800;color:var(--run-color,#3e7ca6);
+  line-height:1;margin-top:-2px;
+}
+.runmeta{
+  display:flex;flex-wrap:wrap;gap:8px;
+  margin:10px 0 30px;
+}
+.runmeta span{
+  font-size:12.5px;
+  color:var(--ink3);
+  border:1px solid var(--line);
+  background:#fbfdfe;
+  border-radius:999px;
+  padding:3px 12px;
+  letter-spacing:.04em;
+}
+.run h3{
+  font-size:20px;
+  color:var(--ink);
+  font-weight:800;
+  letter-spacing:.03em;
+  margin:38px 0 14px;
+  padding-left:14px;
+  border-left:4px solid var(--run-color,#3e7ca6);
+  line-height:1.5;
+}
+.run p{margin:0 0 18px;}
+.run p .num{font-weight:700;color:var(--ink);}
+.tagrow{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 6px;}
+.tagrow span{
+  font-size:12.5px;
+  color:var(--run-color,#3e7ca6);
+  background:var(--run-bg,#eaf2f7);
+  border-radius:6px;
+  padding:3px 11px;
+  letter-spacing:.05em;
+  font-weight:600;
+}
+.note{
+  background:#edf5f9;
+  border-left:4px solid #7fb2cc;
+  border-radius:0 12px 12px 0;
+  padding:16px 20px;
+  margin:28px 0;
+  font-size:14.5px;
+  line-height:2;
+  color:#3d5261;
+}
+.note .nl{
+  display:inline-block;
+  font-weight:800;
+  color:var(--glacier);
+  margin-right:8px;
+  letter-spacing:.1em;
+  font-size:13px;
+}
+.note.warn{background:#faf1ec;border-left-color:#d98a6a;}
+.note.warn .nl{color:#c05b33;}
+
+/* 各雪道配色 */
+.run[data-diff="green"]{--run-color:#3f9457;--run-bg:#e9f4ec;}
+.run[data-diff="black"]{--run-color:#33475a;--run-bg:#e9eef2;}
+.run[data-diff="dblack"]{--run-color:#a83226;--run-bg:#f7ebe8;}
+.run[data-diff="park"]{--run-color:#d97f24;--run-bg:#faf0e2;}
+.run[data-diff="free"]{--run-color:#3e7ca6;--run-bg:#e9f2f8;}
+
+.divider{
+  text-align:center;
+  color:#b9cfdb;
+  font-size:15px;
+  letter-spacing:1.4em;
+  text-indent:1.4em;
+  margin:34px 0 0;
+  user-select:none;
+}
+
+/* ---------- 雪花冷知识 ---------- */
+.facts{padding:70px 0 20px;}
+.facts .sec-kicker{
+  font-size:13px;letter-spacing:.34em;color:var(--glacier);
+  margin-bottom:14px;font-weight:600;text-align:center;
+}
+.facts h2{
+  font-size:clamp(26px,4.6vw,36px);
+  color:var(--ink);font-weight:800;text-align:center;
+  letter-spacing:.05em;margin-bottom:34px;
+}
+.factgrid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(238px,1fr));
+  gap:14px;
+}
+.fact{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:18px 18px 16px;
+  transition:transform .2s,box-shadow .2s;
+}
+.fact:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(22,36,46,.08);}
+.fact .ft{
+  font-weight:800;color:var(--ink);
+  font-size:14.5px;letter-spacing:.06em;
+  margin-bottom:8px;
+  display:flex;align-items:center;gap:8px;
+}
+.fact .ft::before{content:"❅";color:var(--ice);font-size:15px;}
+.fact p{font-size:13.8px;line-height:1.95;color:var(--ink2);margin:0;}
+
+/* ---------- 页脚 ---------- */
+.foot-wave{display:block;width:100%;height:64px;margin-top:70px;}
+footer{
+  background:var(--deep);
+  color:#9fb8c6;
+  padding:44px 22px 54px;
+  position:relative;z-index:2;
+}
+.foot-inner{max-width:860px;margin:0 auto;}
+.foot-inner h3{
+  color:#dce9f0;font-size:15px;font-weight:700;
+  letter-spacing:.18em;margin-bottom:16px;
+}
+.foot-inner ul{list-style:none;margin-bottom:30px;}
+.foot-inner li{
+  font-size:13px;line-height:2.1;
+  padding-left:18px;position:relative;
+  color:#8aa5b5;
+}
+.foot-inner li::before{content:"·";position:absolute;left:4px;color:#4a7391;}
+.colophon{
+  border-top:1px solid rgba(159,184,198,.18);
+  padding-top:22px;
+  font-size:12.5px;
+  color:#6f8ea1;
+  letter-spacing:.05em;
+  line-height:2.1;
+}
+
+/* ---------- 上山按钮 ---------- */
+.lift{
+  position:fixed;
+  right:24px;bottom:26px;
+  z-index:65;
+  background:var(--deep);
+  color:#dce9f0;
+  border:1px solid rgba(159,184,198,.3);
+  border-radius:999px;
+  font-family:var(--sans);
+  font-size:13px;
+  letter-spacing:.12em;
+  padding:11px 19px;
+  cursor:pointer;
+  opacity:0;
+  transform:translateY(14px);
+  pointer-events:none;
+  transition:opacity .3s,transform .3s,background .2s;
+  box-shadow:0 8px 22px rgba(13,27,37,.28);
+}
+.lift.show{opacity:1;transform:translateY(0);pointer-events:auto;}
+.lift:hover{background:#1d3a4d;}
+
+/* ---------- 入场动画 ---------- */
+.js .rv{opacity:0;transform:translateY(20px);transition:opacity .7s ease,transform .7s ease;}
+.js .rv.in{opacity:1;transform:none;}
+
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto;}
+  .js .rv{opacity:1;transform:none;transition:none;}
+  .scrollcue{animation:none;}
+  .lift{transition:none;}
+}
+@media (max-width:640px){
+  body{font-size:15.5px;}
+  .hero{padding-top:56px;}
+  .run{padding-top:52px;}
+  .badge{font-size:14px;padding:7px 16px;}
+  .lift{right:14px;bottom:16px;}
+}
+</style>
+</head>
+<body>
+
+<canvas id="snowfx" aria-hidden="true"></canvas>
+
+<!-- ================= 英雄区：出发了 ================= -->
+<header class="hero">
+  <p class="kicker">滑雪 · 一部向下的历史</p>
+  <h1>向下滑</h1>
+  <p class="tagline">从猎手的木板到北京的灯光，人类花了几千年学会一件事：<b>把障碍变成道路，把生存变成玩耍。</b>这一页是一张雪道图——五条雪道，请沿时间线下滑。</p>
+
+  <div class="chips">
+    <span class="chip">起点 <b>约 8000 年前</b></span>
+    <span class="chip">雪道 <b>5 条</b></span>
+    <span class="chip">总落差 <b>数千年</b></span>
+    <span class="chip">雪况 <b>良好</b></span>
+  </div>
+
+  <div class="map-wrap">
+    <svg class="map" viewBox="0 0 920 448" role="img" aria-label="本页雪道图：从滑雪起源到今天的五条雪道">
+      <!-- 山体 -->
+      <path class="ridge" d="M0,448 L96,330 L188,376 L322,206 L412,128 L460,70 L512,142 L575,196 L648,158 L768,312 L920,448 Z"/>
+      <path class="ridge2" d="M0,448 L150,392 L268,420 L420,330 L460,300 L540,352 L660,300 L790,398 L920,448 Z"/>
+      <!-- 山顶旗 -->
+      <line x1="460" y1="70" x2="460" y2="42" stroke="#dce9f0" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M460,42 L480,49 L460,57 Z" fill="#e05a4e"/>
+      <text class="summit-label" x="460" y="30" text-anchor="middle">起点 · 约 8000 年前</text>
+
+      <!-- 绿道 · 起源 -->
+      <a href="#run1"><title>绿道 · 起源：约 8000 年前</title>
+        <path class="runline" stroke="#5cb877" d="M456,84 C400,170 300,262 172,398"/>
+        <circle class="base" cx="172" cy="398" r="4.5" fill="#5cb877"/>
+        <text class="maplabel" x="172" y="424" text-anchor="middle">绿道 · 起源</text>
+      </a>
+      <!-- 黑道 · 竞技 -->
+      <a href="#run2"><title>黑道 · 竞技：1808—1936</title>
+        <path class="runline" stroke="#9fc0d8" d="M459,84 C440,190 398,292 330,398"/>
+        <circle class="base" cx="330" cy="398" r="4.5" fill="#9fc0d8"/>
+        <text class="maplabel" x="330" y="424" text-anchor="middle">黑道 · 竞技</text>
+      </a>
+      <!-- 双黑道 · 战争 -->
+      <a href="#run3"><title>双黑道 · 战争：1939—1940</title>
+        <path class="runline" stroke="#e05a4e" d="M461,84 C472,180 452,300 480,398"/>
+        <circle class="base" cx="480" cy="398" r="4.5" fill="#e05a4e"/>
+        <text class="maplabel" x="480" y="424" text-anchor="middle">双黑道 · 战争</text>
+      </a>
+      <!-- 公园道 · 单板 -->
+      <a href="#run4"><title>公园道 · 单板：1965—2002</title>
+        <path class="runline" stroke="#e8a13c" d="M464,84 C520,180 578,282 620,398"/>
+        <circle class="base" cx="620" cy="398" r="4.5" fill="#e8a13c"/>
+        <text class="maplabel" x="620" y="424" text-anchor="middle">公园道 · 单板</text>
+      </a>
+      <!-- 无尽道 · 今天 -->
+      <a href="#run5"><title>无尽道 · 今天：2002—</title>
+        <path class="runline" stroke="#7fd4d4" stroke-dasharray="7 7" d="M467,84 C560,160 680,280 780,398"/>
+        <circle class="base" cx="780" cy="398" r="4.5" fill="#7fd4d4"/>
+        <text class="maplabel" x="780" y="424" text-anchor="middle">无尽道 · 今天</text>
+      </a>
+
+      <text class="hint" x="20" y="440">颜色与难度为示意 · 点击雪道可直达</text>
+    </svg>
+  </div>
+
+  <button class="snowbtn" id="snowToggle" type="button">❄ 落雪：开</button>
+  <div class="scrollcue" aria-hidden="true">↓ 滑 降 ↓</div>
+  <svg class="slope-divider" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,42 C240,10 480,58 720,34 C960,10 1200,52 1440,24 L1440,70 L0,70 Z" fill="#f2f7f9"/>
+  </svg>
+</header>
+
+<!-- ================= 坡道导航 ================= -->
+<aside class="rail" aria-label="坡道导航">
+  <div class="rail-line" aria-hidden="true"></div>
+  <a class="node" href="#run1" style="--nc:#3f9457" title="绿道 · 最初的雪板" aria-label="绿道 · 最初雪板"></a>
+  <a class="node" href="#run2" style="--nc:#33475a" title="黑道 · 竞技化的坡" aria-label="黑道 · 竞技化的坡"></a>
+  <a class="node" href="#run3" style="--nc:#a83226" title="双黑道 · 冬季战争" aria-label="双黑道 · 冬季战争"></a>
+  <a class="node" href="#run4" style="--nc:#d97f24" title="公园道 · 单板革命" aria-label="公园道 · 单板革命"></a>
+  <a class="node" href="#run5" style="--nc:#3e7ca6" title="无尽道 · 山还在" aria-label="无尽道 · 山还在"></a>
+  <div class="rail-dot" id="railDot" aria-hidden="true"></div>
+  <div class="rail-label" id="railLabel" aria-hidden="true">起点</div>
+</aside>
+
+<main>
+
+  <!-- ================= 山门：引言 ================= -->
+  <section class="intro rv" id="intro">
+    <p class="sec-kicker">山 门 · 为 什 么 是 向 下</p>
+    <h2>轮子把土变成路，雪板把雪变成路</h2>
+    <p>人类的多数发明都在节省时间：轮子、帆、蒸汽机、飞机。唯独滑雪是个例外——它不节省时间，它<b>消耗</b>时间，只为滑行的那几十秒。对靠轮子生活的文明来说，深雪是障碍；对滑雪者来说，那是公路。同一片雪，两种世界。</p>
+    <p>更早以前，在雪深过膝的年代，滑雪不是运动，是<strong>出行方式</strong>，是狩猎，是运货，是送信。它先活了很久很久，很久以后才轮到「体育」和「玩法」上身。所以读滑雪史，其实是读一段<b>身份的转变</b>：工具 → 武器 → 竞技 → 反叛 → 游戏。</p>
+    <p>这一页被做成一张雪道图：五条雪道，顺着时间线往下滑。难度标记不是坡度，是每一幕的戏剧程度——绿道最日常，双黑道最凶险，公园道最叛逆。拿好雪板。</p>
+    <div class="quote">
+      第一个把自己绑在雪板上的人，多半不是为了玩，是为了打猎，为了活下去。
+      <span class="src">—— 起源争论平息之后，研究者们少有的共识</span>
+    </div>
+  </section>
+
+  <!-- ================= 绿道 · 起源 ================= -->
+  <section class="run rv" id="run1" data-diff="green" data-name="绿道 · 最初雪板" data-color="#3f9457">
+    <div class="runhead">
+      <span class="badge"><span class="no">01</span>绿道 · 最初雪板</span>
+      <span class="diff" aria-label="难度一星"><i class="on"></i><i></i><i></i><i></i><i></i></span>
+    </div>
+    <div class="runmeta">
+      <span>约 8000 年前 — 中世纪</span>
+      <span>关键词：狩猎 · 出行 · 岩画</span>
+      <span>雪况：天然，深</span>
+    </div>
+
+    <h3>从泥炭里挖出来的两块木头</h3>
+    <p>故事得从泥炭沼说起。在莫斯科东北、维切格达河流域的泥炭层里，考古学家挖出过一批对称的硬木板残件——学界叫它 <b>Vis 滑雪板残件</b>，碳测年代约在 <span class="num">8000 年前</span>，底面平整、选料讲究。斯堪的纳维亚和俄罗斯一带的泥炭沼里，前后出土过三百多块古雪板与残件：挪威的 Drevja 板、瑞典的 Kalvträsk 板，都在 <span class="num">5200 年</span>上下。泥炭沼是天然冰箱，本该腐烂的木头被完好地存了几千年——滑雪最早的物证，竟是从「冰箱」里翻出来的。</p>
+
+    <h3>岩画上的猎手与驼鹿</h3>
+    <p>木头会烂，岩石不会。在白海和奥涅加湖畔的岩石上， 石器时代的人刻下了一场狩猎：三个踩雪板的猎人追赶三头驼鹿，雪板轨迹两侧点着一排小点——那是撑杆的痕迹。研究者注意到，点落在雪板前部，正是今天越野滑雪的「对角步法」。几千年后，冬奥会越野选手重复的，还是岩画猎人的姿势。</p>
+    <p>挪威北部、俄罗斯西北的岩画里，这类滑雪者形象有四十多处，多数距今约 <span class="num">4000 年</span>。挪威北部 Rødøy 一处岩刻上的滑雪小人，在 1994 年利勒哈默尔（Lillehammer）冬奥会上化身为「越野滑雪者」体育图标——刻了四千年的猎人，以图标的方式「参加」了现代奥运会。</p>
+
+    <h3>阿勒泰悬案</h3>
+    <p>故事还有东边一章。新疆阿勒泰山区的岩壁上，有「踩板猎人追逐北山羊」的岩画。2006 年，当地研究者发表《阿勒泰宣言》，主张阿勒泰是滑雪起源地，年代可上溯一万至两万年；后来的科学测年把岩画颜料推回约 <span class="num">4000—5000 年前</span>，也有学者认为只有约 3000 年。汉代中原的文献里，已记有阿尔泰地区居民「踏木乘雪」的说法——研究者视之为世界上最早的滑雪文字记录。挪威极地探险家南森也一度把起源地指向贝加尔湖—阿尔泰一线。</p>
+    <p>起源地之争至今没有裁判，而且大概永远不会有。但这恰好说明：滑雪不是某个人的发明，而是整个北半球的人类在各自的雪季里，<b>各自想出来的</b>。</p>
+
+    <h3>名字与用途</h3>
+    <p>英文 ski 源自古诺斯语 <i>skíð</i>，意思是「劈开的木头」——最早雪板的制作方式，就是顺纹劈木。在漫长的岁月里，雪板只有三种用途：<b>打猎、走路、送信</b>。萨米人在雪原上踩着它运输毛皮与信件；猎人踩着它追驼鹿与驯鹿。没有雪场，没有规则，没有赞助商——只有雪，和需要雪的人。</p>
+
+    <div class="note">
+      <span class="nl">雪边注</span>「世界最古雪板」的纪录一直在换人：Vis 残件约 8000 年，挪威 Drevja 板与瑞典 Kalvträsk 板约 5200 年，还有更激进的说法指向西伯利亚。连碳测年也有失手的时候——挪威一枚曾被认定「至少 2500 年」的古板，后来重测为中世纪之物。雪板史的第一课：证据永远比故事年轻。
+    </div>
+
+    <div class="tagrow">
+      <span>skíð＝劈开的木头</span><span>白海岩画</span><span>阿勒泰岩画</span><span>对角步法</span><span>泥炭沼冰箱</span>
+    </div>
+  </section>
+
+  <div class="divider" aria-hidden="true">❅ ❅ ❅</div>
+
+  <!-- ================= 黑道 · 竞技 ================= -->
+  <section class="run rv" id="run2" data-diff="black" data-name="黑道 · 竞技化" data-color="#33475a">
+    <div class="runhead">
+      <span class="badge"><span class="no">02</span>黑道 · 竞技化的坡</span>
+      <span class="diff" aria-label="难度三星"><i class="on"></i><i></i><i></i><i></i><i></i></span>
+    </div>
+    <div class="runmeta">
+      <span>1808 — 1936</span>
+      <span>关键词：托姆 · 泰勒马克 · 奥运会</span>
+      <span>雪况：人为，规则化</span>
+    </div>
+
+    <h3>9.5 米，与一场没有观众的跳跃</h3>
+    <p>滑雪跳远的第一笔记录有点突兀：<span class="num">1808 年</span>，一名叫奥拉夫·吕厄的挪威军官跳出了 <span class="num">9.5 米</span>。为什么跳、有没有观众、算不算分，都无从考证——它就这样进了历史书。据挪威滑雪史资料记载，<span class="num">1843 年</span>，北极圈边的特罗姆瑟举办了第一场公开售票的非军事滑雪比赛：人们聚集到雪地里，不是比谁武器好，是比谁快。从这天起，滑雪开始「上班」，有了赛制、观众和成绩。</p>
+
+    <h3>桑德·诺海姆：把滑雪从工具变成游戏的人</h3>
+    <p>真正的转折来自挪威泰勒马克（Telemark）山区的一个农民。桑德·诺海姆（Sondre Norheim，1825—1897）生于莫根达尔村，既是滑雪好手，也是木匠。为了在陡坡上高速转弯、跳跃，他把雪板改短、腰部收窄，用柳条编的带子把<b>脚跟</b>也固定在板上——现代板刃与固定器的雏形，就是这样「顺便」被造出来的。</p>
+    <p><span class="num">1866 年</span>，他赢得了有记录以来第一场带奖品的跳雪比赛。1868 年，42 岁的诺海姆和两个同伴踩着雪板走了三天、约 200 公里，赶到 Kristiania（今奥斯陆），在全国首届滑雪赛上，用「泰勒马克转弯」和后来以城市命名的「克里斯蒂安尼亚转弯」轻松夺冠。当时的报纸写道：诺海姆起跳时，Iversløkka 周围的树都在抖。滑雪史家把这场比赛视为<b>滑雪作为运动的开端</b>。</p>
+    <p>诺海姆 1884 年移民美国，在北达科他州去世。但他身后的荣誉一直不断：1952 年奥斯陆、1960 年斯阔谷、1994 年利勒哈默尔三届冬奥会，圣火采集都选在他的出生地莫根达尔——「现代滑雪运动之父」这个称号，他当得并不心虚。</p>
+
+    <h3>slalåm：粗糙地形上的雪痕</h3>
+    <p>「回转（slalom）」一词也来自挪威语 <i>slalåm</i>：sla 意为崎岖不平的地形，låm 意为雪痕——最早指的是村民在混乱山地上刻出的弯。这个词 1879 年才第一次印上纸张；第一场回转比赛 1886 年在泰勒马克的塞尔约尔（Seljord）举行。1881 年，两位来自莫根达尔的兄弟在 Kristiania 开了世界上第一家滑雪学校——滑雪开始有「教练」这个职业。</p>
+
+    <h3>霍尔门科伦山：滑雪的麦加</h3>
+    <p><span class="num">1892 年</span>，挪威滑雪锦标赛因设施与天气原因从 Kristiania 的许斯比（Huseby）迁往奥斯陆的霍尔门科伦山（Holmenkollen），从此成为传统。那一年的比赛上，斯文·索利德赢得首届国王杯——他还是有记录以来第一个跳过 31.5 米的滑雪者。跳台旁的霍尔门科伦滑雪博物馆，是世界上同类博物馆中历史最悠久的一家——滑雪运动很爱把「最古老」三个字往自己身上揽，这一点它确实有资本。</p>
+
+    <h3>阿尔卑斯来了：汉内斯·施耐德与滑雪学校</h3>
+    <p>阿尔卑斯山反应不算快，但一出手就是教科书。<span class="num">1884 年</span>阿尔伯格隧道通车，圣安东的雪原迎来了第一批滑雪客；1901 年，六个朋友在圣克里斯托夫的客栈创立了阿尔伯格滑雪俱乐部。一个当地青年汉内斯·施耐德（Hannes Schneider，1890—1955）1907 年起在邮局旅馆当滑雪教练；一战中被征召去多洛米蒂山教军事滑雪课，战后把经验带回来，<span class="num">1921 年</span>创办阿尔伯格滑雪学校：<b>按水平分组、统一大纲、认证教练</b>——现代滑雪教学的骨架，在这里搭成。他推广的「阿尔伯格技术」（深蹲、楔形转身）成为几代人的标准姿势。</p>
+    <p>施耐德还出演了 15 部滑雪电影，把阿尔卑斯雪山推给了全世界。但这位先驱 1938 年被纳粹以政治原因逮捕、吊销执照，1939 年流亡美国，在新罕布什尔州办学，洛克菲勒家族、福特家族都曾是他的学生。滑雪史记得他的技术，也该记得他的流亡。</p>
+
+    <h3>1924，夏蒙尼：第一届冬奥会，与迟到五十年的铜牌</h3>
+    <p><span class="num">1924 年</span>，巴黎奥运会期间，法国山城夏蒙尼（Chamonix）举办了「国际冬季运动周」——当时谁也没想到，这就是第一届冬奥会；国际奥委会直到 1926 年才追认。那届运动会只有 16 个国家的 258 名运动员参加，女性选手全部来自花样滑冰。滑雪项目只有北欧系：越野、跳雪、北欧两项。</p>
+    <p>最好玩的是「军事巡逻」项目：四人一队，必须穿军装、背武器，滑二十几公里越野，再对气球靶射击——现代冬季两项的前身。瑞士队夺冠。还有一块著名的铜牌：跳雪项目的铜牌当年发给了挪威选手托莱夫·豪格，直到 <span class="num">1974 年</span>，滑雪史家重新核对成绩，发现美国选手安德斯·豪根其实高出 0.095 分。国际奥委会确认改判——豪根在五十年后补领了铜牌。这大概是奥运史上最迟到的一块奖牌。</p>
+
+    <div class="note">
+      <span class="nl">雪边注</span>「泰勒马克转弯」至今仍是独立流派：前腿跪屈、后腿伸直，像对驼鹿下跪——一种把狩猎姿势保留成美学的运动。而「slalom」进入中文时音译成「回转」，算是意外信达雅。
+    </div>
+
+    <div class="tagrow">
+      <span>1808 · 第一跳 9.5 米</span><span>1866 · 第一场有奖跳雪</span><span>1868 · 诺海姆夺冠</span><span>1892 · 霍尔门科伦</span><span>1921 · 阿尔伯格滑雪学校</span><span>1924 · 夏蒙尼</span>
+    </div>
+  </section>
+
+  <div class="divider" aria-hidden="true">❅ ❅ ❅</div>
+
+  <!-- ================= 双黑道 · 战争 ================= -->
+  <section class="run rv" id="run3" data-diff="dblack" data-name="双黑道 · 冬季战争" data-color="#a83226">
+    <div class="runhead">
+      <span class="badge"><span class="no">03</span>双黑道 · 冬季战争</span>
+      <span class="diff" aria-label="难度五星"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span>
+    </div>
+    <div class="runmeta">
+      <span>1939.11.30 — 1940.3</span>
+      <span>关键词：motti · 白色死亡 · sisu</span>
+      <span>雪况：零下四十度</span>
+    </div>
+
+    <p>坡度在这里陡然变陡。1939 年 11 月 30 日，苏联炮击芬兰，「冬季战争」爆发。纸面上是一场不对等的战争：苏军的坦克与大炮，对上芬兰民军的滑雪板。结果震惊了全世界——也顺带把滑雪从运动变成了军事教材。</p>
+
+    <h3>motti：把纵队劈成柴火</h3>
+    <p>芬兰人几乎人人会滑雪。他们披着白色伪装斗篷，在森林里无声移动，专打苏军补给线。在苏奥穆萨尔米（Suomussalmi），芬军把苏军第 163 师切成数段：长长的纵队卡在一条路上，前进不得后退不能，四周森林里全是滑雪的射手。芬军给这些被围的部队起了个名字——<b>motti</b>，芬兰语「一捆柴火」：先截断，再一根根劈开烧掉。到 1940 年 1 月，第 163 师基本被全歼，43 辆坦克被缴获；图尔瓦耶尔维方向，第 139 与第 75 师有同样的结局。</p>
+
+    <h3>白色死亡：西蒙·海耶</h3>
+    <p>这场战争留下最著名的名字，是一位沉默的农民：<b>西蒙·海耶</b>（Simo Häyhä）。他用机械瞄具——瞄准镜会反光、会结霜；据说他嘴里含着雪，避免呼出的热气暴露位置。同袍统计的确认击数超过 <span class="num">500</span>（不同来源在 505 到 542 之间）。苏军叫他「白色死亡」——据史家说，这个称号同样适用于当时整支芬兰军队。1940 年 3 月 6 日，海耶面部中弹重伤，经历十次手术挺了过来，活到 2002 年。战争结束六十多年后，他仍然是「史上最强狙击手」名单上无人挪动的名字。</p>
+
+    <h3>sisu：一种性格，也是一件武器</h3>
+    <p>芬兰人给这种品质专门造了词：<b>sisu</b>——在最绝望的处境里仍然硬挺的那股劲。冬季战争以芬兰割让约十分之一领土收场，但「滑雪作战」的教训被各国军队记进了教范：在森林与深雪里，<b>机动永远赢过火力</b>。苏军此后重组了滑雪部队，美军后来干脆把芬兰战术整理成册。滑雪板在 20 世纪最严肃的一次出场，不是领奖台，是森林。</p>
+
+    <div class="note warn">
+      <span class="nl">雪边注</span>motti 战术的本质，是「用雪把地形权还给步兵」：苏军的公路在雪原上是线，芬军的雪板是面。线会被切断，面不会。这条原则，后来写进了无数山地战的教科。
+    </div>
+
+    <div class="tagrow">
+      <span>motti＝一捆柴火</span><span>白色斗篷</span><span>Suomi 冲锋枪</span><span>莫洛托夫鸡尾酒</span><span>sisu</span><span>1940.3 停战</span>
+    </div>
+  </section>
+
+  <div class="divider" aria-hidden="true">❅ ❅ ❅</div>
+
+  <!-- ================= 公园道 · 单板 ================= -->
+  <section class="run rv" id="run4" data-diff="park" data-name="公园道 · 单板革命" data-color="#d97f24">
+    <div class="runhead">
+      <span class="badge"><span class="no">04</span>公园道 · 单板革命</span>
+      <span class="diff" aria-label="难度三星"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span>
+    </div>
+    <div class="runmeta">
+      <span>1917 — 2002</span>
+      <span>关键词：Snurfer · 车库 · 被禁止的一代</span>
+      <span>雪况：被滑过的，公园</span>
+    </div>
+
+    <p>战争之后，滑雪分裂成两条路：一条越来越快、越来越规范化；另一条横过来——侧着身子、蹲着、抓着绳、飞起来。单板滑雪不是从滑雪俱乐部里长出来的，是从车库里长出来的。</p>
+
+    <h3>在单板之前</h3>
+    <p>「站在一片板上滑」的想法其实很老：土耳其卡卡尔山（Kaçkar）的村民至少从 16、17 世纪起就踩着带舵棍的「Laz 板」侧滑下雪山；1917 年，明尼苏达州 13 岁的男孩弗恩·维克伦德把雪橇改装成能站着滑的玩具；1939 年，几个人为它申请了「Sno-Surf」专利。但这些都是序章。真正的引爆点在一个圣诞节。</p>
+
+    <h3>1965 年圣诞节的两个女儿</h3>
+    <p><span class="num">1965 年</span>圣诞节，密歇根州马斯基根市，工程师舍曼·波普恩（Sherman Poppen）在车库里把两块儿童滑雪板钉在一起，当作圣诞礼物送给两个女儿——那天的雪太薄，雪橇玩不成，「缝合板」意外地好使。妻子南希给它起名 <b>Snurfer</b>：snow + surfer，雪上的冲浪者。波普恩很快在板头加了转向绳，申请了专利（编号 <b>US 3,378,274</b>），把生产授权给 Brunswick 公司。销量很快起飞，到 1970 年前后，它几乎成了美国家喻户晓的玩具——各种统计在数十万到一百万之间打架，但方向一致：<b>雪上冲浪，成了生意。</b></p>
+
+    <h3>玩 Snurfer 长大的孩子们</h3>
+    <p>然后是第二代。滑板少年汤姆·西姆斯（Tom Sims）1963 年就在七年级木工课上做过自己的「ski board」，1970 年代办起了雪板厂；康奈尔退学生季米特里耶·米洛维奇（Dimitrije Milovich）在犹他州创立 Winterstick，用玻璃纤维和<b>脚套</b>——脚套是关键，它解放了双手和重心。而杰克·伯顿（Jake Burton Carpenter）在 <span class="num">1979 年</span>带着自己改良的雪板参加马斯基根 Snurfer 比赛，因「不合规格」先被取消资格，经选手抗议后获准进入新设的「公开组」——公开组只有他一个人报名。这一天，通常被当作<b>单板滑雪的生日</b>。</p>
+
+    <h3>被禁止的一代</h3>
+    <p>长大意味着被排斥。<span class="num">1980 年代</span>，大量滑雪场禁止单板，理由是保险与「礼仪」；单板手被滑雪界主流视为山上的流氓、滑雪的对立面。行业在夹缝里长：1995 年 ESPN 创办 X 极限运动会，给板手自己的舞台；1985 年 007 电影《最高机密》里，西姆斯亲自上阵做了单板替身——邦德也滑了雪。</p>
+
+    <h3>1998，长野：入场，与戏剧</h3>
+    <p><span class="num">1998 年</span>长野冬奥会，单板终于成为正式项目，首秀就风波不断：加拿大选手罗斯·雷巴利亚蒂夺得男子大回转金牌后，因检出微量大麻被临时取消资格，又因「大麻当时不在禁药清单」被归还金牌；当时的世界排名第一、挪威的特尔耶·哈孔森抵制奥运会；场内外仍有人说单板手是「山上的一群流氓」。四年后的盐湖城冬奥会，半管雪上的节日气氛达到顶点：美国队包揽领奖台，看台热闹得像演唱会。从那以后，再没人叫他们流氓了。</p>
+
+    <div class="note">
+      <span class="nl">雪边注</span>单板的「脚套 vs 固定器」之争，是单板文化的缩影：滑雪世界用卡扣把你固定在板上，单板世界用绑带把你和板绑在一起——前者讲究控制，后者讲究人板合一。两种哲学，至今还在两种雪道上各自流行。
+    </div>
+
+    <div class="tagrow">
+      <span>Laz 板（16—17 世纪）</span><span>Snurfer · 1965 圣诞</span><span>US 专利 3,378,274</span><span>1979 · 公开组一人</span><span>1995 · X Games</span><span>1998 · 长野首秀</span>
+    </div>
+  </section>
+
+  <div class="divider" aria-hidden="true">❅ ❅ ❅</div>
+
+  <!-- ================= 无尽道 · 今天 ================= -->
+  <section class="run rv" id="run5" data-diff="free" data-name="无尽道 · 山还在" data-color="#3e7ca6">
+    <div class="runhead">
+      <span class="badge"><span class="no">05</span>无尽道 · 山还在</span>
+      <span class="diff" aria-label="难度无穷"><span class="inf">∞</span></span>
+    </div>
+    <div class="runmeta">
+      <span>2002 — 今</span>
+      <span>关键词：北京 · 阿勒泰 · 气候</span>
+      <span>雪况：人造的，珍贵的</span>
+    </div>
+
+    <p>雪道没有终点，但故事可以暂停。21 世纪的滑雪越来越多元：野雪（backcountry）、公园、攀登滑雪、滑雪登山……项目也在持续生长——1994 年利勒哈默尔冬奥会，自由式滑雪空中技巧入场；1998 年长野，单板入场。而 2022 年的北京冬奥会，把这条古老的雪道，第一次铺进了一座举办过夏季奥运会的城市。</p>
+
+    <h3>2022，北京</h3>
+    <p>2022 年 2 月，北京冬奥会开幕。对滑雪史来说，这是一个 安静的里程碑：这项在岩壁上发明、在雪原上成熟、在车库里叛逆的运动，最终在「双奥之城」完成了它的当代成人礼。「冰丝带」「雪飞燕」里的雪会化掉，但那个冬天的记忆，已经压进了一代人的集体记忆——就像岩画把猎人的雪痕压进石头一样。</p>
+
+    <h3>阿勒泰的雪还在下</h3>
+    <p>与此同时，在新疆阿勒泰，传统的毛皮滑雪板与传统滑雪比赛仍在每年举行——岩画里的雪道上，今天依然有人滑下去。滑雪起源地究竟在阿勒泰还是芬诺斯坎迪亚，考古学家大概永远在争论；但争论不影响事实：<b>滑雪不是出生在某个地方，而是出生在每一次「站起来滑下去」里。</b>雪板换了千万代，这个动作没变过。</p>
+
+    <h3>下一座要爬的山</h3>
+    <p>当然，滑雪也有它自己的难题。近几十年，雪线上升、雪季缩短，越来越多的雪场依赖人工造雪；滑雪——这项最依赖冷的运动——成了气候变化最先尝到后果的行业之一。未来的雪道能不能继续开，取决于人类能不能守住这件事。下一次「几千年」，得先有雪。</p>
+
+    <div class="quote">
+      从追驼鹿的猎手，到飞越半管的单板手；从 motti 柴火捆，到北京的夜。滑雪史说到底是人类史：把障碍变成路，把生存变成玩耍，然后，用几千年，学会一直往下滑。
+      <span class="src">—— 山脚，也是下一座山的山门</span>
+    </div>
+
+    <div class="tagrow">
+      <span>2022 · 北京冬奥</span><span>1994 · 空中技巧入奥</span><span>野雪与公园文化</span><span>阿勒泰传统滑雪节</span><span>气候与雪线</span>
+    </div>
+  </section>
+
+  <!-- ================= 雪花冷知识 ================= -->
+  <section class="facts rv" id="facts">
+    <p class="sec-kicker">滑 完 之 后</p>
+    <h2>雪花冷知识 · 七则</h2>
+    <div class="factgrid">
+      <div class="fact">
+        <div class="ft">名字</div>
+        <p>ski 源自古诺斯语 skíð，意为「劈开的木头」。最早雪板的做法，就是顺纹劈木。</p>
+      </div>
+      <div class="fact">
+        <div class="ft">回转</div>
+        <p>slalom 音译自挪威语 slalåm：sla＝崎岖地形，låm＝雪痕。1879 年首次见于印刷品，1886 年办了第一场回转赛。</p>
+      </div>
+      <div class="fact">
+        <div class="ft">motti</div>
+        <p>芬兰语「一捆柴火」。冬季战争中芬军对被围苏部队的称呼——先截断，再一根根烧掉。</p>
+      </div>
+      <div class="fact">
+        <div class="ft">图标</div>
+        <p>1994 年利勒哈默尔冬奥会的「越野滑雪者」图标，原型是挪威 Rødøy 岩刻上的滑雪小人。</p>
+      </div>
+      <div class="fact">
+        <div class="ft">圣火</div>
+        <p>1952 奥斯陆、1960 斯阔谷、1994 利勒哈默尔三届冬奥会，圣火都在诺海姆的出生地莫根达尔采集。</p>
+      </div>
+      <div class="fact">
+        <div class="ft">专利</div>
+        <p>Snurfer 由舍曼·波普恩于 1965 年圣诞节发明，专利号 US 3,378,274——雪上冲浪的第一张正式身份纸。</p>
+      </div>
+      <div class="fact">
+        <div class="ft">最迟的铜牌</div>
+        <p>1924 年跳雪，美国选手安德斯·豪根因计分误差被漏发铜牌；1974 年平反，五十年后补领。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 来源与版权 ================= -->
+  <section class="facts rv" id="sources" style="padding-top:26px;">
+    <div class="note" style="margin-top:0;">
+      <span class="nl">主要参考</span>
+      国际滑雪历史协会（ISHA）滑雪年表与《起源故事》；National Geographic《与第一批滑雪者同行》（2013）；olympics.com 夏蒙尼 1924 百年回顾与冬季两项起源；挪威百科全书（SNL）「Sondre Norheim」条目；Skiing History / Smithsonian 单板史；美国陆军军事历史中心《在极北作战》；sondrenorheim.com 与 morgedal.com；霍尔门科伦滑雪博物馆资料。
+    </div>
+    <div class="note warn" style="margin-top:14px;">
+      <span class="nl">说明</span>
+      本页「雪道难度」为戏剧程度比喻，非实际坡度；起源年代等争议数据取较保守说法并注明分歧。单文件网页，无外部依赖；落雪动画遵循系统「减少动态效果」设置。
+    </div>
+  </section>
+
+</main>
+
+<svg class="foot-wave" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0,30 C260,58 520,10 760,34 C1000,58 1220,16 1440,40 L1440,64 L0,64 Z" fill="#0d1b25"/>
+</svg>
+
+<footer>
+  <div class="foot-inner">
+    <h3>向下滑 · 滑雪文化史</h3>
+    <ul>
+      <li>绿道 · 最初雪板：约 8000 年前 — 中世纪（Vis 残件 / 白海岩画 / 阿勒泰岩画）</li>
+      <li>黑道 · 竞技化的坡：1808 — 1936（诺海姆 / 霍尔门科伦 / 阿尔伯格 / 夏蒙尼）</li>
+      <li>双黑道 · 冬季战争：1939 — 1940（motti / 西蒙·海耶 / sisu）</li>
+      <li>公园道 · 单板革命：1965 — 2002（Snurfer / 被禁止的一代 / 长野首秀）</li>
+      <li>无尽道 · 山还在：2002 — 今（北京冬奥 / 阿勒泰 / 气候）</li>
+    </ul>
+    <div class="colophon">
+      网页工厂 · MY 工位 · 2026-12-28 手工打造 · 单文件，无外部依赖<br>
+      雪会化，岩画还在；页面也会旧，故事接着滑。
+    </div>
+  </div>
+</footer>
+
+<button class="lift" id="lift" type="button">▲ 坐缆车回山顶</button>
+
+<script>
+(function(){
+  var doc = document;
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- 落雪 ---------- */
+  var canvas = doc.getElementById('snowfx');
+  var btn = doc.getElementById('snowToggle');
+  var ctx = canvas.getContext('2d');
+  var flakes = [], W = 0, H = 0, raf = null, snowOn = !reduced;
+
+  function sizeCanvas(){
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  function makeFlake(top){
+    return {
+      x: Math.random()*W,
+      y: top ? -12 : Math.random()*H,
+      r: 0.8 + Math.random()*2.1,
+      s: 0.35 + Math.random()*0.85,
+      w: 0.4 + Math.random()*1.1,
+      p: Math.random()*Math.PI*2,
+      o: 0.22 + Math.random()*0.5
+    };
+  }
+  function initFlakes(){
+    flakes = [];
+    var n = Math.max(36, Math.min(90, Math.floor(W*H/16000)));
+    for(var i=0;i<n;i++) flakes.push(makeFlake(false));
+  }
+  function tick(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle = '#ffffff';
+    for(var i=0;i<flakes.length;i++){
+      var f = flakes[i];
+      f.p += 0.008 + f.r*0.002;
+      f.y += f.s;
+      f.x += Math.sin(f.p)*f.w*0.4;
+      if(f.y > H+12){ flakes[i] = makeFlake(true); continue; }
+      if(f.x > W+12) f.x = -10;
+      if(f.x < -12) f.x = W+10;
+      ctx.globalAlpha = f.o;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, 6.2832);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    raf = requestAnimationFrame(tick);
+  }
+  function startSnow(){ if(raf===null) raf = requestAnimationFrame(tick); }
+  function stopSnow(){ if(raf!==null){ cancelAnimationFrame(raf); raf = null; } ctx.clearRect(0,0,W,H); }
+
+  sizeCanvas(); initFlakes();
+  if(snowOn){ startSnow(); }
+  window.addEventListener('resize', function(){ sizeCanvas(); initFlakes(); });
+  if(btn){
+    if(reduced){ btn.style.display = 'none'; }
+    else{
+      btn.addEventListener('click', function(){
+        snowOn = !snowOn;
+        btn.textContent = snowOn ? '❄ 落雪：开' : '❄ 落雪：关';
+        if(snowOn) startSnow(); else stopSnow();
+      });
+    }
+  }
+
+  /* ---------- 坡道导航 ---------- */
+  var RAIL_H = 300;
+  var sections = [].slice.call(doc.querySelectorAll('.run'));
+  var nodes = [].slice.call(doc.querySelectorAll('.rail .node'));
+  var dot = doc.getElementById('railDot');
+  var label = doc.getElementById('railLabel');
+
+  function layout(){
+    var total = Math.max(1, doc.documentElement.scrollHeight - window.innerHeight);
+    sections.forEach(function(sec,i){
+      var frac = (sec.getBoundingClientRect().top + window.scrollY) / total;
+      frac = Math.min(0.985, Math.max(0.015, frac));
+      nodes[i].style.top = (frac*RAIL_H - 6) + 'px';
+    });
+  }
+  function update(){
+    var total = Math.max(1, doc.documentElement.scrollHeight - window.innerHeight);
+    var prog = Math.min(1, Math.max(0, window.scrollY / total));
+    dot.style.top = (prog*RAIL_H - 7) + 'px';
+    var mid = window.scrollY + window.innerHeight*0.35;
+    var act = 0;
+    sections.forEach(function(sec,i){
+      if(sec.getBoundingClientRect().top + window.scrollY <= mid) act = i;
+    });
+    nodes.forEach(function(n,i){ n.classList.toggle('active', i===act); });
+    var sec = sections[act];
+    label.textContent = sec.getAttribute('data-name');
+    var c = sec.getAttribute('data-color');
+    dot.style.background = c;
+    dot.style.boxShadow = '0 0 10px ' + c;
+  }
+  layout(); update();
+  var scrollTick = false;
+  window.addEventListener('scroll', function(){
+    if(!scrollTick){
+      scrollTick = true;
+      requestAnimationFrame(function(){ update(); scrollTick = false; });
+    }
+  }, {passive:true});
+  window.addEventListener('resize', function(){ layout(); update(); });
+
+  /* ---------- 入场动画 ---------- */
+  var rvs = [].slice.call(doc.querySelectorAll('.rv'));
+  if('IntersectionObserver' in window && !reduced){
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, {threshold:0.06, rootMargin:'0px 0px -30px 0px'});
+    rvs.forEach(function(el){ io.observe(el); });
+  } else {
+    rvs.forEach(function(el){ el.classList.add('in'); });
+  }
+
+  /* ---------- 缆车上山 ---------- */
+  var lift = doc.getElementById('lift');
+  window.addEventListener('scroll', function(){
+    lift.classList.toggle('show', window.scrollY > 700);
+  }, {passive:true});
+  lift.addEventListener('click', function(){
+    window.scrollTo({top:0, behavior: reduced ? 'auto' : 'smooth'});
+  });
+})();
+</script>
+</body>
+</html>

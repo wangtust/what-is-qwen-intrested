@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<meta name="description" content="开罐：罐头与人类的两百年。从 1795 年拿破仑的一万二千金法郎悬赏，到今天露营炉上的那一罐。">
+<title>开罐：罐头与人类的两百年</title>
+<style>
+/* ============ 基础与变量 ============ */
+:root{
+  --paper:#f3ecdb;
+  --paper-2:#ece2ca;
+  --card:#faf5e6;
+  --ink:#28251e;
+  --ink-soft:#5a5443;
+  --line:rgba(60,48,25,.22);
+  --rust:#b4502b;
+  --red:#9c3323;
+  --olive:#5f6b45;
+  --gold:#b98a2f;
+  --metal:#a8a294;
+  --font-display:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",SimSun,serif;
+  --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",sans-serif;
+  --font-mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,"Liberation Mono",monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font-body);
+  color:var(--ink);
+  line-height:1.85;
+  background:
+    radial-gradient(1100px 520px at 75% -8%, rgba(255,250,235,.9), transparent 60%),
+    radial-gradient(900px 500px at -10% 30%, rgba(214,196,158,.28), transparent 55%),
+    repeating-linear-gradient(0deg, transparent 0 3px, rgba(70,55,30,.014) 3px 4px),
+    var(--paper);
+  overflow-x:hidden;
+}
+/* 纸纹颗粒 */
+body::after{
+  content:"";
+  position:fixed;inset:0;
+  pointer-events:none;z-index:2000;
+  opacity:.5;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='0.05'/></svg>");
+}
+::selection{background:var(--rust);color:#fff}
+
+/* ============ 顶栏与进度条 ============ */
+#progress{
+  position:fixed;top:0;left:0;height:3px;width:0;
+  background:linear-gradient(90deg,var(--rust),var(--gold));
+  z-index:1200;transition:width .15s linear;
+}
+.topbar{
+  position:sticky;top:0;z-index:1100;
+  display:flex;align-items:center;gap:18px;
+  padding:10px clamp(16px,4vw,40px);
+  background:rgba(243,236,219,.88);
+  backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--line);
+  font-size:13px;
+}
+.brand{
+  font-family:var(--font-display);font-weight:700;letter-spacing:.12em;
+  color:var(--red);white-space:nowrap;text-decoration:none;
+}
+.brand small{font-family:var(--font-mono);color:var(--ink-soft);font-weight:400;margin-left:8px;letter-spacing:.05em}
+.topnav{margin-left:auto;display:flex;gap:clamp(10px,2vw,22px);flex-wrap:wrap}
+.topnav a{color:var(--ink-soft);text-decoration:none;letter-spacing:.08em;white-space:nowrap}
+.topnav a:hover{color:var(--rust)}
+.file-no{font-family:var(--font-mono);color:var(--ink-soft);border:1px dashed var(--line);padding:2px 10px;white-space:nowrap}
+@media(max-width:760px){.file-no{display:none}}
+@media(max-width:600px){.topnav{display:none}}
+
+/* ============ 通用版式 ============ */
+main{max-width:1100px;margin:0 auto;padding:0 clamp(18px,4vw,40px)}
+section{padding:clamp(56px,9vh,110px) 0}
+.kicker{
+  font-family:var(--font-mono);font-size:12px;letter-spacing:.35em;
+  color:var(--rust);text-transform:uppercase;margin-bottom:14px;
+}
+h2{
+  font-family:var(--font-display);font-weight:900;
+  font-size:clamp(28px,4.4vw,44px);line-height:1.3;letter-spacing:.04em;
+  margin-bottom:18px;
+}
+h2 .no{color:var(--rust);font-family:var(--font-mono);font-size:.55em;vertical-align:.35em;margin-right:.4em}
+.lede{max-width:44em;color:var(--ink-soft)}
+.seam{
+  border:none;height:14px;margin:0 auto;max-width:1100px;
+  background:
+    radial-gradient(circle at 7px 7px, var(--line) 1.6px, transparent 2px) 0 0/14px 14px repeat-x,
+    linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat;
+  opacity:.8;
+}
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+
+/* ============ 首屏 ============ */
+.hero{
+  min-height:calc(92vh - 52px);
+  display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(24px,5vw,64px);
+  align-items:center;padding-top:clamp(30px,6vh,60px);
+}
+.hero-copy .tag{
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:var(--font-mono);font-size:12px;letter-spacing:.22em;color:var(--ink-soft);
+  border:1px solid var(--line);padding:5px 14px;margin-bottom:26px;background:rgba(250,245,230,.6);
+}
+.hero-copy .tag i{width:8px;height:8px;background:var(--rust);border-radius:50%;display:inline-block}
+h1{
+  font-family:var(--font-display);font-weight:900;
+  font-size:clamp(72px,13vw,148px);line-height:1.02;letter-spacing:.06em;
+  position:relative;
+}
+h1 .seal{
+  position:absolute;top:.18em;right:-.1em;
+  font-size:clamp(13px,1.6vw,17px);letter-spacing:.3em;font-weight:700;
+  color:var(--red);border:2.5px solid var(--red);padding:4px 6px 4px 10px;
+  transform:rotate(9deg);opacity:.85;writing-mode:vertical-rl;
+  font-family:var(--font-display);
+}
+.hero-en{
+  font-family:var(--font-mono);font-size:clamp(11px,1.3vw,13px);
+  letter-spacing:.42em;color:var(--ink-soft);margin-top:18px;text-transform:uppercase;
+}
+.hero-sub{
+  margin-top:26px;max-width:34em;font-size:clamp(15px,1.6vw,17px);color:var(--ink-soft);
+}
+.hero-sub strong{color:var(--rust);font-weight:700}
+.hero-cta{margin-top:34px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.btn{
+  font-family:var(--font-body);font-size:15px;letter-spacing:.14em;cursor:pointer;
+  border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);
+  padding:12px 26px;transition:transform .2s ease,background .2s ease,color .2s ease;
+}
+.btn:hover{transform:translateY(-2px);background:var(--rust);border-color:var(--rust);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.ghost:hover{background:var(--ink);color:var(--paper)}
+.hero-note{font-size:12.5px;color:var(--ink-soft);font-family:var(--font-mono);letter-spacing:.08em}
+
+.hero-can{display:flex;flex-direction:column;align-items:center;gap:14px}
+.can-hero{width:min(330px,78vw);cursor:default;filter:drop-shadow(0 18px 22px rgba(50,38,18,.18))}
+.can-hero .lid-group{
+  transform-box:view-box;transform-origin:160px 118px;
+  transition:transform .95s cubic-bezier(.25,.9,.3,1.05);
+}
+.hero-can.opened .lid-group{transform:translate(-46px,-86px) rotate(-24deg)}
+.can-hero .glow{opacity:0;transition:opacity .8s ease .15s}
+.hero-can.opened .glow{opacity:1}
+.can-hero .steam path{opacity:0}
+.hero-can.opened .steam path{animation:rise 2.8s ease-in-out infinite}
+.hero-can.opened .steam path:nth-child(2){animation-delay:.9s}
+.hero-can.opened .steam path:nth-child(3){animation-delay:1.7s}
+@keyframes rise{
+  0%{opacity:0;transform:translateY(8px)}
+  35%{opacity:.55}
+  100%{opacity:0;transform:translateY(-30px)}
+}
+.can-hero .tab{cursor:pointer}
+.can-hero .tab ellipse{transition:transform .25s ease}
+.can-hero:not(.opened) .tab{animation:nudge 2.4s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.can-hero .tab:hover ellipse{transform:translateY(-2px)}
+.hero-msg{
+  min-height:52px;text-align:center;font-size:14px;color:var(--ink-soft);
+  font-family:var(--font-mono);letter-spacing:.06em;opacity:0;transform:translateY(8px);
+  transition:opacity .6s ease .3s,transform .6s ease .3s;max-width:26em;
+}
+.hero-can.opened .hero-msg{opacity:1;transform:none}
+@media(max-width:880px){
+  .hero{grid-template-columns:1fr;text-align:center;padding-top:20px}
+  .hero-copy .tag{margin-bottom:18px}
+  .hero-sub{margin-left:auto;margin-right:auto}
+  .hero-cta{justify-content:center}
+  .hero-can{order:-1}
+  h1 .seal{right:.6em}
+}
+
+/* ============ 序言数据条 ============ */
+.stats{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:1px;
+  background:var(--line);border:1px solid var(--line);margin-top:44px;
+}
+.stat{background:var(--card);padding:20px 18px;text-align:center}
+.stat b{display:block;font-family:var(--font-display);font-size:clamp(24px,3.4vw,38px);color:var(--rust);line-height:1.2}
+.stat span{font-size:12.5px;color:var(--ink-soft);letter-spacing:.14em}
+@media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
+
+/* ============ 年表 ============ */
+.tl-wrap{display:grid;grid-template-columns:250px 1fr;gap:clamp(28px,5vw,64px);align-items:start}
+.rail{position:sticky;top:96px;padding-top:6vh}
+.rail-year{
+  font-family:var(--font-display);font-weight:900;
+  font-size:clamp(52px,6vw,84px);line-height:1;color:var(--rust);
+  font-variant-numeric:tabular-nums;
+}
+.rail-tag{font-family:var(--font-display);font-size:17px;margin-top:10px;letter-spacing:.1em}
+.rail-count{font-family:var(--font-mono);font-size:12px;color:var(--ink-soft);margin-top:14px;letter-spacing:.2em}
+.rail-line{height:3px;background:var(--line);margin-top:10px;position:relative;overflow:hidden}
+.rail-line i{position:absolute;inset:0;right:auto;background:var(--rust);width:0;transition:width .5s ease}
+.rail-hint{margin-top:22px;font-size:12px;color:var(--ink-soft);letter-spacing:.1em}
+.era{padding:7vh 0;border-bottom:1px dashed var(--line)}
+.era:last-child{border-bottom:none}
+.era-head{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.era-year{
+  font-family:var(--font-mono);font-size:13px;letter-spacing:.18em;
+  color:var(--paper);background:var(--ink);padding:3px 10px;white-space:nowrap;
+}
+.era-head h3{font-family:var(--font-display);font-size:clamp(21px,2.6vw,27px);letter-spacing:.05em}
+.era p{max-width:40em;color:var(--ink);margin-bottom:12px}
+.era .aside{
+  font-size:13.5px;color:var(--ink-soft);max-width:40em;
+  border-left:3px solid var(--gold);padding:8px 14px;background:rgba(185,138,47,.07);
+}
+.era .aside b{color:var(--gold);font-family:var(--font-mono);letter-spacing:.1em;margin-right:6px}
+@media(max-width:880px){
+  .tl-wrap{grid-template-columns:1fr}
+  .rail{display:none}
+  .era{padding:5vh 0}
+}
+
+/* ============ 晒罐单 ============ */
+.shelf-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));
+  gap:18px;margin-top:38px;
+}
+.jar{
+  background:var(--card);border:1px solid var(--line);padding:22px 18px 18px;
+  position:relative;transition:transform .25s ease,box-shadow .25s ease;
+}
+.jar:hover{transform:translateY(-6px) rotate(-.7deg);box-shadow:0 16px 26px rgba(60,45,20,.14)}
+.jar .mini-can{width:84px;height:106px;display:block;margin:0 auto 14px;transition:transform .3s ease}
+.jar:hover .mini-can{transform:rotate(3deg) translateY(-3px)}
+.jar h3{font-family:var(--font-display);font-size:17.5px;text-align:center;letter-spacing:.06em;margin-bottom:8px}
+.jar p{font-size:13px;color:var(--ink-soft);line-height:1.8}
+.jar .idx{
+  position:absolute;top:10px;left:12px;font-family:var(--font-mono);
+  font-size:11px;color:var(--rust);letter-spacing:.15em;
+}
+.shelf-note{margin-top:26px;font-size:13px;color:var(--ink-soft);text-align:center;letter-spacing:.05em}
+
+/* ============ 摇罐测试 ============ */
+.shake-zone{
+  display:grid;grid-template-columns:auto 1fr;gap:clamp(28px,6vw,70px);
+  align-items:center;margin-top:36px;
+}
+.shake-stage{display:flex;flex-direction:column;align-items:center;gap:18px}
+.can-shake{width:170px;filter:drop-shadow(0 12px 14px rgba(50,38,18,.16))}
+.can-shake.shaking{animation:wobble .45s ease 3;transform-origin:50% 92%}
+@keyframes wobble{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+.can-shake .dome{transition:transform .5s ease;transform-box:fill-box;transform-origin:50% 100%}
+.can-shake.bulged .dome{transform:scaleY(1.28) translateY(-3px)}
+.report{
+  border:1.5px dashed var(--line);background:var(--card);padding:26px 28px;
+  min-height:170px;position:relative;
+}
+.report .slip-title{font-family:var(--font-mono);font-size:12px;letter-spacing:.3em;color:var(--ink-soft);margin-bottom:12px}
+.report .verdict{font-size:16px;line-height:2}
+.report .verdict b{color:var(--rust)}
+.report .stamp{
+  position:absolute;right:18px;top:16px;
+  font-family:var(--font-display);font-weight:900;font-size:15px;letter-spacing:.25em;
+  color:var(--red);border:2.5px solid var(--red);padding:5px 8px 5px 12px;
+  transform:rotate(12deg) scale(.6);opacity:0;transition:all .4s cubic-bezier(.2,1.4,.4,1);
+}
+.report.warn .stamp{opacity:.9;transform:rotate(12deg) scale(1)}
+.report.warn{border-color:var(--red)}
+.shake-rule{margin-top:22px;font-size:13.5px;color:var(--ink-soft);max-width:40em}
+.shake-rule b{color:var(--red)}
+@media(max-width:760px){.shake-zone{grid-template-columns:1fr}}
+
+/* ============ 误会澄清 ============ */
+.myth{
+  border:1px solid var(--line);background:var(--card);margin-top:14px;
+}
+.myth summary{
+  cursor:pointer;list-style:none;padding:18px 22px;
+  display:flex;align-items:center;gap:14px;
+  font-family:var(--font-display);font-size:16.5px;letter-spacing:.04em;
+  transition:background .2s ease;
+}
+.myth summary::-webkit-details-marker{display:none}
+.myth summary:hover{background:rgba(185,138,47,.08)}
+.myth summary .q{
+  font-family:var(--font-mono);font-size:12px;color:var(--paper);
+  background:var(--rust);padding:2px 8px;letter-spacing:.1em;flex-shrink:0;
+}
+.myth summary .pm{margin-left:auto;font-size:22px;color:var(--rust);transition:transform .3s ease;line-height:1}
+.myth[open] summary .pm{transform:rotate(45deg)}
+.myth .a{padding:0 22px 20px 60px;color:var(--ink-soft);font-size:14.5px;max-width:52em}
+@media(max-width:600px){.myth .a{padding-left:22px}}
+
+/* ============ 后记 ============ */
+.epilogue{text-align:center;padding-bottom:clamp(70px,10vh,120px)}
+.epilogue p{max-width:38em;margin:0 auto 18px;color:var(--ink-soft)}
+.epilogue p strong{color:var(--ink)}
+.big-stamp{
+  width:150px;height:150px;border-radius:50%;
+  border:3px double var(--red);margin:44px auto 10px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  transform:rotate(-8deg);color:var(--red);font-family:var(--font-display);
+}
+.big-stamp b{font-size:22px;letter-spacing:.18em}
+.big-stamp span{font-size:11px;font-family:var(--font-mono);letter-spacing:.24em}
+
+/* ============ 页脚 ============ */
+footer{
+  border-top:1px solid var(--line);padding:30px clamp(18px,4vw,40px) 46px;
+  text-align:center;font-size:12.5px;color:var(--ink-soft);letter-spacing:.06em;
+}
+footer .fact{font-family:var(--font-mono);margin-top:6px}
+footer a{color:var(--rust)}
+
+/* ============ 动效偏好 ============ */
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none !important;transition:none !important}
+  .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+
+<div id="progress" aria-hidden="true"></div>
+
+<header class="topbar">
+  <a class="brand" href="#top">开罐<small>CANNED</small></a>
+  <nav class="topnav" aria-label="页面导航">
+    <a href="#intro">序章</a>
+    <a href="#timeline">年表</a>
+    <a href="#shelf">晒罐单</a>
+    <a href="#shake">摇罐</a>
+    <a href="#myths">误会澄清</a>
+    <a href="#epilogue">后记</a>
+  </nav>
+  <span class="file-no">档案 LS-1810</span>
+</header>
+
+<!-- 共享的小罐头图形 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="metalMini" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c9c3b3"/><stop offset=".35" stop-color="#efe9da"/>
+      <stop offset=".7" stop-color="#9d9788"/><stop offset="1" stop-color="#c4beae"/>
+    </linearGradient>
+    <g id="minican">
+      <ellipse cx="60" cy="132" rx="38" ry="9" fill="rgba(50,38,18,.16)"/>
+      <rect x="24" y="24" width="72" height="106" rx="6" fill="url(#metalMini)" stroke="#6f6a5c" stroke-width="1.6"/>
+      <ellipse cx="60" cy="24" rx="36" ry="10" fill="#ddd7c6" stroke="#6f6a5c" stroke-width="1.6"/>
+      <ellipse cx="60" cy="24" rx="26" ry="6.5" fill="none" stroke="#a8a294" stroke-width="1.2"/>
+      <rect x="24" y="50" width="72" height="54" fill="var(--c,#9c3323)"/>
+      <rect x="24" y="50" width="72" height="5" fill="#f6efdd" opacity=".85"/>
+      <rect x="24" y="99" width="72" height="5" fill="#f6efdd" opacity=".85"/>
+      <rect x="76" y="66" width="14" height="14" fill="none" stroke="#f6efdd" stroke-width="1.4" opacity=".9"/>
+      <circle cx="83" cy="73" r="2.6" fill="#f6efdd" opacity=".9"/>
+    </g>
+  </defs>
+</svg>
+
+<main id="top">
+
+  <!-- ============ 首屏 ============ -->
+  <section class="hero" aria-label="首屏">
+    <div class="hero-copy">
+      <span class="tag"><i></i>网页工厂 · 工位 LS · 主题自选档案</span>
+      <h1>开罐<span class="seal">验讫</span></h1>
+      <div class="hero-en">A tin can &amp; two hundred years of us</div>
+      <p class="hero-sub">
+        一只铁皮盒子里，藏着人类学会「保存时间」的全部野心：
+        帝国的战争、迟到半个世纪的细菌学、主妇与锤子的百年战争，
+        以及今天露营炉上那罐咕嘟作响的番茄炖豆。
+        <strong>往下滚，从 1795 年说起。</strong>
+      </p>
+      <div class="hero-cta">
+        <button class="btn" id="heroBtn" type="button">拉环开罐</button>
+        <span class="hero-note">（也可以直接点罐头上的拉环 ↗）</span>
+      </div>
+    </div>
+
+    <div class="hero-can" id="heroCan">
+      <svg class="can-hero" viewBox="0 0 320 420" role="img" aria-label="一只复古风格的罐头，点击顶部的拉环可以打开它">
+        <defs>
+          <linearGradient id="metalBig" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#c9c3b3"/><stop offset=".3" stop-color="#f0ead9"/>
+            <stop offset=".62" stop-color="#9d9788"/><stop offset="1" stop-color="#c4beae"/>
+          </linearGradient>
+          <radialGradient id="glowG" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stop-color="#ffd98a"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="160" cy="396" rx="112" ry="14" fill="rgba(40,30,15,.18)"/>
+        <rect x="70" y="116" width="180" height="234" rx="7" fill="url(#metalBig)" stroke="#6f6a5c" stroke-width="2"/>
+        <ellipse cx="160" cy="350" rx="90" ry="22" fill="#8f8a7b" stroke="#6f6a5c" stroke-width="2"/>
+        <!-- 开罐后透出的暖光 -->
+        <ellipse class="glow" cx="160" cy="118" rx="86" ry="26" fill="url(#glowG)"/>
+        <!-- 蒸汽 -->
+        <g class="steam" fill="none" stroke="#b9b3a4" stroke-width="3.4" stroke-linecap="round">
+          <path d="M126 96 q-8 -14 2 -24 q9 -9 3 -20"/>
+          <path d="M162 90 q-8 -14 2 -24 q9 -9 3 -20"/>
+          <path d="M198 96 q-8 -14 2 -24 q9 -9 3 -20"/>
+        </g>
+        <!-- 标签 -->
+        <g class="label">
+          <rect x="70" y="166" width="180" height="132" fill="#f6efdd" stroke="#6f6a5c" stroke-width="1.6"/>
+          <rect x="70" y="166" width="180" height="17" fill="#9c3323"/>
+          <rect x="70" y="281" width="180" height="10" fill="#5f6b45"/>
+          <text x="160" y="240" text-anchor="middle" font-family="Noto Serif SC,Songti SC,SimSun,serif" font-weight="900" font-size="46" fill="#28251e" letter-spacing="6">开罐</text>
+          <text x="160" y="266" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="11.5" fill="#5a5443" letter-spacing="3.5">CANNED · EST. 1810</text>
+          <rect x="212" y="248" width="22" height="22" fill="none" stroke="#9c3323" stroke-width="1.6"/>
+          <text x="223" y="264" text-anchor="middle" font-family="Noto Serif SC,SimSun,serif" font-size="12" fill="#9c3323">验</text>
+        </g>
+        <!-- 罐盖与拉环 -->
+        <g class="lid-group">
+          <ellipse cx="160" cy="118" rx="90" ry="24" fill="#dcd6c5" stroke="#6f6a5c" stroke-width="2"/>
+          <ellipse cx="160" cy="118" rx="72" ry="17" fill="none" stroke="#a8a294" stroke-width="1.6"/>
+          <g class="tab" id="heroTab" role="button" tabindex="0" aria-label="拉环：点击开罐">
+            <circle cx="160" cy="118" r="5" fill="#7a7466"/>
+            <ellipse cx="192" cy="112" rx="17" ry="7.5" fill="none" stroke="#7a7466" stroke-width="3.4"/>
+            <path d="M165 116 L177 112" stroke="#7a7466" stroke-width="3.4" stroke-linecap="round"/>
+          </g>
+        </g>
+      </svg>
+      <div class="hero-msg" id="heroMsg">罐已开。热气出来了——请沿时间轴往下，从 1795 年那道悬赏说起。</div>
+    </div>
+  </section>
+
+  <!-- ============ 序章 ============ -->
+  <section id="intro" aria-label="序章">
+    <div class="kicker reveal">Prologue · 序章</div>
+    <h2 class="reveal"><span class="no">01</span>把时间封进铁皮，是个粗鲁又伟大的主意</h2>
+    <p class="lede reveal">
+      罐头做的事，说出来简单得近乎粗鲁：把食物装进密封的金属容器，加热，再等。
+      但这声「简单」背后，是帝国的战争、化学尚未诞生的年代、一场持续百年的开罐工具竞赛，
+      和到今天还没吵完的营养公案。这一页从一只罐头的角度，把两百年装进一屏。
+    </p>
+    <div class="stats reveal" role="list">
+      <div class="stat" role="listitem"><b>1795</b><span>悬赏之年</span></div>
+      <div class="stat" role="listitem"><b>12,000</b><span>金法郎奖金</span></div>
+      <div class="stat" role="listitem"><b>1810</b><span>铁皮罐专利</span></div>
+      <div class="stat" role="listitem"><b>200+</b><span>年，仍在续期</span></div>
+    </div>
+  </section>
+
+  <hr class="seam">
+
+  <!-- ============ 年表 ============ -->
+  <section id="timeline" aria-label="年表">
+    <div class="kicker reveal">Timeline · 年表</div>
+    <h2 class="reveal"><span class="no">02</span>九站，从皇帝的厨房到你的抽屉</h2>
+    <div class="tl-wrap">
+      <aside class="rail" aria-hidden="true">
+        <div class="rail-year" id="railYear">1795</div>
+        <div class="rail-tag" id="railTag">皇帝的悬赏</div>
+        <div class="rail-count" id="railCount">第 1 站 · 共 9 站</div>
+        <div class="rail-line"><i id="railFill"></i></div>
+        <div class="rail-hint">继续下滑，年份会跟着走。</div>
+      </aside>
+      <div class="eras" id="eras">
+
+        <article class="era reveal" data-year="1795" data-tag="皇帝的悬赏">
+          <div class="era-head"><span class="era-year">1795</span><h3>皇帝的悬赏</h3></div>
+          <p>拿破仑的军队在地图上越推越远，后勤却停在原地：士兵吃的是发霉的面粉和腌坏了的肉。政府挂出悬赏——一万二千金法郎，谁能给军队找到不会坏的粮。</p>
+          <p>糖果师尼古拉·阿贝特（Nicolas Appert）接了单：把食物装进玻璃瓶、严格封口、放进沸水里久煮。他赢下悬赏时，微生物学还没诞生；他至死不知道，自己靠「隔绝＋加热」误打误撞按下了细菌的暂停键。</p>
+          <p class="aside"><b>冷知识</b>阿贝特为实验耗尽心力，真正靠罐头发财的，是后来的人。</p>
+        </article>
+
+        <article class="era reveal" data-year="1810" data-tag="铁皮上战场">
+          <div class="era-head"><span class="era-year">1810</span><h3>铁皮上战场</h3></div>
+          <p>玻璃会碎，玻璃瓶太重。英国人彼得·杜朗（Peter Durand）把镀锡铁皮罐申请成专利：轻、便宜、砸不烂。1810 年代，伦敦附近冒出首批罐头厂。</p>
+          <p>代价是开罐方式朴素得惊人——锤子和凿子。「如何打开一个罐头」成了整整一代家庭主妇的难题；那个年代的罐头贵得离谱，有人调侃：买罐头的钱，够买里面装的东西。</p>
+          <p class="aside"><b>冷知识</b>最早的铁皮罐由工匠手工锤制，一只罐头的「皮」几乎比「肉」还贵。</p>
+        </article>
+
+        <article class="era reveal" data-year="1861" data-tag="内战喂出的产能">
+          <div class="era-head"><span class="era-year">1861</span><h3>内战喂出的产能</h3></div>
+          <p>美国南北战争一打起来，双方消耗的是以百万计份的罐头。北军的后勤官们发现，这个铁疙瘩比新鲜口粮可靠得多。战争结束，工厂、铁路与罐头配方一起留在民间——「罐头肉」从此和军队、旅行、灾难绑在一起。</p>
+          <p class="aside"><b>冷知识</b>同一时期，巴斯德正在实验室里盯着变酸的酒液。细菌即将给罐头手艺补上迟到半个世纪的理论。</p>
+        </article>
+
+        <article class="era reveal" data-year="1860s" data-tag="细菌迟到半世纪">
+          <div class="era-head"><span class="era-year">1860s</span><h3>细菌迟到半世纪</h3></div>
+          <p>在阿贝特的时代，人们相信「煮开」只是让食物变熟。巴斯德证明：让食物变坏的，是肉眼看不见的微生物。罐头业这才明白自己该干什么——不是煮食物，是杀死一切会呼吸的东西，再彻底密封。</p>
+          <p>「商业无菌」四个字，成了此后一百多年罐头工业的宪法。</p>
+          <p class="aside"><b>冷知识</b>巴斯德本人的第一单生意，就是替酒商解决变酸的葡萄酒与啤酒——罐头与酿酒，一根藤上的两个瓜。</p>
+        </article>
+
+        <article class="era reveal" data-year="1900s" data-tag="开罐器的世纪">
+          <div class="era-head"><span class="era-year">1900s</span><h3>开罐器的世纪</h3></div>
+          <p>罐头的世纪难题终于开始被认真对待：杠杆式、旋转式、安全边缘开罐器，一轮接一轮问世。二战美军把开罐器塞进每个士兵的口袋——那枚火柴盒大小的 P-38 开罐器，至今仍是野外与军规装备的常客。</p>
+          <p class="aside"><b>冷知识</b>在安全开罐器普及之前，「开一罐」本身就是得先备齐家伙什儿的体力活——工具包比罐头还重的年代并不遥远。</p>
+        </article>
+
+        <article class="era reveal" data-year="1937" data-tag="SPAM 与两次大战">
+          <div class="era-head"><span class="era-year">1937</span><h3>SPAM 与两次大战</h3></div>
+          <p>机械化战争把罐头推上神坛：行军口粮、野战口粮、战俘营救济，罐头是少数能穿越战线直达前线的食物。1937 年，荷美尔公司（Hormel）的 SPAM 午餐肉诞生；战后经驻军与援助传入东亚，成了部队锅等国民料理的灵魂配料。</p>
+          <p class="aside"><b>冷知识</b>SPAM 这个名字的含义官方拒答；民间最流行的解读是「Spiced Ham」（香料火腿）的缩写。</p>
+        </article>
+
+        <article class="era reveal" data-year="1930s" data-tag="中国味道入罐">
+          <div class="era-head"><span class="era-year">1930s</span><h3>中国味道入罐</h3></div>
+          <p>20 世纪初，上海、广州一带出现机制罐头厂。1930 年代起，梅林把午餐肉做成几代上海人的年味记忆；广东的豆豉鲮鱼罐头则把大排档的味道封进铁皮，至今仍是粤菜厨房的暗器。后来，罐头更成了出口换汇的大宗商品——一只铁罐，装过计划，也装过世界市场。</p>
+          <p class="aside"><b>冷知识</b>黄桃罐头在东北的流行，与冬季鲜果短缺、产地优势都脱不了干系，近年还被年轻人封为「玄学神水」。</p>
+        </article>
+
+        <article class="era reveal" data-year="1960s" data-tag="拉环时代与冰箱帝国">
+          <div class="era-head"><span class="era-year">1960s</span><h3>拉环时代与冰箱帝国</h3></div>
+          <p>易开盖陆续问世：拉环、旋盖、安全边缘，开罐从体力活变成一声轻响。几乎同时，冰箱走进寻常人家，罐头的「刚需」地位被动摇——它退到户外、军需、应急与远方味道那几个席位。但别忘：冰箱自己也是这场保存革命的晚辈，没有制冰与冷链，就没有今天的生鲜货架。</p>
+          <p class="aside"><b>冷知识</b>饮料拉环的专利归于 1963 年的欧马尔·弗雷兹（Ermal Fraze）。据说灵感来自一场婚礼：没人记得带开罐器，一罐啤酒都喝不上。</p>
+        </article>
+
+        <article class="era reveal" data-year="2020s" data-tag="露营热与罐头翻红">
+          <div class="era-head"><span class="era-year">2020s</span><h3>露营热与罐头翻红</h3></div>
+          <p>城市人重新学习「带火出门」：露营、野餐、应急包，把罐头从「过时的囤货」重新翻译成「可靠的浪漫」。冻干、软罐、自热锅纷纷认祖归宗——它们的原理和 1810 年那只铁罐一脉相承：杀死微生物，隔绝世界，等一个开罐的人。</p>
+          <p class="aside"><b>冷知识</b>中国是全球最大的罐头生产与出口国之一；「中国罐头」四个字，养活着海外好几代人的胃。</p>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <hr class="seam">
+
+  <!-- ============ 晒罐单 ============ -->
+  <section id="shelf" aria-label="晒罐单">
+    <div class="kicker reveal">Shelf · 晒罐单</div>
+    <h2 class="reveal"><span class="no">03</span>十只罐头，十种时间的味道</h2>
+    <p class="lede reveal">每一只都是某段历史的副产品。把货架拉开，光线照进去：</p>
+    <div class="shelf-grid">
+      <div class="jar reveal" style="--c:#9c3323"><span class="idx">No.01</span>
+        <svg class="mini-can" viewBox="0 0 120 140" aria-hidden="true"><use href="#minican"/></svg>
+        <h3>SPAM 午餐肉</h3>
+        <p>1937 年生于美国明尼苏达。战后漂洋过海，在东亚变成部队锅的灵魂。名字的含义官方拒答。</p>
+      </div>
+      <div class="jar reveal" style="--c:#5f6b45"><span class="idx">No.02</span>
+        <svg class="mini-can" viewBox="0 0 120 140" aria-hidden="true"><use href="#minican"/></svg>
+        <h3>梅林午餐肉</h3>
+        <p>上海，1930 年代起。一顿午餐肉炒菜，是几代人记忆里的「加餐」。</p>
+      </div>
+      <div class="jar reveal" style="--c:#b98a2f"><span class="idx">No.03</span>
+        <svg class="mini-can" viewBox="0 0 120 140" aria-hidden="true"><use href="#minican"/></svg>
+        <h3>豆豉鲮鱼</h3>
+        <p>广东人的万能底牌：豆豉的咸香渗进鱼肉，捞饭、炒菜、宵夜通杀。</p>
+      </div>
+      <div class="jar reveal" style="--c:#d0762a"><span class="idx">No.04</span>
+        <svg class="mini-can" viewBox="0 0 120 140" aria-hidden="true"><use href="#minican"/></svg>
+        <h3>黄桃罐头</h3>
+        <p>东北冬天的神秘物，近年被年轻人加冕为「神水」。酸甜、冰凉，是一代人的集体记忆。</p>
+      </div>
+      <div class="jar reveal" style="--c:#8a2f2f"><span class="idx">No.05</span>
+        <svg class="mini-can" viewBox="0 0 120 140" aria-hidden="true"><use href="#minican"/></svg>
+        <h3>茄汁黄豆</h3>
+        <p>英式早餐的豆中之王。冷天里热一罐配吐司，是许多英国人心照不宣的安慰。</p>
+      </div>
+      <div class="jar reveal" style="--c:#3f5d6b"><span class="idx">No.06</span>
+        <svg class="mini-can" viewBox="0 0 120 140" aria-hidden="true"><use href="#minican"/></svg>
+        <h3>金枪鱼罐头</h3>
+        <p>水手时代的蛋白质遗产。今天它是三明治、沙拉与应急抽屉的常驻嘉宾。</p>
+      </div>
+      <div class="jar reveal" style="--c:#efe6d2"><span class="idx">No.07</span>
+        <svg class="mini-can" viewBox="0 0 120 140" aria-hidden="true"><use href="#minican"/></svg>
+        <h3>椰子浆罐头</h3>
+        <p>东南亚咖喱的常备备份：开罐即浓，比鲜榨更稳定，旅行者的救星。</p>
+      </div>
+      <div class="jar reveal" style="--c:#6b3a5b"><span class="idx">No.08</span>
+        <svg class="mini-can" viewBox="0 0 120 140" aria-hidden="true"><use href="#minican"/></svg>
+        <h3>八宝饭罐头</h3>
+        <p>江南人家的年甜备份：开盖复蒸，猪油与豆沙的旧年味道准时上线。</p>
+      </div>
+      <div class="jar reveal" style="--c:#4c5245"><span class="idx">No.09</span>
+        <svg class="mini-can" viewBox="0 0 120 140" aria-hidden="true"><use href="#minican"/></svg>
+        <h3>军用罐头</h3>
+        <p>从单兵口粮到 MRE 复热袋，罐头的后代们包办了一线士兵的全部热量。</p>
+      </div>
+      <div class="jar reveal" style="--c:#7a4a2b"><span class="idx">No.10</span>
+        <svg class="mini-can" viewBox="0 0 120 140" aria-hidden="true"><use href="#minican"/></svg>
+        <h3>红烧猪肉罐头</h3>
+        <p>军需桌上的硬菜。开罐见油花浮起，是物资年代最硬核的奢侈。</p>
+      </div>
+    </div>
+    <p class="shelf-note">※ 货架常换常新，但「把远方与冬天搬到眼前」这个岗位，两百年没换过人。</p>
+  </section>
+
+  <hr class="seam">
+
+  <!-- ============ 摇罐测试 ============ -->
+  <section id="shake" aria-label="摇罐测试">
+    <div class="kicker reveal">Quality Check · 摇罐测试</div>
+    <h2 class="reveal"><span class="no">04</span>来，摇一摇这只罐</h2>
+    <p class="lede reveal">老师傅判断一只罐头，有时就靠耳朵。轮到你上手——</p>
+    <div class="shake-zone reveal">
+      <div class="shake-stage">
+        <svg class="can-shake" id="shakeCan" viewBox="0 0 200 250" role="img" aria-label="一只侧视的罐头，可以摇一摇">
+          <defs>
+            <linearGradient id="metalShake" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#c9c3b3"/><stop offset=".35" stop-color="#efe9da"/>
+              <stop offset=".7" stop-color="#9d9788"/><stop offset="1" stop-color="#c4beae"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="100" cy="228" rx="72" ry="10" fill="rgba(40,30,15,.18)"/>
+          <rect x="40" y="66" width="120" height="150" rx="8" fill="url(#metalShake)" stroke="#6f6a5c" stroke-width="2"/>
+          <g class="dome">
+            <ellipse cx="100" cy="66" rx="60" ry="17" fill="#dcd6c5" stroke="#6f6a5c" stroke-width="2"/>
+            <ellipse cx="100" cy="66" rx="44" ry="11" fill="none" stroke="#a8a294" stroke-width="1.4"/>
+          </g>
+          <rect x="40" y="108" width="120" height="62" fill="#9c3323"/>
+          <rect x="40" y="108" width="120" height="5" fill="#f6efdd" opacity=".85"/>
+          <rect x="40" y="165" width="120" height="5" fill="#f6efdd" opacity=".85"/>
+          <text x="100" y="138" text-anchor="middle" font-family="Noto Serif SC,Songti SC,serif" font-weight="900" font-size="20" fill="#f6efdd" letter-spacing="4">摇一摇</text>
+          <text x="100" y="157" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="10" fill="#f6efdd" letter-spacing="2" opacity=".9">LS · 质检科</text>
+        </svg>
+        <button class="btn ghost" id="shakeBtn" type="button">摇 一 摇</button>
+      </div>
+      <div class="report" id="report" aria-live="polite">
+        <div class="slip-title">质检单 · QUALITY SLIP</div>
+        <div class="verdict" id="verdict">罐身冰凉，静静等你。点左边的按钮，听一听它的声音。</div>
+        <div class="stamp">不 合 格</div>
+      </div>
+    </div>
+    <p class="shake-rule reveal">
+      现实中的铁律：凡出现 <b>鼓罐、漏气、严重锈迹、内容物变色变味</b> 中的任何一样，
+      别吃、别尝、别犹豫，整罐丢弃——鼓起来往往意味着微生物正在里面产气。
+      罐头的保质期很长，前提是它一直是那只完好的罐。
+    </p>
+  </section>
+
+  <hr class="seam">
+
+  <!-- ============ 误会澄清 ============ -->
+  <section id="myths" aria-label="误会澄清">
+    <div class="kicker reveal">Myths · 误会澄清</div>
+    <h2 class="reveal"><span class="no">05</span>关于罐头，人们误会它很久了</h2>
+    <p class="lede reveal">几条流传最广的说法，逐一开庭：</p>
+
+    <details class="myth reveal">
+      <summary><span class="q">证词一</span>罐头里是不是全是防腐剂？<span class="pm">＋</span></summary>
+      <div class="a">恰恰相反。密封加商业灭菌让细菌无处安身，绝大多数罐头根本不需要防腐剂——「防腐」这件事，罐头是靠物理手段做到极致的，不是靠添加剂堆出来的。</div>
+    </details>
+    <details class="myth reveal">
+      <summary><span class="q">证词二</span>罐头没有营养？<span class="pm">＋</span></summary>
+      <div class="a">加热确实会损失部分维生素，和任何烹饪方式一样；但蛋白质、矿物质基本稳定。有些番茄制品里的番茄红素，经过加热和加工反而更好被人体吸收。</div>
+    </details>
+    <details class="myth reveal">
+      <summary><span class="q">证词三</span>吃罐头会铅中毒？<span class="pm">＋</span></summary>
+      <div class="a">早期焊锡确实含铅，这是历史事实；但 20 世纪以来，焊接工艺与罐内涂层先后改进，正规产品早已把这类风险关在门外。老故事提醒我们进步，不必拿来吓唬今天的饭桌。</div>
+    </details>
+    <details class="myth reveal">
+      <summary><span class="q">证词四</span>太空食品是牙膏管？<span class="pm">＋</span></summary>
+      <div class="a">那是电影梗。真实航天食品大量使用软罐头与复热袋——它们不是罐头的反面，而是罐头的直系后代：同样的灭菌与密封逻辑，只是把铁皮换成了更轻的复合材料。</div>
+    </details>
+    <details class="myth reveal">
+      <summary><span class="q">证词五</span>罐头能放多久？<span class="pm">＋</span></summary>
+      <div class="a">未开封、罐体完好的罐头，在阴凉处存放数年甚至更久很常见。标签上的保质期衡量的是风味与安全余量，不是「过期即毒」——当然，日常仍请按标签日期与储存条件食用，别拿运气当实验。</div>
+    </details>
+  </section>
+
+  <hr class="seam">
+
+  <!-- ============ 后记 ============ -->
+  <section id="epilogue" class="epilogue" aria-label="后记">
+    <div class="kicker reveal">Epilogue · 后记</div>
+    <h2 class="reveal"><span class="no">06</span>罐头没有死，它只是不断改名</h2>
+    <p class="reveal">自热锅、冻干包、软罐头、应急储备——每一次人类搬到更远的地方（南极、战场、空间站、末日物资清单），都会重新发明一次「把火与密封装进容器」。</p>
+    <p class="reveal">下次拉开拉环之前，不妨记得：<strong>你打开的不只是一顿饭</strong>，是 1795 年那场赌上帝国后勤的豪赌，是两百年间无数餐桌的备份方案。</p>
+    <div class="big-stamp reveal" aria-hidden="true">
+      <b>保质期</b>
+      <span>至今 · 欢迎续期</span>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div>网页工厂 · 工位 LS · 主题已登记于 TOPICS.md · 2026-12-28</div>
+  <div class="fact">本页为单文件网页，零外部依赖；字体走系统栈，插画均为内联 SVG。内容据公开史料与常识整理，具体数字以官方资料为准。</div>
+  <div class="fact"><a href="#top">回到顶部 ↑</a></div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---- 顶部进度条 ---- */
+  var progress = document.getElementById("progress");
+  function onScroll(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    var pct = max > 0 ? (h.scrollTop / max) * 100 : 0;
+    progress.style.width = pct + "%";
+  }
+  window.addEventListener("scroll", onScroll, {passive:true});
+  onScroll();
+
+  /* ---- 首屏开罐 ---- */
+  var heroCan = document.getElementById("heroCan");
+  var heroBtn = document.getElementById("heroBtn");
+  var heroTab = document.getElementById("heroTab");
+  var heroMsg = document.getElementById("heroMsg");
+  function toggleCan(){
+    var opened = heroCan.classList.toggle("opened");
+    heroBtn.textContent = opened ? "再开一罐" : "拉环开罐";
+    heroMsg.textContent = opened
+      ? "罐已开。热气出来了——请沿时间轴往下，从 1795 年那道悬赏说起。"
+      : "罐已合上。想听了再开一次便是。";
+  }
+  heroBtn.addEventListener("click", toggleCan);
+  heroTab.addEventListener("click", toggleCan);
+  heroTab.addEventListener("keydown", function(e){
+    if(e.key === "Enter" || e.key === " "){ e.preventDefault(); toggleCan(); }
+  });
+
+  /* ---- 滚动显现 ---- */
+  var reveals = document.querySelectorAll(".reveal");
+  if("IntersectionObserver" in window && !reduceMotion){
+    var ro = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){ en.target.classList.add("in"); ro.unobserve(en.target); }
+      });
+    }, {threshold:.15, rootMargin:"0px 0px -6% 0px"});
+    reveals.forEach(function(el){ ro.observe(el); });
+  }else{
+    reveals.forEach(function(el){ el.classList.add("in"); });
+  }
+
+  /* ---- 年表左侧导轨 ---- */
+  var eras = Array.prototype.slice.call(document.querySelectorAll(".era"));
+  var railYear = document.getElementById("railYear");
+  var railTag  = document.getElementById("railTag");
+  var railCount= document.getElementById("railCount");
+  var railFill = document.getElementById("railFill");
+  if(eras.length && "IntersectionObserver" in window){
+    var eo = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){
+          var i = eras.indexOf(en.target);
+          railYear.textContent = en.target.getAttribute("data-year");
+          railTag.textContent  = en.target.getAttribute("data-tag");
+          railCount.textContent = "第 " + (i+1) + " 站 · 共 " + eras.length + " 站";
+          railFill.style.width = ((i+1)/eras.length*100) + "%";
+        }
+      });
+    }, {rootMargin:"-35% 0px -45% 0px", threshold:0});
+    eras.forEach(function(el){ eo.observe(el); });
+  }
+
+  /* ---- 摇罐测试 ---- */
+  var shakeCan = document.getElementById("shakeCan");
+  var shakeBtn = document.getElementById("shakeBtn");
+  var report   = document.getElementById("report");
+  var verdict  = document.getElementById("verdict");
+  var OK_TEXTS = [
+    "咔哒、咔哒……声音细碎均匀，罐壁结实。<b>判定：状态良好</b>，放心开罐。",
+    "贴耳听：里面风平浪静，罐顶平整不鼓。<b>判定：可以开罐</b>。",
+    "晃了晃，只有汤汁轻轻回应。<b>判定：合格</b>，这是一只好罐。"
+  ];
+  var BAD_TEXT = "叮——罐顶微鼓。鼓罐是微生物产气的经典信号：<b>别吃、别尝、别犹豫，整罐丢弃。</b>";
+  var busy = false;
+  shakeBtn.addEventListener("click", function(){
+    if(busy) return;
+    busy = true;
+    shakeCan.classList.remove("bulged");
+    report.classList.remove("warn");
+    verdict.innerHTML = "嗡嗡嗡——正在摇罐……";
+    if(reduceMotion){
+      var bad0 = Math.random() < 0.25;
+      verdict.innerHTML = bad0 ? BAD_TEXT : OK_TEXTS[Math.floor(Math.random()*OK_TEXTS.length)];
+      if(bad0){ report.classList.add("warn"); shakeCan.classList.add("bulged"); }
+      busy = false; return;
+    }
+    shakeCan.classList.add("shaking");
+    setTimeout(function(){
+      shakeCan.classList.remove("shaking");
+      var bad = Math.random() < 0.25;
+      if(bad){
+        shakeCan.classList.add("bulged");
+        report.classList.add("warn");
+        verdict.innerHTML = BAD_TEXT;
+      }else{
+        verdict.innerHTML = OK_TEXTS[Math.floor(Math.random()*OK_TEXTS.length)];
+      }
+      busy = false;
+    }, 1450);
+  });
+})();
+</script>
+</body>
+</html>

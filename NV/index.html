@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="落槌之前——价格如何在吆喝中被发现。拍卖不是卖东西的技巧，而是一台把「我愿意付多少」逼出来的价格发现机器：从罗马长矛下的帝国拍卖，到 eBay 的代理出价。附现场竞拍模拟器。">
+<title>落槌之前：价格如何在吆喝中被发现 ｜ 网页工厂 · 工位 NV</title>
+<style>
+/* ============ 底色：拍卖行的墨绿与黄铜 ============ */
+:root{
+  --bg:#0d1a14;
+  --bg-2:#0f2018;
+  --panel:#13271d;
+  --panel-2:#0f1f17;
+  --line:rgba(201,162,75,.20);
+  --line-soft:rgba(201,162,75,.10);
+  --brass:#c9a24b;
+  --brass-hi:#e9cf82;
+  --brass-dim:#8a6d2f;
+  --paper:#f0e7d2;
+  --paper-2:#e6dabd;
+  --ink:#262019;
+  --ink-2:#5c5140;
+  --ink-3:#8a7c64;
+  --red:#a5372e;
+  --red-hi:#c8503f;
+  --green-hi:#7fb69a;
+  --muted:#8ba093;
+  --muted-2:#5f7466;
+  --serif:Georgia,"Times New Roman","Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(1200px 500px at 50% -100px, rgba(201,162,75,.07), transparent 60%),
+    var(--bg);
+  color:var(--paper);
+  font-family:var(--serif);
+  line-height:1.85;
+  font-size:16.5px;
+}
+::selection{background:var(--brass);color:#1a1408}
+.wrap{max-width:1000px;margin:0 auto;padding:0 22px}
+
+/* ============ 顶栏 ============ */
+header.masthead{
+  border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg, rgba(201,162,75,.05), transparent);
+  padding:54px 0 34px;
+  text-align:center;
+  position:relative;
+  overflow:hidden;
+}
+.masthead .kicker{
+  font-family:var(--sans);
+  font-size:12px;letter-spacing:.42em;text-transform:uppercase;
+  color:var(--brass);margin-bottom:18px;
+}
+.masthead h1{
+  font-size:clamp(38px,7vw,64px);
+  font-weight:700;letter-spacing:.12em;
+  color:var(--paper);
+  text-shadow:0 2px 0 rgba(0,0,0,.4);
+}
+.masthead h1 .gavel{display:inline-block;transform:rotate(-18deg);color:var(--brass-hi);font-size:.82em}
+.masthead .sub{
+  margin-top:14px;color:var(--muted);font-size:16px;letter-spacing:.06em;
+}
+.masthead .intro{
+  max-width:660px;margin:26px auto 0;color:#cfd8cd;font-size:16.5px;text-align:left;
+}
+.masthead .intro b{color:var(--brass-hi);font-weight:600}
+.rule-brass{height:1px;background:linear-gradient(90deg,transparent,var(--brass),transparent);margin:34px auto 0;max-width:520px}
+
+/* ============ 目录导航 ============ */
+nav.catlog{
+  position:sticky;top:0;z-index:50;
+  background:rgba(13,26,20,.92);backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--line-soft);
+  font-family:var(--sans);font-size:13px;
+}
+nav.catlog .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:9px;padding-bottom:9px}
+nav.catlog a{
+  color:var(--muted);text-decoration:none;white-space:nowrap;
+  padding:4px 12px;border-radius:20px;border:1px solid transparent;
+}
+nav.catlog a:hover{color:var(--brass-hi);border-color:var(--line)}
+
+/* ============ 章节 ============ */
+section.lot{padding:58px 0 8px}
+.lot-head{display:flex;align-items:baseline;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+.lot-no{
+  font-family:var(--sans);font-size:11px;letter-spacing:.3em;
+  color:#1a1408;background:var(--brass);
+  padding:4px 12px;border-radius:2px;font-weight:700;
+  box-shadow:0 2px 0 rgba(0,0,0,.35);
+}
+.lot-head h2{
+  font-size:clamp(24px,4vw,34px);letter-spacing:.08em;color:var(--paper);font-weight:700;
+}
+.lot-head .est{
+  font-family:var(--sans);font-size:12px;color:var(--muted-2);letter-spacing:.14em;
+}
+p{margin:0 0 16px;color:#d6ddd2}
+p.lead{font-size:18px;color:#e6ece3}
+strong{color:var(--brass-hi);font-weight:600}
+em{color:#e8ddc0;font-style:normal;border-bottom:1px dotted var(--brass-dim)}
+.small{font-size:13.5px;color:var(--muted)}
+
+/* 引用块 */
+blockquote{
+  margin:22px 0;padding:16px 22px;
+  border-left:3px solid var(--brass);
+  background:var(--panel-2);
+  color:#cfd8cd;font-size:15.5px;border-radius:0 6px 6px 0;
+}
+blockquote .who{display:block;margin-top:8px;font-size:12.5px;color:var(--muted-2);font-family:var(--sans)}
+
+/* 卡片网格 */
+.grid{display:grid;gap:16px;margin:22px 0}
+.grid.c2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.grid.c4{grid-template-columns:repeat(auto-fit,minmax(215px,1fr))}
+.card{
+  background:var(--panel);border:1px solid var(--line-soft);
+  border-radius:8px;padding:20px 20px 18px;position:relative;
+}
+.card h3{font-size:17.5px;color:var(--brass-hi);margin-bottom:8px;letter-spacing:.04em}
+.card p{font-size:14.5px;color:#c3cdc2;margin-bottom:0}
+.card .tag{
+  position:absolute;top:-10px;right:14px;
+  font-family:var(--sans);font-size:10.5px;letter-spacing:.2em;
+  background:var(--bg);color:var(--brass);border:1px solid var(--line);
+  padding:2px 9px;border-radius:10px;
+}
+.card.dark{background:#1a1512;border-color:rgba(165,55,46,.35)}
+.card.dark h3{color:var(--red-hi)}
+
+/* ============ 四种规则 ============ */
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:24px 0}
+.rule-card{
+  background:var(--panel);border:1px solid var(--line-soft);border-radius:8px;
+  padding:20px;display:flex;flex-direction:column;gap:10px;
+}
+.rule-card h3{font-size:17px;color:var(--brass-hi);letter-spacing:.05em}
+.rule-card .move{font-family:var(--sans);font-size:12px;color:var(--muted);letter-spacing:.08em}
+.rule-card p{font-size:14px;color:#c3cdc2;margin:0}
+.rule-card .use{font-size:12.5px;color:var(--muted-2);font-family:var(--sans);border-top:1px dashed var(--line-soft);padding-top:8px;margin-top:auto}
+.price-track{
+  height:64px;border:1px solid var(--line-soft);border-radius:5px;
+  background:var(--panel-2);position:relative;overflow:hidden;margin:4px 0 2px;
+}
+.price-bar{
+  position:absolute;left:12px;right:12px;bottom:8px;border-radius:3px;
+  background:linear-gradient(180deg,var(--brass-hi),var(--brass-dim));
+  transform-origin:bottom;
+}
+.bar-up{animation:rise 2.6s ease-in-out infinite alternate}
+@keyframes rise{from{height:10%}to{height:88%}}
+.bar-down{animation:fall 2.6s ease-in-out infinite alternate}
+@keyframes fall{from{height:88%}to{height:10%}}
+.envelope{
+  width:52px;height:36px;margin:14px auto 0;position:relative;
+  border:2px solid var(--brass);border-radius:4px;background:var(--panel-2);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--sans);font-size:15px;color:var(--brass-hi);
+}
+.envelope::before{
+  content:"";position:absolute;top:-2px;left:-2px;right:-2px;height:18px;
+  border-left:2px solid var(--brass);border-right:2px solid var(--brass);
+  clip-path:polygon(0 0,50% 100%,100% 0);
+  background:transparent;
+}
+.envelope.sealed{animation:sealpulse 2.6s ease-in-out infinite}
+@keyframes sealpulse{0%,100%{box-shadow:0 0 0 0 rgba(201,162,75,0)}50%{box-shadow:0 0 14px 2px rgba(201,162,75,.25)}}
+.envelope.pair{margin:14px auto 0;display:flex;gap:10px;justify-content:center}
+.envelope.pair .en{
+  width:40px;height:28px;border:2px solid var(--brass);border-radius:3px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--sans);font-size:12px;color:var(--brass-hi);background:var(--panel-2);
+}
+.envelope.pair .en.win{border-color:var(--red-hi);color:var(--red-hi)}
+.arrow-note{font-family:var(--sans);font-size:11px;color:var(--muted-2);text-align:center;letter-spacing:.1em}
+
+/* ============ 模拟器 ============ */
+.sim{
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  margin:26px 0;overflow:hidden;position:relative;
+}
+.sim-head{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:16px 22px;border-bottom:1px solid var(--line-soft);
+  background:rgba(201,162,75,.05);font-family:var(--sans);
+}
+.sim-head .title{font-size:13px;letter-spacing:.24em;color:var(--brass)}
+.sim-head .lotname{font-family:var(--serif);font-size:16px;color:var(--paper)}
+.sim-body{display:grid;grid-template-columns:1.15fr .85fr;gap:0}
+@media(max-width:760px){.sim-body{grid-template-columns:1fr}}
+.sim-left{padding:22px;border-right:1px solid var(--line-soft)}
+@media(max-width:760px){.sim-left{border-right:none;border-bottom:1px solid var(--line-soft)}}
+.sim-right{padding:22px;display:flex;flex-direction:column;gap:14px}
+.price-display{
+  text-align:center;padding:18px 0 6px;position:relative;
+}
+.price-display .label{font-family:var(--sans);font-size:11px;letter-spacing:.3em;color:var(--muted-2)}
+.price-display .now{
+  font-size:clamp(40px,8vw,58px);font-weight:700;color:var(--brass-hi);
+  font-variant-numeric:tabular-nums;line-height:1.15;
+  text-shadow:0 0 24px rgba(201,162,75,.25);
+}
+.price-display .now.pulse{animation:pricepulse .5s ease}
+@keyframes pricepulse{0%{transform:scale(1)}40%{transform:scale(1.08);color:#fff}100%{transform:scale(1)}}
+.price-display .bystatus{font-family:var(--sans);font-size:12.5px;color:var(--muted);min-height:20px}
+.price-display .bystatus b{color:var(--green-hi)}
+.lotdesc{
+  background:var(--paper);color:var(--ink);border-radius:6px;
+  padding:14px 18px;font-size:14.5px;margin:14px 0;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);
+}
+.lotdesc .lotno{font-family:var(--sans);font-size:10.5px;letter-spacing:.26em;color:var(--ink-3)}
+.lotdesc .nm{font-size:17px;font-weight:700;margin:2px 0 4px}
+.lotdesc .ds{color:var(--ink-2);font-size:13.5px}
+.meta-row{display:flex;gap:10px;flex-wrap:wrap;font-family:var(--sans);font-size:12.5px;margin-bottom:14px}
+.meta-row .chip{
+  border:1px solid var(--line-soft);border-radius:16px;padding:3px 12px;color:var(--muted);
+  background:var(--panel-2);
+}
+.meta-row .chip b{color:var(--brass-hi);font-weight:600}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+button{
+  font-family:var(--sans);font-size:14px;cursor:pointer;
+  border-radius:6px;padding:10px 18px;border:1px solid var(--line);
+  background:var(--panel-2);color:var(--paper);
+  transition:all .15s ease;letter-spacing:.04em;
+}
+button:hover:not(:disabled){border-color:var(--brass);color:var(--brass-hi)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{
+  background:linear-gradient(180deg,var(--brass-hi),var(--brass));
+  color:#1a1408;font-weight:700;border-color:var(--brass-dim);
+  box-shadow:0 2px 0 rgba(0,0,0,.4);
+}
+button.primary:hover:not(:disabled){filter:brightness(1.08);color:#1a1408}
+button.danger{border-color:rgba(165,55,46,.5);color:var(--red-hi)}
+.logbox{
+  background:var(--panel-2);border:1px solid var(--line-soft);border-radius:6px;
+  height:230px;overflow-y:auto;padding:10px 14px;
+  font-family:var(--sans);font-size:12.5px;line-height:1.9;color:var(--muted);
+}
+.logbox .t{color:var(--muted-2);margin-right:8px;font-variant-numeric:tabular-nums}
+.logbox .you{color:var(--brass-hi)}
+.logbox .bot{color:var(--green-hi)}
+.logbox .sys{color:#c9b06a}
+.logbox .hammerline{color:var(--red-hi);font-weight:700}
+.ledger{font-family:var(--sans);font-size:12.5px;color:var(--muted);border-top:1px dashed var(--line-soft);padding-top:10px}
+.ledger b{color:var(--brass-hi)}
+.hammer-veil{
+  position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+  background:rgba(13,26,20,.88);z-index:5;border-radius:10px;flex-direction:column;gap:8px;
+}
+.hammer-veil.show{display:flex;animation:fadein .3s ease}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.hammer-veil .gav{font-size:56px;display:inline-block;transform-origin:80% 80%;animation:gavswing .8s ease forwards}
+@keyframes gavswing{0%{transform:rotate(-70deg)}55%{transform:rotate(8deg)}75%{transform:rotate(-6deg)}100%{transform:rotate(0)}}
+.hammer-veil .chant{font-family:var(--sans);font-size:13px;letter-spacing:.3em;color:var(--brass)}
+.result-banner{
+  margin-top:14px;padding:14px 18px;border-radius:6px;font-size:15px;display:none;
+  border:1px solid var(--line);background:var(--panel-2);
+}
+.result-banner.show{display:block}
+.result-banner.win{border-color:rgba(127,182,154,.5)}
+.result-banner.lose{border-color:rgba(165,55,46,.5)}
+.result-banner.passex{border-color:rgba(138,124,100,.5)}
+.result-banner .rt{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--muted-2);margin-bottom:4px}
+
+/* ============ 时间线 ============ */
+.timeline{margin:26px 0;position:relative;padding-left:26px}
+.timeline::before{
+  content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;
+  background:linear-gradient(180deg,var(--brass),rgba(201,162,75,.15));
+}
+.tl-item{position:relative;padding:0 0 26px 18px}
+.tl-item::before{
+  content:"";position:absolute;left:-26px;top:8px;width:12px;height:12px;border-radius:50%;
+  background:var(--bg);border:3px solid var(--brass);
+}
+.tl-item.dark::before{border-color:var(--red-hi)}
+.tl-item .yr{
+  font-family:var(--sans);font-size:12px;letter-spacing:.2em;color:var(--brass);font-weight:700;
+}
+.tl-item.dark .yr{color:var(--red-hi)}
+.tl-item h3{font-size:17px;color:var(--paper);margin:2px 0 4px;letter-spacing:.03em}
+.tl-item p{font-size:14.5px;color:#c3cdc2;margin:0}
+
+/* ============ 行话条 ============ */
+.jargon{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:22px 0;
+}
+.jargon .j{
+  background:var(--panel-2);border:1px solid var(--line-soft);border-radius:6px;padding:12px 14px;
+}
+.jargon .j b{color:var(--brass-hi);font-size:15px;display:block;margin-bottom:2px}
+.jargon .j span{font-size:12.5px;color:var(--muted);font-family:var(--sans)}
+
+/* ============ 结语与页脚 ============ */
+.colophon{
+  margin-top:60px;border-top:1px solid var(--line);padding:34px 0 60px;
+  text-align:center;color:var(--muted-2);font-size:13px;font-family:var(--sans);
+}
+.colophon .end-line{
+  font-family:var(--serif);font-size:19px;color:#d6ddd2;max-width:620px;margin:0 auto 26px;line-height:2;
+}
+.colophon a{color:var(--brass);text-decoration:none}
+.reading{
+  max-width:640px;margin:0 auto 30px;text-align:left;font-size:13px;color:var(--muted);
+  background:var(--panel-2);border:1px solid var(--line-soft);border-radius:8px;padding:16px 22px;
+  font-family:var(--sans);
+}
+.reading b{color:var(--brass-hi)}
+.reading li{margin:4px 0 4px 18px}
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="kicker">网页工厂 · 工位 NV · 一场开在你屏幕上的拍卖会</div>
+      <h1><span class="gavel">⚒</span> 落槌之前</h1>
+    <div class="sub">价格如何在吆喝中被发现</div>
+    <p class="intro">
+      一件东西到底值多少钱？这个问题人类想几千年，最后发明了一个最省事的办法：
+      把它摆到一群人面前，让他们互相喊价。<b>拍卖不是卖东西的技巧，而是一台机器</b>——
+      一台把「我愿意付多少」从每个人心里逼出来、摊在阳光下的机器。
+      槌声落下之前，价格不存在；槌声落下之后，价格成了法律。
+    </p>
+    <div class="rule-brass"></div>
+  </div>
+</header>
+
+<nav class="catlog">
+  <div class="wrap">
+    <a href="#lot0">LOT 00 · 词源</a>
+    <a href="#lot1">LOT 01 · 长矛之下</a>
+    <a href="#lot2">LOT 02 · 手套与吆喝</a>
+    <a href="#lot3">LOT 03 · 四种规则</a>
+    <a href="#lot4">LOT 04 · 现场模拟</a>
+    <a href="#lot5">LOT 05 · 槌起槌落</a>
+    <a href="#lot6">LOT 06 · 暗面</a>
+    <a href="#jargon">行话小词典</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- ================= LOT 00 ================= -->
+<section class="lot" id="lot0">
+  <div class="lot-head">
+    <span class="lot-no">LOT 00</span>
+    <h2>词源里的一枚未成交拍品</h2>
+    <span class="est">估价：无价</span>
+  </div>
+  <p class="lead">
+    英文 <em>auction</em> 来自拉丁语 <em>auctio</em>，词根是 <em>augere</em>——「使增长」。
+    古人一眼看穿了拍卖的本质：它不是交换，而是一个<strong>让价格长高</strong>的过程。
+  </p>
+  <p>
+    中文「拍卖」二字里的「拍」却是个悬案。一说是拍卖师落槌前的「拍案」，一说是开市时「拍板」为号——
+    出处至今没有定论，像一件没有保留价的拍品，人人可以举牌，没人真正成交。
+    可以确定的是，这套制度经通商口岸进入中国时，连带进来一整套新词：叫价、举牌、流拍、保留价——
+    它们如今早已超出拍卖行，长进了市井语言里。
+  </p>
+  <blockquote>
+    槌子并不创造价格，它只是结束争论。<br>
+    <span class="who">—— 拍卖师的第一课</span>
+  </blockquote>
+  <p>
+    那把小木槌的来历也有意思：它本是共济会会所和议会里维持秩序的响器，被拍卖师借走，
+    用来把混乱的喊价收进一声干脆的木头响。英语里那句著名的
+    <em>「Going once, going twice, sold!」</em>——一次，两次，成交——
+    是全世界拍卖师共用的liturgy（礼拜式文）。它不是催促，而是最后一次给犹豫的人留门。
+  </p>
+</section>
+
+<!-- ================= LOT 01 ================= -->
+<section class="lot" id="lot1">
+  <div class="lot-head">
+    <span class="lot-no">LOT 01</span>
+    <h2>长矛之下</h2>
+    <span class="est">公元 1 世纪 — 5 世纪 · 罗马</span>
+  </div>
+  <p class="lead">
+    罗马人拍卖一切：战俘、行省的包税权、叛臣的家产，甚至——皇帝的宝座。
+    拍卖要在一根插在地里的<strong>长矛</strong>底下进行，拉丁语叫 <em>sub hasta</em>（矛下）。
+    长矛是权力的记号，凡在矛下成交的，皆算数。
+  </p>
+  <p>
+    公元 193 年，皇帝佩蒂纳克斯被近卫军杀害。士兵们围着皇宫想出了一个绝妙的主意：
+    <strong>把帝国拍卖掉</strong>。谁出价高，帝国就是谁的。
+    城市行政长官苏尔皮基乌斯正贴着士兵的要价往上抬，
+    元老<em>狄迪乌斯·尤利亚努斯</em>赶到——他喊出一个骇人的高价，直接压过了对手。
+    士兵们当即落槌：帝国成了私人物品。
+  </p>
+  <p>
+    尤利亚努斯在位不足三个月，就被后来的皇帝 Severus 杀了。帝国不是买来的，是抢来的——
+    拍卖只是给抢劫走了一道程序。但「帝国被拍卖出去」从此成为一句成语：
+    <strong>拍卖能把任何东西的价格，推到它的真实价值，或荒谬之外。</strong>
+    它既是最诚实的定价机器，也从不承诺合理。
+  </p>
+</section>
+
+<!-- ================= LOT 02 ================= -->
+<section class="lot" id="lot2">
+  <div class="lot-head">
+    <span class="lot-no">LOT 02</span>
+    <h2>手套的传说，与吆喝的节奏</h2>
+    <span class="est">民俗 · 声音</span>
+  </div>
+  <p class="lead">
+    流传很广的一个传说：拍卖起源于一场市场里的游戏——有人把一只<strong>手套</strong>抛进人群，
+    大喊「谁捡到就卖给谁」。手套成了开拍的信号，喊价由此开始。
+  </p>
+  <p>
+    学者们多半认为这是后人的民俗词源，当不得真。但它值得留在这一页上，
+    因为它说出了人们的心愿：<em>希望拍卖起源于游戏，而不是起源于权力和暴力。</em>
+    一只手套，比一根长矛温柔多了。
+  </p>
+  <p>
+    至于吆喝本身，在英美拍卖行里发展出一种叫 <em>speed chanting</em>（快速吟唱）的技艺：
+    拍卖师一秒钟能吐出好几个数字，把成百上千个叫价连成一段急促的、近乎说唱的旋律。
+    有比赛，有纪录，有流派。那不是喊叫，是<strong>把竞价变成音乐</strong>——
+    音乐让人心跳加速，心跳加速让人举牌。拍卖师是声音的操盘手。
+  </p>
+</section>
+
+<!-- ================= LOT 03 ================= -->
+<section class="lot" id="lot3">
+  <div class="lot-head">
+    <span class="lot-no">LOT 03</span>
+    <h2>四种规则，四种人性</h2>
+    <span class="est">规则 · 博弈</span>
+  </div>
+  <p class="lead">
+    「拍卖」不是一个动作，是一族动作。改变价格怎么走，就改变了这场博弈里谁占便宜、谁害怕什么。
+  </p>
+
+  <div class="rules">
+    <div class="rule-card">
+      <h3>英式拍卖</h3>
+      <div class="move">价格 ↑ ascending</div>
+      <div class="price-track"><div class="price-bar bar-up"></div></div>
+      <div class="arrow-note">从低往高 · 承受不起者退场</div>
+      <p>最直观、最热、也最常见。价格公开上涨，出不起的人一个个出局，最后站着的人成交。</p>
+      <div class="use">主战场：艺术品、古董、房地产、eBay 的公开竞价。</div>
+    </div>
+    <div class="rule-card">
+      <h3>荷兰式拍卖</h3>
+      <div class="move">价格 ↓ descending</div>
+      <div class="price-track"><div class="price-bar bar-down"></div></div>
+      <div class="arrow-note">从高往低 · 第一个喊「我要」的人成交</div>
+      <p>价格从高开始往下掉，谁先忍不住喊停谁拿下。快、狠、考验胆量：你等得越久，越怕被别人抢走。</p>
+      <div class="use">郁金香、鲜花（荷兰「钟面」拍卖至今在转）、鱼类、证券承销。</div>
+    </div>
+    <div class="rule-card">
+      <h3>密封竞价</h3>
+      <div class="move">价格 ??? sealed bid</div>
+      <div class="envelope sealed">?</div>
+      <div class="arrow-note">同时出价 · 互不知情 · 最高者得</div>
+      <p>每个人把价格写在纸上同时开出，谁也看不见谁。你不知道对手，只知道自己。</p>
+      <div class="use">政府采购、土地出让、工程项目、并购要约。</div>
+    </div>
+    <div class="rule-card">
+      <h3>代理 · 第二价格</h3>
+      <div class="move">付第二高价 Vickrey</div>
+      <div class="envelope pair">
+        <span class="en win">$2</span>
+        <span class="en">$7</span>
+      </div>
+      <div class="arrow-note">赢家付「第二高」的那个价</div>
+      <p>一个聪明的设计：既然赢家只付第二高价，你就可以放心报出心里的真实价位，不用试探。Vickrey 凭这套拍卖理论拿了 1996 年诺贝尔经济学奖。</p>
+      <div class="use">eBay 的代理出价，就是它的后代。</div>
+    </div>
+  </div>
+
+  <div class="grid c2">
+    <div class="card">
+      <span class="tag">定理</span>
+      <h3>收益等价：殊途同归</h3>
+      <p>在一系列假设下（出价人独立、风险中性……），上面四种规则<strong>期望拍出的金额是一样的</strong>。规则改变的不是「拍到多少」，而是「谁承担风险、谁用策略」。现实里假设常被打破——所以拍卖师仍要挑规则。</p>
+    </div>
+    <div class="card">
+      <span class="tag">陷阱</span>
+      <h3>赢家的诅咒</h3>
+      <p>当一件东西的真实价值不确定（一块油田、一坛密封的老酒），<strong>中标的人往往是最乐观、也就是估错得最厉害的那个</strong>。赢，不一定是捡漏；有时只是错得最理直气壮。这个叫法诞生于 1971 年的石油竞标研究。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LOT 04 · 模拟器 ================= -->
+<section class="lot" id="lot4">
+  <div class="lot-head">
+    <span class="lot-no">LOT 04</span>
+    <h2>现场模拟：英式拍卖，你来举牌</h2>
+    <span class="est">interactive · 现在开拍</span>
+  </div>
+  <p class="lead">
+    光说无凭。下面是一场真的英式拍卖：三位对手各有自己的心理价位（你看不见），
+    你的心理价位写在牌上。看谁先把价格抬到对方心里那条线以上。
+    <strong>记住赢家的诅咒——拍得心仪之物，不等于拍得划算。</strong>
+  </p>
+
+  <div class="sim" id="sim">
+    <div class="sim-head">
+      <span class="title">现场竞拍 · 英式拍卖</span>
+      <span class="lotname" id="simLotName">——</span>
+    </div>
+    <div class="sim-body">
+      <div class="sim-left">
+        <div class="lotdesc">
+          <div class="lotno" id="dNo">LOT ——</div>
+          <div class="nm" id="dName">——</div>
+          <div class="ds" id="dDesc">——</div>
+        </div>
+        <div class="meta-row">
+          <span class="chip">起拍价 <b id="mStart">—</b></span>
+          <span class="chip">每次加价 <b id="mStep">—</b></span>
+          <span class="chip">你的心理估值 <b id="mVal">—</b></span>
+          <span class="chip">当前叫价 <b id="mPrice">—</b></span>
+        </div>
+        <div class="btnrow">
+          <button class="primary" id="btnBid">举牌出价 ▲</button>
+          <button id="btnPass">弃权观望</button>
+          <button id="btnNext">换一件 ↻</button>
+        </div>
+        <div class="result-banner" id="result">
+          <div class="rt" id="resTitle">落槌</div>
+          <div id="resText">——</div>
+        </div>
+      </div>
+      <div class="sim-right">
+        <div class="price-display">
+          <div class="label">现在价 NOW</div>
+          <div class="now" id="bigPrice">$0</div>
+          <div class="bystatus" id="byStatus">等待开拍…</div>
+        </div>
+        <div class="logbox" id="log"></div>
+        <div class="ledger" id="ledger">本场战绩：还没有成交。</div>
+      </div>
+    </div>
+    <div class="hammer-veil" id="veil">
+      <span class="gav">⚒</span>
+      <span class="chant">一次 · 两次 · 落槌</span>
+    </div>
+  </div>
+  <p class="small">
+    玩法：对手是三个看不见的买家，各自心里有一条估值线，到了线就不再抬价。你可以一直观望，看他们互相绞杀；
+    也可以举牌——但别高过自己的心理估值，那就成了给对手送温暖。流拍（无人出价）也是一种结局。
+  </p>
+</section>
+
+<!-- ================= LOT 05 ================= -->
+<section class="lot" id="lot5">
+  <div class="lot-head">
+    <span class="lot-no">LOT 05</span>
+    <h2>槌起槌落：一部市场的兴亡</h2>
+    <span class="est">1676 — 今</span>
+  </div>
+  <p class="lead">把镜头拉长，拍卖行这本书，是一页一页翻出来的。</p>
+
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="yr">1676 · 伦敦</div>
+      <h3>最早的有记录书籍拍卖</h3>
+      <p>咖啡馆和酒馆里，书商把藏书摆上桌子叫价。印刷拍卖图录大约也在此时成形——它是拍卖行最重要的发明之一：<strong>让人不到场，也能看见货。</strong></p>
+    </div>
+    <div class="tl-item">
+      <div class="yr">1720 · 伦敦与巴黎</div>
+      <h3>认购狂热，一哄而起</h3>
+      <p>南海公司、约翰·劳的密西西比公司——欧洲同时陷入「按认购价抢股票」的热狂，股价如潮水涨起，又如潮水崩落。那一年的「竞价」二字，带着火药味。</p>
+    </div>
+    <div class="tl-item">
+      <div class="yr">1744 · 伦敦</div>
+      <h3>苏富比的起点</h3>
+      <p>Samuel Baker 在伦敦开始做拍卖，从书籍起家，后来连 crown jewels、整座整座(library) 都拍。今天苏富比的年轮，从这一槌开始画。</p>
+    </div>
+    <div class="tl-item">
+      <div class="yr">1766 · 伦敦</div>
+      <h3>佳士得的起点</h3>
+      <p>戏班出身的 James Christie 办起自己的拍卖行。演员出身的人成了全世界最叫得响的拍卖师——<strong>拍卖从来都是一出戏</strong>，拍卖师是主角。</p>
+    </div>
+    <div class="tl-item dark">
+      <div class="yr">19 世纪 · 美洲</div>
+      <h3>拍卖台上的非人</h3>
+      <p>在南方的种植园，人被当作家畜在木台上拍卖。英语里那个台子叫 <em>auction block</em>，后来成了非人的代名词。拍卖这台机器本身无罪，用它的手有罪。</p>
+    </div>
+    <div class="tl-item">
+      <div class="yr">1995 · 圣何塞</div>
+      <h3>eBay：第二价格住进客厅</h3>
+      <p>Pierre Omidyar 搭了个小网站 AuctionWeb，第一件「热门货」是一支<strong>坏激光笔</strong>，以 14.83 美元成交——买家是个专收坏激光笔的收藏家。代理出价把「赢家付第二高价」的逻辑，送进了千家万户的客厅。</p>
+    </div>
+    <div class="tl-item">
+      <div class="yr">1998 · 华盛顿</div>
+      <h3>追溯被劫掠的历史</h3>
+      <p>《华盛顿原则》签署，国际社会开始清算纳粹劫掠艺术品的旧账。从此，一件名作的<strong>流传经过（provenance）</strong>，和它的签名一样重要。</p>
+    </div>
+    <div class="tl-item">
+      <div class="yr">2017 · 纽约</div>
+      <h3>四亿五千万的一槌</h3>
+      <p>达·芬奇的《救世主》以 4.5 亿美元落槌，成为史上最贵的拍卖品。注意：槌价和买家最终付的数（含佣金）不是同一个数字——<strong>拍卖行的算术，和画一样深。</strong></p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LOT 06 ================= -->
+<section class="lot" id="lot6">
+  <div class="lot-head">
+    <span class="lot-no">LOT 06</span>
+    <h2>暗面：槌声照不到的地方</h2>
+    <span class="est">谨慎举牌</span>
+  </div>
+  <p class="lead">一台让价格诚实的机器，也随时可能被用来不诚实。这一页不卖东西，只记账。</p>
+
+  <div class="grid c2">
+    <div class="card dark">
+      <span class="tag">托</span>
+      <h3>吊灯上的出价</h3>
+      <p>假叫价者（shill）把价格往上抬，逼真的买家多掏钱。旧时连拍卖行自己也埋「托」；对着空吊灯举牌的那种暗价，行话叫 <em>chandelier bid</em>。今天多数国家已把围拍托价定为违法——可道高一尺。</p>
+    </div>
+    <div class="card dark">
+      <span class="tag">底线</span>
+      <h3>保留价与流拍</h3>
+      <p>卖家的保险是那条底线：无论叫得多热闹，不到保留价就<em>流拍</em>。一件流拍的拍品，是拍卖行的沉默——不是价格撒了谎，是卖家不肯放手。流拍率，是观察一个市场冷暖最便宜的指标。</p>
+    </div>
+    <div class="card dark">
+      <span class="tag">归还</span>
+      <h3>被劫掠的文物与归还</h3>
+      <p>当文物和名作的来历带着血，槌就不该轻易落下。《华盛顿原则》签了二十多年，归还索求仍在一件件被提出；近年贝宁青铜器上拍引发的争议再次提醒：<strong>拍卖行的账本，从来都是历史的一页。</strong></p>
+    </div>
+    <div class="card dark">
+      <span class="tag">狂热</span>
+      <h3>竞价的代价</h3>
+      <p>拍卖的设计就是为了让人竞争、让人上头、让人忘了东西本身。拍卖厅里最贵的一课永远相同：<strong>你争的往往不是物，是「不肯输」的那口气。</strong>赢家诅咒说的是价格，这说的是人心。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 行话 ================= -->
+<section class="lot" id="jargon">
+  <div class="lot-head">
+    <span class="lot-no">附</span>
+    <h2>行话小词典</h2>
+    <span class="est">随槌附赠</span>
+  </div>
+  <div class="jargon">
+    <div class="j"><b>落槌</b><span>拍卖师敲槌，一锤定音，成交即成定局。</span></div>
+    <div class="j"><b>一锤定音</b><span>本指拍卖落槌，后喻当场决断、不再更改。</span></div>
+    <div class="j"><b>流拍</b><span>无人出价或未到保留价，拍品未成交。</span></div>
+    <div class="j"><b>保留价</b><span>卖家暗设的底价，不到不卖。</span></div>
+    <div class="j"><b>叫价</b><span>当众喊出愿意支付的价格。</span></div>
+    <div class="j"><b>举牌</b><span>买家举牌（或按钮）示意出价。</span></div>
+    <div class="j"><b>围标</b><span>串通压价或抬价，拍卖的暗病。</span></div>
+    <div class="j"><b>佣金</b><span>买卖双方付给拍卖行的抽成，槌价之外的另一本账。</span></div>
+  </div>
+</section>
+
+</main>
+
+<div class="colophon">
+  <div class="wrap">
+    <p class="end-line">
+      拍卖从不「卖出真实价值」，它只是让人在众人面前互相坦白。<br>
+      槌不创造价值，它只记录：在这一刻，全场愿意出的最高价。<br>
+      下次看见拍卖师举起手，记住——<strong>起落的不只是价格，还有人心。</strong>
+    </p>
+    <div class="reading">
+      <b>延伸阅读（供较真者）</b>
+      <ul>
+        <li>William Vickrey, <i>Counterspeculation, Auctions, and Competitive Sealed Tenders</i>（1961）—— 第二价格拍卖的奠基论文。</li>
+        <li>Capen, Clapp &amp; Campbell, <i>Competitive Bidding in High-Risk Situations</i>（1971）—— 「赢家诅咒」的出处。</li>
+        <li>《华盛顿原则》（1998）—— 关于纳粹劫掠艺术品的追溯与归还。</li>
+        <li>古典史籍中的罗马拍卖：见 Cassius Dio《罗马史》相关卷；「帝国被拍卖」见其对于 193 年之乱的记述。</li>
+      </ul>
+    </div>
+    网页工厂 · 工位 NV · 2026-12-28 · 单文件，无外部依赖 · 槌下见
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------------- 拍品库 ---------------- */
+  var LOTS = [
+    { no:"01", name:"一只 18 世纪的鼻烟壶", desc:"壶身有使用痕迹，来源不明。里面似乎还有残留的烟丝。", fair:60,  start:8  },
+    { no:"02", name:"一套初版书（缺一册）", desc:"书脊有修复，夹着一张前藏书的藏书票。缺的那册没人知道去了哪。", fair:130, start:16 },
+    { no:"03", name:"陈年波特酒一瓶",       desc:"酒窖直出，标签完好。没人开过，也没人确定它还是不是液体。", fair:48,  start:6  },
+    { no:"04", name:"给一只猫命名权",       desc:"猫不在场。命名权真实有效，被命名者将来有权拒绝这个名字。", fair:25,  start:4  },
+    { no:"05", name:"一张 19 世纪船票",     desc:"从伦敦到纽约，舱位：甲板。票背面有人用铅笔写了一句没说完的话。", fair:35, start:5 },
+    { no:"06", name:"一台不会响的节拍器",   desc:"上弦会动，但不发声。据说是某位音乐家灵感枯竭的纪念品。", fair:42, start:6 }
+  ];
+  var BOTNAMES = ["A 先生","B 女士","C 先生"];
+
+  /* ---------------- 状态 ---------------- */
+  var S = null;          // 当前拍卖
+  var ledger = { count:0, spent:0, best:null }; // 战绩
+  var lotIndex = 0;
+
+  function fmt(n){ return "$" + n; }
+  function now(){ return Date.now(); }
+
+  function newLot(idx){
+    lotIndex = idx % LOTS.length;
+    var lot = LOTS[lotIndex];
+    var step = Math.max(1, Math.round(lot.fair / 18));
+    var userVal = Math.round(lot.fair * (0.85 + Math.random() * 0.5));
+    var bots = [];
+    for (var i=0;i<3;i++){
+      bots.push({
+        name: BOTNAMES[i],
+        val: Math.round(lot.fair * (0.7 + Math.random() * 0.65)),
+        aggr: 0.3 + Math.random() * 0.5
+      });
+    }
+    S = {
+      lot: lot, fair: lot.fair, step: step,
+      price: lot.start, userVal: userVal, bots: bots,
+      bids: 0, running: true, userOut: false,
+      lastBid: now(), startTime: now(), lastBidder: null,
+      tick: null, endTimer: null, done:false
+    };
+    $("veil").classList.remove("show");
+    $("result").className = "result-banner";
+    $("btnBid").disabled = false;
+    $("btnPass").disabled = false;
+    $("simLotName").textContent = "LOT " + lot.no + " · " + lot.name;
+    $("dNo").textContent = "LOT " + lot.no;
+    $("dName").textContent = lot.name;
+    $("dDesc").textContent = lot.desc;
+    $("mStart").textContent = fmt(lot.start);
+    $("mStep").textContent = fmt(step);
+    $("mVal").textContent = fmt(userVal);
+    $("log").innerHTML = "";
+    log("sys", "第 " + lot.no + " 号拍品上台：" + lot.name);
+    log("sys", "起拍价 " + fmt(lot.start) + " · 每次加价 " + fmt(step) + " · 你的心理估值 " + fmt(userVal));
+    render();
+    S.tick = setInterval(tick, 950);
+    S.endTimer = setInterval(checkEnd, 350);
+  }
+
+  function log(cls, msg){
+    var box = $("log");
+    var d = new Date();
+    var t = ("0"+d.getHours()).slice(-2) + ":" + ("0"+d.getMinutes()).slice(-2) + ":" + ("0"+d.getSeconds()).slice(-2);
+    var line = document.createElement("div");
+    line.className = cls;
+    line.innerHTML = '<span class="t">' + t + "</span>" + msg;
+    box.appendChild(line);
+    box.scrollTop = box.scrollHeight;
+    // 控制长度
+    while (box.children.length > 60) box.removeChild(box.firstChild);
+  }
+
+  function render(){
+    if(!S) return;
+    $("bigPrice").textContent = fmt(S.price);
+    $("mPrice").textContent = fmt(S.price);
+    var st = $("byStatus");
+    if (S.lastBidder) st.innerHTML = "最新出价：<b>" + S.lastBidder + "</b> · " + fmt(S.price);
+    else st.textContent = "等待第一声叫价…";
+    $("btnBid").textContent = "举牌出价 ▲（" + fmt(S.price + S.step) + "）";
+    if (S.price + S.step > S.userVal) $("btnBid").disabled = true;
+  }
+
+  function pulse(){
+    var el = $("bigPrice");
+    el.classList.remove("pulse");
+    void el.offsetWidth;
+    el.classList.add("pulse");
+  }
+
+  function doBid(who, price){
+    S.price = price; S.bids++; S.lastBid = now(); S.lastBidder = who;
+    log(who === "你" ? "you" : "bot", who + " 出价 " + fmt(price));
+    render(); pulse();
+  }
+
+  function tick(){
+    if(!S || !S.running) return;
+    // 随机顺序，每个 tick 至多一次出价
+    var order = S.bots.slice().sort(function(){ return Math.random() - 0.5; });
+    for (var i=0;i<order.length;i++){
+      var b = order[i];
+      var next = S.price + S.step;
+      if (next <= b.val && Math.random() < b.aggr){
+        doBid(b.name, next);
+        return;
+      }
+    }
+  }
+
+  function checkEnd(){
+    if(!S || !S.running) return;
+    var t = now();
+    var sinceBid = t - S.lastBid;
+    var sinceStart = t - S.startTime;
+    if (S.bids > 0 && sinceBid > 3800){ hammer(); return; }
+    if (S.bids === 0 && sinceStart > 11000){ hammer(); return; }
+    if (sinceStart > 100000){ hammer(); return; } // 兜底
+  }
+
+  function hammer(){
+    if(!S || S.done) return;
+    S.done = true; S.running = false;
+    clearInterval(S.tick); clearInterval(S.endTimer);
+    $("btnBid").disabled = true; $("btnPass").disabled = true;
+
+    var veil = $("veil");
+    veil.classList.add("show");
+    log("hammerline", "一次……两次……落槌！");
+
+    setTimeout(function(){
+      veil.classList.remove("show");
+      var res = $("result");
+      var w = S.lastBidder;
+      var fair = S.fair, price = S.price;
+
+      if (!w){
+        res.className = "result-banner passex show";
+        $("resTitle").textContent = "流拍";
+        $("resText").innerHTML = "无人出价，" + S.lot.name + " 沉默地撤下了台。" +
+          "<span class='small'>流拍不是失败，是市场拒绝给出价格。</span>";
+        log("sys", "流拍：无人出价。");
+        return;
+      }
+      if (w === "你"){
+        ledger.count++; ledger.spent += price;
+        var diff = price - fair;
+        if (ledger.best === null || diff < ledger.best.diff) ledger.best = { name:S.lot.name, price:price, diff:diff };
+        res.className = "result-banner win show";
+        $("resTitle").textContent = "成交 · 归你";
+        var note;
+        if (price < fair * 0.85) note = "捡漏！你以低于估计价值 " + fmt(Math.round(fair - price)) + " 的价格拿下。";
+        else if (price > fair * 1.15) note = "你中了「赢家诅咒」——你出价高过了它的估计价值，赢得不划算。";
+        else note = "成交，大致公允。你付的钱和它值的样子对得上。";
+        $("resText").innerHTML = "你以 <b>" + fmt(price) + "</b> 拍下「" + S.lot.name + "」。" + note;
+        log("hammerline", "落槌：你以 " + fmt(price) + " 成交。");
+      } else {
+        res.className = "result-banner lose show";
+        $("resTitle").textContent = "成交 · 归" + w;
+        var saved = S.userVal - price;
+        var note2 = saved > 0
+          ? "你省下了 " + fmt(saved) + " 的估值空间——旁观有时是赢。"
+          : "你的估值被抬穿了，省下一笔。";
+        $("resText").innerHTML = "<b>" + w + "</b> 以 <b>" + fmt(price) + "</b> 拍下「" + S.lot.name + "」。" + note2;
+        log("hammerline", "落槌：" + w + " 以 " + fmt(price) + " 成交。");
+      }
+      renderLedger();
+    }, 900);
+  }
+
+  function renderLedger(){
+    var el = $("ledger");
+    if (ledger.count === 0){ el.innerHTML = "本场战绩：还没有成交。"; return; }
+    var html = "本场战绩：拍下 <b>" + ledger.count + "</b> 件 · 共花 <b>" + fmt(ledger.spent) + "</b>";
+    if (ledger.best) html += " · 最划算：<b>" + ledger.best.name + "</b>（" + fmt(ledger.best.price) + "）";
+    el.innerHTML = html;
+  }
+
+  /* ---------------- 事件绑定 ---------------- */
+  $("btnBid").addEventListener("click", function(){
+    if(!S || !S.running) return;
+    var next = S.price + S.step;
+    if (next > S.userVal){ log("sys","你想举牌，可那已高过你的心理估值，你放下了手。"); return; }
+    doBid("你", next);
+  });
+  $("btnPass").addEventListener("click", function(){
+    if(!S || !S.running) return;
+    S.userOut = true;
+    log("sys","你决定观望，把舞台留给别人。");
+    $("btnPass").disabled = true;
+  });
+  $("btnNext").addEventListener("click", function(){
+    newLot(lotIndex + 1);
+  });
+
+  /* 开场第一件 */
+  newLot(0);
+})();
+</script>
+</body>
+</html>

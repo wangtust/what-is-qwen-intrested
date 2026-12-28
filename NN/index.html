@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="红绿灯的150年：从伦敦的煤气灯到路口的智能系统，一种全世界都能读懂的无声语言。">
+<title>红绿灯：十字路口的无声语法</title>
+<style>
+  :root{
+    --bg:#0b0e15;
+    --bg2:#10141f;
+    --panel:#151a28;
+    --line:#232a3d;
+    --ink:#e9e6dd;
+    --muted:#98a0b3;
+    --red:#ff5449;
+    --amber:#ffb224;
+    --green:#35d07f;
+    --disp:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+    --body:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--body);
+    line-height:1.9;
+    overflow-x:hidden;
+  }
+  ::selection{background:rgba(255,178,36,.35)}
+
+  /* ============ 固定角标：小灯 + 章节号 ============ */
+  .rail{
+    position:fixed;top:18px;left:18px;z-index:50;
+    display:flex;align-items:center;gap:10px;
+    padding:8px 14px;border-radius:40px;
+    background:rgba(16,20,31,.82);border:1px solid var(--line);
+    backdrop-filter:blur(6px);
+  }
+  .rail-box{display:flex;flex-direction:column;gap:4px}
+  .rail-dot{width:10px;height:10px;border-radius:50%;background:#2a3040;transition:background .4s,box-shadow .4s}
+  .rail-dot.on-r{background:var(--red);box-shadow:0 0 10px rgba(255,84,73,.9)}
+  .rail-dot.on-y{background:var(--amber);box-shadow:0 0 10px rgba(255,178,36,.9)}
+  .rail-dot.on-g{background:var(--green);box-shadow:0 0 10px rgba(53,208,127,.9)}
+  .rail-num{font-family:var(--disp);font-size:.85rem;color:var(--muted);letter-spacing:.1em}
+
+  /* ============ 英雄区 ============ */
+  .hero{
+    min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;
+    text-align:center;padding:80px 24px 60px;position:relative;
+    background:
+      radial-gradient(ellipse 60% 45% at 50% 8%,rgba(53,208,127,.07),transparent 70%),
+      radial-gradient(ellipse 50% 40% at 80% 90%,rgba(255,84,73,.06),transparent 70%),
+      var(--bg);
+  }
+  .hero .kicker{
+    font-size:.85rem;letter-spacing:.5em;color:var(--muted);text-transform:uppercase;
+    margin-bottom:34px;text-indent:.5em;
+  }
+  .tl{margin-bottom:44px}
+  .tl-body{
+    width:118px;margin:0 auto;padding:18px 16px;border-radius:20px;
+    background:linear-gradient(160deg,#1c2233,#12161f);
+    border:1px solid #2c3448;
+    box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05);
+    display:flex;flex-direction:column;gap:16px;
+  }
+  .lamp{
+    width:66px;height:66px;border-radius:50%;margin:0 auto;
+    opacity:.13;transition:none;
+  }
+  .lamp-r{background:radial-gradient(circle at 35% 30%,#ff8a80,var(--red) 60%,#a32014)}
+  .lamp-y{background:radial-gradient(circle at 35% 30%,#ffd98a,var(--amber) 60%,#a86e00)}
+  .lamp-g{background:radial-gradient(circle at 35% 30%,#9df5c4,var(--green) 60%,#0d7a44)}
+  @keyframes lgOn{0%,34%{opacity:1;filter:drop-shadow(0 0 24px rgba(53,208,127,.75))}40%,100%{opacity:.13;filter:none}}
+  @keyframes lyOn{0%,38%{opacity:.13;filter:none}42%,46%{opacity:1;filter:drop-shadow(0 0 24px rgba(255,178,36,.75))}50%,100%{opacity:.13;filter:none}}
+  @keyframes lrOn{0%,48%{opacity:.13;filter:none}52%,100%{opacity:1;filter:drop-shadow(0 0 24px rgba(255,84,73,.75))}}
+  .tl-run .lamp-g{animation:lgOn 9s linear infinite}
+  .tl-run .lamp-y{animation:lyOn 9s linear infinite}
+  .tl-run .lamp-r{animation:lrOn 9s linear infinite}
+  .tl-pole{width:10px;height:52px;margin:0 auto;background:linear-gradient(#2c3448,#161b28);border-radius:0 0 6px 6px}
+  .tl-base{width:120px;height:10px;margin:0 auto;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.5),transparent 70%)}
+
+  .hero h1{
+    font-family:var(--disp);font-weight:700;
+    font-size:clamp(2.3rem,6vw,4rem);line-height:1.25;letter-spacing:.04em;
+    margin-bottom:18px;
+  }
+  .hero h1 .hl-r{color:var(--red)}
+  .hero h1 .hl-g{color:var(--green)}
+  .hero .sub{
+    font-family:var(--disp);
+    font-size:clamp(1rem,2.4vw,1.3rem);color:var(--muted);
+    letter-spacing:.28em;text-indent:.28em;margin-bottom:46px;
+  }
+  .hero .intro{
+    max-width:620px;font-size:1.02rem;color:#c6c9d4;text-align:left;
+    border-left:2px solid var(--line);padding-left:22px;
+  }
+  .scroll-hint{
+    position:absolute;bottom:26px;left:50%;transform:translateX(-50%);
+    color:var(--muted);font-size:.8rem;letter-spacing:.3em;
+    animation:hint 2.4s ease-in-out infinite;
+  }
+  @keyframes hint{0%,100%{transform:translate(-50%,0);opacity:.55}50%{transform:translate(-50%,8px);opacity:1}}
+
+  /* ============ 斑马线分隔 ============ */
+  .crossing{
+    height:22px;margin:0 auto;max-width:340px;
+    background:repeating-linear-gradient(90deg,rgba(233,230,221,.16) 0 26px,transparent 26px 52px);
+    transform:skewX(-18deg);border-radius:3px;
+  }
+
+  /* ============ 正文骨架 ============ */
+  main{max-width:780px;margin:0 auto;padding:0 24px}
+  section{padding:92px 0 30px}
+  .sec-head{margin-bottom:40px}
+  .sec-no{
+    font-family:var(--disp);font-size:clamp(3rem,7vw,4.6rem);font-weight:700;
+    color:transparent;-webkit-text-stroke:1px #39415a;
+    line-height:1;display:block;margin-bottom:6px;user-select:none;
+  }
+  .sec-head h2{
+    font-family:var(--disp);font-weight:700;
+    font-size:clamp(1.5rem,3.6vw,2.1rem);letter-spacing:.03em;line-height:1.4;
+  }
+  .sec-head .tag{
+    display:inline-block;margin-top:10px;font-size:.8rem;color:var(--muted);
+    border:1px solid var(--line);border-radius:30px;padding:2px 14px;letter-spacing:.15em;
+  }
+  p{margin-bottom:1.35em;color:#cdd1dc}
+  p strong{color:var(--ink)}
+  .lede{font-family:var(--disp);font-size:1.14em;color:var(--ink)}
+  .note{
+    font-size:.88rem;color:var(--muted);border-left:2px solid var(--line);
+    padding-left:16px;margin:2em 0;
+  }
+
+  /* 年份大数字 */
+  .big-year{
+    font-family:var(--disp);font-weight:700;font-size:clamp(2.6rem,6vw,3.8rem);
+    color:var(--amber);line-height:1;margin:.2em 0 .35em;
+    text-shadow:0 0 30px rgba(255,178,36,.25);
+  }
+
+  /* ============ 争议卡片 ============ */
+  .claims{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:2.4em 0}
+  .claim{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:26px 24px;position:relative;overflow:hidden;
+    transition:transform .3s,border-color .3s;
+  }
+  .claim:hover{transform:translateY(-4px);border-color:#3a445f}
+  .claim::before{
+    content:"";position:absolute;top:0;left:0;right:0;height:3px;
+  }
+  .claim.c-cle::before{background:var(--red)}
+  .claim.c-det::before{background:var(--green)}
+  .claim .city{font-family:var(--disp);font-size:1.25rem;font-weight:700;margin-bottom:4px}
+  .claim .year{font-size:.85rem;color:var(--muted);letter-spacing:.12em;margin-bottom:14px}
+  .claim p{font-size:.94rem;margin-bottom:0;color:#b9bec9}
+  .claims-note{
+    grid-column:1/-1;text-align:center;font-size:.9rem;color:var(--muted);
+    border:1px dashed var(--line);border-radius:14px;padding:16px 20px;
+  }
+  @media(max-width:620px){.claims{grid-template-columns:1fr}}
+
+  /* ============ 三色卡片 ============ */
+  .trio{display:flex;flex-direction:column;gap:16px;margin:2.2em 0}
+  .tri{
+    display:flex;gap:22px;align-items:flex-start;
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:24px;transition:border-color .3s;
+  }
+  .tri:hover{border-color:#3a445f}
+  .tri .orb{
+    flex:none;width:46px;height:46px;border-radius:50%;margin-top:6px;
+  }
+  .orb-r{background:radial-gradient(circle at 35% 30%,#ff8a80,var(--red) 65%);box-shadow:0 0 26px rgba(255,84,73,.4)}
+  .orb-y{background:radial-gradient(circle at 35% 30%,#ffd98a,var(--amber) 65%);box-shadow:0 0 26px rgba(255,178,36,.4)}
+  .orb-g{background:radial-gradient(circle at 35% 30%,#9df5c4,var(--green) 65%);box-shadow:0 0 26px rgba(53,208,127,.4)}
+  .tri h3{font-family:var(--disp);font-size:1.12rem;margin-bottom:6px}
+  .tri p{font-size:.94rem;margin-bottom:0;color:#b9bec9}
+
+  /* ============ 色盲模拟 ============ */
+  .cvd-wrap{
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:34px 28px;margin:2.4em 0;text-align:center;
+  }
+  .cvd-lamps{
+    display:inline-flex;flex-direction:column;gap:14px;
+    background:#0d1119;border:1px solid #2c3448;border-radius:18px;padding:20px 18px;
+    margin-bottom:20px;transition:filter .5s;
+  }
+  .cvd-wrap.cvd .cvd-lamps{filter:url(#deuteran)}
+  .cvd-lamp{width:54px;height:54px;border-radius:50%;opacity:.14;transition:opacity .5s}
+  .cvd-lamp.on{opacity:1}
+  .cvd-lamp.r{background:radial-gradient(circle at 35% 30%,#ff8a80,var(--red) 65%)}
+  .cvd-lamp.y{background:radial-gradient(circle at 35% 30%,#ffd98a,var(--amber) 65%)}
+  .cvd-lamp.g{background:radial-gradient(circle at 35% 30%,#9df5c4,var(--green) 65%)}
+  .cvd-btn{
+    display:inline-block;cursor:pointer;font-family:var(--body);font-size:.95rem;
+    color:var(--ink);background:transparent;border:1px solid #3a445f;border-radius:40px;
+    padding:10px 26px;transition:all .3s;letter-spacing:.05em;
+  }
+  .cvd-btn:hover{border-color:var(--amber);color:var(--amber)}
+  .cvd-cap{font-size:.84rem;color:var(--muted);margin-top:16px;max-width:460px;margin-left:auto;margin-right:auto}
+
+  /* ============ 词典 ============ */
+  .dict{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:2.2em 0}
+  .dict-item{
+    background:var(--bg2);border:1px solid var(--line);border-radius:12px;
+    padding:20px 16px;text-align:center;transition:transform .3s,border-color .3s;
+  }
+  .dict-item:hover{transform:translateY(-3px);border-color:#3a445f}
+  .dict-item .glyph{font-family:var(--disp);font-size:1.5rem;font-weight:700;margin-bottom:8px}
+  .dict-item .word{font-size:.85rem;color:var(--muted);letter-spacing:.08em}
+  .g-g{color:var(--green)}.g-y{color:var(--amber)}.g-r{color:var(--red)}.g-w{color:#cdd1dc}
+
+  /* ============ 时间线 ============ */
+  .timeline{position:relative;margin:2.6em 0 1em;padding-left:34px}
+  .timeline::before{
+    content:"";position:absolute;left:9px;top:8px;bottom:8px;width:2px;
+    background:linear-gradient(var(--green),var(--amber),var(--red));
+    opacity:.5;border-radius:2px;
+  }
+  .t-item{position:relative;padding:0 0 34px 14px}
+  .t-item:last-child{padding-bottom:8px}
+  .t-item::before{
+    content:"";position:absolute;left:-31px;top:9px;width:12px;height:12px;border-radius:50%;
+    background:var(--bg);border:2px solid var(--muted);
+  }
+  .t-item.hot::before{border-color:var(--amber);box-shadow:0 0 12px rgba(255,178,36,.6)}
+  .t-item .t-year{
+    font-family:var(--disp);font-weight:700;font-size:1.05rem;color:var(--amber);
+    letter-spacing:.06em;margin-bottom:2px;
+  }
+  .t-item .t-place{font-size:.8rem;color:var(--muted);letter-spacing:.1em;margin-bottom:6px}
+  .t-item p{font-size:.95rem;margin-bottom:0;color:#b9bec9}
+
+  /* ============ 尾声 ============ */
+  .coda-quote{
+    font-family:var(--disp);font-size:clamp(1.25rem,3vw,1.7rem);line-height:2;
+    text-align:center;margin:2.6em 0;color:var(--ink);
+  }
+  .coda-quote .dim{color:var(--muted)}
+
+  footer{
+    border-top:1px solid var(--line);margin-top:80px;
+    padding:36px 24px 48px;text-align:center;
+    font-size:.82rem;color:var(--muted);line-height:2;
+  }
+  footer .station{letter-spacing:.3em}
+
+  /* ============ 滚动显现 ============ */
+  .js .reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+  .js .reveal.in{opacity:1;transform:none}
+
+  @media (prefers-reduced-motion:reduce){
+    .tl-run .lamp-g{animation:none;opacity:1;filter:drop-shadow(0 0 24px rgba(53,208,127,.75))}
+    .tl-run .lamp-y,.tl-run .lamp-r{animation:none}
+    .scroll-hint{animation:none}
+    .js .reveal{opacity:1;transform:none;transition:none}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<!-- 角标小灯 -->
+<aside class="rail" aria-hidden="true">
+  <div class="rail-box">
+    <span class="rail-dot" id="dot-r"></span>
+    <span class="rail-dot" id="dot-y"></span>
+    <span class="rail-dot" id="dot-g"></span>
+  </div>
+  <span class="rail-num" id="rail-num">—</span>
+</aside>
+
+<!-- ============ 英雄区 ============ -->
+<header class="hero" data-color="g" data-num="序">
+  <div class="kicker">红绿灯 · 一百五十年</div>
+  <div class="tl tl-run" aria-hidden="true">
+    <div class="tl-body">
+      <span class="lamp lamp-r"></span>
+      <span class="lamp lamp-y"></span>
+      <span class="lamp lamp-g"></span>
+    </div>
+    <div class="tl-pole"></div>
+    <div class="tl-base"></div>
+  </div>
+  <h1><span class="hl-r">红灯停</span>，<span class="hl-g">绿灯行</span></h1>
+  <div class="sub">十字路口的无声语法</div>
+  <p class="intro">这大概是地球上同时被最多人读懂的一句话。它没有口音，没有语法，不需要翻译，每天站在世界的每一个路口，指挥着亿万人与车的流动。但它的开始不是汽车——而是一盏煤气灯、一场爆炸，和一段被遗忘了近半个世纪的空白。</p>
+  <div class="scroll-hint">↓ 往下走，等一次灯</div>
+</header>
+
+<div class="crossing" aria-hidden="true"></div>
+
+<main>
+
+  <!-- ============ 01 序章 ============ -->
+  <section id="s1" data-color="y" data-num="01">
+    <header class="sec-head reveal">
+      <span class="sec-no">01</span>
+      <h2>序章：铁路工程师点亮的煤气灯</h2>
+      <span class="tag">伦敦 · 1868</span>
+    </header>
+    <div class="reveal">
+      <div class="big-year">1868</div>
+      <p class="lede">伦敦，威斯敏斯特。议会大厦外的桥街（Bridge Street），马车、公交车与行人把路口堵成一锅粥。</p>
+      <p>铁路工程师<strong>约翰·皮克·奈特</strong>（John Peake Knight）把铁路上的老办法搬了过来：火车靠信号调度，街口的马车与行人，为什么不可以？</p>
+      <p>于是有了世界上第一盏交通信号灯——一盏<strong>煤气灯</strong>与机械臂的组合：白天挥动信号臂下令，夜里点亮红色与绿色的煤气火焰。旁边站着一位警察，用手柄人工操作。</p>
+      <p><strong>红停绿行</strong>——这个框架，从第一天起就定下了。</p>
+      <p>结局却有点意外：1869 年 1 月，设备煤气泄漏发生爆炸，操作的警察受了伤。信号灯被拆除。此后近半个世纪，世界各地的路口没有了「指挥员」，只剩警察的手势和偶发的争吵。</p>
+      <p class="note">冷知识：奈特是铁路工程师。红绿灯的祖辈，是铁轨上的信号灯——这一点将决定它接下来一百多年的长相。</p>
+    </div>
+  </section>
+
+  <div class="crossing" aria-hidden="true"></div>
+
+  <!-- ============ 02 电动时代 ============ -->
+  <section id="s2" data-color="r" data-num="02">
+    <header class="sec-head reveal">
+      <span class="sec-no">02</span>
+      <h2>电动时代，与一场永远的「第一」官司</h2>
+      <span class="tag">美国 · 1910 年代</span>
+    </header>
+    <div class="reveal">
+      <p class="lede">汽车改变了一切。二十世纪初的美国城市，路口成了瓶颈，煤气灯让位给了电。</p>
+      <p>大约在 1910 年代，盐湖城的警察<strong>莱斯特·怀尔</strong>（Lester Wire）做出一只电动信号灯：木箱里装着红、绿两只电灯，仍然由警官手动切换。它算不算「第一盏」？有人坚持算。</p>
+      <p>真正的热闹在 1914 年。最广为流传的说法是：<strong>1914 年 8 月 5 日</strong>，俄亥俄州克利夫兰的路口亮起了第一盏电动交通信号灯。但底特律有自己的说法——警官<strong>威廉·波茨</strong>（William Potts）和他的四向信号灯，同样声称自己更早、更完整。</p>
+    </div>
+    <div class="claims reveal">
+      <div class="claim c-cle">
+        <div class="city">克利夫兰</div>
+        <div class="year">1914.08.05 · 俄亥俄州</div>
+        <p>流传最广的「世界第一盏电动交通灯」。路口证据与档案至今仍在，城市为此骄傲了一个世纪。</p>
+      </div>
+      <div class="claim c-det">
+        <div class="city">底特律</div>
+        <div class="year">1910 年代 · 威廉·波茨</div>
+        <p>波茨被认为设计了带黄色警示的四向信号——一个路口的四个方向各有一组灯，红灯置顶。现代信号灯的形态由他奠基。</p>
+      </div>
+      <div class="claims-note">盐湖城的怀尔也在候选名单上。三座城市各执一词，「第一盏」至今没有唯一判决。</div>
+    </div>
+    <div class="reveal">
+      <p>这大概是技术史的常态：<strong>发明藏在人群里</strong>。当一件事物即将改变世界，往往已经有好几双眼睛同时看到了它。历史学家能做的，只是把候选名单越列越长。</p>
+    </div>
+  </section>
+
+  <div class="crossing" aria-hidden="true"></div>
+
+  <!-- ============ 03 为什么是这三色 ============ -->
+  <section id="s3" data-color="y" data-num="03">
+    <header class="sec-head reveal">
+      <span class="sec-no">03</span>
+      <h2>为什么红是停，绿是行？</h2>
+      <span class="tag">颜色 · 物理 · 心理</span>
+    </header>
+    <div class="reveal">
+      <p class="lede">三色不是审美选择，而是一连串约束条件下的最优解。</p>
+    </div>
+    <div class="trio">
+      <div class="tri reveal">
+        <span class="orb orb-r"></span>
+        <div>
+          <h3>红：从铁轨借来的词</h3>
+          <p>铁路时代早期，红灯与红旗就成了轨道上的「危险」语言。汽车多了起来，城市干脆把铁路的词汇整套抄了过来。红在可见光中<strong>波长最长</strong>，传得最远，也最不容易被雨、雾、灰尘散射——把最重要的命令放在最显眼、最能穿透坏天气的位置，是物理，不是美学。</p>
+        </div>
+      </div>
+      <div class="tri reveal">
+        <span class="orb orb-y"></span>
+        <div>
+          <h3>黄：后来加入的缓冲</h3>
+          <p>车速提上来之后，红灯与绿灯之间需要一段「犹豫」。黄色夹在中间，成了世界上最忙的中间态：它既不是许可，也不是禁止，而是「准备」。一个色相被发明出来，只为了表达人类的不确定。</p>
+        </div>
+      </div>
+      <div class="tri reveal">
+        <span class="orb orb-g"></span>
+        <div>
+          <h3>绿：通行的暗号</h3>
+          <p>绿与红相反，长期与安全、放行、畅通联系在一起。位置也是规则的一部分：许多地方红灯置顶、绿灯置底，位置本身成了冗余信号——哪怕逆光、眯眼、瞥一眼，你也能猜个八九不离十。</p>
+        </div>
+      </div>
+    </div>
+    <div class="reveal">
+      <p>心理学还帮了忙：红色关联血、火与警告，绿色关联开阔与安全。三种颜色各司其职，几乎没有重叠——这是一套为<strong>零秒理解</strong>设计的配色。</p>
+    </div>
+  </section>
+
+  <div class="crossing" aria-hidden="true"></div>
+
+  <!-- ============ 04 给所有人的语言 ============ -->
+  <section id="s4" data-color="g" data-num="04">
+    <header class="sec-head reveal">
+      <span class="sec-no">04</span>
+      <h2>一种要照顾所有人的语言</h2>
+      <span class="tag">色盲 · 冗余设计</span>
+    </header>
+    <div class="reveal">
+      <p class="lede">但这种「世界语」有一个先天缺陷：全球约有 <strong>1/12 的男性</strong>和 <strong>1/200 的女性</strong>存在红绿色觉障碍——在他们眼里，红与绿是一对「同色异调」的亲戚。</p>
+      <p>于是工程师们给灯加了一层又一层保险：<strong>位置</strong>（红上绿下，不看颜色也能判断）、<strong>形状</strong>（左转箭头、直行箭头）、<strong>声音</strong>（日本许多城市的行人灯会随方向发出不同旋律，残障通道还有语音提示）、<strong>倒计时</strong>（把「还要等多久」从感觉变成数字）。</p>
+    </div>
+    <div class="cvd-wrap reveal" id="cvdWrap">
+      <div class="cvd-lamps" id="cvdLamps" aria-hidden="true">
+        <span class="cvd-lamp r" id="cvd-r"></span>
+        <span class="cvd-lamp y" id="cvd-y"></span>
+        <span class="cvd-lamp g on" id="cvd-g"></span>
+      </div>
+      <br>
+      <button class="cvd-btn" id="cvdBtn" type="button">模拟红绿色觉视角</button>
+      <p class="cvd-cap">示意性近似：切换后，红与绿趋近于无法区分的土黄色调。真实的体验更复杂——而灯，仍然亮着。</p>
+    </div>
+    <div class="reveal">
+      <p>好的设计从不假设所有人的眼睛相同。红绿灯可能是人类日常遭遇的、最温柔的一套冗余系统：<strong>颜色坏了，有位置；位置坏了，有形状；形状坏了，还有声音。</strong></p>
+    </div>
+    <div class="dict reveal">
+      <div class="dict-item"><div class="glyph g-g">●</div><div class="word">绿 · 通行</div></div>
+      <div class="dict-item"><div class="glyph g-y">●</div><div class="word">黄 · 警示</div></div>
+      <div class="dict-item"><div class="glyph g-r">●</div><div class="word">红 · 停止</div></div>
+      <div class="dict-item"><div class="glyph g-w">↰</div><div class="word">箭头 · 许可方向</div></div>
+      <div class="dict-item"><div class="glyph g-w">12</div><div class="word">倒计时 · 还剩几秒</div></div>
+    </div>
+  </section>
+
+  <div class="crossing" aria-hidden="true"></div>
+
+  <!-- ============ 05 从灯到系统 ============ -->
+  <section id="s5" data-color="r" data-num="05">
+    <header class="sec-head reveal">
+      <span class="sec-no">05</span>
+      <h2>从一盏灯，到一张会思考的网</h2>
+      <span class="tag">自动化 · 标准 · 智能</span>
+    </header>
+    <div class="reveal">
+      <p class="lede">灯的故事，后来变成了系统的故事。</p>
+    </div>
+    <div class="timeline">
+      <div class="t-item hot reveal">
+        <div class="t-year">1868</div>
+        <div class="t-place">伦敦 · 威斯敏斯特</div>
+        <p>煤气信号灯上岗，警察手动操作。红停绿行的语法诞生。</p>
+      </div>
+      <div class="t-item reveal">
+        <div class="t-year">1910 年代</div>
+        <div class="t-place">盐湖城 · 美国</div>
+        <p>怀尔的电动木箱信号灯：电取代了煤气，警察的手柄还在。</p>
+      </div>
+      <div class="t-item reveal">
+        <div class="t-year">1914</div>
+        <div class="t-place">克利夫兰 / 底特律</div>
+        <p>电动灯争相对外亮相，「第一盏」之争从此开始。</p>
+      </div>
+      <div class="t-item reveal">
+        <div class="t-year">1920 年代</div>
+        <div class="t-place">底特律 · 通行说法</div>
+        <p>三色四向信号定型，黄灯就位。汽车的世纪，也是灯的世纪。</p>
+      </div>
+      <div class="t-item reveal">
+        <div class="t-year">20 世纪中叶</div>
+        <div class="t-place">铺在路面下的线圈</div>
+        <p>地感线圈埋进沥青，灯学会了「看见」车流，不再需要警察时刻盯着。</p>
+      </div>
+      <div class="t-item reveal">
+        <div class="t-year">1968</div>
+        <div class="t-place">维也纳</div>
+        <p>《道路标志和信号公约》签订，全世界的灯从此说同一种语法。</p>
+      </div>
+      <div class="t-item reveal">
+        <div class="t-year">1970 年代起</div>
+        <div class="t-place">欧美 · 自适应控制</div>
+        <p>SCOOT 等系统上线：灯开始根据实时车流调整配时，从「按表办事」到「看菜下饭」。</p>
+      </div>
+      <div class="t-item hot reveal">
+        <div class="t-year">今天</div>
+        <div class="t-place">车路协同</div>
+        <p>灯只是巨大调度网络露出地面的那一端。中国的道路交通标志和标线国家标准 GB 5768，与全球主流保持一致——你在北京、上海或台北抬头，读的是同一句话。</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="crossing" aria-hidden="true"></div>
+
+  <!-- ============ 06 尾声 ============ -->
+  <section id="s6" data-color="g" data-num="06">
+    <header class="sec-head reveal">
+      <span class="sec-no">06</span>
+      <h2>尾声：一句变成习惯的话</h2>
+      <span class="tag">Coda</span>
+    </header>
+    <div class="reveal">
+      <p>英语里「give someone the green light」（放行、批准）这个说法，就是从信号灯借来的。灯不仅管住了路口，还住进了语言。</p>
+      <p>每天，全球千万个路口重复着同一句无声的话。它是人类历史上覆盖最广的公共工程之一——广到我们早已不再注意它，就像鱼不会注意到水。</p>
+    </div>
+    <div class="coda-quote reveal">
+      <p>下一次等灯的时候，<br>抬头看看那只小小的灯箱。</p>
+      <p><span class="dim">它已经陪着人类，走了一个半世纪。</span></p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="station">网页工厂 · 工位 NN</div>
+  <div>2026 年 12 月 · 内容整理自公开史料与常见说法，细节在不同来源间略有出入</div>
+</footer>
+
+<!-- 色觉模拟滤镜（示意近似） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="deuteran" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix"
+      values="0.625 0.375 0 0 0
+              0.700 0.300 0 0 0
+              0     0     1 0 0
+              0     0     0 1 0"/>
+  </filter>
+</svg>
+
+<script>
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 滚动显现 */
+  var reveals = document.querySelectorAll('.reveal');
+  if('IntersectionObserver' in window && !reduce){
+    var ro = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){ e.target.classList.add('in'); ro.unobserve(e.target); }
+      });
+    },{threshold:0.12});
+    reveals.forEach(function(el){ ro.observe(el); });
+  }else{
+    reveals.forEach(function(el){ el.classList.add('in'); });
+  }
+
+  /* 角标灯随章节变色 */
+  var dots = {r:document.getElementById('dot-r'),y:document.getElementById('dot-y'),g:document.getElementById('dot-g')};
+  var railNum = document.getElementById('rail-num');
+  var sections = document.querySelectorAll('[data-color]');
+  function setDot(c){
+    dots.r.className = 'rail-dot' + (c==='r'?' on-r':'');
+    dots.y.className = 'rail-dot' + (c==='y'?' on-y':'');
+    dots.g.className = 'rail-dot' + (c==='g'?' on-g':'');
+  }
+  if('IntersectionObserver' in window){
+    var so = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          setDot(e.target.getAttribute('data-color'));
+          railNum.textContent = e.target.getAttribute('data-num');
+        }
+      });
+    },{rootMargin:'-45% 0px -45% 0px'});
+    sections.forEach(function(s){ so.observe(s); });
+  }
+
+  /* 色觉模拟开关 */
+  var cvdWrap = document.getElementById('cvdWrap');
+  var cvdBtn = document.getElementById('cvdBtn');
+  var cvdLamps = document.getElementById('cvdLamps');
+  if(cvdBtn && cvdWrap){
+    var cvdTimer = null, cvdOn = false;
+    var seq = ['r','y','g'];
+    cvdBtn.addEventListener('click', function(){
+      cvdOn = !cvdOn;
+      cvdWrap.classList.toggle('cvd', cvdOn);
+      cvdBtn.textContent = cvdOn ? '回到正常视角' : '模拟红绿色觉视角';
+      if(cvdTimer){ clearInterval(cvdTimer); cvdTimer = null; }
+      if(cvdOn){
+        /* 切换后让灯循环，模拟真实路口 */
+        var i = 2;
+        cvdTimer = setInterval(function(){
+          i = (i+1)%3;
+          ['r','y','g'].forEach(function(k,idx){
+            document.getElementById('cvd-'+k).classList.toggle('on', idx===i);
+          });
+        },1600);
+      }
+    });
+  }
+
+  /* 英雄区灯：reduced-motion 下静止为绿 */
+  var tl = document.querySelector('.tl');
+  if(tl && reduce){ tl.classList.remove('tl-run'); }
+})();
+</script>
+</body>
+</html>

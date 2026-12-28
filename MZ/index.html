@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="一页可以玩的万花筒：Canvas 实时渲染的六重镜对称、可拖动旋转、可摇一摇；附镜面成像几何交互实验，与万花筒从爱丁堡到手中的两百年。">
+<title>万花筒 · 镜筒里的两百年</title>
+<style>
+:root{
+  --bg:#07091a;
+  --bg2:#0c1026;
+  --panel:#101532;
+  --panel2:#0d1230;
+  --ink:#e9e8f4;
+  --ink2:#a9abc8;
+  --ink3:#6f7295;
+  --line:rgba(255,255,255,.09);
+  --p1:#ff5fa2;
+  --p2:#ffb454;
+  --p3:#57e6c6;
+  --p4:#7a8cff;
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:"PingFang SC","Noto Sans SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:16px;
+  line-height:1.9;
+  overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(900px 520px at 12% -6%, rgba(255,95,162,.075), transparent 62%),
+    radial-gradient(820px 560px at 96% 12%, rgba(122,140,255,.085), transparent 60%),
+    radial-gradient(760px 620px at 50% 112%, rgba(87,230,198,.055), transparent 62%);
+}
+::selection{background:rgba(255,95,162,.35)}
+a{color:var(--p3);text-decoration:none}
+a:hover{color:var(--p2)}
+:focus-visible{outline:2px solid var(--p3);outline-offset:3px;border-radius:4px}
+
+/* ---------- 顶栏 ---------- */
+.top{
+  position:sticky;top:0;z-index:50;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:10px clamp(16px,4vw,40px);
+  background:rgba(7,9,26,.72);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+}
+.top-mark{
+  font-family:var(--serif);font-weight:700;letter-spacing:.14em;font-size:15px;
+  background:linear-gradient(90deg,var(--p1),var(--p2),var(--p3),var(--p4));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  white-space:nowrap;
+}
+.top nav{display:flex;gap:clamp(10px,2.2vw,26px);flex-wrap:wrap;justify-content:flex-end}
+.top nav a{font-size:13px;color:var(--ink2);letter-spacing:.08em}
+.top nav a:hover{color:var(--ink)}
+@media (max-width:640px){.top nav a:nth-child(n+5){display:none}}
+
+/* ---------- 首屏 ---------- */
+.hero{
+  position:relative;z-index:1;
+  max-width:1180px;margin:0 auto;
+  padding:clamp(36px,7vh,84px) clamp(18px,4vw,40px) clamp(30px,6vh,64px);
+  display:grid;grid-template-columns:1.04fr .96fr;gap:clamp(28px,5vw,72px);
+  align-items:center;min-height:calc(100vh - 53px);
+}
+@media (max-width:900px){.hero{grid-template-columns:1fr;min-height:0;text-align:center}}
+.kicker{
+  font-size:12.5px;letter-spacing:.42em;color:var(--p3);
+  text-transform:uppercase;margin-bottom:18px;font-weight:600;
+}
+h1{
+  font-family:var(--serif);font-weight:900;
+  font-size:clamp(58px,10vw,118px);
+  line-height:1.08;letter-spacing:.08em;
+  background:linear-gradient(100deg,#fff 18%,var(--p2) 42%,var(--p1) 62%,var(--p4) 88%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  margin-bottom:22px;
+}
+.lede{
+  font-family:var(--serif);
+  font-size:clamp(16.5px,2vw,19.5px);
+  color:var(--ink2);line-height:2.1;max-width:33em;
+  margin-bottom:26px;
+}
+@media (max-width:900px){.lede{margin-inline:auto}}
+.lede em{font-style:normal;color:var(--ink);border-bottom:1px solid rgba(255,180,84,.5)}
+.hero-sub{font-size:13.5px;color:var(--ink3);letter-spacing:.06em}
+.hero-sub .dot{color:var(--p2);margin:0 8px}
+
+/* 镜筒 */
+.scope-zone{display:flex;flex-direction:column;align-items:center;gap:18px}
+.scope{
+  position:relative;
+  width:min(56vmin,480px);aspect-ratio:1;
+  border-radius:50%;
+  box-shadow:0 0 90px rgba(122,140,255,.16), 0 24px 70px rgba(0,0,0,.55);
+}
+.scope::before{
+  content:"";position:absolute;inset:-4.2%;border-radius:50%;z-index:0;
+  background:conic-gradient(from 0deg,var(--p1),var(--p2),var(--p3),var(--p4),var(--p1));
+  animation:ringspin 38s linear infinite;
+  filter:saturate(.92);
+}
+.scope::after{
+  content:"";position:absolute;inset:0;border-radius:50%;z-index:3;pointer-events:none;
+  box-shadow:inset 0 0 70px rgba(0,0,0,.62), inset 0 0 10px rgba(0,0,0,.5);
+}
+@keyframes ringspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){
+  .scope::before{animation:none}
+  html{scroll-behavior:auto}
+}
+#kaleido{
+  position:relative;z-index:1;display:block;width:100%;height:100%;
+  border-radius:50%;cursor:grab;touch-action:none;background:#05060f;
+}
+#kaleido:active{cursor:grabbing}
+.scope-cap{font-size:12.5px;color:var(--ink3);letter-spacing:.05em;text-align:center;max-width:34em}
+.btn{
+  font-family:var(--sans);font-size:14px;letter-spacing:.14em;
+  color:var(--ink);background:transparent;
+  border:1px solid rgba(255,255,255,.22);border-radius:999px;
+  padding:10px 26px;cursor:pointer;
+  transition:border-color .25s, box-shadow .25s, transform .15s;
+}
+.btn:hover{border-color:var(--p2);box-shadow:0 0 22px rgba(255,180,84,.22)}
+.btn:active{transform:scale(.96)}
+.btn.primary{
+  background:linear-gradient(90deg,rgba(255,95,162,.16),rgba(122,140,255,.16));
+  border-color:rgba(255,180,84,.45);
+}
+.scope.flash::before{filter:saturate(1.5) brightness(1.35)}
+
+/* ---------- 数字带 ---------- */
+.stats{
+  position:relative;z-index:1;
+  max-width:980px;margin:0 auto;
+  padding:26px clamp(18px,4vw,40px) 8px;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:14px;
+}
+@media (max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{
+  background:linear-gradient(180deg,var(--panel),var(--panel2));
+  border:1px solid var(--line);border-radius:14px;
+  padding:18px 16px 15px;text-align:center;
+}
+.stat b{
+  display:block;font-family:var(--serif);font-weight:900;
+  font-size:clamp(24px,3.4vw,34px);line-height:1.2;
+  background:linear-gradient(90deg,var(--p2),var(--p1));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.stat span{display:block;margin-top:6px;font-size:12.5px;color:var(--ink3);letter-spacing:.06em}
+
+/* ---------- 正文 ---------- */
+main{position:relative;z-index:1}
+section{
+  max-width:860px;margin:0 auto;
+  padding:clamp(52px,9vh,92px) clamp(18px,4vw,40px) 6px;
+}
+.sec-head{display:flex;align-items:baseline;gap:18px;margin-bottom:26px}
+.sec-num{
+  font-family:var(--serif);font-weight:900;font-size:clamp(30px,4.6vw,44px);
+  color:transparent;-webkit-text-stroke:1px rgba(255,180,84,.55);
+  line-height:1;flex:none;
+}
+h2{
+  font-family:var(--serif);font-weight:800;
+  font-size:clamp(24px,3.6vw,34px);letter-spacing:.05em;line-height:1.4;
+}
+.sec-head .rule{
+  flex:1;height:1px;min-width:40px;
+  background:linear-gradient(90deg,rgba(255,95,162,.55),rgba(122,140,255,.35),transparent);
+}
+section p{color:var(--ink2);margin-bottom:1.15em;text-align:justify}
+section p b,section li b{color:var(--ink);font-weight:600}
+section p .hl{color:var(--p2)}
+section p .hl2{color:var(--p3)}
+section p .hl3{color:var(--p1)}
+.small{font-size:13.5px;color:var(--ink3)}
+
+/* 卡片 / 提示框 */
+.panel{
+  background:linear-gradient(180deg,var(--panel),var(--panel2));
+  border:1px solid var(--line);border-radius:16px;
+  padding:22px 24px;margin:26px 0;
+}
+.tip{
+  border-left:3px solid var(--p3);
+  background:rgba(87,230,198,.05);
+  border-radius:0 12px 12px 0;
+  padding:14px 18px;margin:22px 0;
+  font-size:14.5px;color:var(--ink2);
+}
+.tip.warn{border-left-color:var(--p1);background:rgba(255,95,162,.05)}
+.tip.gold{border-left-color:var(--p2);background:rgba(255,180,84,.05)}
+.tip .tag{
+  display:inline-block;font-size:11.5px;letter-spacing:.2em;font-weight:700;
+  color:var(--p3);margin-right:10px;
+}
+.tip.warn .tag{color:var(--p1)}
+.tip.gold .tag{color:var(--p2)}
+
+/* 公式 */
+.formula{
+  text-align:center;font-family:var(--serif);
+  font-size:clamp(19px,2.6vw,25px);letter-spacing:.06em;
+  color:var(--ink);
+  padding:20px 16px;margin:26px 0;
+  border:1px dashed rgba(255,180,84,.4);border-radius:14px;
+  background:rgba(255,180,84,.04);
+}
+.formula small{display:block;margin-top:8px;font-family:var(--sans);font-size:13px;color:var(--ink3);letter-spacing:.04em}
+
+/* 年表 */
+.timeline{list-style:none;margin:26px 0;border-left:1px solid var(--line);padding-left:0}
+.timeline li{
+  position:relative;padding:0 0 20px 26px;
+}
+.timeline li::before{
+  content:"";position:absolute;left:-5px;top:12px;width:9px;height:9px;border-radius:50%;
+  background:var(--bg);border:2px solid var(--p2);
+}
+.timeline li:last-child{padding-bottom:4px}
+.timeline .yr{
+  font-family:var(--serif);font-weight:800;color:var(--p3);
+  margin-right:12px;font-size:15.5px;letter-spacing:.04em;
+}
+.timeline .ev{color:var(--ink2);font-size:15px}
+.timeline .ev b{color:var(--ink);font-weight:600}
+
+/* ---------- 镜面实验 ---------- */
+.explorer{
+  display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:26px;
+  align-items:center;margin-top:8px;
+}
+@media (max-width:760px){.explorer{grid-template-columns:1fr}}
+.svg-wrap{
+  background:radial-gradient(120% 120% at 50% 0%, #131a3d 0%, #0a0e24 70%);
+  border:1px solid var(--line);border-radius:18px;padding:10px;
+}
+#mirrorSvg{display:block;width:100%;height:auto}
+.ctrl .row{display:flex;align-items:center;gap:12px;margin:14px 0}
+.ctrl label{font-size:14px;color:var(--ink2);letter-spacing:.05em;white-space:nowrap}
+input[type=range]{
+  flex:1;appearance:none;-webkit-appearance:none;height:4px;border-radius:2px;
+  background:linear-gradient(90deg,var(--p1),var(--p2),var(--p3),var(--p4));
+  cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;
+  background:#fff;border:3px solid var(--p2);box-shadow:0 0 14px rgba(255,180,84,.5);cursor:grab;
+}
+input[type=range]::-moz-range-thumb{
+  width:16px;height:16px;border-radius:50%;
+  background:#fff;border:3px solid var(--p2);box-shadow:0 0 14px rgba(255,180,84,.5);cursor:grab;
+}
+.readout{
+  display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 6px;
+  font-size:14px;color:var(--ink2);
+}
+.readout b{font-family:var(--serif);font-size:17px;color:var(--ink);font-weight:700}
+.readout .ok{color:var(--p3)}
+.readout .no{color:var(--p1)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.chip{
+  font-size:13px;padding:5px 14px;border-radius:999px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.18);color:var(--ink2);background:transparent;
+  transition:all .2s;
+}
+.chip:hover{border-color:var(--p3);color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:12.5px;color:var(--ink3);margin-top:14px}
+.legend .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+
+/* ---------- DIY ---------- */
+.diy-grid{display:grid;grid-template-columns:250px 1fr;gap:26px;margin-top:8px}
+@media (max-width:720px){.diy-grid{grid-template-columns:1fr}}
+.mats{display:flex;flex-wrap:wrap;gap:9px;align-content:flex-start}
+.mat{
+  font-size:13px;padding:6px 14px;border-radius:999px;
+  border:1px solid rgba(122,140,255,.35);color:var(--ink2);
+  background:rgba(122,140,255,.07);
+}
+ol.steps{list-style:none;counter-reset:st}
+ol.steps li{
+  counter-increment:st;position:relative;
+  padding:0 0 18px 44px;color:var(--ink2);
+}
+ol.steps li::before{
+  content:counter(st);
+  position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--serif);font-weight:800;font-size:14.5px;color:#0a0c1c;
+  background:linear-gradient(135deg,var(--p2),var(--p1));
+}
+ol.steps li b{color:var(--ink);font-weight:600}
+
+/* ---------- 尾声 / 页脚 ---------- */
+.coda{
+  text-align:center;font-family:var(--serif);
+  font-size:clamp(17px,2.3vw,21px);line-height:2.25;color:var(--ink2);
+  max-width:40em;margin:0 auto;
+}
+.coda .big{color:var(--ink);font-size:1.12em}
+.coda .prism{
+  background:linear-gradient(90deg,var(--p1),var(--p2),var(--p3),var(--p4));
+  -webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700;
+}
+.divider{
+  width:min(220px,50%);height:1px;margin:44px auto 0;
+  background:linear-gradient(90deg,transparent,var(--p2),transparent);
+}
+footer{
+  position:relative;z-index:1;
+  text-align:center;color:var(--ink3);font-size:12.5px;letter-spacing:.08em;
+  padding:56px 20px 44px;line-height:2.1;
+}
+footer .notes{max-width:640px;margin:0 auto 18px;text-align:left;font-size:12.5px;color:var(--ink3);line-height:2}
+footer .notes h3{font-size:12.5px;color:var(--ink2);letter-spacing:.2em;margin-bottom:6px;font-weight:700}
+footer a{color:var(--ink3)}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <span class="top-mark">◈ 万花筒 KALEIDOSCOPE</span>
+  <nav aria-label="页内目录">
+    <a href="#name">名字</a>
+    <a href="#brewster">1815</a>
+    <a href="#geometry">镜子几何</a>
+    <a href="#infinity">永不重样</a>
+    <a href="#history">流变</a>
+    <a href="#diy">动手做</a>
+  </nav>
+</header>
+
+<main>
+
+<!-- ============ 首屏：可玩的万花筒 ============ -->
+<section class="hero" id="top" style="max-width:1180px">
+  <div class="hero-copy">
+    <p class="kicker">Kaleidoscope · 用规则制造无限的玩具</p>
+    <h1>万花筒</h1>
+    <p class="lede">
+      一根筒，三面镜，一撮彩色碎屑。<em>转动它，世界就重新开一次花</em>——
+      而每一朵开出来的花，此前从未出现过，此后也绝不重样。
+      这是人类最早造出来的「无限」：规则一成不变，图案永劫常新。
+    </p>
+    <p class="hero-sub">
+      拖动画面可以旋转<span class="dot">·</span>点它一下，摇一摇<span class="dot">·</span>页面里的镜像是你浏览器实时算出来的
+    </p>
+  </div>
+  <div class="scope-zone">
+    <div class="scope" id="scope">
+      <canvas id="kaleido" role="img" aria-label="可交互的万花筒：拖动旋转，点击随机生成新图案"></canvas>
+    </div>
+    <button class="btn primary" id="shake" type="button">摇 一 摇</button>
+    <p class="scope-cap">实时模拟的 60° 三镜系统：中央碎屑经六重镜面对称展开，每一片碎片都在接缝处严格吻合。</p>
+  </div>
+</section>
+
+<!-- ============ 数字带 ============ -->
+<div class="stats" aria-label="几个数字">
+  <div class="stat"><b>1817</b><span>英国专利之年</span></div>
+  <div class="stat"><b>60°</b><span>三棱镜的镜夹角</span></div>
+  <div class="stat"><b>6 瓣</b><span>一转眼的对称扇区</span></div>
+  <div class="stat"><b>4.79 亿</b><span>12 片碎屑的排列数（12!）</span></div>
+</div>
+
+<!-- ============ 01 名字 ============ -->
+<section id="name">
+  <div class="sec-head">
+    <span class="sec-num">壹</span>
+    <h2>名字里住着三个希腊词</h2>
+    <span class="rule"></span>
+  </div>
+  <p>
+    1817 年，爱丁堡的物理学家戴维·布鲁斯特（David Brewster）给这个新玩具起了个名字：
+    <b class="hl">kaleidoscope</b>。这个词是他现场锻造的，由三个希腊词根拼成——
+    <b>kalós</b>（美）、<b>eîdos</b>（形状）、<b>skopeîn</b>（观看）。
+    连起来读，意思几乎不像仪器，像一句情书：<span class="hl2">「看美的形状」</span>。
+  </p>
+  <p>
+    两百年来，这个词拼写未改、词根无人不知，任何语言里谈到它都得借用这串希腊字母的后代。
+    一件玩具能得到这种待遇，不多见。
+  </p>
+  <p>
+    中文的名字起得同样漂亮：<b class="hl">万花筒</b>。万者，言其多；花者，言其美；筒者，言其形。
+    几乎是 kaleidoscope 的直译，却比原文更直观——你凑眼一看，可不就是一筒开得热热闹闹的花。
+    十九世纪末它传进中国时，这个译名几乎是立刻被接受，再也没有改过。
+  </p>
+</section>
+
+<!-- ============ 02 布鲁斯特 ============ -->
+<section id="brewster">
+  <div class="sec-head">
+    <span class="sec-num">贰</span>
+    <h2>1815，爱丁堡的一个年轻物理学家</h2>
+    <span class="rule"></span>
+  </div>
+  <p>
+    布鲁斯特 1781 年生于苏格兰边境小镇 Jedburgh，父亲是牧师。
+    他终生保持着牧者之子的两种气质：对光的痴迷，和对解释给所有人听的执念。
+    他后来成为十九世纪最多产的光学物理学家之一——写书、讲学、办期刊、改仪器，样样高产。
+  </p>
+  <p>
+    万花筒不是横空出世的灵感，而是他一系列光学发现旁边的一颗果实。
+    1815 年前后，他研究了反射与偏振的关系，发现了今天仍以他命名的<b class="hl">布鲁斯特角</b>：
+    光以某个特定角度入射时，反射光会变成完全偏振光——今天相机前的偏振镜，原理就挂在这个角上。
+    次年，他又在偏振光下观察受力的玻璃，看见原本透明的材料里浮现出彩色条纹：
+    这是<b class="hl2">光弹性</b>现象最早的观察之一，一个世纪后它长成了工程师给桥梁和飞机「验伤」的正式技术。
+  </p>
+  <p>
+    也就在这几年，他反复摆弄平面镜的多次反射，某天忽然想：
+    如果在镜子围成的角里塞进彩色玻璃碎屑，看到的不正是无穷无尽的花纹吗？
+    他做出了第一台万花筒：<b>三面平面镜拼成一根正三棱柱</b>（每个镜夹角 60°），
+    筒的一端是装着彩色碎屑的透明盒，另一端开一个目镜孔。转动手筒，碎屑翻落，图案全非。
+  </p>
+  <ul class="timeline" aria-label="布鲁斯特与万花筒年表">
+    <li><span class="yr">1781</span><span class="ev">生于苏格兰 Jedburgh，牧师之子。</span></li>
+    <li><span class="yr">1815</span><span class="ev">发现<b>布鲁斯特角</b>；同年摆弄多镜反射，构想出万花筒。</span></li>
+    <li><span class="yr">1816</span><span class="ev">偏振光下观察受力玻璃，见到彩色条纹——<b>光弹性</b>的早期观察。</span></li>
+    <li><span class="yr">1817.10.17</span><span class="ev">获英国专利，命名 <b>Kaleidoscope</b>。</span></li>
+    <li><span class="yr">1820s</span><span class="ev">廉价仿制品涌入市场，从爱丁堡传遍欧美客厅。</span></li>
+    <li><span class="yr">1868</span><span class="ev">逝世。此时万花筒已是家喻户晓的寻常物件。</span></li>
+  </ul>
+  <p>
+    布鲁斯特后来还讲过一个更有戏剧性的版本：说他年轻时途经阿勒颇（Aleppo），
+    曾有一位当地商人给他看过一个能变出花纹的「魔盒」，万花筒的种子其实早已埋下。
+    这个回忆<b>从未得到任何实物或旁证的支持</b>，后世科学史家普遍存疑——
+    不过就算没有阿勒颇的滤镜，这件事本身也足够惊奇：
+    一台仪器，专利、命名、量产、风靡全球，全套流程在两年内走完。
+  </p>
+  <div class="tip">
+    <span class="tag">顺带一提</span>
+    布鲁斯特还是那位写下的伽利略、开普勒、牛顿传记（<i>The Martyrs of Science</i>，1841）的人，
+    是维多利亚时代英国科普界最脸熟的面孔之一。万花筒对他而言不是玩物，而是「把光学送给大众」计划里的一件小礼物。
+  </div>
+</section>
+
+<!-- ============ 03 镜子几何 ============ -->
+<section id="geometry">
+  <div class="sec-head">
+    <span class="sec-num">叁</span>
+    <h2>两面镜子，一道几何题</h2>
+    <span class="rule"></span>
+  </div>
+  <p>
+    一台平面镜给你一枚像。两面镜子互照，像生像、像又生像，本来该没完没了——
+    但只要把两镜张开一个角度 <b class="hl">θ</b>，事情就变了：光只能在 θ 张开的这个角域里来回反弹，
+    像的数目立刻变成<b>有限的</b>。这是平面镜成像里最干净的一道题。
+  </p>
+  <div class="formula">
+    当 360° 恰好被 θ 整除时：像数 = 360° ÷ θ − 1
+    <small>90° 夹角 → 3 枚像；60° 夹角 → 5 枚像，连同本体正好铺满一周，无缝无叠</small>
+  </div>
+  <p>
+    万花筒选的就是 <b class="hl2">60°</b>：正三棱柱的每个镜夹角都是 60°，360 ÷ 60 = 6，整除。
+    于是中央那一小片碎屑被「复印」成六个扇区，相邻扇区互为镜像，
+    接缝处像素严格对齐——你看不出任何拼接痕迹，只觉得一整圈花纹天生如此。
+    换成 50° 或 70° 这样的角度，整除不再成立，像会互相重叠、残缺，花纹立刻出现难看的断口。
+    <b>60° 不是审美选择，是数论选择。</b>
+  </p>
+
+  <div class="panel">
+    <div class="explorer">
+      <div class="svg-wrap">
+        <svg id="mirrorSvg" viewBox="0 0 340 340" role="img" aria-label="镜面夹角与成像数目交互示意图"></svg>
+      </div>
+      <div class="ctrl">
+        <div class="row">
+          <label for="theta">镜夹角 θ</label>
+          <input type="range" id="theta" min="20" max="150" step="1" value="60"
+                 aria-label="镜夹角，20 到 150 度">
+        </div>
+        <div class="readout" id="readout" aria-live="polite"></div>
+        <div class="chips" role="group" aria-label="常用角度">
+          <button class="chip" data-t="30" type="button">30°</button>
+          <button class="chip" data-t="45" type="button">45°</button>
+          <button class="chip" data-t="60" type="button">60° 万花筒</button>
+          <button class="chip" data-t="90" type="button">90°</button>
+          <button class="chip" data-t="120" type="button">120°</button>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button class="btn" id="sweep" type="button" style="padding:7px 20px;font-size:13px">▶ 让 θ 慢慢张开</button>
+        </div>
+        <div class="legend">
+          <span><span class="sw" style="background:#ffb454"></span>本体（碎屑）</span>
+          <span><span class="sw" style="background:#57e6c6"></span>各个像</span>
+          <span><span class="sw" style="background:#cfd6ff"></span>镜面（两条射线）</span>
+        </div>
+      </div>
+    </div>
+    <p class="small" style="margin:16px 0 0">
+      注：图中按「展开法」数像——把夹角为 θ 的扇区沿边界不断镜像展开，直到铺满 360°，每一份里各有一枚像。
+      θ 不整除 360 时，展开会在末尾超出或留缝，理论像数只是上限：部分像彼此重叠、或落在镜后看不见，实际数出来总要少几枚。整除时公式最干净。
+    </p>
+  </div>
+</section>
+
+<!-- ============ 04 永不重样 ============ -->
+<section id="infinity">
+  <div class="sec-head">
+    <span class="sec-num">肆</span>
+    <h2>它为什么永远不会重样</h2>
+    <span class="rule"></span>
+  </div>
+  <p>
+    先算一笔账。假设筒里只有 12 片碎屑，哪怕它们彼此完全可辨，排列方式就有
+    <b class="hl">12! = 479,001,600</b> 种——四亿七千多万。
+    摇一筒，碎屑重新落位一次；眼睛再看，光线、角度、深度又无时无处不在变。
+    所有可能组合加在一起，远远超过一个人一辈子能看到的数目。
+    <b>万花筒本质上是一台制造「仅此一次」的机器。</b>
+  </p>
+  <p>
+    更深的一层在于规则与意外的分工：<b class="hl2">反射定律从头到尾一丝不苟地执行，一次例外都没有</b>；
+    而碎屑的位置每一次都是意外。确定的规则加上随机的素材，输出便既有序又常新——
+    这几乎是「生成艺术」最古老的示范，比计算机早了整整一个世纪。
+    一百多年后人们把同样的把戏叫作 generative art，其实不过是给万花筒换了个筒。
+  </p>
+  <p>
+    至于它为什么<span class="hl3">好看</span>：人脑是一台对称探测器。
+    镜面对称的图案会直接触发我们对「秩序」的偏好——我们觉得雪花美、窗上的冰花美、
+    鹦鹉螺的剖面美、星系的旋臂美，都是同一台探测器在发电。
+    万花筒把这种偏爱做成了批量供应。可以说，<b>雪花和万花筒是表亲：一个用冰长出来，一个用镜子长出来。</b>
+  </p>
+  <div class="tip gold">
+    <span class="tag">冷知识</span>
+    「kaleidoscopic」（万花筒般的）在十九世纪成了一个流行形容词，
+    作家们用它形容大都市的流变、人群的热闹与记忆的变幻——一件玩具的词，悄悄变成了整个时代描述「纷繁之美」的词汇。
+  </div>
+</section>
+
+<!-- ============ 05 流变 ============ -->
+<section id="history">
+  <div class="sec-head">
+    <span class="sec-num">伍</span>
+    <h2>从客厅到世界</h2>
+    <span class="rule"></span>
+  </div>
+  <p>
+    专利之后的几年，万花筒走下爱丁堡的工作台，进入欧美各国家的客厅。
+    那个年代没有电子玩具，万花筒既是孩子的玩意儿，也是女士们的「静物」：
+    斜倚在榻上，缓缓转动手筒，看一筒花纹生灭，被视为一种优雅的消遣。
+    很快，伯明翰与伦敦的作坊开始量产廉价版，它成了维多利亚时代最早一批「爆款」商品之一——
+    从贵族客厅到水手口袋，人人有一筒。
+  </p>
+  <p>
+    二十世纪，塑料玩具时代把它做成了几块钱的纪念品，万花筒一度沦为「廉价的同义词」。
+    但故事没有在这里结束：世纪末起，各地的玻璃匠人重新拾起它，
+    以手工吹制镜筒、定制碎仓、调配花色，把万花筒做成「会动的小雕塑」，重新回到收藏与艺术的货架。
+    一件工业爆款绕了一个大圈，以手工艺的身份归来。
+  </p>
+  <p>
+    智能手机时代，无数 app 模拟万花筒，配色比真家伙还多——但真筒里碎屑落下时那声轻响、
+    玻璃边缘的一点折射，app 始终给不了。而万花筒的玩法其实早已散落在别处：
+    灯光秀的旋转棱镜、VJ 的实时镜像、舞台上的 kaleidoscope 视觉、无数作品标题里的那个词……
+    <b class="hl">筒子早拆了，规则还活着。</b>
+  </p>
+</section>
+
+<!-- ============ 06 动手做 ============ -->
+<section id="diy">
+  <div class="sec-head">
+    <span class="sec-num">陆</span>
+    <h2>六步，做一个自己的</h2>
+    <span class="rule"></span>
+  </div>
+  <p>万花筒的门槛低得惊人：不需要玻璃加工，厨房里的材料就够。原理只有一个——三面镜子、六十度、一撮会动的碎片。</p>
+  <div class="diy-grid">
+    <div>
+      <p class="small" style="margin-bottom:12px">材料</p>
+      <div class="mats">
+        <span class="mat">纸筒（保鲜袋芯）</span>
+        <span class="mat">镜面胶带 ×3</span>
+        <span class="mat">彩色玻璃纸</span>
+        <span class="mat">亮片 / 小珠</span>
+        <span class="mat">硫酸纸</span>
+        <span class="mat">胶带 · 皮筋</span>
+        <span class="mat">剪刀</span>
+      </div>
+    </div>
+    <ol class="steps">
+      <li><b>折三棱镜。</b>镜面胶带剪三条等长的条，沿长边对折成三棱柱，反光面朝内，用胶带固定。三条边两两成 60°——这就是全部的光学。</li>
+      <li><b>装漫射屏。</b>纸筒一端蒙一小片硫酸纸，用皮筋箍住。它把刺目的光揉软，花纹才不至于生硬。</li>
+      <li><b>做碎仓。</b>彩色玻璃纸剪成碎片，和亮片、小珠一起夹在两层透明胶片（或两层胶带的光面朝内）之间，四周封边，留一点让它们翻滚的余地。</li>
+      <li><b>组装。</b>三棱镜插入纸筒，碎仓顶在另一端内侧——碎仓离漫射屏越近，花纹越碎越密；离得远，图案越舒展。</li>
+      <li><b>封口留孔。</b>尾端封死，只留一个约铅笔粗细的目镜孔。孔越小，景深越深，花纹越像来自远处。</li>
+      <li><b>看。</b>眼睛凑上小孔，碎仓一端对着窗户或灯，慢慢转，或者轻轻磕一磕。恭喜，你拥有了一台宇宙唯一制造机。</li>
+    </ol>
+  </div>
+  <div class="tip">
+    <span class="tag">进阶</span>
+    把碎仓换成一小瓶密封的彩色水与油，就是「水万花筒」——花纹会缓慢流动、互相吞并，像一座管子里的水族箱。
+  </div>
+  <div class="tip warn">
+    <span class="tag">安全</span>
+    真镜片边缘锋利，给孩子做请用塑料镜面膜，并把所有切口用胶带包死。
+  </div>
+</section>
+
+<!-- ============ 尾声 ============ -->
+<section id="coda" style="padding-bottom:30px">
+  <div class="divider" aria-hidden="true"></div>
+  <div style="padding-top:44px">
+    <p class="coda">
+      万花筒是一节伪装成玩具的哲学课：<br>
+      三面平镜、一撮碎片、一条永不变更的反射定律，<br>
+      就足以长出一座<span class="prism">永不重样的花园</span>。<br><br>
+      美未必昂贵——<span class="big">有时它只需要正确的排列。</span><br><br>
+      下次看见雪花、橱窗倒影、深夜舷窗外的城市灯火，<br>
+      不妨歪一下头：<br>
+      <span class="big">每个人眼睛里，都住着一台万花筒。</span>
+    </p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="notes">
+    <h3>注记</h3>
+    · 本页为单文件网页：所有图像（首屏万花筒、镜面实验图）均由 Canvas / SVG 实时生成，不加载任何外部资源，离线可开。<br>
+    · 史实依据光学史通说：戴维·布鲁斯特（David Brewster，1781–1868），1817 年 10 月 17 日英国专利；布鲁斯特角与光弹性观察见正文；阿勒颇轶事正文已标注存疑。<br>
+    · 像数公式仅对 360°/θ 整除的情形严格成立，θ 不整除时的处理见第叁节注。
+  </div>
+  网页工厂 · 工位 MZ · 2026-12-28<br>
+  <a href="#top">回到筒口 ↑</a>
+</footer>
+
+<script>
+/* ================================================================
+   一、首屏：实时万花筒（60° 三镜系统 · 六重对称）
+   ================================================================ */
+(function () {
+  var canvas = document.getElementById('kaleido');
+  var scope  = document.getElementById('scope');
+  var ctx    = canvas.getContext('2d');
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var N = 6, A = Math.PI * 2 / N;
+  var obj = document.createElement('canvas');          // 离屏「碎屑」原图
+  var PALETTE = ['#ff5fa2','#ffb454','#57e6c6','#7a8cff','#ff8f5f','#c05fff','#5fd0ff','#ffe08a'];
+
+  var W = 0, H = 0, R = 0, dpr = 1;
+  var rot = 0, objRot = 0, vel = 0;
+  var dragging = false, lastX = 0, lastY = 0, moveDist = 0, downTime = 0;
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function pick(arr)  { return arr[(Math.random() * arr.length) | 0]; }
+  function hexA(hex, a) {
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+
+  /* 生成一筒随机碎屑：深色底 + 中央亮核 + 多边形碎片 + 闪粉 */
+  function makeObject() {
+    var S = 1024;
+    obj.width = S; obj.height = S;
+    var o = obj.getContext('2d');
+
+    var bg = o.createRadialGradient(S/2, S/2, 0, S/2, S/2, S * 0.72);
+    bg.addColorStop(0, '#151b3d');
+    bg.addColorStop(0.55, '#0b0f26');
+    bg.addColorStop(1, '#05060f');
+    o.fillStyle = bg;
+    o.fillRect(0, 0, S, S);
+
+    var glow = o.createRadialGradient(S/2, S/2, 0, S/2, S/2, S * 0.3);
+    glow.addColorStop(0, 'rgba(255,240,214,0.34)');
+    glow.addColorStop(1, 'rgba(255,240,214,0)');
+    o.fillStyle = glow;
+    o.beginPath(); o.arc(S/2, S/2, S * 0.3, 0, 7); o.fill();
+
+    var i, k;
+    for (i = 0; i < 7; i++) {                       // 半透明「花瓣」
+      o.save();
+      o.translate(S/2, S/2);
+      o.rotate(rand(0, Math.PI * 2));
+      o.beginPath();
+      o.ellipse(rand(S*0.08, S*0.3), 0, rand(S*0.12, S*0.3), rand(S*0.03, S*0.09), 0, 0, 7);
+      o.fillStyle = hexA(pick(PALETTE), rand(0.08, 0.2));
+      o.fill();
+      o.restore();
+    }
+
+    for (i = 0; i < 85; i++) {                     // 多边形碎片，向中心加密
+      var t = Math.pow(Math.random(), 0.75);
+      var ang = rand(0, Math.PI * 2), dist = t * S * 0.52;
+      var x = S/2 + Math.cos(ang) * dist, y = S/2 + Math.sin(ang) * dist;
+      var size = rand(6, 44) * (1.15 - t * 0.5);
+      var col = pick(PALETTE);
+      o.save();
+      o.translate(x, y);
+      o.rotate(rand(0, Math.PI * 2));
+      o.beginPath();
+      var nv = 3 + ((Math.random() * 4) | 0);
+      for (k = 0; k < nv; k++) {
+        var aa = k / nv * Math.PI * 2, rr = size * rand(0.55, 1.25);
+        var px = Math.cos(aa) * rr, py = Math.sin(aa) * rr;
+        if (k) o.lineTo(px, py); else o.moveTo(px, py);
+      }
+      o.closePath();
+      o.fillStyle = hexA(col, rand(0.35, 0.9));
+      o.fill();
+      if (Math.random() < 0.4) {
+        o.lineWidth = rand(1, 2.5);
+        o.strokeStyle = hexA('#ffffff', rand(0.15, 0.5));
+        o.stroke();
+      }
+      o.restore();
+    }
+
+    for (i = 0; i < 140; i++) {                    // 闪粉
+      var t2 = Math.pow(Math.random(), 0.7), a2 = rand(0, Math.PI * 2), d2 = t2 * S * 0.55;
+      o.beginPath();
+      o.arc(S/2 + Math.cos(a2) * d2, S/2 + Math.sin(a2) * d2, rand(0.8, 2.6), 0, 7);
+      o.fillStyle = hexA(pick(PALETTE), rand(0.4, 0.95));
+      o.fill();
+    }
+  }
+
+  function resize() {
+    var rect = scope.getBoundingClientRect();
+    var s = Math.max(120, Math.min(rect.width, rect.height));
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width  = Math.round(s * dpr);
+    canvas.height = Math.round(s * dpr);
+    canvas.style.width  = s + 'px';
+    canvas.style.height = s + 'px';
+    W = s; H = s; R = s / 2;
+  }
+
+  function render() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.rotate(rot);
+    for (var i = 0; i < N; i++) {
+      ctx.save();
+      ctx.rotate(i * A);
+      if (i % 2) ctx.scale(1, -1);            // 奇数扇区镜像，接缝才咬合
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, R + 2, -A / 2, A / 2);
+      ctx.closePath();
+      ctx.clip();
+      ctx.save();
+      ctx.rotate(objRot);
+      ctx.drawImage(obj, -R, -R, 2 * R, 2 * R);
+      ctx.restore();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  var baseSpin = reduceMotion ? 0 : 0.0011;
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min((now - last) / 16.7, 3);
+    last = now;
+    if (!dragging) {
+      rot += (baseSpin + vel) * dt;
+      vel *= Math.pow(0.94, dt);
+    }
+    if (!reduceMotion) objRot += 0.0007 * dt;
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  function shake() {
+    makeObject();
+    objRot += rand(0.4, 1.1) * (Math.random() < 0.5 ? -1 : 1);
+    vel += 0.055 * (Math.random() < 0.5 ? -1 : 1);
+    scope.classList.add('flash');
+    setTimeout(function () { scope.classList.remove('flash'); }, 550);
+  }
+
+  canvas.addEventListener('pointerdown', function (e) {
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    moveDist = 0; downTime = performance.now();
+    if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    var dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    moveDist += Math.abs(dx) + Math.abs(dy);
+    rot += dx * 0.006;
+    vel = dx * 0.0012;
+  });
+  canvas.addEventListener('pointerup', function () {
+    dragging = false;
+    if (moveDist < 8 && performance.now() - downTime < 500) shake();
+  });
+  canvas.addEventListener('pointercancel', function () { dragging = false; });
+
+  document.getElementById('shake').addEventListener('click', shake);
+  window.addEventListener('resize', resize);
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(scope);
+
+  makeObject();
+  resize();
+  requestAnimationFrame(frame);
+})();
+
+/* ================================================================
+   二、镜面实验：夹角 θ 与像的分布（展开法）
+   ================================================================ */
+(function () {
+  var svg     = document.getElementById('mirrorSvg');
+  var slider  = document.getElementById('theta');
+  var readout = document.getElementById('readout');
+  var NS = 'http://www.w3.org/2000/svg';
+  var CX = 170, CY = 170, RR = 112, MLEN = 148, PR = RR * 0.62;  // 本体所在半径
+  var DEG = Math.PI / 180;
+
+  function el(name, attrs, parent) {
+    var n = document.createElementNS(NS, name);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    (parent || svg).appendChild(n);
+    return n;
+  }
+  function pt(deg, r) {
+    return [CX + r * Math.cos(deg * DEG), CY + r * Math.sin(deg * DEG)];
+  }
+
+  /* 展开法求像：扇区 [0,θ] 沿边界逐次镜像展开，k 份里的碎屑位置 */
+  function copies(theta, phi) {
+    var out = [], k, c;
+    for (k = 1; ; k++) {
+      c = (k % 2 === 0) ? k * theta + phi : k * theta + (theta - phi);
+      if (c >= 360) break;
+      out.push(c);
+    }
+    return out;
+  }
+
+  function draw(theta) {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var phi = theta * 0.42;                       // 本体放在夹角内
+    var cs = copies(theta, phi);
+    var n = 360 / theta;
+    var divides = Math.abs(n - Math.round(n)) < 1e-9;
+    var i, p;
+
+    /* 轨道参考圆（虚线） */
+    el('circle', { cx: CX, cy: CY, r: PR, fill: 'none',
+      stroke: 'rgba(255,255,255,.14)', 'stroke-width': 1, 'stroke-dasharray': '3 5' });
+
+    /* 楔区淡色填充 */
+    var w0 = pt(0, RR * 0.98), w1 = pt(theta, RR * 0.98);
+    var large = theta > 180 ? 1 : 0;
+    el('path', {
+      d: 'M ' + CX + ' ' + CY + ' L ' + w0[0] + ' ' + w0[1] +
+         ' A ' + RR * 0.98 + ' ' + RR * 0.98 + ' 0 ' + large + ' 1 ' + w1[0] + ' ' + w1[1] + ' Z',
+      fill: 'rgba(122,140,255,.07)', stroke: 'none'
+    });
+
+    /* θ 圆弧与标注 */
+    var a0 = pt(0, 40), am = pt(theta / 2, 52), a1 = pt(theta, 40);
+    el('path', {
+      d: 'M ' + a0[0] + ' ' + a0[1] + ' A 40 40 0 ' + (theta > 180 ? 1 : 0) + ' 1 ' + a1[0] + ' ' + a1[1],
+      fill: 'none', stroke: 'rgba(255,180,84,.6)', 'stroke-width': 1.2
+    });
+    var tl = el('text', { x: am[0], y: am[1] + 4, fill: '#ffb454',
+      'font-size': 13, 'text-anchor': 'middle', 'font-family': 'Georgia,serif' });
+    tl.textContent = 'θ=' + theta + '°';
+
+    /* 两条镜面射线（画出长度 MLEN） */
+    [0, theta].forEach(function (ang, idx) {
+      var q = pt(ang, MLEN);
+      el('line', { x1: CX, y1: CY, x2: q[0], y2: q[1],
+        stroke: 'rgba(207,214,255,.28)', 'stroke-width': 7, 'stroke-linecap': 'round' });
+      el('line', { x1: CX, y1: CY, x2: q[0], y2: q[1],
+        stroke: '#cfd6ff', 'stroke-width': 2.2, 'stroke-linecap': 'round' });
+      var lp = pt(ang + (idx === 0 ? -11 : 11), MLEN + 14);
+      var lt = el('text', { x: lp[0], y: lp[1], fill: 'rgba(207,214,255,.75)',
+        'font-size': 11.5, 'text-anchor': 'middle' });
+      lt.textContent = idx === 0 ? '镜面 M₁' : '镜面 M₂';
+    });
+
+    /* 像点 */
+    cs.forEach(function (c, k) {
+      p = pt(c, PR);
+      var hue = (k * 47 + 160) % 360;
+      el('circle', { cx: p[0], cy: p[1], r: 5.5,
+        fill: 'hsl(' + hue + ',80%,64%)', stroke: 'rgba(0,0,0,.4)', 'stroke-width': 1 });
+    });
+
+    /* 本体：琥珀色菱形 */
+    p = pt(phi, PR);
+    el('path', {
+      d: 'M ' + p[0] + ' ' + (p[1] - 8) + ' L ' + (p[0] + 8) + ' ' + p[1] +
+         ' L ' + p[0] + ' ' + (p[1] + 8) + ' L ' + (p[0] - 8) + ' ' + p[1] + ' Z',
+      fill: '#ffb454', stroke: '#7a4a12', 'stroke-width': 1
+    });
+    el('circle', { cx: p[0], cy: p[1], r: 12, fill: 'none',
+      stroke: 'rgba(255,180,84,.35)', 'stroke-width': 1 });
+
+    /* 顶点 */
+    el('circle', { cx: CX, cy: CY, r: 2.5, fill: '#e9e8f4' });
+
+    /* 读数 */
+    var cls = divides ? 'ok' : 'no';
+    var txt = divides
+      ? '整除 ✓ 像数恰为 ' + cs.length + ' 枚，铺满一周'
+      : '不整除：理论像 ' + cs.length + ' 枚为上限，实际可见会更少';
+    readout.innerHTML =
+      '<span>θ = <b>' + theta + '°</b></span>' +
+      '<span>360 ÷ θ = <b>' + (Math.round(n * 100) / 100) + '</b></span>' +
+      '<span class="' + cls + '">' + txt + '</span>';
+  }
+
+  slider.addEventListener('input', function () { draw(+slider.value); });
+  Array.prototype.forEach.call(document.querySelectorAll('.chip'), function (chip) {
+    chip.addEventListener('click', function () {
+      slider.value = chip.getAttribute('data-t');
+      stopSweep();
+      draw(+slider.value);
+    });
+  });
+
+  /* θ 缓慢张开 / 收拢 */
+  var sweeping = false, dir = 1, rafId = 0;
+  var sweepBtn = document.getElementById('sweep');
+  function tick() {
+    if (!sweeping) return;
+    var t = +slider.value + dir * 0.35;
+    if (t >= 150) { t = 150; dir = -1; }
+    if (t <= 20)  { t = 20;  dir = 1; }
+    slider.value = Math.round(t);
+    draw(+slider.value);
+    rafId = requestAnimationFrame(tick);
+  }
+  function stopSweep() {
+    sweeping = false;
+    cancelAnimationFrame(rafId);
+    sweepBtn.textContent = '▶ 让 θ 慢慢张开';
+  }
+  sweepBtn.addEventListener('click', function () {
+    if (sweeping) { stopSweep(); return; }
+    sweeping = true;
+    sweepBtn.textContent = '⏸ 停';
+    rafId = requestAnimationFrame(tick);
+  });
+
+  draw(+slider.value);
+})();
+</script>
+</body>
+</html>

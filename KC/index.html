@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>记忆宫 · 把知识住进地方的两千年</title>
+<meta name="description" content="记忆宫：从西蒙尼德斯的宴会厅到谷歌时代，一部两千年的记诵术小史。附一座可以走进去的六进院落——参观它，或在里面试炼你的位置记忆法。">
+<style>
+:root{
+  --bg:#0b101c;
+  --bg2:#0e1526;
+  --wall:#101828;
+  --line:#2a3450;
+  --line2:#3a4560;
+  --gold:#d9a94f;
+  --gold-soft:rgba(217,169,79,.14);
+  --text:#e9e2d2;
+  --muted:#98a1b6;
+  --red:#b23a2e;
+  --green:#6fbf73;
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",Georgia,serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(1100px 500px at 78% -10%, rgba(217,169,79,.07), transparent 60%),
+    radial-gradient(900px 600px at 8% 30%, rgba(70,90,140,.10), transparent 60%),
+    var(--bg);
+  color:var(--text);
+  font-family:var(--serif);
+  line-height:1.85;
+  overflow-x:hidden;
+}
+::selection{background:rgba(217,169,79,.35)}
+a{color:var(--gold)}
+button{font-family:inherit}
+
+/* ---------- 进度条 ---------- */
+.progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:99;
+  background:linear-gradient(90deg,#8a6a2f,var(--gold),#f0d08a);
+  box-shadow:0 0 8px rgba(217,169,79,.6)}
+
+/* ---------- 按钮 ---------- */
+.btn{
+  display:inline-block;background:transparent;border:1px solid var(--gold);
+  color:var(--gold);padding:.55rem 1.4rem;border-radius:6px;cursor:pointer;
+  letter-spacing:.14em;font-size:.95rem;text-decoration:none;
+  transition:background .25s,color .25s,transform .15s;
+}
+.btn:hover{background:var(--gold-soft)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--gold);color:#191204}
+.btn.primary:hover{background:#e8bd66}
+.btn.ghost{border-color:var(--line2);color:var(--muted)}
+.btn.ghost:hover{border-color:var(--gold);color:var(--gold)}
+.btn[disabled]{opacity:.35;cursor:not-allowed}
+
+/* ---------- 首屏 ---------- */
+.hero{position:relative;min-height:100vh;display:flex;align-items:center;overflow:hidden}
+.motes{position:absolute;inset:0;pointer-events:none}
+.motes span{position:absolute;width:5px;height:5px;border-radius:50%;
+  background:var(--gold);opacity:.5;filter:blur(.5px);
+  animation:floaty 9s ease-in-out infinite}
+.motes span:nth-child(1){left:12%;top:24%;animation-delay:0s}
+.motes span:nth-child(2){left:30%;top:66%;animation-delay:-2.4s;width:3px;height:3px}
+.motes span:nth-child(3){left:55%;top:18%;animation-delay:-4.8s}
+.motes span:nth-child(4){left:72%;top:58%;animation-delay:-1.2s;width:4px;height:4px}
+.motes span:nth-child(5){left:88%;top:32%;animation-delay:-6s;width:3px;height:3px}
+.motes span:nth-child(6){left:44%;top:80%;animation-delay:-3.3s}
+@keyframes floaty{0%,100%{transform:translateY(0);opacity:.15}50%{transform:translateY(-26px);opacity:.65}}
+
+.hero-inner{position:relative;max-width:1080px;margin:0 auto;padding:6rem 1.5rem 8rem;
+  display:flex;align-items:center;justify-content:space-between;gap:3rem;width:100%}
+.hero-kicker{color:var(--muted);letter-spacing:.35em;font-size:.8rem;margin-bottom:1.6rem}
+.hero-lede{max-width:34em;color:#cfc8b6;margin-top:.4rem}
+.hero-latin{color:var(--gold);letter-spacing:.42em;font-size:.85rem;margin-top:1.4rem;opacity:.85}
+.hero-cta{margin-top:2.2rem;display:flex;gap:1rem;flex-wrap:wrap}
+.hero-meta{margin-top:1.6rem;color:var(--muted);font-size:.85rem;letter-spacing:.12em}
+.hero-title-wrap{display:flex;flex-direction:column;align-items:center;gap:1.2rem;flex-shrink:0}
+.hero-title{
+  writing-mode:vertical-rl;font-size:clamp(4.2rem,9vw,7rem);font-weight:700;
+  letter-spacing:.22em;color:#f2e8d0;line-height:1;
+  text-shadow:0 0 34px rgba(217,169,79,.35),0 0 90px rgba(217,169,79,.15);
+}
+.seal{
+  width:58px;height:58px;background:var(--red);color:#f5ead1;border-radius:8px;
+  display:grid;place-items:center;font-size:1.9rem;transform:rotate(-5deg);
+  box-shadow:0 4px 18px rgba(178,58,46,.45), inset 0 0 0 2px rgba(245,234,209,.25);
+}
+.hero-skyline{position:absolute;left:0;right:0;bottom:0;width:100%;height:auto;opacity:.5;pointer-events:none}
+
+/* ---------- 通用节段 ---------- */
+main{position:relative}
+.section{max-width:960px;margin:0 auto;padding:5.5rem 1.5rem}
+.section-label{color:var(--gold);letter-spacing:.4em;font-size:.85rem;margin-bottom:.9rem;
+  display:flex;align-items:center;gap:.9rem}
+.section-label::after{content:"";height:1px;flex:0 0 72px;background:linear-gradient(90deg,var(--gold),transparent)}
+h2{font-size:clamp(1.6rem,3.4vw,2.3rem);font-weight:700;letter-spacing:.06em;margin-bottom:1.6rem;color:#f2e8d0}
+.section p{margin-bottom:1.1rem;color:#d6cfbe}
+.section p.dim{color:var(--muted)}
+
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+.reveal.in{opacity:1;transform:none}
+
+/* 起源 */
+.dropcap::first-letter{float:left;font-size:3.3em;line-height:.9;padding:.08em .12em 0 0;color:var(--gold)}
+.big-quote{
+  margin:2.2rem 0;padding:1.4rem 1.8rem;border-left:3px solid var(--gold);
+  background:linear-gradient(90deg,var(--gold-soft),transparent);
+  font-size:1.15rem;letter-spacing:.05em;color:#f0e6cf;border-radius:0 8px 8px 0;
+}
+.big-quote small{display:block;margin-top:.6rem;color:var(--muted);font-size:.8rem;letter-spacing:.2em}
+
+/* ---------- 宫（交互区） ---------- */
+.palace-wrap{border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,var(--bg2),#0b1120);
+  padding:1.2rem 1.2rem 1.4rem;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.palace-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:.8rem}
+.mode-toggle{display:flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.mt-btn{background:transparent;border:none;color:var(--muted);padding:.5rem 1.6rem;cursor:pointer;
+  letter-spacing:.25em;font-size:.95rem;transition:all .25s}
+.mt-btn.active{background:var(--gold);color:#191204}
+.palace-hint{color:var(--muted);font-size:.85rem;letter-spacing:.06em}
+#palace-svg{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none}
+
+/* 宫殿 SVG 元素 */
+.room-hit{fill:transparent;cursor:pointer}
+#palace-svg:not([data-mode="tour"]) #tour-layer{pointer-events:none}
+.locus{cursor:default}
+#palace-svg[data-mode="place"] .locus{cursor:pointer}
+#palace-svg:not([data-mode="place"]) .locus .halo{animation-play-state:paused;opacity:.35}
+.halo{fill:rgba(217,169,79,.12);transform-box:fill-box;transform-origin:center;animation:pulse 2.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.45;transform:scale(1)}50%{opacity:1;transform:scale(1.45)}}
+.locus .dot{fill:#0b101c;stroke:var(--gold);stroke-width:1.6;transition:fill .2s}
+#palace-svg[data-mode="place"] .locus:hover .dot{fill:var(--gold)}
+.locus .lname{fill:var(--muted);font-size:10.5px;letter-spacing:.15em;opacity:0;transition:opacity .25s;pointer-events:none}
+.locus:hover .lname{opacity:1}
+#palace-svg[data-phase="recall"] .locus:not(.quiz){opacity:.3}
+.locus.quiz .halo{fill:rgba(217,169,79,.3)}
+.locus.quiz .dot{fill:var(--gold)}
+.placed-chip rect{fill:#1b2438;stroke:var(--gold);stroke-width:1;rx:5}
+.placed-chip text{fill:#f0e6cf;font-size:13px;letter-spacing:.08em}
+.placed-chip line{stroke:rgba(217,169,79,.5);stroke-width:1}
+.placed-chip.good rect{stroke:var(--green)}
+.placed-chip.good text{fill:#c9e8cb}
+.placed-chip.bad rect{stroke:#d06a5a}
+.placed-chip.bad text{fill:#eccfc9}
+.placed-chip{cursor:pointer}
+.room-label{fill:#8b93a7;font-size:14px;letter-spacing:.5em}
+
+/* 面板 */
+.panel{margin-top:1.1rem;border-top:1px dashed var(--line2);padding-top:1.1rem;min-height:190px}
+.panel h3{color:var(--gold);letter-spacing:.18em;font-size:1.15rem;margin-bottom:.6rem}
+.panel p{color:#d6cfbe;margin-bottom:.8rem}
+.panel .story-meta{color:var(--muted);font-size:.8rem;letter-spacing:.2em;margin-bottom:.4rem}
+.panel-actions{display:flex;gap:.8rem;flex-wrap:wrap;margin-top:1rem}
+
+.set-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.9rem;margin-top:.6rem}
+.set-card{border:1px solid var(--line2);border-radius:10px;background:rgba(255,255,255,.02);
+  padding:1rem 1.1rem;cursor:pointer;transition:border-color .25s,transform .2s;text-align:left;color:var(--text)}
+.set-card:hover{border-color:var(--gold);transform:translateY(-2px)}
+.set-card .sc-name{color:var(--gold);letter-spacing:.15em;font-size:1.05rem}
+.set-card .sc-hint{color:var(--muted);font-size:.82rem;margin-top:.3rem}
+
+.bank{display:flex;flex-wrap:wrap;gap:.55rem;margin:.8rem 0 1rem}
+.chip{display:inline-block;padding:.38rem .95rem;border:1px solid var(--line2);border-radius:999px;
+  cursor:pointer;color:#d6cfbe;font-size:.95rem;letter-spacing:.06em;transition:all .2s;background:rgba(255,255,255,.02)}
+.chip:hover{border-color:var(--gold);color:var(--gold)}
+.chip.selected{border-color:var(--gold);color:#191204;background:var(--gold);box-shadow:0 0 14px rgba(217,169,79,.45)}
+.place-status{color:var(--muted);font-size:.85rem;letter-spacing:.1em}
+
+.q-head{color:var(--gold);letter-spacing:.18em;font-size:1.02rem;margin-bottom:.3rem}
+.q-text{font-size:1.5rem;letter-spacing:.3em;margin:.4rem 0 1rem;color:#f2e8d0}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.7rem}
+.opt{border:1px solid var(--line2);background:rgba(255,255,255,.02);color:var(--text);
+  padding:.7rem 1rem;border-radius:8px;cursor:pointer;font-size:1rem;letter-spacing:.1em;transition:all .2s;text-align:center}
+.opt:hover:not([disabled]){border-color:var(--gold)}
+.opt.correct{border-color:var(--green);background:rgba(111,191,115,.14);color:#c9e8cb}
+.opt.wrong{border-color:#d06a5a;background:rgba(208,106,90,.12);color:#eccfc9}
+.opt[disabled]{cursor:default}
+.q-fb{margin-top:.9rem;min-height:1.6em;letter-spacing:.08em}
+.q-fb.ok{color:var(--green)}
+.q-fb.no{color:#d06a5a}
+
+.result-score{font-size:2.6rem;color:var(--gold);letter-spacing:.1em;margin:.4rem 0}
+.result-msg{font-size:1.1rem;color:#f0e6cf;margin-bottom:.6rem}
+.result-miss{color:var(--muted);font-size:.9rem}
+
+/* ---------- 年表 ---------- */
+.timeline{list-style:none;position:relative;margin-top:1rem;padding-left:0}
+.timeline::before{content:"";position:absolute;left:7px;top:8px;bottom:8px;width:1px;
+  background:linear-gradient(180deg,transparent,var(--line2) 8%,var(--line2) 92%,transparent)}
+.timeline li{position:relative;padding:0 0 1.9rem 2.4rem}
+.timeline li::before{content:"";position:absolute;left:0;top:.5em;width:15px;height:15px;border-radius:50%;
+  border:2px solid var(--gold);background:var(--bg);box-shadow:0 0 10px rgba(217,169,79,.4)}
+.t-year{color:var(--gold);letter-spacing:.22em;font-size:.85rem;display:block;margin-bottom:.15rem}
+.timeline h3{font-size:1.12rem;color:#f2e8d0;letter-spacing:.06em;margin-bottom:.25rem}
+.timeline p{color:#c9c2b0;font-size:.98rem;margin:0}
+
+/* ---------- 卡片 ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:1.1rem;margin-top:1.4rem}
+.card{border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:0 10px 10px 0;
+  background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,.008));
+  padding:1.2rem 1.3rem;transition:transform .25s,border-color .25s}
+.card:hover{transform:translateY(-3px);border-color:var(--line2);border-left-color:var(--gold)}
+.card h3{color:var(--gold);font-size:1.05rem;letter-spacing:.1em;margin-bottom:.5rem}
+.card p{color:#c9c2b0;font-size:.95rem;margin:0}
+
+/* ---------- 营造步骤 ---------- */
+.steps{list-style:none;counter-reset:st;margin-top:1.2rem}
+.steps li{counter-increment:st;position:relative;padding:0 0 1.5rem 3.4rem}
+.steps li::before{content:counter(st,cjk-ideographic);position:absolute;left:0;top:.05em;
+  width:2.3rem;height:2.3rem;border:1px solid var(--gold);border-radius:50%;
+  display:grid;place-items:center;color:var(--gold);font-size:1rem}
+.steps h3{color:#f2e8d0;font-size:1.08rem;letter-spacing:.08em;margin-bottom:.2rem}
+.steps p{color:#c9c2b0;margin:0;font-size:.98rem}
+
+/* ---------- 页脚 ---------- */
+footer{border-top:1px solid var(--line);margin-top:3rem;padding:3rem 1.5rem 3.4rem;text-align:center}
+footer .fq{color:var(--gold);letter-spacing:.12em;font-size:1.05rem;margin-bottom:1.4rem}
+footer .ref{color:var(--muted);font-size:.82rem;max-width:640px;margin:0 auto .6rem;line-height:1.9}
+footer .colophon{color:#5d6678;font-size:.78rem;letter-spacing:.25em;margin-top:1.6rem}
+
+@media (max-width:760px){
+  .hero-inner{flex-direction:column-reverse;align-items:flex-start;padding-top:4.5rem;gap:1.6rem}
+  .hero-title{writing-mode:horizontal-tb;font-size:3.4rem;letter-spacing:.3em}
+  .hero-title-wrap{flex-direction:row;align-items:center;gap:1.4rem}
+  .section{padding:3.8rem 1.2rem}
+  .palace-head{flex-direction:column;align-items:flex-start}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none;transition:none}
+  .halo,.motes span{animation:none}
+  *{transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<!-- ================= 首屏 ================= -->
+<header class="hero" id="top">
+  <div class="motes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="hero-inner">
+    <div class="hero-text">
+      <p class="hero-kicker">网页工厂 · KC 工位 · 自选主题</p>
+      <p class="hero-latin">ARS MEMORIAE · THE MEMORY PALACE</p>
+      <p class="hero-lede" style="margin-top:1.4rem">把知识住进地方——从西蒙尼德斯的宴会厅，到谷歌时代的注意力荒原，一部两千年的记诵术小史。页中还藏着一座六进院落：可以参观，每间屋子藏着一段历史；也可以试炼，把一组词安放进宫，再凭回想把它们一一寻回。</p>
+      <div class="hero-cta">
+        <a class="btn primary" href="#palace">推门入宫</a>
+        <a class="btn ghost" href="#origin">先听起源</a>
+      </div>
+      <p class="hero-meta">18 处停留点 · 3 组试炼词 · 约 12 分钟漫游</p>
+    </div>
+    <div class="hero-title-wrap">
+      <h1 class="hero-title">记忆宫</h1>
+      <div class="seal" aria-hidden="true">忆</div>
+    </div>
+  </div>
+  <svg class="hero-skyline" viewBox="0 0 1200 170" aria-hidden="true" preserveAspectRatio="xMidYMax slice">
+    <path d="M -40 168 C 60 164 120 150 170 116 C 260 56 400 26 600 26 C 800 26 940 56 1030 116 C 1080 150 1140 164 1240 168"
+      fill="none" stroke="#d9a94f" stroke-width="2" opacity=".55"/>
+    <path d="M 120 168 C 200 160 250 138 300 108 C 380 62 480 44 600 44 C 720 44 820 62 900 108 C 950 138 1000 160 1080 168"
+      fill="none" stroke="#3a4560" stroke-width="1.5" opacity=".8"/>
+    <circle cx="600" cy="26" r="3.5" fill="#d9a94f" opacity=".9"/>
+    <circle cx="330" cy="98" r="2.5" fill="#d9a94f" opacity=".5"/>
+    <circle cx="870" cy="98" r="2.5" fill="#d9a94f" opacity=".5"/>
+  </svg>
+</header>
+
+<main>
+<!-- ================= 起源 ================= -->
+<section class="section reveal" id="origin">
+  <p class="section-label">第一进 · 起源</p>
+  <h2>一场坍塌，发明了一样东西</h2>
+  <p class="dropcap">传说公元前五世纪，希腊诗人西蒙尼德斯受贵族之邀，在厅堂歌诵新诗。唱到一半，他被两位仪表不凡的客人唤到门外。话音未落，屋顶轰然坍塌——宴厅倾覆，宾客尽殁，遗体破碎得无法辨认。没有人知道谁是谁，哀悼无从安放。</p>
+  <p>没人比诗人更懊恼，也没人比诗人更快找到办法：他记得每一个人坐在哪里。他凭心中的座次逐一辨认，让悲伤各归其主。后来人们把这件事记进修辞学课本，并从中提炼出一条原则——</p>
+  <div class="big-quote">
+    地点是记忆的保管人，形象是记忆的钥匙。
+    <small>—— 位置记忆法（method of loci）的第一原理</small>
+  </div>
+  <p>两千年后，认知科学家给这套办法起了学名：位置记忆法。但它的别名从来很多：记忆术、记诵法、心智剧场。核心只有一句话：<strong style="color:var(--gold)">把要记的东西，安放进行走的路线里；回想，不过是重走一遍。</strong></p>
+  <p class="dim">这不是玄学，而是一次视角的转换——人类的大脑本就不是为背诵清单进化的，却是为认路进化的。</p>
+</section>
+
+<!-- ================= 宫 ================= -->
+<section class="section reveal" id="palace">
+  <p class="section-label">第二进 · 入宫</p>
+  <h2>你的宫，你的试炼</h2>
+  <p>这是一座六进院落。参观模式下，点击任意房间，读它藏着的记诵史；试炼模式下，选一组词，把它们安放进宫中的停留点，然后接受回想的考验。布阵时请记住老规矩：<em style="color:var(--gold)">画面越离奇，记越牢。</em></p>
+
+  <div class="palace-wrap">
+    <div class="palace-head">
+      <div class="mode-toggle" role="tablist" aria-label="模式切换">
+        <button class="mt-btn active" id="btn-tour" type="button">参 观</button>
+        <button class="mt-btn" id="btn-game" type="button">试 炼</button>
+      </div>
+      <p class="palace-hint" id="palace-hint">点击任意房间，读它藏着的记诵史。</p>
+    </div>
+
+    <svg id="palace-svg" data-mode="tour" data-phase="setup" viewBox="0 0 1000 600" role="img" aria-label="六进院落式记忆宫殿平面图，含十八处可安放的停留点">
+      <!-- 屋顶 -->
+      <path d="M -20 208 Q 40 152 130 146 L 870 146 Q 960 152 1020 208 L 1020 226 Q 960 172 870 166 L 130 166 Q 40 172 -20 226 Z"
+        fill="#141c30" stroke="#d9a94f" stroke-width="2.2"/>
+      <path d="M -20 226 Q 40 172 130 166 L 870 166 Q 960 172 1020 226" fill="none" stroke="#3a4560" stroke-width="1.5"/>
+      <!-- 院墙 -->
+      <rect x="20" y="226" width="960" height="252" fill="#101828" stroke="#2a3450" stroke-width="1.5"/>
+      <line x1="180" y1="226" x2="180" y2="478" stroke="#232d47" stroke-width="1.5"/>
+      <line x1="340" y1="226" x2="340" y2="478" stroke="#232d47" stroke-width="1.5"/>
+      <line x1="500" y1="226" x2="500" y2="478" stroke="#232d47" stroke-width="1.5"/>
+      <line x1="660" y1="226" x2="660" y2="478" stroke="#232d47" stroke-width="1.5"/>
+      <line x1="820" y1="226" x2="820" y2="478" stroke="#232d47" stroke-width="1.5"/>
+      <!-- 地面 -->
+      <line x1="0" y1="478" x2="1000" y2="478" stroke="#2a3450" stroke-width="2"/>
+      <line x1="40" y1="492" x2="960" y2="492" stroke="#1c2540" stroke-width="1" stroke-dasharray="2 6"/>
+
+      <!-- 房间名 -->
+      <text class="room-label" x="100" y="522" text-anchor="middle">大门</text>
+      <text class="room-label" x="260" y="522" text-anchor="middle">影壁院</text>
+      <text class="room-label" x="420" y="522" text-anchor="middle">正堂</text>
+      <text class="room-label" x="580" y="522" text-anchor="middle">书房</text>
+      <text class="room-label" x="740" y="522" text-anchor="middle">内室</text>
+      <text class="room-label" x="900" y="522" text-anchor="middle">花园</text>
+
+      <!-- 第一进 · 大门 -->
+      <g aria-hidden="true">
+        <rect x="64" y="260" width="72" height="26" rx="3" fill="#0d1322" stroke="#8a744a" stroke-width="1.2"/>
+        <text x="100" y="278" text-anchor="middle" fill="#d9a94f" font-size="14" letter-spacing="2">记忆宫</text>
+        <rect x="58" y="302" width="84" height="148" fill="#0c1220" stroke="#4a5674" stroke-width="1.5"/>
+        <line x1="100" y1="302" x2="100" y2="450" stroke="#4a5674" stroke-width="1.2"/>
+        <g fill="#8a744a">
+          <circle cx="72" cy="324" r="2.5"/><circle cx="86" cy="324" r="2.5"/>
+          <circle cx="114" cy="324" r="2.5"/><circle cx="128" cy="324" r="2.5"/>
+          <circle cx="72" cy="354" r="2.5"/><circle cx="86" cy="354" r="2.5"/>
+          <circle cx="114" cy="354" r="2.5"/><circle cx="128" cy="354" r="2.5"/>
+          <circle cx="72" cy="384" r="2.5"/><circle cx="86" cy="384" r="2.5"/>
+          <circle cx="114" cy="384" r="2.5"/><circle cx="128" cy="384" r="2.5"/>
+          <circle cx="72" cy="414" r="2.5"/><circle cx="86" cy="414" r="2.5"/>
+          <circle cx="114" cy="414" r="2.5"/><circle cx="128" cy="414" r="2.5"/>
+        </g>
+        <rect x="38" y="430" width="20" height="48" rx="4" fill="#121a2c" stroke="#4a5674" stroke-width="1.2"/>
+        <rect x="142" y="430" width="20" height="48" rx="4" fill="#121a2c" stroke="#4a5674" stroke-width="1.2"/>
+      </g>
+
+      <!-- 第二进 · 影壁院 -->
+      <g aria-hidden="true">
+        <rect x="206" y="262" width="108" height="118" rx="4" fill="#0e1526" stroke="#4a5674" stroke-width="1.5"/>
+        <rect x="218" y="274" width="84" height="94" fill="none" stroke="#33405e" stroke-width="1"/>
+        <circle cx="260" cy="321" r="17" fill="none" stroke="#8a744a" stroke-width="1.2"/>
+        <rect x="252" y="313" width="16" height="16" fill="none" stroke="#8a744a" stroke-width="1" transform="rotate(45 260 321)"/>
+        <path d="M 204 428 L 252 428 L 246 462 L 210 462 Z" fill="#0e1526" stroke="#4a5674" stroke-width="1.3"/>
+        <ellipse cx="228" cy="428" rx="24" ry="7" fill="#16233a" stroke="#4a5674" stroke-width="1.3"/>
+        <path d="M 214 428 q 7 -4 14 0 q 7 4 14 0" fill="none" stroke="#33405e" stroke-width="1"/>
+        <path d="M 306 462 L 306 402" stroke="#4a5674" stroke-width="3"/>
+        <circle cx="292" cy="382" r="20" fill="#152238" stroke="#33405e" stroke-width="1.2"/>
+        <circle cx="318" cy="378" r="22" fill="#152238" stroke="#33405e" stroke-width="1.2"/>
+        <circle cx="305" cy="360" r="18" fill="#152238" stroke="#33405e" stroke-width="1.2"/>
+        <g fill="#b23a2e">
+          <circle cx="296" cy="372" r="2.5"/><circle cx="312" cy="388" r="2.5"/>
+          <circle cx="322" cy="368" r="2.5"/><circle cx="302" cy="352" r="2.5"/>
+        </g>
+      </g>
+
+      <!-- 第三进 · 正堂 -->
+      <g aria-hidden="true">
+        <rect x="394" y="258" width="52" height="112" fill="#0e1526" stroke="#4a5674" stroke-width="1.4"/>
+        <path d="M 400 344 L 414 306 L 426 330 L 438 312 L 440 344" fill="none" stroke="#33405e" stroke-width="1.2"/>
+        <line x1="420" y1="370" x2="420" y2="382" stroke="#33405e" stroke-width="1"/>
+        <rect x="378" y="402" width="84" height="12" fill="#121a2c" stroke="#4a5674" stroke-width="1.3"/>
+        <line x1="386" y1="414" x2="386" y2="458" stroke="#4a5674" stroke-width="3"/>
+        <line x1="454" y1="414" x2="454" y2="458" stroke="#4a5674" stroke-width="3"/>
+        <circle cx="420" cy="392" r="8" fill="none" stroke="#8a744a" stroke-width="1.2"/>
+        <rect x="350" y="406" width="6" height="52" fill="#121a2c" stroke="#4a5674" stroke-width="1"/>
+        <circle cx="353" cy="398" r="4" fill="#d9a94f" opacity=".9"/>
+        <rect x="484" y="406" width="6" height="52" fill="#121a2c" stroke="#4a5674" stroke-width="1"/>
+        <circle cx="487" cy="398" r="4" fill="#d9a94f" opacity=".9"/>
+      </g>
+
+      <!-- 第四进 · 书房 -->
+      <g aria-hidden="true">
+        <rect x="536" y="258" width="88" height="68" fill="#0c1220" stroke="#4a5674" stroke-width="1.4"/>
+        <line x1="558" y1="258" x2="558" y2="326" stroke="#33405e" stroke-width="1"/>
+        <line x1="580" y1="258" x2="580" y2="326" stroke="#33405e" stroke-width="1"/>
+        <line x1="602" y1="258" x2="602" y2="326" stroke="#33405e" stroke-width="1"/>
+        <line x1="536" y1="280" x2="624" y2="280" stroke="#33405e" stroke-width="1"/>
+        <line x1="536" y1="302" x2="624" y2="302" stroke="#33405e" stroke-width="1"/>
+        <rect x="534" y="384" width="100" height="10" fill="#121a2c" stroke="#4a5674" stroke-width="1.3"/>
+        <line x1="542" y1="394" x2="542" y2="458" stroke="#4a5674" stroke-width="3"/>
+        <line x1="626" y1="394" x2="626" y2="458" stroke="#4a5674" stroke-width="3"/>
+        <rect x="556" y="372" width="32" height="9" fill="none" stroke="#33405e" stroke-width="1"/>
+        <circle cx="608" cy="376" r="6" fill="none" stroke="#8a744a" stroke-width="1.2"/>
+        <rect x="634" y="296" width="20" height="162" fill="#0e1526" stroke="#4a5674" stroke-width="1.2"/>
+        <line x1="634" y1="336" x2="654" y2="336" stroke="#33405e" stroke-width="1"/>
+        <line x1="634" y1="376" x2="654" y2="376" stroke="#33405e" stroke-width="1"/>
+        <line x1="634" y1="416" x2="654" y2="416" stroke="#33405e" stroke-width="1"/>
+      </g>
+
+      <!-- 第五进 · 内室 -->
+      <g aria-hidden="true">
+        <rect x="686" y="262" width="22" height="92" fill="#0e1526" stroke="#4a5674" stroke-width="1.2"/>
+        <rect x="708" y="256" width="22" height="98" fill="#0e1526" stroke="#4a5674" stroke-width="1.2"/>
+        <rect x="730" y="262" width="22" height="92" fill="#0e1526" stroke="#4a5674" stroke-width="1.2"/>
+        <circle cx="719" cy="300" r="8" fill="none" stroke="#8a744a" stroke-width="1"/>
+        <rect x="698" y="400" width="92" height="22" fill="#121a2c" stroke="#4a5674" stroke-width="1.3"/>
+        <rect x="698" y="366" width="92" height="8" fill="#121a2c" stroke="#4a5674" stroke-width="1.2"/>
+        <line x1="698" y1="374" x2="698" y2="400" stroke="#4a5674" stroke-width="1.5"/>
+        <line x1="790" y1="374" x2="790" y2="400" stroke="#4a5674" stroke-width="1.5"/>
+        <line x1="706" y1="422" x2="706" y2="458" stroke="#4a5674" stroke-width="3"/>
+        <line x1="782" y1="422" x2="782" y2="458" stroke="#4a5674" stroke-width="3"/>
+        <rect x="724" y="390" width="24" height="10" rx="3" fill="none" stroke="#33405e" stroke-width="1"/>
+        <circle cx="778" cy="300" r="18" fill="#101a2e" stroke="#8a744a" stroke-width="1.4"/>
+        <rect x="760" y="340" width="36" height="8" fill="#121a2c" stroke="#4a5674" stroke-width="1.1"/>
+        <line x1="766" y1="348" x2="766" y2="458" stroke="#4a5674" stroke-width="2"/>
+        <line x1="790" y1="348" x2="790" y2="458" stroke="#4a5674" stroke-width="2"/>
+      </g>
+
+      <!-- 第六进 · 花园 -->
+      <g aria-hidden="true">
+        <circle cx="856" cy="344" r="52" fill="none" stroke="#8a744a" stroke-width="2.2"/>
+        <path d="M 830 380 q 10 -14 4 -30 q 12 8 22 2" fill="none" stroke="#33405e" stroke-width="1.2"/>
+        <ellipse cx="930" cy="278" rx="34" ry="14" fill="#12203a" stroke="#4a5674" stroke-width="1.3"/>
+        <path d="M 912 278 q 8 5 16 0 q 8 -5 16 0" fill="none" stroke="#33405e" stroke-width="1"/>
+        <circle cx="944" cy="270" r="4" fill="#8a744a"/>
+        <path d="M 892 462 L 914 400 L 936 462 Z" fill="#121a2c" stroke="#4a5674" stroke-width="1.3"/>
+        <path d="M 928 462 L 946 422 L 964 462 Z" fill="#121a2c" stroke="#4a5674" stroke-width="1.3"/>
+      </g>
+
+      <!-- 停留点（18 处） -->
+      <g id="loci-layer">
+        <g class="locus" data-locus="L0" data-room="0" data-name="门楣" transform="translate(100,294)"><circle class="halo" r="11"/><circle class="dot" r="4.5"/><text class="lname" y="-16" text-anchor="middle">门楣</text><title>大门 · 门楣</title></g>
+        <g class="locus" data-locus="L1" data-room="0" data-name="门钉" transform="translate(66,369)"><circle class="halo" r="11"/><circle class="dot" r="4.5"/><text class="lname" y="-16" text-anchor="middle">门钉</text><title>大门 · 门钉</title></g>
+        <g class="locus" data-locus="L2" data-room="0" data-name="门墩" transform="translate(152,452)"><circle class="halo" r="11"/><circle class="dot" r="4.5"/><text class="lname" y="-16" text-anchor="middle">门墩</text><title>大门 · 门墩</title></g>
+        <g class="locus" data-locus="L3" data-room="1" data-name="影壁" transform="translate(260,290)"><circle class="halo" r="11"/><circle class="dot" r="4.5"/><text class="lname" y="-16" text-anchor="middle">影壁</text><title>影壁院 · 影壁</title></g>
+        <g class="locus" data-locus="L4" data-room="1" data-name="水缸" transform="translate(228,444)"><circle class="halo" r="11"/><circle class="dot" r="4.5"/><text class="lname" y="-16" text-anchor="middle">水缸</text><title>影壁院 · 水缸</title></g>
+        <g class="locus" data-locus="L5" data-room="1" data-name="枣树" transform="translate(322,348)"><circle class="halo" r="11"/><circle class="dot" r="4.5"/><text class="lname" y="-16" text-anchor="middle">枣树</text><title>影壁院 · 枣树</title></g>
+        <g class="locus" data-locus="L6" data-room="2" data-name="中堂" transform="translate(420,284)"><circle class="halo" r="11"/><circle class="dot" r="4.5"/><text class="lname" y="-16" text-anchor="middle">中堂</text><title>正堂 · 中堂</title></g>
+        <g class="locus" data-locus="L7" data-room="2" data-name="供桌" transform="translate(400,432)"><circle class="halo" r="11"/><circle class="dot" r="4.5"/><text class="lname" y="-16" text-anchor="middle">供桌</text><title>正堂 · 供桌</title></g>
+        <g class="locus" data-locus="L8" data-room="2" data-name="烛台" transform="translate(487,430)"><circle class="halo" r="11"/><circle class="dot" r="4.5"/><text class="lname" y="-16" text-anchor="middle">烛台</text><title>正堂 · 烛台</title></g>
+        <g class="locus" data-locus="L9" data-room="3" data-name="窗" transform="translate(580,338)"><circle class="halo" r="11"/><circle class="dot" r="4.5"/><text class="lname" y="-16" text-anchor="middle">窗</text><title>书房 · 窗</title></g>
+        <g class="locus" data-locus="L10" data-room="3" data-name="书案" transform="translate(568,414)"><circle class="halo" r="11"/><circle class="dot" r="4.5"/><text class="lname" y="-16" text-anchor="middle">书案</text><title>书房 · 书案</title></g>
+        <g class="locus" data-locus="L11" data-room="3" data-name="书架" transform="translate(644,316)"><circle class="halo" r="11"/><circle class="dot" r="4.5"/><text class="lname" y="-16" text-anchor="middle">书架</text><title>书房 · 书架</title></g>
+        <g class="locus" data-locus="L12" data-room="4" data-name="屏风" transform="translate(708,282)"><circle class="halo" r="11"/><circle class="dot" r="4.5"/><text class="lname" y="-16" text-anchor="middle">屏风</text><title>内室 · 屏风</title></g>
+        <g class="locus" data-locus="L13" data-room="4" data-name="罗汉床" transform="translate(744,434)"><circle class="halo" r="11"/><circle class="dot" r="4.5"/><text class="lname" y="-16" text-anchor="middle">罗汉床</text><title>内室 · 罗汉床</title></g>
+        <g class="locus" data-locus="L14" data-room="4" data-name="镜台" transform="translate(778,330)"><circle class="halo" r="11"/><circle class="dot" r="4.5"/><text class="lname" y="-16" text-anchor="middle">镜台</text><title>内室 · 镜台</title></g>
+        <g class="locus" data-locus="L15" data-room="5" data-name="月亮门" transform="translate(856,302)"><circle class="halo" r="11"/><circle class="dot" r="4.5"/><text class="lname" y="-16" text-anchor="middle">月亮门</text><title>花园 · 月亮门</title></g>
+        <g class="locus" data-locus="L16" data-room="5" data-name="假山" transform="translate(914,426)"><circle class="halo" r="11"/><circle class="dot" r="4.5"/><text class="lname" y="-16" text-anchor="middle">假山</text><title>花园 · 假山</title></g>
+        <g class="locus" data-locus="L17" data-room="5" data-name="鱼塘" transform="translate(930,300)"><circle class="halo" r="11"/><circle class="dot" r="4.5"/><text class="lname" y="-16" text-anchor="middle">鱼塘</text><title>花园 · 鱼塘</title></g>
+      </g>
+
+      <!-- 已安放的词 -->
+      <g id="placed-layer"></g>
+
+      <!-- 参观模式点击热区 -->
+      <g id="tour-layer">
+        <rect class="room-hit" data-room="0" x="20" y="146" width="160" height="380"/>
+        <rect class="room-hit" data-room="1" x="180" y="146" width="160" height="380"/>
+        <rect class="room-hit" data-room="2" x="340" y="146" width="160" height="380"/>
+        <rect class="room-hit" data-room="3" x="500" y="146" width="160" height="380"/>
+        <rect class="room-hit" data-room="4" x="660" y="146" width="160" height="380"/>
+        <rect class="room-hit" data-room="5" x="820" y="146" width="160" height="380"/>
+      </g>
+    </svg>
+
+    <div class="panel" id="panel" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ================= 年表 ================= -->
+<section class="section reveal" id="history">
+  <p class="section-label">第三进 · 流变</p>
+  <h2>一条两千年的暗线</h2>
+  <ol class="timeline">
+    <li><span class="t-year">前 5 世纪</span><h3>西蒙尼德斯的坍塌</h3><p>宴会厅倾覆，诗人凭座次辨认遇难者。"地点"第一次被证明是记忆的保管人。</p></li>
+    <li><span class="t-year">约前 80 年</span><h3>《Ad Herennium》</h3><p>一部旧题西塞罗的拉丁修辞手册，把记忆写成可修的手艺：鲜明形象加有序地点，成为罗马演说家的必修课。</p></li>
+    <li><span class="t-year">中世纪</span><h3>ars memoriae</h3><p>记忆被奉为"通天之梯"。修院与大学把意象层层编码，从感官攀向义理，布道与辩经皆赖以成诵。</p></li>
+    <li><span class="t-year">13 世纪</span><h3>卢尔的组合轮</h3><p>卢尔（Ramon Llull）把记忆做成可旋转的轮盘，让概念如齿轮咬合——记忆术向"组合机"迈出一步。</p></li>
+    <li><span class="t-year">16 世纪</span><h3>卡米罗的记忆剧场</h3><p>为法国宫廷建造的木制"世界剧场"：七艺分层陈列，走一圈剧场，便走完一个世界。</p></li>
+    <li><span class="t-year">1582 年</span><h3>布鲁诺《影子观念》</h3><p>记忆轮与无限宇宙纠缠在一起。十七年后他被烧死在罗马鲜花广场，记忆术却随他的书幸存。</p></li>
+    <li><span class="t-year">1966 年</span><h3>耶茨《记忆的艺术》</h3><p>弗朗西丝·耶茨以一本书照亮两千年的暗线，"记忆宫殿"重返公众视野。</p></li>
+    <li><span class="t-year">1991 年</span><h3>首届世界记忆锦标赛</h3><p>旧技艺变成新运动：数分钟记诵数百位数字、几十副扑克牌，"心智运动员"登场。</p></li>
+    <li><span class="t-year">2011 年</span><h3>谷歌效应</h3><p>斯帕罗（Sparrow）的实验：当信息触手可及，人记住的更多是"去哪儿找"。记忆开始外包。</p></li>
+    <li><span class="t-year">2014 年</span><h3>诺贝尔生理学或医学奖</h3><p>位置细胞与网格细胞的发现者获奖——大脑深处，本就画着一张地图。</p></li>
+  </ol>
+</section>
+
+<!-- ================= 格物 ================= -->
+<section class="section reveal" id="why">
+  <p class="section-label">第四进 · 格物</p>
+  <h2>宫为何物</h2>
+  <p class="dim">位置记忆法不神秘，它只是顺着大脑的纹理推了一把。</p>
+  <div class="cards">
+    <article class="card"><h3>大脑本就更会记"在哪"</h3><p>海马体的位置细胞与内嗅皮层的网格细胞，为大脑画出了空间地图，2014 年获诺贝尔奖。把词安放进空间，等于搭上这班顺风车。</p></article>
+    <article class="card"><h3>出租车司机的大脑</h3><p>伦敦的士司机要背下数万条街道（"The Knowledge"）。影像研究显示，他们的海马体后部更大。用进废退，宫亦如是。</p></article>
+    <article class="card"><h3>荒诞即深刻</h3><p>你越能把"牛奶"想成"一只丹顶鹤在影壁上挤奶"，它就越难忘。生成、夸张、动态——都是给记忆上漆。</p></article>
+    <article class="card"><h3>清单只有七项，宫殿没有上限</h3><p>短期记忆的"7±2"（米勒，1956）是窄门；而一座宫可以放上百个停留点。位置记忆法，是把窄路搬进旷野。</p></article>
+    <article class="card"><h3>东方的回声</h3><p>《汤头歌诀》把数百张药方编成押韵的歌，珠算有口诀，孩童背《千字文》认字——韵律与次序，同样是"地方"。</p></article>
+    <article class="card"><h3>外包时代的反向下沉</h3><p>谷歌效应说，我们越查越不记。记忆宫是相反的动作：把外面的世界，搬进心里的屋子。查得到的是信息，住得下的才是记忆。</p></article>
+  </div>
+</section>
+
+<!-- ================= 营造 ================= -->
+<section class="section reveal" id="build">
+  <p class="section-label">第五进 · 营造</p>
+  <h2>动手，造你自己的宫</h2>
+  <ol class="steps">
+    <li><h3>选一条熟路</h3><p>家、通勤线、常去的公园。八到十二个"停留点"即可，顺序必须固定——路一旦变，记忆就迷路。</p></li>
+    <li><h3>把信息变成画面</h3><p>具体的、夸张的、动的、带情绪的。抽象词先翻译成画面：自由 → 挣脱锁链的白鸽；正义 → 举着发光天平的猫头鹰。</p></li>
+    <li><h3>逐一安放</h3><p>沿路走一遍，把每个画面"放"在停留点上。越离谱越牢固：牛奶在跳舞，钥匙在燃烧，雨伞在开花。</p></li>
+    <li><h3>回头巡检</h3><p>当天、次日、一周后，各重走一遍。每次重走，路就宽一分；路宽了，房子自然记住。</p></li>
+    <li><h3>多造几座</h3><p>给不同领域的知识各造一座宫，别混住。宫与宫之间，留一条河。</p></li>
+  </ol>
+  <div class="big-quote">宫成之后你会发现：想不起的从来不是东西，而是路。<small>—— 致每一位准备造宫的读者</small></div>
+  <div class="panel-actions" style="margin-top:1.4rem">
+    <a class="btn primary" href="#palace">去宫里试炼 →</a>
+  </div>
+</section>
+</main>
+
+<!-- ================= 页脚 ================= -->
+<footer>
+  <p class="fq">"地点是记忆的保管人，形象是记忆的钥匙。"</p>
+  <p class="ref">本页内容参考：Frances Yates, <em>The Art of Memory</em> (1966)；《Ad Herennium》；E. Maguire et al., PNAS (2000)；B. Sparrow et al. (2011)；2014 年诺贝尔生理学或医学奖相关综述。传说与年代取通行说法，细节以原典为准。</p>
+  <p class="ref">本页自包含（无外部资源、无追踪），可离线打开。</p>
+  <p class="colophon">网页工厂 · KC 工位 · 二〇二六年冬</p>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(s){ return document.querySelector(s); };
+
+  /* ---------- 数据 ---------- */
+  var ROOMS = [
+    { name:"大门", title:"一场坍塌",
+      story:"公元前五世纪，希腊诗人西蒙尼德斯受贵族之邀在厅堂歌诵。唱到一半，他被两位客人唤到门外，屋顶随即轰然坍塌。遗体破碎得无法辨认，诗人却记得每一个人坐在哪里——他凭心中的座次逐一辨认，让哀悼各归其主。从这一夜起，\"地点\"成了记忆的保管人。" },
+    { name:"影壁院", title:"第一部手册",
+      story:"约公元前八十年，一部旧题西塞罗的拉丁文修辞手册《Ad Herennium》把记忆写成了一套可修的手艺：形象要鲜明甚至荒诞，地点要分明且有次序。此后两千年，演说者进宫之前，先背地图——宫是假的，路是真的。" },
+    { name:"正堂", title:"中世纪的阶梯",
+      story:"中世纪把记忆奉为通向上的阶梯。修院与大学里的学者把经文与意象层层编码，从感官攀向义理；辩士们口若悬河，靠的不是天赋，而是一间间精心陈设的\"记忆剧场\"。先登堂，后入室；先成诵，后理解。" },
+    { name:"书房", title:"轮盘与剧场",
+      story:"十三世纪，卢尔把记忆做成可旋转的轮盘，让概念如齿轮般组合；文艺复兴时，卡米罗为法国宫廷建造了一座真正的\"记忆剧场\"，七艺分层陈列，走一圈便走完一个世界。到了布鲁诺，记忆轮与无限宇宙纠缠在一起——他于一六〇〇年被烧死在罗马鲜花广场，记忆术却随他的书流传下来。" },
+    { name:"内室", title:"被重新点亮的暗线",
+      story:"一九六六年，弗朗西丝·耶茨出版《记忆的艺术》，把这条从西蒙尼德斯到布鲁诺的暗线重新照亮。我们才恍然大悟：记忆术不是巫术，而是一门被遗忘的建筑学——建造的不是房屋，而是回想的路。" },
+    { name:"花园", title:"旧技艺的新赛场",
+      story:"一九九十一年起，世界记忆锦标赛年年开擂：选手以宫中之法，在数分钟内记诵数百位随机数字、几十副扑克牌。如今谷歌效应说我们越查越不记，记忆宫便更像一座反向下沉的井——外物愈丰，内心的宫殿愈需常扫。" }
+  ];
+
+  var SETS = [
+    { name:"购物清单", hint:"十件寻常物 · 适合练手",
+      words:["牛奶","钥匙","香蕉","电池","雨伞","毛巾","蜡烛","邮票","核桃","风铃"] },
+    { name:"梦中物", hint:"八幅奇景 · 难度适中",
+      words:["丹顶鹤","火山","钢琴","水母","骆驼","摩天轮","风车","苔原"] },
+    { name:"抽象词", hint:"八个概念 · 高阶修行",
+      words:["自由","正义","时间","孤独","希望","恐惧","永恒","瞬间"] }
+  ];
+
+  /* ---------- 状态 ---------- */
+  var mode = "tour";          // tour | game
+  var phase = "setup";        // setup | place | recall | result
+  var tourRoom = 0;
+  var setIdx = 0;
+  var placed = {};            // locusId -> word
+  var selected = null;
+  var quiz = null;            // {list:[[locusId,word]...], i, score, wrong:Set-like}
+  var missed = [];
+  var answered = false;
+
+  var svg = $("#palace-svg");
+  var panel = $("#panel");
+  var hint = $("#palace-hint");
+  var btnTour = $("#btn-tour");
+  var btnGame = $("#btn-game");
+  var lociEls = Array.prototype.slice.call(svg.querySelectorAll(".locus"));
+  var locusInfo = {};
+  lociEls.forEach(function(el){
+    locusInfo[el.getAttribute("data-locus")] = {
+      idx: parseInt(el.getAttribute("data-room"),10),
+      name: el.getAttribute("data-name"),
+      el: el
+    };
+  });
+  var placedLayer = $("#placed-layer");
+
+  /* ---------- 工具 ---------- */
+  function shuffle(a){
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function esc(s){
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  /* ---------- 渲染：参观 ---------- */
+  function renderTour(){
+    var r = ROOMS[tourRoom];
+    hint.textContent = "点击任意房间，读它藏着的记诵史。";
+    panel.innerHTML =
+      '<p class="story-meta">第 ' + "一二三四五六".charAt(tourRoom) + " 进 · " + esc(r.name) + '</p>' +
+      '<h3>' + esc(r.title) + '</h3>' +
+      '<p>' + esc(r.story) + '</p>' +
+      '<div class="panel-actions">' +
+        '<button class="btn ghost" id="tour-next" type="button">下一间 →</button>' +
+        '<button class="btn" id="tour-game" type="button">去试炼</button>' +
+      '</div>';
+    $("#tour-next").addEventListener("click", function(){
+      tourRoom = (tourRoom + 1) % ROOMS.length; renderTour();
+    });
+    $("#tour-game").addEventListener("click", function(){ setMode("game"); });
+  }
+
+  /* ---------- 渲染：游戏 ---------- */
+  function setHint(){
+    if (phase === "setup") hint.textContent = "选一组词，开始布阵。";
+    else if (phase === "place") hint.textContent = "点一个词，再点宫中金光处安放；点已安放的词可取下。越离奇，越牢固。";
+    else if (phase === "recall") hint.textContent = "回想：此处何物？";
+    else hint.textContent = "试炼结束。";
+  }
+
+  function renderSetup(){
+    setHint();
+    var cards = SETS.map(function(s, i){
+      return '<button class="set-card" data-set="' + i + '" type="button">' +
+        '<span class="sc-name">' + esc(s.name) + '</span>' +
+        '<span class="sc-hint">' + esc(s.hint) + ' · ' + s.words.length + ' 词</span></button>';
+    }).join("");
+    panel.innerHTML =
+      '<h3>选择一组试炼词</h3>' +
+      '<p>选好后，把每个词安放到宫中的停留点，再接受回想考验。</p>' +
+      '<div class="set-cards">' + cards + '</div>';
+    Array.prototype.forEach.call(panel.querySelectorAll(".set-card"), function(b){
+      b.addEventListener("click", function(){
+        setIdx = parseInt(b.getAttribute("data-set"), 10);
+        resetPlacements();
+        phase = "place";
+        renderGame();
+      });
+    });
+  }
+
+  function renderPlace(){
+    setHint();
+    var words = SETS[setIdx].words;
+    var placedWords = Object.keys(placed).map(function(k){ return placed[k]; });
+    var rest = words.filter(function(w){ return placedWords.indexOf(w) === -1; });
+    var bank = rest.map(function(w){
+      return '<button class="chip' + (selected === w ? " selected" : "") + '" data-word="' + esc(w) + '" type="button">' + esc(w) + '</button>';
+    }).join("");
+    if (!rest.length) bank = '<span class="place-status">诸词已尽数入宫。可以考校了。</span>';
+    var canTest = placedWords.length > 0;
+    panel.innerHTML =
+      '<h3>布阵 · ' + esc(SETS[setIdx].name) + '</h3>' +
+      '<p>已布阵 ' + placedWords.length + ' / ' + words.length +
+        (selected ? ' · 手中持「' + esc(selected) + '」，点金光处安放' : ' · 点选一词，再点宫中停留点') + '</p>' +
+      '<div class="bank">' + bank + '</div>' +
+      '<div class="panel-actions">' +
+        '<button class="btn primary" id="go-test" type="button"' + (canTest ? "" : " disabled") + '>考我</button>' +
+        '<button class="btn ghost" id="clear-all" type="button">清空重来</button>' +
+        '<button class="btn ghost" id="back-setup" type="button">换一组</button>' +
+      '</div>';
+    Array.prototype.forEach.call(panel.querySelectorAll(".chip"), function(c){
+      c.addEventListener("click", function(){
+        var w = c.getAttribute("data-word");
+        selected = (selected === w) ? null : w;
+        renderPlace();
+      });
+    });
+    $("#go-test").addEventListener("click", function(){ startRecall(); });
+    $("#clear-all").addEventListener("click", function(){ resetPlacements(); renderGame(); });
+    $("#back-setup").addEventListener("click", function(){ phase = "setup"; renderGame(); });
+  }
+
+  function renderRecall(){
+    setHint();
+    var entry = quiz.list[quiz.i];
+    var locusId = entry[0], word = entry[1];
+    var info = locusInfo[locusId];
+    var roomName = ROOMS[info.idx].name;
+    var pool = SETS[setIdx].words.filter(function(w){ return w !== word; });
+    var opts = shuffle([word].concat(shuffle(pool).slice(0, 3)));
+    // 高亮当前停留点
+    lociEls.forEach(function(el){ el.classList.remove("quiz"); });
+    info.el.classList.add("quiz");
+    var optHtml = opts.map(function(o){
+      return '<button class="opt" data-opt="' + esc(o) + '" type="button">' + esc(o) + '</button>';
+    }).join("");
+    panel.innerHTML =
+      '<p class="q-head">第 ' + (quiz.i + 1) + ' / ' + quiz.list.length + ' 问 · ' + esc(roomName) + ' · ' + esc(info.name) + '</p>' +
+      '<p class="q-text">此处何物？</p>' +
+      '<div class="opts">' + optHtml + '</div>' +
+      '<p class="q-fb" id="q-fb"></p>';
+    answered = false;
+    Array.prototype.forEach.call(panel.querySelectorAll(".opt"), function(b){
+      b.addEventListener("click", function(){ onAnswer(b, word); });
+    });
+  }
+
+  function onAnswer(btn, word){
+    if (answered) return;
+    answered = true;
+    var pick = btn.getAttribute("data-opt");
+    var ok = (pick === word);
+    var entry = quiz.list[quiz.i];
+    var locusId = entry[0];
+    Array.prototype.forEach.call(panel.querySelectorAll(".opt"), function(b){
+      b.disabled = true;
+      var o = b.getAttribute("data-opt");
+      if (o === word) b.classList.add("correct");
+      else if (b === btn && !ok) b.classList.add("wrong");
+    });
+    var fb = $("#q-fb");
+    if (ok){
+      quiz.score++;
+      fb.textContent = "✓ 记住了。";
+      fb.className = "q-fb ok";
+      revealChip(locusId, word, "good");
+    } else {
+      missed.push(word);
+      fb.textContent = "✗ 是「" + word + "」。走神了？";
+      fb.className = "q-fb no";
+      revealChip(locusId, word, "bad");
+    }
+    setTimeout(function(){
+      lociEls.forEach(function(el){ el.classList.remove("quiz"); });
+      quiz.i++;
+      if (quiz.i >= quiz.list.length){ phase = "result"; renderResult(); }
+      else renderRecall();
+    }, 1100);
+  }
+
+  function revealChip(locusId, word, kind){
+    var info = locusInfo[locusId];
+    var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", "placed-chip " + kind);
+    g.setAttribute("transform", "translate(" + info.el.getAttribute("transform").match(/translate\(([^)]+)\)/)[1] + ")");
+    var w = word.length * 14 + 18;
+    var rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    rect.setAttribute("x", -w / 2); rect.setAttribute("y", -40);
+    rect.setAttribute("width", w); rect.setAttribute("height", 22); rect.setAttribute("rx", 5);
+    var line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1", 0); line.setAttribute("y1", -18);
+    line.setAttribute("x2", 0); line.setAttribute("y2", -8);
+    var text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    text.setAttribute("y", -24); text.setAttribute("text-anchor", "middle");
+    text.textContent = word;
+    g.appendChild(rect); g.appendChild(line); g.appendChild(text);
+    placedLayer.appendChild(g);
+  }
+
+  function renderResult(){
+    setHint();
+    var n = quiz.list.length, s = quiz.score;
+    var pct = n ? s / n : 0;
+    var msg;
+    if (pct === 1) msg = "满堂生辉！你已深得宫中三昧。";
+    else if (pct >= 0.75) msg = "炉火纯青——再巡两遍回廊，便可出师。";
+    else if (pct >= 0.5) msg = "记忆如园中小径，荒草尚多；常来走，自会平坦。";
+    else msg = "宫门虽闭，勤者自开。西蒙尼德斯也是从一场坍塌学起的。";
+    panel.innerHTML =
+      '<h3>试炼结果</h3>' +
+      '<p class="result-score">' + s + ' / ' + n + '</p>' +
+      '<p class="result-msg">' + esc(msg) + '</p>' +
+      (missed.length ? '<p class="result-miss">漏掉的：' + esc(missed.join("、")) + '</p>' : '') +
+      '<div class="panel-actions">' +
+        '<button class="btn primary" id="again" type="button">再来一次</button>' +
+        '<button class="btn ghost" id="switch-set" type="button">换一组</button>' +
+        '<button class="btn ghost" id="to-tour" type="button">回宫参观</button>' +
+      '</div>';
+    $("#again").addEventListener("click", function(){ resetPlacements(); phase = "place"; renderGame(); });
+    $("#switch-set").addEventListener("click", function(){ phase = "setup"; renderGame(); });
+    $("#to-tour").addEventListener("click", function(){ setMode("tour"); });
+  }
+
+  function renderGame(){
+    svg.setAttribute("data-phase", phase);
+    if (phase === "setup") renderSetup();
+    else if (phase === "place") renderPlace();
+    else if (phase === "recall") renderRecall();
+    else renderResult();
+    renderPlaced();
+  }
+
+  /* ---------- 安放（place） ---------- */
+  function onLocusClick(el){
+    if (mode !== "game" || phase !== "place") return;
+    var id = el.getAttribute("data-locus");
+    if (selected){
+      placed[id] = selected;   // 若已有词，直接替换（旧词自动回词囊）
+      selected = null;
+    } else if (placed[id]){
+      delete placed[id];
+    }
+    renderPlace();
+    renderPlaced();
+  }
+
+  function renderPlaced(){
+    while (placedLayer.firstChild) placedLayer.removeChild(placedLayer.firstChild);
+    if (mode !== "game" || phase !== "place") return;
+    Object.keys(placed).forEach(function(id){
+      var word = placed[id];
+      var info = locusInfo[id];
+      var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.setAttribute("class", "placed-chip");
+      g.setAttribute("transform", info.el.getAttribute("transform"));
+      g.style.cursor = "pointer";
+      var w = word.length * 14 + 18;
+      var rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      rect.setAttribute("x", -w / 2); rect.setAttribute("y", -40);
+      rect.setAttribute("width", w); rect.setAttribute("height", 22); rect.setAttribute("rx", 5);
+      var line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", 0); line.setAttribute("y1", -18);
+      line.setAttribute("x2", 0); line.setAttribute("y2", -8);
+      var text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      text.setAttribute("y", -24); text.setAttribute("text-anchor", "middle");
+      text.textContent = word;
+      var title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+      title.textContent = "点按取下「" + word + "」";
+      g.appendChild(title); g.appendChild(rect); g.appendChild(line); g.appendChild(text);
+      g.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        if (mode === "game" && phase === "place"){
+          delete placed[id];
+          renderPlace(); renderPlaced();
+        }
+      });
+      placedLayer.appendChild(g);
+    });
+  }
+
+  function resetPlacements(){
+    placed = {}; selected = null; quiz = null; missed = []; answered = false;
+    lociEls.forEach(function(el){ el.classList.remove("quiz"); });
+    renderPlaced();
+  }
+
+  function startRecall(){
+    var entries = Object.keys(placed).map(function(id){ return [id, placed[id]]; });
+    entries.sort(function(a, b){ return locusInfo[a[0]].idx - locusInfo[b[0]].idx; });
+    quiz = { list: entries, i: 0, score: 0 };
+    missed = []; answered = false;
+    phase = "recall";
+    renderGame();
+  }
+
+  /* ---------- 模式切换 ---------- */
+  function setMode(m){
+    mode = m;
+    svg.setAttribute("data-mode", m);
+    btnTour.classList.toggle("active", m === "tour");
+    btnGame.classList.toggle("active", m === "game");
+    if (m === "tour"){
+      svg.setAttribute("data-phase", "setup");
+      renderTour();
+    } else {
+      if (phase === "setup") renderSetup();
+      else renderGame();
+    }
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  btnTour.addEventListener("click", function(){ setMode("tour"); });
+  btnGame.addEventListener("click", function(){ setMode("game"); });
+
+  lociEls.forEach(function(el){
+    el.addEventListener("click", function(ev){ ev.stopPropagation(); onLocusClick(el); });
+  });
+  Array.prototype.forEach.call(svg.querySelectorAll(".room-hit"), function(r){
+    r.addEventListener("click", function(){
+      if (mode !== "tour") return;
+      tourRoom = parseInt(r.getAttribute("data-room"), 10);
+      renderTour();
+    });
+  });
+  /* ---------- 进度条 ---------- */
+  var progress = $("#progress");
+  function onScroll(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    progress.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + "%";
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  /* ---------- 滚动显现 ---------- */
+  if ("IntersectionObserver" in window){
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.08 });
+    Array.prototype.forEach.call(document.querySelectorAll(".reveal"), function(el){ io.observe(el); });
+  } else {
+    Array.prototype.forEach.call(document.querySelectorAll(".reveal"), function(el){ el.classList.add("in"); });
+  }
+
+  /* ---------- 启动 ---------- */
+  renderTour();
+})();
+</script>
+</body>
+</html>

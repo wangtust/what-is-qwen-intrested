@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>咖啡不苦：五杯咖啡里的人间</title>
+<meta name="description" content="从埃塞俄比亚的山羊到伦敦的交易所、巴黎的咖啡馆、维也纳的下午——五杯咖啡，一部被喝下去的世界史。单文件网页，无外部资源。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E%E2%98%95%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --paper:#f7f0e2;
+    --paper-deep:#efe4cd;
+    --ink:#33241a;
+    --ink-soft:#5c4632;
+    --coffee:#6f4e37;
+    --caramel:#a3714b;
+    --crema:#c9a06a;
+    --line:#dcc9a6;
+    --seal:#b3402a;
+    --dark-bg:#211710;
+    --dark-ink:#ead9c2;
+    --serif:"Noto Serif SC","Songti SC","STSong","SimSun",Georgia,serif;
+    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--serif);
+    line-height:1.9;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  /* 纸纹颗粒 */
+  .grain{
+    position:fixed;inset:0;z-index:99;pointer-events:none;opacity:.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  /* 阅读进度 = 咖啡液面 */
+  .progress{
+    position:fixed;top:0;left:0;height:3px;width:0;z-index:120;
+    background:linear-gradient(90deg,var(--coffee),var(--crema));
+  }
+  ::selection{background:var(--crema);color:var(--ink)}
+
+  /* ============ 卷首 ============ */
+  .hero{
+    min-height:92vh;
+    display:flex;align-items:center;justify-content:center;
+    text-align:center;position:relative;
+    padding:4.5rem 1.25rem 3rem;
+    background:
+      radial-gradient(1200px 500px at 50% -10%, #fdf8ec 0%, transparent 60%),
+      var(--paper);
+  }
+  .hero-ring{
+    position:absolute;border-radius:50%;
+    border:5px solid rgba(111,78,55,.10);
+    filter:blur(.5px);pointer-events:none;
+  }
+  .hero-ring.r1{width:220px;height:220px;top:8%;left:-70px}
+  .hero-ring.r2{width:120px;height:120px;bottom:14%;right:-30px;border-width:3px}
+  .hero-ring.r3{width:60px;height:60px;top:20%;right:12%;border-width:2px;opacity:.6}
+  .hero-kicker{
+    font-family:var(--sans);font-size:.8rem;letter-spacing:.5em;
+    color:var(--caramel);text-indent:.5em;margin-bottom:1.6rem;
+  }
+  .hero h1{
+    font-size:clamp(3rem,10vw,5.5rem);
+    letter-spacing:.18em;text-indent:.18em;
+    font-weight:700;line-height:1.2;
+    background:linear-gradient(175deg,#4a3020 20%,#8a5a34 80%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .hero-sub{
+    margin-top:.9rem;font-size:clamp(1rem,2.6vw,1.25rem);
+    color:var(--ink-soft);letter-spacing:.14em;
+  }
+  .hero-lede{
+    max-width:34rem;margin:2.2rem auto 0;
+    font-size:.98rem;color:var(--ink-soft);text-align:justify;
+  }
+  .hero-meta{
+    margin-top:1.6rem;font-family:var(--sans);font-size:.78rem;
+    color:var(--caramel);letter-spacing:.2em;
+  }
+  .hero-cup{margin:2.4rem auto 0;display:block}
+  .steam path{
+    stroke:#b08d64;stroke-width:2.6;fill:none;stroke-linecap:round;
+    animation:steam 3.2s ease-in-out infinite;
+    transform-origin:center bottom;
+  }
+  .steam path:nth-child(2){animation-delay:1.05s}
+  .steam path:nth-child(3){animation-delay:2.1s}
+  @keyframes steam{
+    0%{transform:translateY(7px);opacity:0}
+    35%{opacity:.85}
+    100%{transform:translateY(-11px);opacity:0}
+  }
+  .scroll-hint{
+    display:inline-block;margin-top:2.2rem;text-decoration:none;
+    font-family:var(--sans);font-size:.85rem;letter-spacing:.3em;color:var(--coffee);
+    border-bottom:1px dashed var(--caramel);padding-bottom:.2em;
+    animation:bob 2.4s ease-in-out infinite;
+  }
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+
+  /* ============ 顶栏导航 ============ */
+  .topnav{
+    position:sticky;top:0;z-index:100;
+    background:rgba(247,240,226,.93);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .topnav-inner{
+    max-width:64rem;margin:0 auto;display:flex;gap:.35rem;
+    overflow-x:auto;padding:.55rem 1rem;scrollbar-width:none;
+  }
+  .topnav-inner::-webkit-scrollbar{display:none}
+  .topnav a{
+    white-space:nowrap;text-decoration:none;color:var(--ink-soft);
+    font-family:var(--sans);font-size:.85rem;
+    padding:.32em .85em;border-radius:999px;
+    transition:background .25s,color .25s;
+  }
+  .topnav a:hover{background:var(--paper-deep)}
+  .topnav a.active{background:var(--coffee);color:#fff6e8}
+
+  /* ============ 章节 ============ */
+  .cup{
+    max-width:44rem;margin:0 auto;position:relative;
+    padding:5.5rem 1.4rem 4.5rem;
+  }
+  .cup .num{
+    position:absolute;top:1.2rem;right:.2rem;
+    font-size:clamp(7rem,20vw,13rem);line-height:1;
+    color:var(--coffee);opacity:.07;user-select:none;pointer-events:none;
+    font-weight:700;
+  }
+  .kicker{
+    font-family:var(--sans);font-size:.78rem;letter-spacing:.38em;
+    color:var(--caramel);margin-bottom:.7rem;
+  }
+  .cup h2{
+    font-size:clamp(1.7rem,4.5vw,2.4rem);
+    letter-spacing:.08em;margin-bottom:.4rem;line-height:1.4;
+  }
+  .cup .place{
+    font-family:var(--sans);font-size:.8rem;color:var(--caramel);
+    letter-spacing:.12em;margin-bottom:2rem;
+  }
+  .prose p{margin-bottom:1.25em;text-align:justify}
+  .prose p:first-of-type::first-letter{
+    font-size:2.6em;float:left;line-height:1;
+    padding:.08em .12em 0 0;color:var(--coffee);font-weight:700;
+  }
+  .prose strong{color:#5a3a22}
+  .legend-badge{
+    display:inline-block;transform:rotate(-4deg);
+    border:1.5px solid var(--seal);color:var(--seal);border-radius:5px;
+    padding:0 .45em;font-family:var(--sans);font-size:.68rem;
+    letter-spacing:.22em;vertical-align:.18em;margin-left:.35em;
+    opacity:.85;white-space:nowrap;
+  }
+  .note{
+    background:var(--paper-deep);
+    border-left:4px solid var(--caramel);
+    border-radius:0 10px 10px 0;
+    padding:1rem 1.25rem;margin:1.8em 0;
+    font-size:.9rem;color:var(--ink-soft);
+  }
+  .note .label{
+    display:block;font-family:var(--sans);font-size:.72rem;
+    letter-spacing:.3em;color:var(--caramel);margin-bottom:.45em;font-weight:700;
+  }
+  .taste{
+    margin-top:2.4em;padding-top:1.1em;
+    border-top:1px dashed var(--line);
+    font-size:.9rem;color:var(--ink-soft);
+  }
+  .taste b{
+    font-family:var(--sans);font-size:.75rem;letter-spacing:.25em;
+    color:var(--caramel);margin-right:.6em;font-weight:700;
+  }
+  .taste i{font-style:normal;letter-spacing:.05em}
+
+  /* 分隔：咖啡豆 */
+  .divider{
+    display:flex;align-items:center;gap:1rem;
+    max-width:44rem;margin:0 auto;padding:0 1.4rem;
+  }
+  .divider::before,.divider::after{
+    content:"";flex:1;border-top:1px dashed var(--line);
+  }
+  .divider svg{flex:none;opacity:.75}
+
+  /* ============ 深色章节（机器的心） ============ */
+  .dark{background:var(--dark-bg);color:var(--dark-ink)}
+  .dark .kicker{color:var(--crema)}
+  .dark .cup .place{color:var(--crema)}
+  .dark .prose p strong{color:#e8c49a}
+  .dark .note{background:#2c2015;border-left-color:#8a5c34;color:#d8c5a8}
+  .dark .note .label{color:var(--crema)}
+  .dark .taste{border-top-color:#4a3826;color:#c9b291}
+  .dark .taste b{color:var(--crema)}
+  .dark .num{color:var(--crema);opacity:.08}
+
+  /* ============ 时间轴 ============ */
+  .tl-wrap{max-width:72rem;margin:0 auto;padding:1rem 0 3rem}
+  .tl-title{
+    max-width:44rem;margin:0 auto;padding:0 1.4rem;
+    font-size:1.4rem;letter-spacing:.1em;
+  }
+  .tl-sub{
+    max-width:44rem;margin:.3rem auto 1.4rem;padding:0 1.4rem;
+    font-family:var(--sans);font-size:.8rem;color:var(--caramel);letter-spacing:.15em;
+  }
+  .timeline{overflow-x:auto;padding:.5rem 0 1.4rem}
+  .tl-track{
+    display:flex;gap:1rem;min-width:max-content;
+    padding:.8rem 1.4rem;position:relative;
+  }
+  .tl-track::before{
+    content:"";position:absolute;left:0;right:0;top:50%;
+    height:2px;background:var(--line);z-index:0;
+  }
+  .tl-item{
+    position:relative;z-index:1;min-width:196px;max-width:220px;
+    background:#fffaf0;border:1px solid var(--line);border-radius:12px;
+    padding:.9rem 1rem;box-shadow:0 2px 6px rgba(90,58,34,.07);
+  }
+  .tl-item:nth-child(even){transform:translateY(14px)}
+  .tl-year{
+    font-family:var(--sans);font-weight:700;font-size:1.05rem;
+    color:var(--coffee);letter-spacing:.05em;
+  }
+  .tl-item p{font-size:.82rem;color:var(--ink-soft);margin-top:.3rem;line-height:1.7}
+  .tl-item .tag{
+    display:inline-block;margin-top:.45rem;font-family:var(--sans);
+    font-size:.66rem;letter-spacing:.2em;color:var(--seal);
+    border:1px solid currentColor;border-radius:4px;padding:0 .35em;
+    transform:rotate(-2deg);
+  }
+
+  /* ============ 冷知识翻牌 ============ */
+  .trivia{max-width:64rem;margin:0 auto;padding:4.5rem 1.4rem 3.5rem}
+  .sec-head{text-align:center;margin-bottom:2.4rem}
+  .sec-head h2{font-size:clamp(1.5rem,4vw,2.1rem);letter-spacing:.1em}
+  .sec-head p{
+    font-family:var(--sans);font-size:.82rem;color:var(--caramel);
+    letter-spacing:.18em;margin-top:.5rem;
+  }
+  .trivia-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));
+    gap:1rem;
+  }
+  .card{
+    perspective:900px;background:transparent;border:none;padding:0;
+    cursor:pointer;height:172px;font-family:inherit;text-align:left;
+    transition:transform .25s;
+  }
+  .card:hover{transform:translateY(-3px)}
+  .card:focus-visible{outline:2px solid var(--coffee);outline-offset:3px;border-radius:14px}
+  .card-inner{
+    position:relative;width:100%;height:100%;
+    transition:transform .6s cubic-bezier(.2,.7,.3,1);
+    transform-style:preserve-3d;
+  }
+  .card.is-flipped .card-inner{transform:rotateY(180deg)}
+  .card-face{
+    position:absolute;inset:0;border-radius:14px;
+    backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    padding:1rem 1.1rem;display:flex;flex-direction:column;justify-content:center;
+  }
+  .card-front{
+    background:#fffaf0;border:1px solid var(--line);
+    box-shadow:0 2px 8px rgba(90,58,34,.08);
+  }
+  .card-front .idx{
+    font-family:var(--sans);font-size:.7rem;letter-spacing:.3em;color:var(--caramel);
+  }
+  .card-front .hint{
+    font-size:1.25rem;font-weight:700;color:var(--coffee);margin-top:.4rem;letter-spacing:.1em;
+  }
+  .card-front .flipme{
+    margin-top:.7rem;font-family:var(--sans);font-size:.7rem;color:var(--ink-soft);
+    letter-spacing:.2em;opacity:.7;
+  }
+  .card-back{
+    background:var(--coffee);color:#f6ecdc;
+    transform:rotateY(180deg);font-size:.84rem;line-height:1.75;
+  }
+  .trivia-actions{text-align:center;margin-top:2rem}
+  .btn{
+    background:var(--coffee);color:#fff6e8;border:none;cursor:pointer;
+    font-family:var(--sans);font-size:.88rem;letter-spacing:.2em;
+    padding:.75em 1.6em;border-radius:999px;
+    transition:background .25s,transform .15s;
+  }
+  .btn:hover{background:#5a3d29}
+  .btn:active{transform:scale(.97)}
+
+  /* ============ 小词典 ============ */
+  .glossary{max-width:56rem;margin:0 auto;padding:1rem 1.4rem 4rem}
+  .gloss-grid{
+    display:grid;grid-template-columns:1fr;gap:0 2.5rem;
+  }
+  @media (min-width:720px){.gloss-grid{grid-template-columns:1fr 1fr}}
+  .gentry{
+    border-bottom:1px dashed var(--line);
+    padding:.9rem .1rem;
+  }
+  .gentry dt{
+    font-weight:700;color:var(--coffee);letter-spacing:.06em;font-size:1rem;
+  }
+  .gentry dt small{
+    font-family:var(--sans);font-weight:400;font-size:.7rem;
+    color:var(--caramel);letter-spacing:.15em;margin-left:.6em;
+  }
+  .gentry dd{
+    margin-top:.25rem;font-size:.88rem;color:var(--ink-soft);
+  }
+
+  /* ============ 尾声 ============ */
+  .coda{
+    max-width:38rem;margin:0 auto;text-align:center;
+    padding:3.5rem 1.4rem 5rem;
+  }
+  .coda h2{font-size:1.5rem;letter-spacing:.3em;margin-bottom:1.6rem;color:var(--coffee)}
+  .coda p{font-size:.98rem;color:var(--ink-soft);margin-bottom:1.1em;text-align:justify}
+  .coda .last{
+    margin-top:2.2em;font-size:1.05rem;color:var(--ink);letter-spacing:.06em;
+  }
+
+  footer{
+    border-top:1px solid var(--line);
+    padding:2rem 1.4rem 2.6rem;text-align:center;
+    font-family:var(--sans);font-size:.75rem;color:var(--caramel);
+    letter-spacing:.18em;line-height:2.1;
+  }
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+<div class="progress" id="progress" aria-hidden="true"></div>
+
+<!-- ================= 卷首 ================= -->
+<header class="hero" id="top">
+  <div class="hero-ring r1" aria-hidden="true"></div>
+  <div class="hero-ring r2" aria-hidden="true"></div>
+  <div class="hero-ring r3" aria-hidden="true"></div>
+  <div>
+    <p class="hero-kicker">一页要慢慢喝的网页</p>
+    <h1>咖啡不苦</h1>
+    <p class="hero-sub">五杯咖啡，一部被喝下去的世界史</p>
+    <p class="hero-lede">
+      你今天买咖啡的方式，像买空气：机器、扫码、十八秒。但很少有人记得，
+      这杯深褐色的液体曾经被教会怀疑、被苏丹取缔、被叫作「魔鬼的苦水」。
+      它叫醒过伦敦，叫醒过启蒙，叫醒过保险公司与证券交易所，最后叫醒了全世界。
+      这一页给你倒五杯。从第一杯起你就会发现，杯子里装的不只是咖啡——
+      还有谣言、生意、革命与陪伴。
+    </p>
+    <p class="hero-meta">读完约需一杯咖啡的时间 · 从上往下，五杯慢慢喝</p>
+
+    <svg class="hero-cup" viewBox="0 0 200 165" width="190" height="157" role="img" aria-label="一杯冒着热气的咖啡">
+      <g class="steam">
+        <path d="M72 52 C 66 44, 78 38, 72 30 C 66 22, 78 16, 73 8"/>
+        <path d="M100 50 C 94 42, 106 36, 100 28 C 94 20, 106 14, 101 6"/>
+        <path d="M128 52 C 122 44, 134 38, 128 30 C 122 22, 134 16, 129 8"/>
+      </g>
+      <ellipse cx="100" cy="72" rx="55" ry="12" fill="#6f4e37" stroke="#4a3020" stroke-width="3"/>
+      <ellipse cx="100" cy="72" rx="42" ry="8" fill="#8a5c3a" opacity=".8"/>
+      <path d="M45 72 C 48 108 63 126 100 126 C 137 126 152 108 155 72" fill="none" stroke="#4a3020" stroke-width="3" stroke-linecap="round"/>
+      <path d="M155 80 C 177 79 181 103 158 107" fill="none" stroke="#4a3020" stroke-width="3" stroke-linecap="round"/>
+      <ellipse cx="100" cy="138" rx="72" ry="9" fill="none" stroke="#4a3020" stroke-width="3"/>
+    </svg>
+
+    <div>
+      <a class="scroll-hint" href="#cup1">往下倒第一杯 ↓</a>
+    </div>
+  </div>
+</header>
+
+<!-- ================= 导航 ================= -->
+<nav class="topnav" aria-label="章节导航">
+  <div class="topnav-inner" id="topnav">
+    <a href="#cup1">壹 · 山羊先尝</a>
+    <a href="#cup2">贰 · 魔鬼的苦水？</a>
+    <a href="#cup3">叁 · 一便士的大学</a>
+    <a href="#cup4">肆 · 把世界喝醒</a>
+    <a href="#cup5">伍 · 机器的心</a>
+    <a href="#timeline">时间轴</a>
+    <a href="#trivia">冷知识</a>
+    <a href="#glossary">小词典</a>
+    <a href="#coda">尾声</a>
+  </div>
+</nav>
+
+<main>
+
+<!-- ================= 第一杯 ================= -->
+<section class="cup" id="cup1">
+  <span class="num" aria-hidden="true">壹</span>
+  <p class="kicker">第一杯</p>
+  <h2>山羊先尝</h2>
+  <p class="place">约公元九世纪起 · 埃塞俄比亚高原与也门</p>
+  <div class="prose">
+    <p>
+      咖啡的出生证明上写的是一则传说。牧羊人卡尔迪发现，他的羊群啃了一种红色果实之后
+      变得异常兴奋，上蹿下跳，像在跳舞。他把果实带到修道院，僧人把它熬成汤、或者扔进火里
+      （焦香四溢），从此通宵祈祷不再打盹。这则故事写下来已经很晚，但它指向的地方是真的：
+      埃塞俄比亚的高原森林里，咖啡作为红果在林下野生了几千年，至今还是那样。
+    </p>
+    <p>
+      真正让咖啡登入文明史册的，是也门的苏非修士。十五世纪前后，也门修道院彻夜做祈祷
+      （迪克尔），修士们靠一种叫<strong>「qahwa」（咖啡酒）</strong>的饮品提神醒脑。
+      也门人垄断这门生意达两百年之久——有个细节很能说明问题：他们出口前把豆子煮沸或炒制，
+      让它无法发芽。世界只能喝到也门的豆子，种不出也门的咖啡。
+    </p>
+    <p>
+      豆子从也门的<strong>摩卡港</strong>（Mocha）装船，跨红海运往开罗、麦加、伊斯坦布尔。
+      「咖啡」这个词也一路旅行：阿拉伯语 qahwa → 土耳其语 kahve → 意大利语 caffè，
+      绕经荷兰语 koffie 才成为今天的英语 coffee。中文「咖啡」二字，是纯粹的音译，
+      口字旁摆明了：这是喝来的词。
+    </p>
+    <p>
+      顺便说，咖啡树结的果实叫咖啡樱桃，甜而多汁；我们说的「咖啡豆」其实是里面的种子，
+      每颗果实通常两粒，平面相对。偶尔只结出一粒圆豆，叫<strong>圆豆（peaberry）</strong>，
+      过去被当作瑕疵，如今反而单独烘焙出售。
+    </p>
+  </div>
+  <div class="note">
+    <span class="label">笔记</span>
+    「卡尔迪与跳舞的山羊」是传说，文字记录出现得很晚；但埃塞俄比亚的咖啡高原、
+    也门的摩卡港、苏非修士的夜祷，都是实打实的历史。传说负责让人记住，历史负责让人信服。
+  </div>
+  <p class="taste"><b>这杯的风味记</b><i>谣言、红色果实，以及一点点垄断的得意。</i></p>
+</section>
+
+<div class="divider" aria-hidden="true">
+  <svg viewBox="0 0 40 24" width="34" height="20">
+    <ellipse cx="20" cy="12" rx="16" ry="10" fill="none" stroke="#a3714b" stroke-width="2"/>
+    <path d="M6 12 C 14 5, 26 19, 34 12" fill="none" stroke="#a3714b" stroke-width="2"/>
+  </svg>
+</div>
+
+<!-- ================= 第二杯 ================= -->
+<section class="cup" id="cup2">
+  <span class="num" aria-hidden="true">贰</span>
+  <p class="kicker">第二杯</p>
+  <h2>魔鬼的苦水？</h2>
+  <p class="place">十七世纪上叶 · 威尼斯、罗马与伦敦</p>
+  <div class="prose">
+    <p>
+      十六、十七世纪，咖啡经由威尼斯商人进入欧洲。一开始它是稀罕物、是药，
+      也是争论：一个异教徒（穆斯林）发明的苦水，基督徒该不该喝？
+      流传最广的说法是，教皇克莱门八世尝过之后大为赞赏，说魔鬼的这杯饮料太可惜，
+      「不如让基督徒也 baptize 它一下」——于是咖啡合法通行。<span class="legend-badge">传说</span>
+    </p>
+    <p>
+      英国人接受咖啡的速度惊人。十七世纪三十年代，牛津和伦敦已经有了「阿拉伯苦饮」；
+      一六五二年，希腊人<strong>帕斯卡·罗塞</strong>在伦敦开了第一家咖啡馆。
+      此后几十年，咖啡馆开遍全城：花一便士买一杯咖啡，可以坐一下午，
+      听船期、行情、政坛八卦，还能参加辩论。人们半认真半调侃地叫它
+      <strong>「一便士大学」（the penny university）</strong>。
+    </p>
+    <p>
+      商人阶层很快慌了。一六七四年，一群伦敦商人联名向国王递请愿书，
+      抱怨咖啡馆里的闲谈「扰乱贸易、腐蚀民心」，请求取缔。国王的回应据说是拒绝——
+      咖啡太得人心，谁取缔谁失分。苦水从此在欧洲站稳了脚跟，
+      只是从此总带着一丝被怀疑的味道，像所有太受欢迎的事物一样。
+    </p>
+  </div>
+  <div class="note">
+    <span class="label">笔记</span>
+    一六七四年商人请愿是见诸记载的；「教皇受洗」是传说。两件事拼在一起恰好说明：
+    咖啡从进入欧洲的第一天起就在被审查与被上瘾之间反复横跳。
+  </div>
+  <p class="taste"><b>这杯的风味记</b><i>一点心虚，一点兴奋，和满屋子不肯散去的议论声。</i></p>
+</section>
+
+<div class="divider" aria-hidden="true">
+  <svg viewBox="0 0 40 24" width="34" height="20">
+    <ellipse cx="20" cy="12" rx="16" ry="10" fill="none" stroke="#a3714b" stroke-width="2"/>
+    <path d="M6 12 C 14 5, 26 19, 34 12" fill="none" stroke="#a3714b" stroke-width="2"/>
+  </svg>
+</div>
+
+<!-- ================= 第三杯 ================= -->
+<section class="cup" id="cup3">
+  <span class="num" aria-hidden="true">叁</span>
+  <p class="kicker">第三杯</p>
+  <h2>一便士的大学</h2>
+  <p class="place">一六五〇—一七二〇年代 · 伦敦</p>
+  <div class="prose">
+    <p>
+      伦敦的咖啡馆很快发现，自己最值钱的不是咖啡，是<strong>消息</strong>。
+       船只到港、货价涨跌、海外战事——全都先落在咖啡馆里。
+      水手、船长、经纪人、写小册子的人围坐一桌，信息像咖啡一样传阅、冲兑、发酵。
+      一便士的门票，买到的是整个世界的新闻权。
+    </p>
+    <p>
+      一六八六年，Edward Lloyd 在塔街开了一家咖啡馆，来的全是船东、商人冒险家和保险买家。
+      商人们干脆在店里谈起了海上保险，签字承保。这家咖啡馆的名字留了下来——
+      就是今天全球最大的保险与再保险市场：<strong>劳合社（Lloyd's of London）</strong>。
+      大楼早已不在，名字还活在每一份保单的抬头里。
+    </p>
+    <p>
+      另一家「乔纳森咖啡馆」（Jonathan's Coffee House）则是另一门生意的产房：
+      股票在这里转手、议价、结算，后来长成了<strong>伦敦证券交易所</strong>。
+      再加上从小册子到日报的新闻业——现代商业世界的三根支柱：
+      保险、证券、新闻，有一半是在咖啡馆的烟雾里萌出来的。
+      咖啡馆是孵化器，只是它自己不知道。
+    </p>
+    <p>
+      还有一件事值得记下：在等级森严的十七世纪，咖啡馆是罕见的「混合大厅」。
+      一便士之下，伙计和商人同桌，传闻和行情同价。当然，所谓「所有人」
+      在当时大多指男性——那是另一个更长、更别扭的故事了。
+    </p>
+  </div>
+  <div class="note">
+    <span class="label">笔记</span>
+    劳合社与乔纳森咖啡馆的来历，在商业史上各有专书。记住一个画面就好：
+    今天的交易所大厅里，再闻不到咖啡味，但每一笔成交背后，都坐过一杯咖啡的时间。
+  </div>
+  <p class="taste"><b>这杯的风味记</b><i>墨水、海盐，和机会的味道。</i></p>
+</section>
+
+<div class="divider" aria-hidden="true">
+  <svg viewBox="0 0 40 24" width="34" height="20">
+    <ellipse cx="20" cy="12" rx="16" ry="10" fill="none" stroke="#a3714b" stroke-width="2"/>
+    <path d="M6 12 C 14 5, 26 19, 34 12" fill="none" stroke="#a3714b" stroke-width="2"/>
+  </svg>
+</div>
+
+<!-- ================= 第四杯 ================= -->
+<section class="cup" id="cup4">
+  <span class="num" aria-hidden="true">肆</span>
+  <p class="kicker">第四杯</p>
+  <h2>把世界喝醒</h2>
+  <p class="place">一六八六年起 · 巴黎与维也纳</p>
+  <div class="prose">
+    <p>
+      一六八六年，西西里人<strong>普罗柯比奥</strong>在巴黎开了「普罗柯比奥咖啡馆」
+      （Café Procope），它是法国第一家真正意义上的咖啡馆，后来被称作「启蒙的摇篮」。
+      伏尔泰是常客——相传他一天喝四十到五十杯咖啡，晚年还受咖啡馆优待，
+      有一张专属于他的座位<span class="legend-badge">传说</span>。
+      不管数字真假，画面是真的：哲学家、剧作家、落魄记者坐在同一家店里，
+      把传单上的激进句子念给陌生人听，而陌生人点头的样子，就是舆论的形成。
+    </p>
+    <p>
+      大革命前夕，巴黎的咖啡馆多如星斗，俱乐部、标语、密谋都在杯垫上发生。
+      人们半开玩笑地说，那是革命的另一座议会——没有表决器，只有杯底。
+    </p>
+    <p>
+      另一座城市把咖啡喝成了生活方式。一六八三年维也纳之战后，
+      传说奥斯曼军营遗落大量咖啡豆，波兰人<strong>库尔奇茨基</strong>据此开出
+      维也纳第一家咖啡馆<span class="legend-badge">传说</span>。此后四百年，
+      维也纳咖啡馆成了城市的心脏：一份报纸一杯咖啡可以坐一下午，
+      棋局、诗稿、亡国的谣言都在大理石桌面上传。茨威格后来回忆，
+      在维也纳，一杯咖啡能买下一整个下午的公民身份。
+      二〇一一年，「维也纳咖啡馆文化」被列入联合国教科文组织非物质文化遗产——
+      人类第一次为一间咖啡馆的坐法立传。
+    </p>
+    <p>
+      从巴黎到维也纳，咖啡完成了它第二次转身：在中东它让人醒着祈祷，
+      在伦敦它让人醒着发财，在巴黎和维也纳，它让人醒着<em>思想</em>。
+    </p>
+  </div>
+  <div class="note">
+    <span class="label">笔记</span>
+    「启蒙运动一半靠灵感，一半靠咖啡因」——这句玩笑不必当真，
+    但伏尔泰的杯数、普罗柯比奥的旧墙、维也纳咖啡馆里的棋钟，都提醒我们：
+    思想史常常是泡在液体里的。
+  </div>
+  <p class="taste"><b>这杯的风味记</b><i>熬夜的味道，以及熬夜者理直气壮的味道。</i></p>
+</section>
+
+<div class="divider" aria-hidden="true">
+  <svg viewBox="0 0 40 24" width="34" height="20">
+    <ellipse cx="20" cy="12" rx="16" ry="10" fill="none" stroke="#a3714b" stroke-width="2"/>
+    <path d="M6 12 C 14 5, 26 19, 34 12" fill="none" stroke="#a3714b" stroke-width="2"/>
+  </svg>
+</div>
+
+<!-- ================= 第五杯（深色） ================= -->
+<section class="cup dark" id="cup5">
+  <span class="num" aria-hidden="true">伍</span>
+  <p class="kicker">第五杯</p>
+  <h2>机器的心</h2>
+  <p class="place">一九〇〇年至今 · 米兰、纽约与全世界</p>
+  <div class="prose">
+    <p>
+      二十世纪初，咖啡把自己交给了机器。一九〇六年，米兰人<strong>贝泽拉</strong>
+      为第一台意式浓缩咖啡机申请专利：高压蒸汽在二十五秒内把咖啡「压出来」。
+      意大利语里 espresso 一词双关，既是「施压萃取」，也是「Express、快运」——
+      咖啡从此有了加速度。意大利人至今站在吧台边，三口喝完一杯浓缩，
+      那是这个国家最快的社交礼仪。
+    </p>
+    <p>
+      速溶咖啡的故事更像一部战争片与商业片的合奏：一九〇一年，
+      日裔美国化学家<strong>加藤觉</strong>就取得了速溶咖啡专利，真正做成生意要等到
+      一九三八年，Nestlé 以 Nescafé 之名把它推向市场，用的是巴西过剩的豆子。
+      两次世界大战把速溶咖啡塞进单兵口粮，战后它又涌进美国厨房。
+      方便，成了咖啡的第五种性格。
+    </p>
+    <p>
+      此后是波浪的年代：六〇年代佩塔斯、七〇年代星巴克把咖啡带进美国日常，
+      称「第二波」；两千年后，单一产地、浅焙、手冲、直接贸易接棒，号称「第三波」。
+      今天，咖啡是热带「咖啡带」上约六〇多个国家的命脉作物：
+      <strong>巴西</strong>是全球最大产地，约占世界产量三分之一；<strong>越南</strong>稳居第二；
+      而人均喝得最多的，是北欧的<strong>芬兰</strong>——每人每年约十二公斤，
+      足够把极夜喝成白昼。在东京与台北，「喫茶店」又把咖啡泡成了另一种安静的都市习惯。
+    </p>
+    <p>
+      五杯喝完，回头看看：山羊、修士、商人、哲学家、工程师——
+      咖啡从来没有自己改变过世界，它只是让人类保持清醒，去改变它们自己的世界。
+    </p>
+  </div>
+  <div class="note">
+    <span class="label">笔记</span>
+    「九巴气压、二十五秒」是意式浓缩的行业标准；至于卡布奇诺名字来自嘉布遣会士的
+    褐色袍子、意大利人上午十一点后不点卡布奇诺——前者是词源学，后者是民俗，
+    都可以会心一笑，不必立此存照。
+  </div>
+  <p class="taste"><b>这杯的风味记</b><i>机器还在响，杯子还是圆的。</i></p>
+</section>
+
+<!-- ================= 时间轴 ================= -->
+<section class="tl-wrap" id="timeline">
+  <h2 class="tl-title">一条可以横着喝的时间轴</h2>
+  <p class="tl-sub">左右拖动 · 标「传说」者，是记忆比史实先到的地方</p>
+  <div class="timeline">
+    <div class="tl-track">
+      <div class="tl-item">
+        <p class="tl-year">约九世纪</p>
+        <p>牧羊人卡尔迪与跳舞的山羊，咖啡出生证明上的一则传说。</p>
+        <span class="tag">传说</span>
+      </div>
+      <div class="tl-item">
+        <p class="tl-year">十五世纪</p>
+        <p>也门苏非修士以「咖啡酒」qahwa 通宵祈祷，也门垄断世界咖啡。</p>
+      </div>
+      <div class="tl-item">
+        <p class="tl-year">约一六〇〇</p>
+        <p>相传教皇克莱门八世尝过咖啡，替魔鬼「受洗」，苦水通行欧洲。</p>
+        <span class="tag">传说</span>
+      </div>
+      <div class="tl-item">
+        <p class="tl-year">一六五二</p>
+        <p>帕斯卡·罗塞在伦敦开设第一家咖啡馆，「一便士大学」开学。</p>
+      </div>
+      <div class="tl-item">
+        <p class="tl-year">一六七四</p>
+        <p>伦敦商人请愿取缔咖啡馆，国王拒绝：咖啡太得人心。</p>
+      </div>
+      <div class="tl-item">
+        <p class="tl-year">一六八三</p>
+        <p>维也纳之战后，战利品咖啡豆据说开了维也纳咖啡馆之先河。</p>
+        <span class="tag">传说</span>
+      </div>
+      <div class="tl-item">
+        <p class="tl-year">一六八六</p>
+        <p>普罗柯比奥咖啡馆在巴黎开业；同年劳合社的雏形也在伦敦酝酿。</p>
+      </div>
+      <div class="tl-item">
+        <p class="tl-year">一七七三</p>
+        <p>波士顿倾茶事件之后，美国与茶赌气，改喝咖啡（通行说法）。</p>
+      </div>
+      <div class="tl-item">
+        <p class="tl-year">一九〇六</p>
+        <p>贝泽拉为第一台意式浓缩咖啡机申请专利，咖啡有了加速度。</p>
+      </div>
+      <div class="tl-item">
+        <p class="tl-year">一九三九</p>
+        <p>战争年代，速溶咖啡随军粮走向战壕，战后走进千家万户。</p>
+      </div>
+      <div class="tl-item">
+        <p class="tl-year">二〇一一</p>
+        <p>维也纳咖啡馆文化列入联合国教科文组织非物质文化遗产。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 冷知识 ================= -->
+<section class="trivia" id="trivia">
+  <div class="sec-head">
+    <h2>冷知识：吧台下的十张牌</h2>
+    <p>点击或轻触翻牌 · 也可让命运替你抽一张</p>
+  </div>
+  <div class="trivia-grid" id="triviaGrid">
+    <button class="card" type="button"><span class="card-inner">
+      <span class="card-face card-front"><span class="idx">〇一</span><span class="hint">那不是豆子</span><span class="flipme">翻 开 ↺</span></span>
+      <span class="card-face card-back">咖啡「豆」其实是种子。一颗果实里通常两粒，平面相对；只结一粒的圆豆叫 peaberry，过去算瑕疵，现在单独烘焙卖价钱。</span>
+    </span></button>
+    <button class="card" type="button"><span class="card-inner">
+      <span class="card-face card-front"><span class="idx">〇二</span><span class="hint">咖啡绕了地球一圈</span><span class="flipme">翻 开 ↺</span></span>
+      <span class="card-face card-back">英语 coffee 走的是弯路：阿拉伯语 qahwa → 土耳其语 kahve → 荷兰语 koffie → 英语 coffee。荷兰商船是中间人。</span>
+    </span></button>
+    <button class="card" type="button"><span class="card-inner">
+      <span class="card-face card-front"><span class="idx">〇三</span><span class="hint">Espresso 的双关</span><span class="flipme">翻 开 ↺</span></span>
+      <span class="card-face card-back">意大利语 espresso 既指「施压萃取」，也指「快」。九巴气压、二十五秒出杯，所以它叫浓缩，也叫快运。</span>
+    </span></button>
+    <button class="card" type="button"><span class="card-inner">
+      <span class="card-face card-front"><span class="idx">〇四</span><span class="hint">最能喝的是芬兰</span><span class="flipme">翻 开 ↺</span></span>
+      <span class="card-face card-back">芬兰人均咖啡消费量常年世界第一，每人每年约十二公斤——足以把极夜喝成白昼。</span>
+    </span></button>
+    <button class="card" type="button"><span class="card-inner">
+      <span class="card-face card-front"><span class="idx">〇五</span><span class="hint">三分之一来自巴西</span><span class="flipme">翻 开 ↺</span></span>
+      <span class="card-face card-back">巴西是全球最大咖啡生产国，约占世界总产量三分之一；越南稳居第二。咖啡带横贯南北回归线之间的热带地区。</span>
+    </span></button>
+    <button class="card" type="button"><span class="card-inner">
+      <span class="card-face card-front"><span class="idx">〇六</span><span class="hint">咖啡因的出生</span><span class="flipme">翻 开 ↺</span></span>
+      <span class="card-face card-back">一八二〇年前后，德国药剂师 Runge 首次分离出咖啡因——相传他做这件事，部分是为了取悦歌德。</span>
+    </span></button>
+    <button class="card" type="button"><span class="card-inner">
+      <span class="card-face card-front"><span class="idx">〇七</span><span class="hint">低因不等于零</span><span class="flipme">翻 开 ↺</span></span>
+      <span class="card-face card-back">「低因咖啡」只是去除大部分咖啡因，仍会残留微量。完美脱咖啡因，至今仍是工艺的边缘目标。</span>
+    </span></button>
+    <button class="card" type="button"><span class="card-inner">
+      <span class="card-face card-front"><span class="idx">〇八</span><span class="hint">咖啡樱桃可以泡茶</span><span class="flipme">翻 开 ↺</span></span>
+      <span class="card-face card-back">咖啡果实是真正的fruit，果肉甜酸；把果肉晒干冲泡，就是 cascara（咖啡樱桃茶），近年成了咖啡馆的常客。</span>
+    </span></button>
+    <button class="card" type="button"><span class="card-inner">
+      <span class="card-face card-front"><span class="idx">〇九</span><span class="hint">站着喝的民族</span><span class="flipme">翻 开 ↺</span></span>
+      <span class="card-face card-back">在意大利，espresso 是站着在吧台三口喝完的；坐下来慢慢品，反而有点「国际ize」的意思。</span>
+    </span></button>
+    <button class="card" type="button"><span class="card-inner">
+      <span class="card-face card-front"><span class="idx">一〇</span><span class="hint">第一次咖啡禁令</span><span class="flipme">翻 开 ↺</span></span>
+      <span class="card-face card-back">一六七四年，伦敦商人联名请愿国王关闭咖啡馆，理由是闲谈扰乱贸易。国王没有批准——咖啡活了下来。</span>
+    </span></button>
+  </div>
+  <div class="trivia-actions">
+    <button class="btn" type="button" id="randomBtn">🎲 替我抽一张</button>
+  </div>
+</section>
+
+<!-- ================= 小词典 ================= -->
+<section class="glossary" id="glossary">
+  <div class="sec-head">
+    <h2>小词典</h2>
+    <p>喝之前先认字，喝之后忘了也没关系</p>
+  </div>
+  <dl class="gloss-grid">
+    <div class="gentry">
+      <dt>Qahwa / Kahve<small>词源</small></dt>
+      <dd>阿拉伯语与土耳其语的「咖啡」，世界各种语言里 coffee 一词的曾祖父。</dd>
+    </div>
+    <div class="gentry">
+      <dt>摩卡 Mocha<small>地名／饮品</small></dt>
+      <dd>也门最早垄断咖啡出口的港口；如今也指加了巧克力的咖啡饮品。</dd>
+    </div>
+    <div class="gentry">
+      <dt>Espresso 浓缩<small>萃取</small></dt>
+      <dd>高压蒸汽、二十五秒出杯的咖啡；意大利语里兼有「快运」之意。</dd>
+    </div>
+    <div class="gentry">
+      <dt>卡布奇诺 Cappuccino<small>名字</small></dt>
+      <dd>浓缩加蒸奶与奶泡；因颜色近似嘉布遣会士的褐色袍子而得名。</dd>
+    </div>
+    <div class="gentry">
+      <dt>圆豆 Peaberry<small>瑕疵？</small></dt>
+      <dd>果实中只结一粒的圆豆，过去视为缺陷，如今单独烘焙出售。</dd>
+    </div>
+    <div class="gentry">
+      <dt>Cascara 樱桃茶<small>副产品</small></dt>
+      <dd>咖啡果实的果肉晒干后冲泡的茶，酸甜带果香。</dd>
+    </div>
+    <div class="gentry">
+      <dt>第三波 Third Wave<small>运动</small></dt>
+      <dd>两千年以来的咖啡运动：单一产地、浅烘焙、手冲工艺与直接贸易。</dd>
+    </div>
+    <div class="gentry">
+      <dt>一便士大学 Penny University<small>雅称</small></dt>
+      <dd>十七世纪伦敦咖啡馆的别号：一便士，换一下午的消息与辩论。</dd>
+    </div>
+  </dl>
+</section>
+
+<!-- ================= 尾声 ================= -->
+<section class="coda" id="coda">
+  <h2>尾 声</h2>
+  <p>
+    五杯喝完，杯子还是杯子。今天你端起的也许只是一杯外带的拿铁，
+    但杯子里叠着五层历史：山羊先尝过，修士熬过夜，商人拿它换保单，
+    哲人靠它写传单，工程师让它有了加速度。
+  </p>
+  <p>
+    咖啡没有改变世界，它只是让人类保持清醒——去吵架、去做生意、去革命、
+    去相爱，去把每一个极夜坐成下午。
+  </p>
+  <p class="last">咖啡不苦，五千年才是味道。</p>
+</section>
+
+</main>
+
+<footer>
+  咖啡不苦 · 五杯咖啡里的人间<br>
+  本页典故有真有假：标「传说」者为民间记忆，余者尽量可查 · 单文件网页 · 无外部资源<br>
+  网页工厂 · 工位 LY · 二〇二六
+</footer>
+
+<script>
+(function(){
+  /* 阅读进度 */
+  var progress = document.getElementById('progress');
+  function updateProgress(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    var p = max > 0 ? (h.scrollTop || document.body.scrollTop) / max : 0;
+    progress.style.width = (p * 100).toFixed(2) + '%';
+  }
+  window.addEventListener('scroll', updateProgress, {passive:true});
+  window.addEventListener('resize', updateProgress);
+  updateProgress();
+
+  /* 导航高亮 */
+  var links = Array.prototype.slice.call(document.querySelectorAll('#topnav a'));
+  var sections = links.map(function(a){
+    return document.querySelector(a.getAttribute('href'));
+  }).filter(Boolean);
+  function setActive(id){
+    links.forEach(function(a){
+      a.classList.toggle('active', a.getAttribute('href') === '#' + id);
+    });
+  }
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting) setActive(e.target.id);
+      });
+    }, {rootMargin:'-35% 0px -55% 0px'});
+    sections.forEach(function(s){ io.observe(s); });
+  }
+
+  /* 翻牌 */
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
+  cards.forEach(function(c){
+    c.addEventListener('click', function(){ c.classList.toggle('is-flipped'); });
+  });
+
+  /* 随机抽一张 */
+  var randomBtn = document.getElementById('randomBtn');
+  if (randomBtn){
+    randomBtn.addEventListener('click', function(){
+      var c = cards[Math.floor(Math.random() * cards.length)];
+      c.scrollIntoView({behavior:'smooth', block:'center'});
+      setTimeout(function(){ c.classList.add('is-flipped'); }, 450);
+    });
+  }
+})();
+</script>
+</body>
+</html>

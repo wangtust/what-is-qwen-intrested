@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>旨味 · 第五种味道</title>
+<meta name="description" content="旨味（umami）：从1908年一碗出汁里的发现，到味精一个世纪的身世浮沉。附协同效应计算器与世界各地旨味地图。">
+<style>
+  :root{
+    --paper:#f6f0e2;
+    --paper2:#efe6d2;
+    --ink:#26201a;
+    --ink-soft:#5a4f42;
+    --vermilion:#bf4326;
+    --vermilion-deep:#93301a;
+    --green:#3d5a45;
+    --gold:#b98a2f;
+    --line:#d8cbb0;
+    --card:#fdf9ef;
+    --shadow:0 10px 30px rgba(60,42,20,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:
+      radial-gradient(1200px 500px at 85% -10%, rgba(191,67,38,.07), transparent 60%),
+      radial-gradient(900px 500px at -10% 30%, rgba(61,90,69,.06), transparent 60%),
+      var(--paper);
+    color:var(--ink);
+    font-family:"Noto Serif SC","Songti SC","STSong","Source Han Serif SC","SimSun",serif;
+    line-height:1.85;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:rgba(191,67,38,.25)}
+  a{color:var(--vermilion)}
+
+  /* ---------- 顶部导航 ---------- */
+  nav{
+    position:sticky;top:0;z-index:50;
+    display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;
+    padding:.55rem clamp(1rem,4vw,2.5rem);
+    background:rgba(246,240,226,.88);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+    font-size:.92rem;
+  }
+  nav .brand{font-weight:700;letter-spacing:.14em;margin-right:.8rem}
+  nav .brand em{font-style:normal;color:var(--vermilion)}
+  nav a{
+    color:var(--ink-soft);text-decoration:none;
+    padding:.15rem .55rem;border-radius:.4rem;white-space:nowrap;
+  }
+  nav a:hover{color:var(--vermilion);background:rgba(191,67,38,.08)}
+
+  /* ---------- 首碗 ---------- */
+  .hero{
+    position:relative;overflow:hidden;
+    padding:clamp(3.5rem,9vw,6.5rem) clamp(1.2rem,5vw,3rem) 3rem;
+    text-align:center;
+  }
+  .seal{
+    display:inline-grid;place-items:center;
+    width:74px;height:74px;margin-bottom:1.4rem;
+    background:var(--vermilion);color:#f8f2e4;
+    font-size:2.6rem;font-weight:700;line-height:1;
+    border-radius:14px;
+    box-shadow:inset 0 0 0 3px rgba(248,242,228,.85), inset 0 0 0 6px var(--vermilion), 0 6px 18px rgba(147,48,26,.35);
+    transform:rotate(-4deg);
+  }
+  .hero h1{
+    font-size:clamp(3.4rem,11vw,7rem);
+    font-weight:900;letter-spacing:.18em;text-indent:.18em;
+    line-height:1.1;
+  }
+  .hero h1 small{
+    display:block;font-size:clamp(.8rem,2vw,1rem);
+    letter-spacing:.55em;text-indent:.55em;font-weight:400;
+    color:var(--gold);margin-top:.9rem;
+  }
+  .hero .tag{
+    margin-top:1.6rem;font-size:clamp(1.05rem,2.6vw,1.35rem);
+    color:var(--ink);
+  }
+  .hero .tag b{color:var(--vermilion)}
+  .hero .sub{
+    max-width:34em;margin:0.8rem auto 0;color:var(--ink-soft);
+    font-size:.98rem;
+  }
+  .bowl-wrap{position:relative;width:min(320px,72vw);margin:2.2rem auto 0}
+  .bowl-wrap svg{width:100%;height:auto;display:block}
+  .steam{
+    fill:none;stroke:var(--ink-soft);stroke-width:3;stroke-linecap:round;
+    opacity:0;animation:steam 4.2s ease-in-out infinite;
+  }
+  .steam.s2{animation-delay:1.3s}
+  .steam.s3{animation-delay:2.5s}
+  @keyframes steam{
+    0%{opacity:0;transform:translateY(10px)}
+    35%{opacity:.55}
+    100%{opacity:0;transform:translateY(-26px)}
+  }
+
+  /* ---------- 通用版式 ---------- */
+  main{max-width:980px;margin:0 auto;padding:0 clamp(1.1rem,4vw,2rem)}
+  section{padding:clamp(2.6rem,6vw,4.2rem) 0}
+  .dish-head{display:flex;align-items:baseline;gap:1rem;margin-bottom:1.6rem;flex-wrap:wrap}
+  .dish-head .no{
+    font-size:.85rem;letter-spacing:.3em;color:#fff;
+    background:var(--vermilion);padding:.28rem .8rem;border-radius:.3rem;
+    transform:translateY(-.25rem);
+  }
+  .dish-head h2{font-size:clamp(1.6rem,4vw,2.2rem);letter-spacing:.08em}
+  .dish-head .en{color:var(--gold);font-size:.9rem;letter-spacing:.25em}
+  p{margin:.7em 0}
+  .note{color:var(--ink-soft);font-size:.94rem}
+
+  .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ---------- 第一口：五味条 ---------- */
+  .tastes{
+    display:flex;gap:.55rem;flex-wrap:wrap;margin:1.2rem 0 .9rem;
+  }
+  .tastes button{
+    font:inherit;font-size:1.06rem;letter-spacing:.2em;
+    padding:.5rem 1.15rem;border-radius:.55rem;cursor:pointer;
+    border:1.5px solid var(--line);background:var(--card);color:var(--ink);
+    transition:all .2s;
+  }
+  .tastes button:hover{border-color:var(--vermilion);color:var(--vermilion)}
+  .tastes button[aria-pressed="true"]{
+    background:var(--vermilion);border-color:var(--vermilion);color:#fdf6e8;
+    box-shadow:0 4px 12px rgba(147,48,26,.3);
+  }
+  .taste-desc{
+    min-height:3.4em;padding:1rem 1.2rem;
+    background:var(--card);border:1px solid var(--line);border-left:4px solid var(--gold);
+    border-radius:.5rem;font-size:.98rem;
+  }
+
+  .quote{
+    margin:1.6rem 0;padding:1.2rem 1.5rem;
+    border-left:4px solid var(--vermilion);
+    background:linear-gradient(90deg, rgba(191,67,38,.07), transparent 70%);
+    font-size:1.02rem;
+  }
+  .quote .who{display:block;margin-top:.5rem;color:var(--ink-soft);font-size:.85rem}
+
+  .story-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem;margin-top:1.4rem}
+  @media (max-width:720px){.story-grid{grid-template-columns:1fr}}
+  .story-card{
+    background:var(--card);border:1px solid var(--line);border-radius:.7rem;
+    padding:1.3rem 1.4rem;box-shadow:var(--shadow);
+  }
+  .story-card h3{font-size:1.05rem;color:var(--vermilion-deep);margin-bottom:.4rem}
+  .story-card p{font-size:.95rem}
+
+  /* ---------- 第二道：合味桌 ---------- */
+  .lab{
+    background:var(--card);border:1px solid var(--line);border-radius:1rem;
+    box-shadow:var(--shadow);padding:clamp(1.2rem,3.5vw,2.2rem);
+  }
+  .lab-grid{display:grid;grid-template-columns:1.35fr .9fr;gap:2rem}
+  @media (max-width:820px){.lab-grid{grid-template-columns:1fr}}
+  .ing-group{margin-bottom:1.3rem}
+  .ing-group h4{
+    display:flex;align-items:baseline;gap:.6rem;
+    font-size:1rem;margin-bottom:.55rem;color:var(--green);
+  }
+  .ing-group h4 small{color:var(--ink-soft);font-weight:400;font-size:.78rem;letter-spacing:.06em}
+  .chips{display:flex;flex-wrap:wrap;gap:.5rem}
+  .chip{
+    font:inherit;font-size:.92rem;cursor:pointer;
+    padding:.35rem .85rem;border-radius:2rem;
+    border:1.5px solid var(--line);background:var(--paper);color:var(--ink);
+    transition:all .18s;
+  }
+  .chip:hover{border-color:var(--gold);transform:translateY(-1px)}
+  .chip.on{
+    background:var(--green);border-color:var(--green);color:#f3eddc;
+    box-shadow:0 3px 10px rgba(61,90,69,.35);
+  }
+  .meter{position:sticky;top:4.2rem;align-self:start}
+  .gauge{width:100%;max-width:250px;margin:0 auto;display:block}
+  .gauge .arc-bg{fill:none;stroke:#e5dac0;stroke-width:14;stroke-linecap:round}
+  .gauge .arc-fg{
+    fill:none;stroke:url(#gaugeGrad);stroke-width:14;stroke-linecap:round;
+    transition:stroke-dasharray .55s cubic-bezier(.3,.8,.3,1);
+  }
+  .gauge .needle{transition:transform .55s cubic-bezier(.3,.8,.3,1);transform-origin:100px 104px}
+  .score-line{text-align:center;margin-top:.2rem}
+  .score-line .num{font-size:2.6rem;font-weight:900;color:var(--vermilion);font-variant-numeric:tabular-nums}
+  .score-line .unit{color:var(--ink-soft);font-size:.85rem;margin-left:.4rem}
+  .score-label{
+    text-align:center;font-size:1.05rem;letter-spacing:.3em;text-indent:.3em;
+    color:var(--ink);margin-top:.1rem;min-height:1.8em;
+  }
+  .combo{
+    margin-top:1rem;padding:.9rem 1rem;font-size:.92rem;
+    background:var(--paper2);border-radius:.55rem;min-height:6.4em;
+    border:1px dashed var(--line);
+  }
+  .combo b{color:var(--vermilion-deep)}
+  .mult{
+    display:inline-block;margin-top:.5rem;padding:.1rem .6rem;border-radius:1rem;
+    background:var(--vermilion);color:#fdf6e8;font-size:.8rem;letter-spacing:.1em;
+  }
+  .lab-reset{
+    display:block;margin:1rem auto 0;font:inherit;font-size:.85rem;
+    background:none;border:1px solid var(--line);color:var(--ink-soft);
+    padding:.3rem 1.1rem;border-radius:2rem;cursor:pointer;
+  }
+  .lab-reset:hover{color:var(--vermilion);border-color:var(--vermilion)}
+  .science{
+    margin-top:1.4rem;font-size:.92rem;color:var(--ink-soft);
+    border-top:1px solid var(--line);padding-top:1rem;
+  }
+
+  /* ---------- 第三道：声誉世纪 ---------- */
+  .curve-wrap{
+    background:var(--card);border:1px solid var(--line);border-radius:1rem;
+    box-shadow:var(--shadow);padding:1.2rem 1rem .6rem;margin-bottom:1.8rem;
+    overflow-x:auto;
+  }
+  .curve-wrap svg{width:100%;min-width:560px;height:auto;display:block}
+  .curve-wrap .dot{cursor:pointer}
+  .curve-wrap .dot circle.hit{fill:transparent}
+  .curve-wrap .dot circle.core{fill:var(--paper);stroke:var(--vermilion);stroke-width:2.5;transition:all .2s}
+  .curve-wrap .dot:hover circle.core,
+  .curve-wrap .dot.active circle.core{fill:var(--vermilion);r:7}
+  .curve-wrap .dot text{
+    font-size:11px;fill:var(--ink-soft);font-family:inherit;
+  }
+  .curve-wrap .dot.active text{fill:var(--vermilion);font-weight:700}
+
+  .timeline{list-style:none;position:relative;margin-left:.6rem;padding-left:1.6rem;
+    border-left:2px solid var(--line);}
+  .timeline li{position:relative;padding:.55rem 0 1.15rem}
+  .timeline li::before{
+    content:"";position:absolute;left:calc(-1.6rem - 7px);top:1.05rem;
+    width:12px;height:12px;border-radius:50%;
+    background:var(--paper);border:2.5px solid var(--vermilion);
+    transition:all .25s;
+  }
+  .timeline li.on::before{background:var(--vermilion);box-shadow:0 0 0 5px rgba(191,67,38,.18)}
+  .timeline .year{
+    font-weight:900;color:var(--vermilion);letter-spacing:.06em;
+    font-size:1.02rem;margin-right:.6rem;
+  }
+  .timeline h3{display:inline;font-size:1.05rem}
+  .timeline p{font-size:.95rem;color:var(--ink-soft);margin-top:.35rem;max-width:44em}
+  .timeline li{cursor:pointer;border-radius:.5rem;transition:background .25s}
+  .timeline li.on{background:rgba(191,67,38,.055)}
+  .tl-hint{font-size:.82rem;color:var(--ink-soft);margin:.2rem 0 .8rem}
+
+  /* ---------- 第四道：世界地图 ---------- */
+  .world{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:1.2rem}
+  .place{
+    background:var(--card);border:1px solid var(--line);border-radius:.75rem;
+    padding:1.25rem 1.35rem;box-shadow:var(--shadow);
+    border-top:4px solid var(--vermilion);
+    transition:transform .25s;
+  }
+  .place:nth-child(2n){border-top-color:var(--green)}
+  .place:nth-child(3n){border-top-color:var(--gold)}
+  .place:hover{transform:translateY(-4px)}
+  .place h3{font-size:1.12rem;margin-bottom:.15rem}
+  .place h3 span{font-size:.78rem;color:var(--gold);letter-spacing:.18em;margin-left:.5rem}
+  .place .what{font-size:.88rem;color:var(--vermilion-deep);margin:.3rem 0 .45rem}
+  .place p{font-size:.92rem;color:var(--ink-soft)}
+
+  /* ---------- 第五道：味见本 ---------- */
+  .glossary{display:grid;grid-template-columns:1fr 1fr;gap:.9rem 1.6rem}
+  @media (max-width:720px){.glossary{grid-template-columns:1fr}}
+  .gloss{
+    background:var(--card);border:1px solid var(--line);border-radius:.6rem;
+    padding:.95rem 1.1rem;
+  }
+  .gloss dt{font-weight:700;color:var(--vermilion-deep);font-size:1rem}
+  .gloss dt small{font-weight:400;color:var(--ink-soft);font-size:.78rem;margin-left:.5rem;letter-spacing:.04em}
+  .gloss dd{font-size:.9rem;color:var(--ink-soft);margin-top:.25rem}
+
+  /* ---------- 收尾 ---------- */
+  .coda{
+    text-align:center;padding-bottom:2rem;
+  }
+  .coda .big{font-size:clamp(1.25rem,3.4vw,1.7rem);letter-spacing:.1em;margin-bottom:1rem}
+  .coda .big em{font-style:normal;color:var(--vermilion)}
+  .refs{
+    max-width:40em;margin:2.2rem auto 0;text-align:left;
+    font-size:.85rem;color:var(--ink-soft);
+    border-top:1px dashed var(--line);padding-top:1.2rem;
+  }
+  .refs h4{color:var(--ink);font-size:.9rem;margin-bottom:.4rem;letter-spacing:.15em}
+  .refs li{margin:.3em 0 .3em 1.2em}
+  footer{
+    text-align:center;color:var(--ink-soft);font-size:.82rem;
+    padding:2rem 1rem 2.6rem;letter-spacing:.08em;
+  }
+  footer .dotsep{color:var(--vermilion);margin:0 .5em}
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation:none !important;transition:none !important}
+    .reveal{opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+
+<nav aria-label="页面目录">
+  <span class="brand">旨味<em>·</em>UMAMI</span>
+  <a href="#soup">第一口·一碗汤</a>
+  <a href="#lab">合味桌</a>
+  <a href="#century">声誉世纪</a>
+  <a href="#world">四方之味</a>
+  <a href="#gloss">味见本</a>
+  <a href="#coda">回甘</a>
+</nav>
+
+<!-- ============ 首碗 ============ -->
+<header class="hero">
+  <div class="seal" aria-hidden="true">旨</div>
+  <h1>旨味<small>THE FIFTH TASTE</small></h1>
+  <p class="tag">不甜、不酸、不咸、不苦——<b>第五种味道</b>，正躲在你那碗汤里。</p>
+  <p class="sub">它是蛋白质的味道。人类 1908 年才给它命名，舌头上对应的受体要到世纪之交才找到，而它的名声，在一个世纪里被泼过脏水，又被请回来。</p>
+  <div class="bowl-wrap" aria-hidden="true">
+    <svg viewBox="0 0 320 150">
+      <path class="steam s1" d="M120 52 q-8 -14 0 -26 q8 -12 0 -24"/>
+      <path class="steam s2" d="M160 46 q-8 -14 0 -26 q8 -12 0 -24"/>
+      <path class="steam s3" d="M200 52 q-8 -14 0 -26 q8 -12 0 -24"/>
+      <ellipse cx="160" cy="78" rx="92" ry="14" fill="#3d5a45" opacity=".18"/>
+      <path d="M68 80 q92 26 184 0 q-6 44 -92 44 q-86 0 -92 -44 z" fill="#bf4326"/>
+      <path d="M68 80 q92 26 184 0" fill="none" stroke="#93301a" stroke-width="3"/>
+      <ellipse cx="160" cy="80" rx="92" ry="13" fill="#efe0bd"/>
+      <ellipse cx="160" cy="80" rx="70" ry="9" fill="#e2cd9e"/>
+    </svg>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ 第一口：一碗汤 ============ -->
+<section id="soup">
+  <div class="dish-head reveal">
+    <span class="no">第一口</span>
+    <h2>一碗汤，与迟到的命名</h2>
+    <span class="en">SOUP &amp; NAMING</span>
+  </div>
+
+  <p class="reveal">先做个小游戏：五种味道里，你已经认识四种。点一点，看看每一种在替身体打听什么。</p>
+
+  <div class="tastes reveal" role="group" aria-label="五味试吃">
+    <button type="button" aria-pressed="false" data-taste="sweet">甜</button>
+    <button type="button" aria-pressed="false" data-taste="sour">酸</button>
+    <button type="button" aria-pressed="false" data-taste="salty">咸</button>
+    <button type="button" aria-pressed="false" data-taste="bitter">苦</button>
+    <button type="button" aria-pressed="true" data-taste="umami">旨</button>
+  </div>
+  <div class="taste-desc reveal" id="tasteDesc" aria-live="polite"></div>
+
+  <div class="story-grid">
+    <div class="story-card reveal">
+      <h3>1908 · 昆布为什么这么鲜？</h3>
+      <p>东京帝国大学的化学教授<b>池田菊苗</b>，每天让家用昆布熬汤。有一天他忽然想问：昆布明明 nothing 可疑——不过是一片海带——为什么汤能鲜到这个地步？他对昆布反复化验，终于从中分离出一种新的物质：谷氨酸钠。他给这种味道起名叫「旨味」（umami），字面意思就是「美的味道」，并申请了专利。</p>
+    </div>
+    <div class="story-card reveal">
+      <h3>一个找不到名字的尴尬</h3>
+      <p>池田带着样本去了莱比锡，想请「实验心理学之父」威廉·冯特给这第五种味道一个体面的说法。冯特看着这位东方学者，只能报出自己教科书里的甜、酸、苦、咸——一个现成的词都拿不出来。最后，还是池田自己搬出了汉字。</p>
+    </div>
+  </div>
+
+  <div class="quote reveal">
+    「我们尝到旨味时，舌头其实在替大脑翻菜单：这里有蛋白质，放心吃。」
+    <span class="who">—— 旨味的演化意义：谷氨酸是蛋白质分解的招牌分子，人类舌头的这套受体，比「第五种味道」这个概念古老得多。</span>
+  </div>
+
+  <p class="note reveal">顺便说：汉字里早就有「鲜」——鱼和羊凑在一起。中国人比池田早了两千年闻到这个味道，只是没把它单独请下桌来。</p>
+</section>
+
+<!-- ============ 第二道：合味桌 ============ -->
+<section id="lab">
+  <div class="dish-head reveal">
+    <span class="no">第二道</span>
+    <h2>合味桌：1 + 1 为什么大于 2</h2>
+    <span class="en">THE SYNERGY TABLE</span>
+  </div>
+
+  <p class="reveal">旨味最著名的脾气是「协同」：谷氨酸单独出现时只是一个声部；一旦碰上肌苷酸或鸟苷酸，鲜度会成倍往上翻——实验里的协同倍数最高可到 <b>8 倍</b>。日本料理早就把这笔账算明白了：昆布（谷氨酸）＋鲣鱼干（肌苷酸）＝出汁。来，自己配一锅试试，每类最多选一样：</p>
+
+  <div class="lab reveal">
+    <div class="lab-grid">
+      <div id="ingPanel">
+        <div class="ing-group" data-cat="A">
+          <h4>① 谷氨酸担当 <small>free glutamate · 昆布/奶酪/番茄一类</small></h4>
+          <div class="chips">
+            <button type="button" class="chip" data-val="10" data-name="昆布">昆布 · 10</button>
+            <button type="button" class="chip" data-val="9" data-name="帕玛森奶酪">帕玛森奶酪 · 9</button>
+            <button type="button" class="chip" data-val="8" data-name="番茄干">番茄干 · 8</button>
+            <button type="button" class="chip" data-val="7" data-name="酱油">酱油 · 7</button>
+            <button type="button" class="chip" data-val="6" data-name="鱼露">鱼露 · 6</button>
+          </div>
+        </div>
+        <div class="ing-group" data-cat="B">
+          <h4>② 肌苷酸担当 <small>inosinate (IMP) · 鲣鱼/鸡肉/火腿一类</small></h4>
+          <div class="chips">
+            <button type="button" class="chip" data-val="9" data-name="鲣鱼干">鲣鱼干 · 9</button>
+            <button type="button" class="chip" data-val="7" data-name="金枪鱼">金枪鱼 · 7</button>
+            <button type="button" class="chip" data-val="6" data-name="鸡肉">鸡肉 · 6</button>
+            <button type="button" class="chip" data-val="5" data-name="火腿">火腿 · 5</button>
+          </div>
+        </div>
+        <div class="ing-group" data-cat="C">
+          <h4>③ 鸟苷酸担当 <small>guanylate (GMP) · 干香菇/酵母一类</small></h4>
+          <div class="chips">
+            <button type="button" class="chip" data-val="9" data-name="干香菇">干香菇 · 9</button>
+            <button type="button" class="chip" data-val="6" data-name="鲜香菇">鲜香菇 · 6</button>
+            <button type="button" class="chip" data-val="5" data-name="酵母抽提物">酵母抽提物 · 5</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="meter">
+        <svg class="gauge" viewBox="0 0 200 128" aria-hidden="true">
+          <defs>
+            <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#b98a2f"/>
+              <stop offset="55%" stop-color="#bf4326"/>
+              <stop offset="100%" stop-color="#93301a"/>
+            </linearGradient>
+          </defs>
+          <path class="arc-bg" d="M 20 104 A 80 80 0 0 1 180 104"/>
+          <path class="arc-fg" id="arcFg" d="M 20 104 A 80 80 0 0 1 180 104" stroke-dasharray="0 251.3"/>
+          <g class="needle" id="needle">
+            <line x1="100" y1="104" x2="100" y2="42" stroke="#26201a" stroke-width="3.5" stroke-linecap="round"/>
+            <circle cx="100" cy="104" r="6" fill="#26201a"/>
+          </g>
+        </svg>
+        <div class="score-line">
+          <span class="num" id="scoreNum">0</span><span class="unit">/ 旨味指数</span>
+          <span class="mult" id="multBadge" hidden>协同 ×1.00</span>
+        </div>
+        <div class="score-label" id="scoreLabel">锅是空的</div>
+        <div class="combo" id="comboMsg" aria-live="polite">从左边挑食材。记住那条老规矩：<b>核苷酸要唱戏，得先有谷氨酸这个低音。</b></div>
+        <button type="button" class="lab-reset" id="labReset">倒掉重做</button>
+      </div>
+    </div>
+
+    <p class="science">
+      算法说明：每种食材按「旨味强度」记分（1–10，参考常见食品中游离谷氨酸与呈味核苷酸的相对含量做了教学化简化）。
+      只选一类时不加成；同时出现两类时鲜度 ×1.85；三类齐上 ×2.70——这正是「昆布柴鱼出汁」比任何单一食材都鲜的算术原因。
+      指数上限按理论最强组合（昆布＋鲣鱼干＋干香菇，28×2.7≈76）折算为百分比刻度。
+    </p>
+  </div>
+</section>
+
+<!-- ============ 第三道：声誉世纪 ============ -->
+<section id="century">
+  <div class="dish-head reveal">
+    <span class="no">第三道</span>
+    <h2>声誉世纪：味精的浮沉曲线</h2>
+    <span class="en">A CENTURY OF FORTUNE</span>
+  </div>
+
+  <p class="reveal">同一种东西，被赞美过，也被污名化过。点一条时间线，或点曲线上的圆点，两边会一起亮。</p>
+
+  <div class="curve-wrap reveal">
+    <svg id="curveSvg" viewBox="0 0 720 230" role="img" aria-label="1908至2026年味精公众声誉曲线：1908年起步，1968年前后跌入谷底，此后回升">
+      <rect id="stormBand" x="0" y="0" width="0" height="230" fill="rgba(191,67,38,.09)"/>
+      <text id="stormLabel" x="0" y="24" font-size="12" fill="#93301a" letter-spacing="2">风 暴 期</text>
+      <path id="curvePath" d="" fill="none" stroke="#bf4326" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path id="curveArea" d="" fill="url(#areaGrad)" opacity=".25"/>
+      <defs>
+        <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#bf4326"/>
+          <stop offset="100%" stop-color="#bf4326" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <line x1="30" y1="205" x2="690" y2="205" stroke="#d8cbb0" stroke-width="1.5"/>
+      <g id="curveDots"></g>
+    </svg>
+  </div>
+
+  <p class="tl-hint reveal">纵轴是「公众待见程度」，不是品质——品质从头到尾没变过。</p>
+
+  <ol class="timeline" id="timeline">
+    <li data-i="0">
+      <span class="year">1908</span><h3>宣布</h3>
+      <p>池田菊苗从昆布中分离出谷氨酸钠，报告「第五种味觉」，命名「旨味」，申请专利。鲜味从此有了科学身份。</p>
+    </li>
+    <li data-i="1">
+      <span class="year">1910s</span><h3>下厨房</h3>
+      <p>1910 年代初，「味素」（后通称味精）开始量产上市，从实验室走进灶台，并经东亚饮食圈传遍世界。</p>
+    </li>
+    <li data-i="2">
+      <span class="year">1957</span><h3>一封信</h3>
+      <p>华裔医生 Robert Ho Man Kwok 在《新英格兰医学杂志》投稿：自己在中餐馆用餐后出现颈部发麻、心悸、无力。他把它当作一种未知的「中餐馆现象」报告出来。</p>
+    </li>
+    <li data-i="3">
+      <span class="year">1968</span><h3>风暴</h3>
+      <p>「中餐馆综合征」（Chinese Restaurant Syndrome）一词流行开来，反华情绪添柴加火，味精被指为「兴奋毒素」。美国餐馆纷纷撤下味精，厂家被迫改名叫「酵母抽提物」「调味盐」——东西没变，名字换了。</p>
+    </li>
+    <li data-i="4">
+      <span class="year">1980s</span><h3>正名与借词</h3>
+      <p>英语世界苦于没有「第五味」的词，干脆借用日语罗马字 umami。1980 年代中期，这个词进入《牛津英语词典》。同一时期，日本的研究者早已系统阐明：谷氨酸与核苷酸同用，鲜度成倍放大。</p>
+    </li>
+    <li data-i="5">
+      <span class="year">2000s</span><h3>沉冤昭雪</h3>
+      <p>世纪之交，科学家锁定了舌头上的旨味受体 T1R1/T1R3；随后数十年反复的双盲试验没能复现「中餐馆综合征」——正常饮食剂量的谷氨酸大部分过不了血脑屏障。这场冤案，一半是剂量错觉，一半是偏见。</p>
+    </li>
+    <li data-i="6">
+      <span class="year">今天</span><h3>物归原主</h3>
+      <p>旨味堂堂正正写进食品工业的教科书。帕玛奶酪、番茄酱、酵母抽提物……「天然鲜味剂」生意火爆，而味精自己，也重新以本名回到千万张餐桌。</p>
+    </li>
+  </ol>
+</section>
+
+<!-- ============ 第四道：四方之味 ============ -->
+<section id="world">
+  <div class="dish-head reveal">
+    <span class="no">第四道</span>
+    <h2>四方之味：每个菜系都私藏了一张旨味底牌</h2>
+    <span class="en">UMAMI AROUND THE WORLD</span>
+  </div>
+
+  <div class="world">
+    <article class="place reveal">
+      <h3>日本<span>JAPAN</span></h3>
+      <p class="what">出汁 · 昆布 × 鲣鱼干</p>
+      <p>谷氨酸与肌苷酸的教科书式联手。一碗看似清汤的出汁，是怀石料理的试金石——鲜得没有影子，却压得住全场。</p>
+    </article>
+    <article class="place reveal">
+      <h3>中国<span>CHINA</span></h3>
+      <p class="what">发酵坛子 · 酱油 / 豆瓣酱 / 笋干</p>
+      <p>发酵就是微生物替你把蛋白质剪成游离氨基酸。黄豆变成酱油，蚕豆变成豆瓣，鲜味是从坛子里长出来的。</p>
+    </article>
+    <article class="place reveal">
+      <h3>意大利<span>ITALY</span></h3>
+      <p class="what">帕玛森 · 陈年干酪与番茄</p>
+      <p>陈年 24 个月以上的帕玛森，游离谷氨酸含量可与昆布叫板。番茄酱上刨一把奶酪屑，是意式餐桌的旨味双打。</p>
+    </article>
+    <article class="place reveal">
+      <h3>法国<span>FRANCE</span></h3>
+      <p class="what">浓缩 · 棕色高汤与Reduced汁</p>
+      <p>法餐的骨架是「浓缩」：长时间熬煮让水分走掉、游离谷氨酸留下。褐色小牛肉汁（demi-glace）是鲜味的浓缩墨水。</p>
+    </article>
+    <article class="place reveal">
+      <h3>东南亚<span>SE ASIA</span></h3>
+      <p class="what">鱼露 / 虾酱 · 海边的盐与鲜</p>
+      <p>小鱼加盐，交给阳光和时间。鱼露是泰式餐桌的咸与鲜之根，虾酱把整片海关进一只小罐。</p>
+    </article>
+    <article class="place reveal">
+      <h3>英联邦<span>ANGLOSPHERE</span></h3>
+      <p class="what">Marmite / Vegemite · 酵母抹酱</p>
+      <p>啤酒酵母的提取物，咸、苦、鲜纠缠在一起。英国人争论它该涂多厚，澳大利亚人把它当信仰——一场严肃的试吃辩论。</p>
+    </article>
+  </div>
+</section>
+
+<!-- ============ 第五道：味见本 ============ -->
+<section id="gloss">
+  <div class="dish-head reveal">
+    <span class="no">第五道</span>
+    <h2>味见本：术语小词典</h2>
+    <span class="en">GLOSSARY</span>
+  </div>
+
+  <div class="glossary">
+    <dl class="gloss reveal">
+      <dt>游离谷氨酸 <small>free glutamate</small></dt>
+      <dd>以游离状态存在的谷氨酸，旨味的主要化学来源之一。昆布、番茄、陈年干酪中含量尤高。它也是人体重要的神经递质——正常饮食摄入的安全剂量有充分研究背书。</dd>
+    </dl>
+    <dl class="gloss reveal">
+      <dt>肌苷酸 <small>inosinate, IMP</small></dt>
+      <dd>肉类、鱼类在加热与干燥过程中产生的呈味核苷酸，鲣鱼干中含量极高。单独吃并不很鲜，专门负责给谷氨酸「加花」。
+      </dd>
+    </dl>
+    <dl class="gloss reveal">
+      <dt>鸟苷酸 <small>guanylate, GMP</small></dt>
+      <dd>香菇等真菌与酵母中的呈味核苷酸。干香菇比鲜香菇高出数倍——晒干的过程就是浓缩旨味的过程。</dd>
+    </dl>
+    <dl class="gloss reveal">
+      <dt>协同效应 <small>umami synergy</small></dt>
+      <dd>谷氨酸与肌苷酸／鸟苷酸同用时，鲜味强度可放大数倍（实验报道最高约 8 倍）。这是「鲜味杠杆」的数学基础，也是高汤配方的底层逻辑。</dd>
+    </dl>
+    <dl class="gloss reveal">
+      <dt>中餐馆综合征 <small>Chinese Restaurant Syndrome</small></dt>
+      <dd>1957 年被报告的一组主观症状（麻、心悸、乏力）。后续双盲试验在正常摄入剂量下无法复现；主流结论认为它是剂量错觉、个体敏感与时代偏见的合谋。</dd>
+    </dl>
+    <dl class="gloss reveal">
+      <dt>旨味受体 <small>T1R1/T1R3</small></dt>
+      <dd>舌头上探测谷氨酸（并可与核苷酸协同放大信号）的异源二聚体受体。21 世纪初被鉴定——至此，第五种味道在分子层面结案。</dd>
+    </dl>
+  </div>
+</section>
+
+<!-- ============ 回甘 ============ -->
+<section id="coda" class="coda">
+  <div class="reveal">
+    <p class="big">给食物命名，就是给注意力划界。<br>有了 <em>umami</em> 这个词之后，人类才正式承认：<br>汤，也是一种主菜。</p>
+    <p class="note">下次喝到一碗特别鲜的汤，可以谢三样东西：昆布的谷氨酸、鲣鱼的肌苷酸、香菇的鸟苷酸——以及一百年前那位追着「好吃」两个字不放的教授。</p>
+
+    <div class="refs">
+      <h4>本页取材</h4>
+      <ul>
+        <li>R. H. Kwok, 「Chinese Restaurant Syndrome」, New England Journal of Medicine, 1957.</li>
+        <li>池田菊苗 1908 年关于昆布呈味物质的报告与专利（日本）。</li>
+        <li>《牛津英语词典》umami 词条（1980 年代首次收词）。</li>
+        <li>H. McGee, 《食物与厨艺》（On Food and Cooking）关于旨味与协同效应的章节。</li>
+        <li>关于 T1R1/T1R3 受体与双盲研究的综述文献（2000 年代以来）。</li>
+      </ul>
+      <p class="note">指数与强度数值为教学化简化，非实测数据。页面完全离线可用。</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  网页工厂<span class="dotsep">·</span>工位 JS<span class="dotsep">·</span>旨味特辑<span class="dotsep">·</span>2026
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 滚动显现 ---------- */
+  var revealEls = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, {threshold:.12});
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add('in'); });
+  }
+
+  /* ---------- 五味试吃 ---------- */
+  var tasteText = {
+    sweet: '甜是糖的味道，进化设下的奖励机制：高热量的东西，多吃点。舌头对它的挑剔程度，排第五。',
+    sour: '酸回应的是氢离子。未熟的水果、变质的奶都发酸——酸味更像身体里的哨兵：不对劲，吐出来。',
+    salty: '咸是钠离子的味道。在缺盐的年代，这是生命必需的矿物质味道；今天它便宜了，反而成了要小心的东西。',
+    bitter: '苦是灵敏度最高的味觉——舌面上有数百种苦味受体站岗，因为许多天然毒素是苦的。苦尽才能甘来，前提是你能分辨。',
+    umami: '旨是蛋白质的招牌。游离谷氨酸对大脑说：这里有营养，放心吃。它 1908 年才得名，受体却在世纪之交才被找到——却比任何文字都古老。'
+  };
+  var tasteDesc = document.getElementById('tasteDesc');
+  var tasteBtns = document.querySelectorAll('.tastes button');
+  function setTaste(key){
+    tasteBtns.forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.taste===key)); });
+    tasteDesc.textContent = tasteText[key] || '';
+  }
+  tasteBtns.forEach(function(b){
+    b.addEventListener('click', function(){ setTaste(b.dataset.taste); });
+  });
+  setTaste('umami');
+
+  /* ---------- 合味桌 ---------- */
+  var catNames = {A:'谷氨酸', B:'肌苷酸', C:'鸟苷酸'};
+  var state = {A:null, B:null, C:null};   // {val,name}
+  var scoreNum = document.getElementById('scoreNum');
+  var scoreLabel = document.getElementById('scoreLabel');
+  var comboMsg = document.getElementById('comboMsg');
+  var multBadge = document.getElementById('multBadge');
+  var arcFg = document.getElementById('arcFg');
+  var needle = document.getElementById('needle');
+  var ARC_LEN = Math.PI * 80;  // 251.3
+  var MAX_SCORE = 76;          // 理论上限：(10+9+9)*2.7 ≈ 75.6
+
+  function synergyMult(nCats){
+    if (nCats <= 1) return 1;
+    if (nCats === 2) return 1.85;
+    return 2.70;
+  }
+  function labelFor(s){
+    if (s <= 0) return '锅是空的';
+    if (s < 20) return '若有似无';
+    if (s < 45) return '清鲜';
+    if (s < 65) return '浓厚';
+    return '旨味炸弹';
+  }
+  function comboText(sel, mult){
+    var A = sel.A, B = sel.B, C = sel.C;
+    var cats = ['A','B','C'].filter(function(k){ return !!sel[k]; }).length;
+    if (cats === 0) return '从左边挑食材。记住那条老规矩：<b>核苷酸要唱戏，得先有谷氨酸这个低音。</b>';
+    if (cats === 1){
+      var k = Object.keys(sel).filter(function(x){ return !!sel[x]; })[0];
+      return '「<b>' + sel[k].name + '</b>」独奏——纯谷氨酸路线，一个声部，清清鲜。' +
+        (k==='A' ? ' 昆布汤的底色就是它，但单奏还不够热闹。' : ' 核苷酸单飞，鲜得使不上劲。');
+    }
+    if (cats === 2){
+      if (A && B) return '「<b>' + A.name + '</b>」遇上了「<b>' + B.name + '</b>」：谷氨酸碰上肌苷酸，协同生效——这就是<b>出汁</b>的配方。';
+      if (A && C) return '「<b>' + A.name + '</b>」遇上了「<b>' + C.name + '</b>」：谷氨酸碰上鸟苷酸，干的压阵、湿的提鲜——素高汤的秘密。';
+      return '「<b>' + B.name + '</b>」＋「<b>' + C.name + '</b>」：两位核苷酸乐手都在，可惜少了谷氨酸这个低音——和声塌了一半。';
+    }
+    return '三路齐上：<b>谷氨酸 × 肌苷酸 × 鸟苷酸</b>。地球上最高规格的旨味配置，协同拉满——这锅汤可以开席了。';
+  }
+
+  function render(){
+    var keys = Object.keys(state).filter(function(k){ return !!state[k]; });
+    var base = keys.reduce(function(s,k){ return s + state[k].val; }, 0);
+    var mult = synergyMult(keys.length);
+    var raw = base * mult;
+    var pct = Math.min(100, raw / MAX_SCORE * 100);
+
+    scoreNum.textContent = Math.round(raw);
+    scoreLabel.textContent = labelFor(raw);
+    comboMsg.innerHTML = comboText(state, mult);
+    multBadge.hidden = keys.length === 0;
+    multBadge.textContent = '协同 ×' + mult.toFixed(2);
+
+    arcFg.setAttribute('stroke-dasharray', (ARC_LEN * pct / 100).toFixed(1) + ' ' + ARC_LEN);
+    var angle = -90 + pct * 1.8;   // -90°..+90°
+    needle.style.transform = 'rotate(' + angle + 'deg)';
+  }
+
+  document.querySelectorAll('.ing-group').forEach(function(group){
+    var cat = group.dataset.cat;
+    group.querySelectorAll('.chip').forEach(function(chip){
+      chip.addEventListener('click', function(){
+        var wasOn = chip.classList.contains('on');
+        group.querySelectorAll('.chip').forEach(function(c){ c.classList.remove('on'); });
+        if (!wasOn){
+          chip.classList.add('on');
+          state[cat] = {val: parseFloat(chip.dataset.val), name: chip.dataset.name};
+        } else {
+          state[cat] = null;
+        }
+        render();
+      });
+    });
+  });
+  document.getElementById('labReset').addEventListener('click', function(){
+    state = {A:null, B:null, C:null};
+    document.querySelectorAll('.ing-group .chip').forEach(function(c){ c.classList.remove('on'); });
+    render();
+  });
+  render();
+
+  /* ---------- 声誉曲线 + 时间线联动 ---------- */
+  var tlItems = Array.prototype.slice.call(document.querySelectorAll('#timeline li'));
+  var pts = [
+    {year:1908, s:0.66, i:0},
+    {year:1912, s:0.78, i:1},
+    {year:1957, s:0.70, i:2},
+    {year:1968, s:0.15, i:3},
+    {year:1985, s:0.40, i:4},
+    {year:2005, s:0.74, i:5},
+    {year:2026, s:0.92, i:6}
+  ];
+  function X(year){ return 30 + (year - 1900) / (2026 - 1900) * 660; }
+  function Y(s){ return 205 - s * 175; }
+
+  function smoothPath(points){
+    if (points.length < 2) return '';
+    var d = 'M ' + points[0][0].toFixed(1) + ' ' + points[0][1].toFixed(1);
+    for (var i = 0; i < points.length - 1; i++){
+      var p0 = points[Math.max(0, i-1)], p1 = points[i], p2 = points[i+1], p3 = points[Math.min(points.length-1, i+2)];
+      var c1x = p1[0] + (p2[0]-p0[0])/6, c1y = p1[1] + (p2[1]-p0[1])/6;
+      var c2x = p2[0] - (p3[0]-p1[0])/6, c2y = p2[1] - (p3[1]-p1[1])/6;
+      d += ' C ' + c1x.toFixed(1) + ' ' + c1y.toFixed(1) + ', ' + c2x.toFixed(1) + ' ' + c2y.toFixed(1) + ', ' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1);
+    }
+    return d;
+  }
+
+  var xy = pts.map(function(p){ return [X(p.year), Y(p.s)]; });
+  var pathD = smoothPath(xy);
+  document.getElementById('curvePath').setAttribute('d', pathD);
+  document.getElementById('curveArea').setAttribute('d', pathD + ' L ' + xy[xy.length-1][0].toFixed(1) + ' 205 L ' + xy[0][0].toFixed(1) + ' 205 Z');
+
+  // 风暴区 1957–1985
+  var sx1 = X(1957), sx2 = X(1985);
+  var band = document.getElementById('stormBand');
+  band.setAttribute('x', sx1.toFixed(1));
+  band.setAttribute('width', (sx2 - sx1).toFixed(1));
+  band.setAttribute('height', '205');
+  var stormLabel = document.getElementById('stormLabel');
+  stormLabel.setAttribute('x', ((sx1 + sx2) / 2 - 26).toFixed(1));
+  stormLabel.setAttribute('y', '222');
+
+  var dotsG = document.getElementById('curveDots');
+  var svgNS = 'http://www.w3.org/2000/svg';
+  pts.forEach(function(p, idx){
+    var g = document.createElementNS(svgNS, 'g');
+    g.setAttribute('class', 'dot');
+    g.dataset.i = String(p.i);
+    var cx = X(p.year), cy = Y(p.s);
+    var hit = document.createElementNS(svgNS, 'circle');
+    hit.setAttribute('class', 'hit'); hit.setAttribute('cx', cx); hit.setAttribute('cy', cy); hit.setAttribute('r', 16);
+    var core = document.createElementNS(svgNS, 'circle');
+    core.setAttribute('class', 'core'); core.setAttribute('cx', cx); core.setAttribute('cy', cy); core.setAttribute('r', 5);
+    var t = document.createElementNS(svgNS, 'text');
+    t.setAttribute('x', cx); t.setAttribute('y', cy - 14); t.setAttribute('text-anchor', 'middle');
+    t.textContent = p.year;
+    g.appendChild(hit); g.appendChild(core); g.appendChild(t);
+    g.addEventListener('click', function(){ activate(p.i, true); });
+    dotsG.appendChild(g);
+  });
+
+  function activate(i, scroll){
+    tlItems.forEach(function(li){ li.classList.toggle('on', Number(li.dataset.i) === i); });
+    document.querySelectorAll('#curveDots .dot').forEach(function(d){
+      d.classList.toggle('active', Number(d.dataset.i) === i);
+    });
+    if (scroll){
+      var li = tlItems[i];
+      if (li) li.scrollIntoView({behavior:'smooth', block:'center'});
+    }
+  }
+  tlItems.forEach(function(li){
+    li.addEventListener('click', function(){ activate(Number(li.dataset.i), false); });
+  });
+  activate(0, false);
+})();
+</script>
+</body>
+</html>

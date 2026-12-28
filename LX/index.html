@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="绿呢宇宙：台球桌上的四百年。从中世纪的草地到弹子房，从切线定理到扎杆，从 1875 年的印度到丁俊晖的一杆——一页读完台球的历史、物理与黑话。">
+<title>绿呢宇宙 · 台球桌上的四百年</title>
+<style>
+/* ================= 基础 ================= */
+:root{
+  --felt-1:#0d4530;
+  --felt-2:#0a3524;
+  --felt-3:#082a1c;
+  --wood:#5a3a22;
+  --ink:#f1e9d6;
+  --dim:#b3a88e;
+  --line:rgba(241,233,214,.16);
+  --chalk:#8fd0b2;
+  --red:#cf4436;
+  --yellow:#e3b23c;
+  --green:#2f9e63;
+  --brown:#a97142;
+  --blue:#3f7fbf;
+  --pink:#d98aa6;
+  --black:#191a1c;
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",SimSun,serif;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{color-scheme:dark;scroll-behavior:smooth}
+body{
+  font-family:var(--sans);
+  color:var(--ink);
+  line-height:1.85;
+  background:
+    radial-gradient(1100px 520px at 75% -8%, rgba(255,255,255,.055), transparent 62%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.014) 0 2px, transparent 2px 5px),
+    radial-gradient(900px 700px at 15% 110%, rgba(0,0,0,.35), transparent 60%),
+    linear-gradient(180deg,var(--felt-1) 0%,var(--felt-2) 55%,var(--felt-3) 100%);
+  background-attachment:fixed;
+  min-height:100vh;
+}
+.wrap{max-width:920px;margin:0 auto;padding:0 22px}
+a{color:var(--chalk)}
+h1,h2,h3{font-family:var(--serif);font-weight:700;line-height:1.35}
+p{margin:0 0 1em}
+strong{color:#fff}
+em{font-style:normal;color:var(--chalk)}
+
+/* ================= 顶栏 ================= */
+.topbar{
+  border-bottom:1px solid var(--line);
+  background:rgba(6,20,14,.55);
+  backdrop-filter:blur(4px);
+  position:sticky;top:0;z-index:50;
+}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;height:46px;font-size:.8rem;letter-spacing:.14em;color:var(--dim)}
+.topbar .mark{display:flex;align-items:center;gap:.6em}
+.topbar .mini-ball{width:14px;height:14px;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,#fff,#e8e2d0 55%,#a89f8a);
+  box-shadow:0 1px 3px rgba(0,0,0,.5)}
+
+/* ================= HERO ================= */
+.hero{padding:88px 0 64px;text-align:center;position:relative;overflow:hidden}
+.hero .kicker{font-size:.82rem;letter-spacing:.42em;color:var(--chalk);margin-bottom:22px}
+.hero h1{
+  font-size:clamp(2.7rem,8vw,4.8rem);
+  letter-spacing:.12em;
+  text-shadow:0 3px 24px rgba(0,0,0,.45);
+}
+.hero .sub{
+  font-family:var(--serif);
+  font-size:clamp(1.05rem,2.6vw,1.5rem);
+  color:var(--dim);letter-spacing:.3em;margin-top:14px;
+}
+.hero .lede{max-width:640px;margin:30px auto 0;color:var(--ink);font-size:1.02rem;text-align:left}
+.hero .lede::first-letter{font-family:var(--serif);font-size:1.4em;color:var(--chalk)}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:30px}
+.chip{
+  font-size:.78rem;letter-spacing:.12em;color:var(--dim);
+  border:1px solid var(--line);border-radius:999px;padding:4px 14px;
+  background:rgba(0,0,0,.18);
+}
+/* 滚动的小球（纯装饰） */
+.roll-lane{position:relative;height:40px;margin:44px auto 0;max-width:640px}
+.roll-lane::before{content:"";position:absolute;left:0;right:0;bottom:6px;height:1px;
+  background:linear-gradient(90deg,transparent,var(--line) 15%,var(--line) 85%,transparent)}
+.roll-ball{
+  position:absolute;bottom:8px;left:0;width:26px;height:26px;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,#ffffff,#ece6d4 55%,#9d947f);
+  box-shadow:0 3px 8px rgba(0,0,0,.5);
+  animation:roll 7s cubic-bezier(.2,.6,.25,1) infinite;
+}
+@keyframes roll{
+  0%{transform:translateX(0) rotate(0deg);opacity:0}
+  6%{opacity:1}
+  46%{transform:translateX(290px) rotate(760deg)}
+  56%{transform:translateX(300px) rotate(820deg)}
+  100%{transform:translateX(300px) rotate(820deg);opacity:0}
+}
+
+/* ================= 帧结构 ================= */
+.frame{margin:84px 0;opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.frame.in{opacity:1;transform:none}
+.frame-head{display:flex;align-items:center;gap:18px;margin-bottom:26px}
+.frame-ball{
+  flex:0 0 auto;width:52px;height:52px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--serif);font-weight:700;font-size:1.15rem;color:#fff;
+  text-shadow:0 1px 3px rgba(0,0,0,.55);
+  box-shadow:inset -4px -6px 10px rgba(0,0,0,.35),inset 3px 4px 8px rgba(255,255,255,.28),0 4px 14px rgba(0,0,0,.4);
+}
+.b-white{background:radial-gradient(circle at 32% 28%,#fff,#ece6d4 60%,#b3aa94);color:#3a352a;text-shadow:none}
+.b-red{background:radial-gradient(circle at 32% 28%,#e8776a,var(--red) 60%,#7c221a)}
+.b-yellow{background:radial-gradient(circle at 32% 28%,#f2d488,var(--yellow) 60%,#8a6a1a);color:#4a3a08;text-shadow:none}
+.b-green{background:radial-gradient(circle at 32% 28%,#6cc795,var(--green) 60%,#155c37)}
+.b-brown{background:radial-gradient(circle at 32% 28%,#cf9a6d,var(--brown) 60%,#5c3a1e)}
+.b-blue{background:radial-gradient(circle at 32% 28%,#7fa9d4,var(--blue) 60%,#1d4470)}
+.b-pink{background:radial-gradient(circle at 32% 28%,#eec0cf,var(--pink) 60%,#8a4560);color:#4a2231;text-shadow:none}
+.frame-kicker{font-size:.78rem;letter-spacing:.34em;color:var(--chalk);margin-bottom:4px}
+.frame-head h2{font-size:clamp(1.5rem,3.6vw,2.1rem);letter-spacing:.06em}
+
+.diamonds{display:flex;justify-content:center;gap:26px;margin:0 auto;max-width:300px}
+.diamonds i{width:7px;height:7px;background:var(--yellow);opacity:.55;transform:rotate(45deg);display:block}
+
+/* ================= 卡片与版式 ================= */
+.card{
+  background:rgba(4,16,11,.42);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:26px 28px;
+  margin:0 0 22px;
+}
+.card h3{font-size:1.18rem;letter-spacing:.08em;margin-bottom:14px;color:#fff}
+.card h3 .no{color:var(--chalk);font-size:.85em;margin-right:.5em;letter-spacing:.2em}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+@media (max-width:720px){.duo{grid-template-columns:1fr}}
+
+.datacard{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:22px 0}
+.datacard .cell{padding:18px 20px;background:rgba(4,16,11,.42);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.datacard .cell:last-child,.datacard .cell:nth-child(2n){border-right:none}
+@media (max-width:720px){.datacard .cell{border-right:none}}
+.datacard .k{font-size:.76rem;letter-spacing:.26em;color:var(--chalk);margin-bottom:6px}
+.datacard .v{font-size:.95rem;color:var(--ink)}
+.datacard .v small{color:var(--dim);display:block;margin-top:4px;font-size:.82rem}
+
+.quote{
+  font-family:var(--serif);
+  font-size:clamp(1.2rem,3vw,1.6rem);
+  line-height:2;letter-spacing:.06em;
+  text-align:center;color:#fff;
+  padding:44px 20px;
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  margin:36px 0;
+}
+.quote .who{display:block;font-family:var(--sans);font-size:.8rem;letter-spacing:.3em;color:var(--dim);margin-top:14px}
+
+.note{font-size:.86rem;color:var(--dim);border-left:3px solid var(--yellow);padding:10px 16px;background:rgba(0,0,0,.2);border-radius:0 8px 8px 0;margin:16px 0}
+
+/* ================= 时间线 ================= */
+.timeline{list-style:none;position:relative;margin:10px 0 0;padding-left:26px}
+.timeline::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;
+  background:linear-gradient(180deg,var(--wood),var(--chalk) 30%,var(--yellow) 70%,var(--red))}
+.timeline li{position:relative;padding:0 0 20px 14px}
+.timeline li::before{content:"";position:absolute;left:-26px;top:8px;width:16px;height:16px;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,#fff,#d8d2c0 60%,#9a917c);
+  box-shadow:0 0 0 3px rgba(0,0,0,.35)}
+.timeline li.hot::before{background:radial-gradient(circle at 32% 28%,#f2d488,var(--yellow) 60%,#8a6a1a)}
+.timeline .t{font-family:var(--serif);color:var(--chalk);letter-spacing:.08em;margin-right:.8em}
+.timeline .d{color:var(--ink);font-size:.95rem}
+
+/* ================= SVG 图解 ================= */
+.figure{background:rgba(4,16,11,.42);border:1px solid var(--line);border-radius:10px;padding:20px;margin:18px 0}
+.figure svg{display:block;width:100%;height:auto}
+.figure figcaption{font-size:.84rem;color:var(--dim);margin-top:12px;text-align:center;letter-spacing:.05em}
+.svg-label{font-family:var(--sans);font-size:13px;fill:var(--ink)}
+.svg-label.dim{fill:var(--dim);font-size:12px}
+.svg-line{stroke:var(--ink);stroke-width:2;fill:none;stroke-linecap:round}
+.svg-line.ghost{stroke:var(--dim);stroke-width:1.5;stroke-dasharray:5 6;opacity:.7}
+.svg-arrow{stroke:var(--chalk);stroke-width:2.4;fill:none;stroke-linecap:round}
+
+/* ================= 杆法实验室 ================= */
+.lab{border:1px solid var(--line);border-radius:12px;background:rgba(4,16,11,.5);padding:24px;margin:20px 0}
+.lab-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.lab-head h3{font-size:1.15rem;letter-spacing:.1em}
+.lab-head .hint{font-size:.8rem;color:var(--dim);letter-spacing:.08em}
+.lab-stage{display:grid;grid-template-columns:1fr 170px;gap:20px;align-items:start}
+@media (max-width:760px){.lab-stage{grid-template-columns:1fr}}
+.lab-svgwrap{border-radius:10px;overflow:hidden;border:1px solid rgba(0,0,0,.5)}
+.lab-svgwrap svg{display:block;width:100%;height:auto}
+.chalkpath{fill:none;stroke:#f5efdc;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:2 8;opacity:.6}
+.chalkpath.hidden{display:none}
+#cueBall,#objBall{filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}
+.lab-side{display:flex;flex-direction:column;gap:14px}
+.spinball{position:relative;width:120px;height:120px;margin:0 auto;border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#ffffff,#ece6d4 58%,#a89f8a);
+  box-shadow:inset -6px -8px 14px rgba(0,0,0,.18),0 6px 18px rgba(0,0,0,.45)}
+.spinball .dot{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--red);
+  box-shadow:0 0 0 2px rgba(255,255,255,.55);transform:translate(-50%,-50%);
+  transition:left .35s ease,top .35s ease}
+.spinball .cross{position:absolute;inset:0;border-radius:50%;
+  background:
+    linear-gradient(rgba(0,0,0,.08),rgba(0,0,0,.08)) center/1px 100% no-repeat,
+    linear-gradient(rgba(0,0,0,.08),rgba(0,0,0,.08)) center/100% 1px no-repeat}
+.lab-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lab-btn{
+  font-family:var(--sans);font-size:.86rem;letter-spacing:.08em;
+  color:var(--ink);background:rgba(255,255,255,.05);
+  border:1px solid var(--line);border-radius:8px;padding:8px 6px;cursor:pointer;
+  transition:all .2s ease;
+}
+.lab-btn:hover{background:rgba(143,208,178,.14);border-color:var(--chalk)}
+.lab-btn.active{background:var(--chalk);color:#0a2e20;border-color:var(--chalk);font-weight:700}
+.lab-fire{
+  grid-column:1/-1;
+  font-family:var(--serif);font-size:1.05rem;letter-spacing:.5em;text-indent:.5em;
+  color:#2a1206;background:linear-gradient(180deg,#f0c66a,#d99b32);
+  border:none;border-radius:8px;padding:11px 6px;cursor:pointer;font-weight:700;
+  box-shadow:0 3px 10px rgba(0,0,0,.4);transition:transform .12s ease;
+}
+.lab-fire:hover{transform:translateY(-1px)}
+.lab-fire:active{transform:translateY(1px)}
+.lab-desc{font-size:.9rem;color:var(--ink);background:rgba(0,0,0,.25);border-radius:8px;padding:12px 14px;min-height:96px}
+.lab-desc b{color:var(--chalk);display:block;margin-bottom:4px;letter-spacing:.1em}
+.lab-foot{font-size:.78rem;color:var(--dim);margin-top:14px;letter-spacing:.04em}
+
+/* ================= 147 演算 ================= */
+.calc{border:1px solid var(--line);border-radius:10px;background:rgba(4,16,11,.42);padding:24px 26px;margin:20px 0}
+.calc .rack{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.calc .rb{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+  font-size:.68rem;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);
+  box-shadow:inset -2px -3px 5px rgba(0,0,0,.35),inset 2px 2px 4px rgba(255,255,255,.25)}
+.calc .rb.red{background:radial-gradient(circle at 32% 28%,#e8776a,var(--red) 65%,#7c221a)}
+.calc .rb.y2{background:radial-gradient(circle at 32% 28%,#f2d488,var(--yellow) 65%,#8a6a1a);color:#4a3a08;text-shadow:none}
+.calc .rb.g3{background:radial-gradient(circle at 32% 28%,#6cc795,var(--green) 65%,#155c37)}
+.calc .rb.n4{background:radial-gradient(circle at 32% 28%,#cf9a6d,var(--brown) 65%,#5c3a1e)}
+.calc .rb.b5{background:radial-gradient(circle at 32% 28%,#7fa9d4,var(--blue) 65%,#1d4470)}
+.calc .rb.p6{background:radial-gradient(circle at 32% 28%,#eec0cf,var(--pink) 65%,#8a4560);color:#4a2231;text-shadow:none}
+.calc .rb.k7{background:radial-gradient(circle at 32% 28%,#4a4c52,var(--black) 65%,#000)}
+.calc .eq{font-family:var(--serif);font-size:1.06rem;letter-spacing:.04em;color:#fff}
+.calc .eq span{color:var(--chalk)}
+.calc .fine{font-size:.84rem;color:var(--dim);margin-top:10px}
+
+/* ================= 术语表 ================= */
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:14px;margin:20px 0}
+.term{border:1px solid var(--line);border-radius:10px;background:rgba(4,16,11,.42);padding:16px 18px;transition:border-color .25s ease,transform .25s ease}
+.term:hover{border-color:var(--chalk);transform:translateY(-2px)}
+.term dt{font-family:var(--serif);font-size:1.02rem;color:#fff;letter-spacing:.1em;margin-bottom:6px}
+.term dt small{font-family:var(--sans);font-size:.72rem;color:var(--chalk);letter-spacing:.14em;margin-left:.6em}
+.term dd{font-size:.88rem;color:var(--dim);line-height:1.75}
+
+/* ================= 人名条 ================= */
+.roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:20px 0}
+.person{border:1px solid var(--line);border-left:4px solid var(--chalk);border-radius:8px;background:rgba(4,16,11,.42);padding:14px 16px}
+.person .nm{font-family:var(--serif);font-size:1.02rem;color:#fff;letter-spacing:.06em}
+.person .era{font-size:.74rem;letter-spacing:.2em;color:var(--chalk);margin:2px 0 6px}
+.person .cap{font-size:.85rem;color:var(--dim)}
+
+/* ================= 悬案 ================= */
+.mysteries{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0}
+.mystery{border:1px dashed rgba(227,178,60,.5);border-radius:10px;padding:16px 18px;background:rgba(227,178,60,.05)}
+.mystery .q{font-family:var(--serif);color:var(--yellow);font-size:1rem;margin-bottom:6px;letter-spacing:.05em}
+.mystery .a{font-size:.86rem;color:var(--dim)}
+
+/* ================= 页脚 ================= */
+footer{border-top:1px solid var(--line);background:rgba(4,12,8,.7);margin-top:90px;padding:40px 0 56px;text-align:center}
+footer .f-line{font-size:.84rem;color:var(--dim);letter-spacing:.1em;line-height:2.1}
+footer .end{font-family:var(--serif);font-size:1.3rem;color:#fff;letter-spacing:.4em;margin-bottom:18px}
+footer .diamonds{margin-top:22px}
+
+@media (prefers-reduced-motion:reduce){
+  .frame{opacity:1;transform:none;transition:none}
+  .roll-ball{animation:none;opacity:0}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <div class="mark"><span class="mini-ball" aria-hidden="true"></span><span>绿呢宇宙</span></div>
+    <div>网页工厂 · LX 工位</div>
+  </div>
+</div>
+
+<!-- ================= HERO ================= -->
+<header class="hero wrap">
+  <p class="kicker"> BILLIARDS · 台球 · 四百年 </p>
+  <h1>绿呢宇宙</h1>
+  <p class="sub">台球桌上的四百年</p>
+  <p class="lede">一张石板桌，铺一片绿呢；一根白蜡木杆，推一颗树脂球。四百年来，无数双眼睛沿着同一条直线看过去——球落袋的那一声脆响，是人类发明过的最便宜的掌声。这一页讲三件事：这张桌子从哪里来，白球为什么不听话，以及人们在这张桌子上输掉了什么、又赢得了什么。</p>
+  <div class="chips">
+    <span class="chip">七帧 · 一次球局</span>
+    <span class="chip">物理 × 历史 × 市井</span>
+    <span class="chip">含可交互杆法实验室</span>
+  </div>
+  <div class="roll-lane" aria-hidden="true"><span class="roll-ball"></span></div>
+</header>
+
+<main class="wrap">
+
+<!-- ================= 第〇帧 · 开球 ================= -->
+<section class="frame" id="f0">
+  <header class="frame-head">
+    <span class="frame-ball b-white" aria-hidden="true">0</span>
+    <div>
+      <p class="frame-kicker">FRAME 00 · 开球</p>
+      <h2>一张桌子，先认识一下</h2>
+    </div>
+  </header>
+
+  <p>台球是一种器材极简、规则极简，却把<strong>几何、物理和人性</strong>一起摆上桌面的运动。开球之前，先看看这张桌子本身——它是整个故事唯一的舞台。</p>
+
+  <div class="datacard">
+    <div class="cell"><div class="k">台 面</div><div class="v">标准斯诺克球桌约 3.6 × 1.8 米<small>即 12 英尺 × 6 英尺；中式八球常用 9 英尺台，约 2.5 米见长</small></div></div>
+    <div class="cell"><div class="k">台 呢</div><div class="v">羊毛绒毯（baize）覆面<small>台面下是数块天然石板拼成的“石板床”，平整度以毫米计；绒毯有方向，顺毛快、逆毛慢</small></div></div>
+    <div class="cell"><div class="k">用 球</div><div class="v">斯诺克共 22 颗<small>15 颗红球 + 6 颗彩球 + 1 颗母球，直径 52.5 毫米，重量误差不超过半克</small></div></div>
+    <div class="cell"><div class="k">口 袋</div><div class="v">六个，脾气各不相同<small>四个角袋带角度，两个中袋更窄更陡——能不能进，差的常常是一毫米</small></div></div>
+    <div class="cell"><div class="k">球 杆</div><div class="v">近 1.5 米长<small>只有皮头（杆头）允许触球，出发前必须转着圈擦蓝色巧粉</small></div></div>
+    <div class="cell"><div class="k">瞄 准</div><div class="v">库边镶着“钻石”标记<small>菱形镶珠不是装饰：打翻袋（擦库）时，球手用钻石格做镜像反射来估角度</small></div></div>
+  </div>
+
+  <div class="quote">这项运动最反直觉的地方是：<br>桌上唯一不属于任何人的球，是母球。<span class="who">—— 你打的每一颗目标球，最终都要靠这颗白球收场</span></div>
+</section>
+
+<div class="diamonds" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<!-- ================= 第一帧 · 起源 ================= -->
+<section class="frame" id="f1">
+  <header class="frame-head">
+    <span class="frame-ball b-red" aria-hidden="true">1</span>
+    <div>
+      <p class="frame-kicker">FRAME 01 · 红球 · 起源</p>
+      <h2>从草地上搬进屋里的游戏</h2>
+    </div>
+  </header>
+
+  <div class="card">
+    <h3><span class="no">壹</span>谁发明了第一杆？没人知道</h3>
+    <p>台球的确切起源已经不可考。最主流的说法是：它由中世纪欧洲乡村的<strong>杖球类户外游戏</strong>演变而来——用木棒把球推过草地、撞向门框或标记，现代槌球、冰球、法国的 palle-maille 都是这一家族的远亲。天气转坏、或者喝到半酣的时候，人们把游戏搬进屋里，架起桌子，台球就此诞生。</p>
+    <p>有据可查的线索大多指向 <strong>15 世纪前后的欧洲</strong>，但具体是哪一年、哪双手打出第一杆，历史学家争论至今。老游戏都是这样：起头模糊，细节精彩。</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="no">贰</span>名字里的悬案</h3>
+    <p><strong>球杆（cue）</strong>的前身，可能是一种短柄槊、权杖类的东西；英文 cue 一词，一说来自法语 <em>queue</em>（尾巴）——指球杆那根越收越细的杆尾。</p>
+    <p><strong>“台球”（billiards）</strong>这个词本身也有两说：一说与古法语 <em>bill</em>（一种短刀、棍棒）有关；另一说绕到西班牙的 <em>bilbo</em>（bilbo 剑）。没人能拍板。</p>
+    <p><strong>普尔（pool）</strong>的来历最接地气：早期美式台球玩家喜欢把赌注“合起来”（pool 本就有合股、凑份子的意思）押在一局球上，后来 pool 干脆成了袋棍球的代名词。一个词里存着台球最古老的社会功能——<em>它是从赌桌上长出来的</em>。</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="no">叁</span>绿呢的由来，和“桌速”这门玄学</h3>
+    <p>最早的桌子是裸木板或画了线的木板，后来才铺上绒毯。绿色普遍被认为是<b>户外草地传统的室内遗存</b>——把草坪搬进屋，球走起来才像回到老家。</p>
+    <p>绒毯不是平铺直叙的：它有毛向。顺毛运球快、直线稳；逆毛则涩、且容易让球“飘”。职业球手对“桌速”敏感到了苛刻的地步，比赛前试台、甚至要求统一用同一种毯子，都是为了让那张桌子可以复现。台面因此有了性格，也有了脾气。</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="no">肆</span>三桩悬案（诚实的历史）</h3>
+    <div class="mysteries">
+      <div class="mystery"><div class="q">① 谁发明了台球？</div><div class="a">不可考。户外杖球搬进桌子，是渐进的集体发明，没有单一作者。</div></div>
+      <div class="mystery"><div class="q">② billiard 来自棍棒还是剑？</div><div class="a">两说并存，词源学家也没有一致意见。</div></div>
+      <div class="mystery"><div class="q">③ 绿呢是为了好看，还是为了像草地？</div><div class="a">后一种说法更流行，但同样没有文献能一锤定音。</div></div>
+    </div>
+    <p style="margin-top:14px">把“不知道”老实标出来，是这一帧的态度。台球史的迷人之处恰在于此：它的轮廓清楚，毛边模糊，而毛边里全是想象力。</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="no">伍</span>四百年一刻线</h3>
+    <ol class="timeline">
+      <li><span class="t">中世纪</span><span class="d">欧洲乡间：杖球游戏在草地上流行，桌上游艺的雏形在酒馆里酝酿。</span></li>
+      <li><span class="t">约 15 世纪</span><span class="d">桌上游戏的线索见于欧洲文献；球杆形制定型，绿呢逐渐取代木板。</span></li>
+      <li><span class="t">17—18 世纪</span><span class="d">台球进入咖啡馆与贵族俱乐部，赌注越下越大，规则开始成文。</span></li>
+      <li class="hot"><span class="t">1875</span><span class="d">驻印度的英国人玩出新花样——斯诺克（snooker）在印度诞生。</span></li>
+      <li><span class="t">1880 年代</span><span class="d">斯诺克传入英国，球桌商约翰·戴维斯父子推广并订出早期规则。</span></li>
+      <li class="hot"><span class="t">1927</span><span class="d">首届斯诺克世锦赛开杆，乔·戴维斯成为首位世界冠军。</span></li>
+      <li><span class="t">1980—90 年代</span><span class="d">戴维斯之后是“皇冠上的两代人”：史蒂夫·戴维斯的理性王朝，亨德利的迅猛统治。</span></li>
+      <li class="hot"><span class="t">2005</span><span class="d">18 岁的丁俊晖夺得 UK 锦标赛冠军，亚洲斯诺克热被一杆点燃。</span></li>
+      <li><span class="t">今天</span><span class="d">中式八球、九球、三库各自成体系；台球是中国参与人数最多的柱杆运动之一。</span></li>
+    </ol>
+  </div>
+</section>
+
+<div class="diamonds" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<!-- ================= 第二帧 · 白球的法则 ================= -->
+<section class="frame" id="f2">
+  <header class="frame-head">
+    <span class="frame-ball b-yellow" aria-hidden="true">2</span>
+    <div>
+      <p class="frame-kicker">FRAME 02 · 黄球 · 物理</p>
+      <h2>白球的法则：角度、旋转与弧线</h2>
+    </div>
+  </header>
+
+  <p>台球是地球上最“不随机”的运动之一：母球的路线几乎完全由三件事决定——<strong>击球点、力量、角度</strong>。这一帧把三门课拆开讲：碰撞、杆法、弧线。</p>
+
+  <div class="card">
+    <h3><span class="no">2.1</span>碰撞与切线：那个著名的 90°</h3>
+    <p>设母球不带旋转、滑行着撞上等质的目标球：目标球一定沿着两球球心的连线（<strong>中心线</strong>）方向出去；母球则大致沿着与中心线垂直的<strong>切线</strong>方向离开——两条路线近似成 90°。这就是台球界的<strong>“90 度法则”</strong>，也是每个初学者上的第一课：球撞完之后，白球往哪儿去？</p>
+    <figure class="figure">
+      <svg viewBox="0 0 460 300" role="img" aria-label="切线原理示意图：目标球沿中心线方向离开，母球沿切线方向离开，两方向近似垂直">
+        <defs>
+          <radialGradient id="tW" cx="35%" cy="30%"><stop offset="0%" stop-color="#fff"/><stop offset="70%" stop-color="#ece6d4"/><stop offset="100%" stop-color="#a89f8a"/></radialGradient>
+          <radialGradient id="tR" cx="35%" cy="30%"><stop offset="0%" stop-color="#e8776a"/><stop offset="70%" stop-color="#cf4436"/><stop offset="100%" stop-color="#7c221a"/></radialGradient>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8fd0b2"/></marker>
+        </defs>
+        <rect x="4" y="4" width="452" height="292" rx="10" fill="rgba(10,53,36,.6)" stroke="rgba(241,233,214,.14)"/>
+        <!-- 入射方向 -->
+        <line class="svg-line ghost" x1="118" y1="248" x2="243" y2="170"/>
+        <text class="svg-label dim" x="86" y="270">入射方向</text>
+        <!-- 中心线（虚线延长） -->
+        <line class="svg-line ghost" x1="238" y1="176" x2="345" y2="86"/>
+        <text class="svg-label dim" x="330" y="106">中心线</text>
+        <!-- 目标球路线 -->
+        <line class="svg-arrow" x1="300" y1="120" x2="368" y2="62" marker-end="url(#arr)"/>
+        <text class="svg-label" x="352" y="44">目标球路线</text>
+        <!-- 母球路线（切线） -->
+        <line class="svg-arrow" x1="255" y1="163" x2="318" y2="224" marker-end="url(#arr)"/>
+        <text class="svg-label" x="286" y="252">母球路线（切线）</text>
+        <!-- 90 度弧 -->
+        <path d="M279.5,139.4 A34,34 0 0 1 278.5,187.5" fill="none" stroke="#e3b23c" stroke-width="2"/>
+        <text class="svg-label" x="300" y="172" fill="#e3b23c">≈90°</text>
+        <!-- 球 -->
+        <circle cx="300" cy="120" r="13" fill="url(#tR)"/>
+        <circle cx="255" cy="163" r="13" fill="url(#tW)"/>
+      </svg>
+      <figcaption>图 1 · 定杆（母球无旋转）碰撞后的两条去向：目标球走中心线，母球走切线，二者近似垂直。<br>实际会有轻微偏差（母球带滚动、有摩擦），但理想模型足够用来瞄准。</figcaption>
+    </figure>
+    <p>高手与新手的分水岭就在这里：新手盯着目标球和袋口，高手盯着<strong>白球碰撞后要去的位置</strong>。这一杆打进不要紧，紧的是下一杆难不难——这门手艺叫<strong>走位</strong>（position play）。</p>
+  </div>
+
+  <div class="quote">瞄准的从来不是这颗球，<br>是下一颗球的位置。<span class="who">—— 台球谚语</span></div>
+
+  <div class="card">
+    <h3><span class="no">2.2</span>跟、缩、塞：杆法的三原色</h3>
+    <p><strong>高杆（跟）</strong>：击球点偏上，母球带前滚旋转，撞上目标球后不减速太多，滚着跟上去。<br>
+    <strong>低杆（缩／draw）</strong>：击球点偏下，母球带后旋，碰撞后旋转“咬”住台呢，反向弹回。<br>
+    <strong>加塞（side / English）</strong>：击球点偏左或偏右，母球带侧旋——它会改变吃库后的反弹角度，还会在撞上目标球时产生“throw（甩球）”效应，把目标球稍稍带偏。</p>
+    <p>再往深处还有两个词：<strong>squirt（偏杆）</strong>——出杆瞬间母球会先轻微偏离杆指方向，加塞越重越明显，职业球手要“反向让让”；<strong>swerve（弧线）</strong>——杆尾抬高、带塞出杆，母球会走出一条弧线绕过障碍。弧线推到极端，就是<strong>扎杆（massé）</strong>：杆子几乎竖起来，球画出一道夸张的 S 形。</p>
+  </div>
+
+  <!-- ======== 杆法实验室 ======== -->
+  <div class="lab" id="lab">
+    <div class="lab-head">
+      <h3>杆法实验室</h3>
+      <span class="hint">选一种杆法 → 按「出杆」看白球怎么走</span>
+    </div>
+    <div class="lab-stage">
+      <div class="lab-svgwrap">
+        <svg id="labSvg" viewBox="0 0 560 300" role="img" aria-label="杆法演示动画：母球按所选杆法沿虚线轨迹运动">
+          <defs>
+            <radialGradient id="lW" cx="35%" cy="30%"><stop offset="0%" stop-color="#fff"/><stop offset="70%" stop-color="#ece6d4"/><stop offset="100%" stop-color="#a89f8a"/></radialGradient>
+            <radialGradient id="lR" cx="35%" cy="30%"><stop offset="0%" stop-color="#e8776a"/><stop offset="70%" stop-color="#cf4436"/><stop offset="100%" stop-color="#7c221a"/></radialGradient>
+          </defs>
+          <!-- 木边与台呢 -->
+          <rect x="4" y="4" width="552" height="292" rx="14" fill="#5a3a22"/>
+          <rect x="20" y="20" width="520" height="260" rx="6" fill="#0f5138"/>
+          <!-- 袋口 -->
+          <circle cx="24" cy="24" r="14" fill="#06130d"/><circle cx="536" cy="24" r="14" fill="#06130d"/>
+          <circle cx="24" cy="276" r="14" fill="#06130d"/><circle cx="536" cy="276" r="14" fill="#06130d"/>
+          <circle cx="280" cy="18" r="12" fill="#06130d"/><circle cx="280" cy="282" r="12" fill="#06130d"/>
+          <!-- 钻石标记 -->
+          <g fill="#e3b23c" opacity=".8">
+            <rect x="157" y="10" width="7" height="7" transform="rotate(45 160.5 13.5)"/>
+            <rect x="397" y="10" width="7" height="7" transform="rotate(45 400.5 13.5)"/>
+            <rect x="157" y="283" width="7" height="7" transform="rotate(45 160.5 286.5)"/>
+            <rect x="397" y="283" width="7" height="7" transform="rotate(45 400.5 286.5)"/>
+            <rect x="10" y="103" width="7" height="7" transform="rotate(45 13.5 106.5)"/>
+            <rect x="10" y="190" width="7" height="7" transform="rotate(45 13.5 193.5)"/>
+            <rect x="543" y="103" width="7" height="7" transform="rotate(45 546.5 106.5)"/>
+            <rect x="543" y="190" width="7" height="7" transform="rotate(45 546.5 193.5)"/>
+          </g>
+          <!-- 轨迹（粉笔线） -->
+          <path id="chalkObj" class="chalkpath hidden" d="M300,150 L480,150"/>
+          <path id="chalkCue" class="chalkpath" d="M110,150 L274,150"/>
+          <!-- 碰撞闪光 -->
+          <circle id="flash" cx="281" cy="150" r="5" fill="#fff" opacity="0"/>
+          <!-- 球 -->
+          <circle id="objBall" cx="300" cy="150" r="13" fill="url(#lR)"/>
+          <circle id="cueBall" cx="110" cy="150" r="13" fill="url(#lW)"/>
+        </svg>
+      </div>
+      <div class="lab-side">
+        <div class="spinball" aria-hidden="true">
+          <span class="cross"></span>
+          <span class="dot" id="spinDot" style="left:50%;top:50%"></span>
+        </div>
+        <div class="lab-btns" id="labBtns">
+          <button class="lab-btn active" data-mode="center" type="button">中杆 · 定</button>
+          <button class="lab-btn" data-mode="follow" type="button">高杆 · 跟</button>
+          <button class="lab-btn" data-mode="draw" type="button">低杆 · 缩</button>
+          <button class="lab-btn" data-mode="side" type="button">加塞 · 弧</button>
+          <button class="lab-btn" data-mode="masse" type="button">扎杆</button>
+          <button class="lab-fire" id="fireBtn" type="button">出 杆</button>
+        </div>
+        <div class="lab-desc" id="labDesc" aria-live="polite">
+          <b>中杆 · 定杆</b>
+          击球点正中心：母球滑行至碰撞点，把动量几乎全部交给目标球，自己停在原地——俗称“定杆”。
+        </div>
+      </div>
+    </div>
+    <p class="lab-foot">＊ 虚线为示意轨迹，部分做了夸张处理；真实轨迹还受皮头状态、出杆平直度与台呢速度影响。加塞与扎杆模式下目标球淡出，只为看白球自己的弧线。</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="no">2.3</span>一颗球的冷知识：自然滚动点</h3>
+    <p>想让母球被击中的瞬间就“纯滚动、不打滑”，理论击球点在球心<strong>上方 2/5 半径</strong>处——对直径 52.5 毫米的斯诺克球，约是球心上方 1 厘米。推导并不神秘：对均质球施加冲量 J，平动得 v = J/m，转动得 ω = Jh/(⅖mR²)；令 v = ωR（不打滑条件），解出 h = 2R/5。</p>
+    <p>所以职业球手的高杆从来不是“杆杆最高”：打中远台长传时，他们要精确地把皮头放在那个让球“又滑又滚”的甜点上——差一毫米，走位就差一米。</p>
+  </div>
+</section>
+
+<div class="diamonds" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<!-- ================= 第三帧 · 斯诺克 ================= -->
+<section class="frame" id="f3">
+  <header class="frame-head">
+    <span class="frame-ball b-green" aria-hidden="true">3</span>
+    <div>
+      <p class="frame-kicker">FRAME 03 · 绿球 · 斯诺克</p>
+      <h2>斯诺克：从印度部队俱乐部到世界锦标赛</h2>
+    </div>
+  </header>
+
+  <div class="card">
+    <h3><span class="no">3.1</span>1875 年，一个“挡路”的游戏</h3>
+    <p>最流行的说法指向 1875 年：驻印度的英国人把当时流行的“黑球彩池”（black pool）加了料——十五颗红球配六颗彩球，<strong>必须先红后彩、彩球复位</strong>，一盘球的数量骤增、难度陡升，观赏性反而爆炸。这位发明者常被记作内维尔·张伯伦（Neville Chamberlain）——注意，与二战前那位英国首相同姓名，而非同一人。</p>
+    <p>游戏名 <em>snooker</em> 来自英国军营俚语，意为“阻碍、生手”。在球桌上，<strong>让你够不着目标球叫“被斯诺克了”</strong>；把白球藏在障碍后面逼对手犯规，就叫“做了一杆斯诺克”。一项以“困住你”命名的运动，性格从这里就写好了：它一半是进攻，一半是设障。</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="no">3.2</span>传入英国，然后职业化</h3>
+    <p>1880 年代，斯诺克回到英国，球桌制造商约翰·戴维斯父子（Burroughes &amp; Watts）大力推广并整理出早期规则；1927 年，首届世界斯诺克锦标赛开杆，乔·戴维斯成为首位世界冠军，并长期垄断这项赛事。职业化让台球从酒馆游戏变成了有奖金、有排名、有直播安静要求的“绿色事业”。</p>
+    <p>三大赛——<strong>世锦赛、UK 锦标赛、大师赛</strong>——成了球员一生的坐标。单杆过百（century）是进攻的及格线，单杆破百的数字至今还是转播里的兴奋点。</p>
+  </div>
+
+  <div class="calc">
+    <h3 style="font-family:var(--serif);font-size:1.15rem;margin-bottom:16px">147 是怎么算出来的</h3>
+    <div class="rack" aria-hidden="true">
+      <span class="rb red"></span><span class="rb red"></span><span class="rb red"></span><span class="rb red"></span>
+      <span class="rb red"></span><span class="rb red"></span><span class="rb red"></span><span class="rb red"></span>
+      <span class="rb red"></span><span class="rb red"></span><span class="rb red"></span><span class="rb red"></span>
+      <span class="rb red"></span><span class="rb red"></span><span class="rb red"></span>
+      <span class="rb y2">2</span><span class="rb g3">3</span><span class="rb n4">4</span><span class="rb b5">5</span><span class="rb p6">6</span><span class="rb k7">7</span>
+    </div>
+    <p class="eq">15 × ( 红 1 + 黑 7 ) = <span>120</span> 分；再按序清完六颗彩球 2+3+4+5+6+7 = <span>27</span> 分；合计 <span>147</span> 分。</p>
+    <p class="fine">147 即斯诺克的“满分杆”（maximum）：每一颗红球后面都跟一颗黑球，最后把彩球按分值从小到大全部收走。电视转播里打出 147，镜头会先给观众席——那是运动员和看台共同的仪式。</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="no">3.3</span>安静是一种礼仪</h3>
+    <p>看斯诺克比赛，观众在球员出杆时必须绝对安静，手机静音，咳嗽都算失礼；只有打出好球，掌声才被放行。有人把斯诺克称作“绿呢上的国际象棋”——这个比喻一半是褒奖：它确实烧脑；另一半是提醒：它确实慢。但慢有慢的道理：当运气成分被规则压缩到最低，每一杆都是公开的算术与心理题。</p>
+  </div>
+
+  <div class="roster">
+    <div class="person"><div class="nm">乔·戴维斯</div><div class="era">JOE DAVIS · 1927—</div><div class="cap">首届世锦赛冠军，职业斯诺克的开创者，长期垄断世锦赛冠军。</div></div>
+    <div class="person"><div class="nm">史蒂夫·戴维斯</div><div class="era">STEVE DAVIS · 1980s</div><div class="cap">“台球皇帝”之前的理性王朝：精准、冷静、像工程师一样打球。</div></div>
+    <div class="person"><div class="nm">斯蒂芬·亨德利</div><div class="era">STEPHEN HENDRY · 1990s</div><div class="cap">1990 年首夺世锦赛开启王朝，以进攻火力重新定义了这项运动。</div></div>
+    <div class="person"><div class="nm">罗尼·奥沙利文</div><div class="era">RONNIE O'SULLIVAN · 2000s—</div><div class="cap">左手天才，被普遍视为天赋的代名词；快得像不给你思考时间。</div></div>
+  </div>
+</section>
+
+<div class="diamonds" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<!-- ================= 第四帧 · 中国 ================= -->
+<section class="frame" id="f4">
+  <header class="frame-head">
+    <span class="frame-ball b-brown" aria-hidden="true">4</span>
+    <div>
+      <p class="frame-kicker">FRAME 04 · 咖啡球 · 中国</p>
+      <h2>弹子房、九球天后与黑八江湖</h2>
+    </div>
+  </header>
+
+  <div class="card">
+    <h3><span class="no">4.1</span>从通商口岸到街头</h3>
+    <p>台球约在 19 世纪末、20 世纪初传入中国，上海等通商口岸最早出现西式台球房，旧时俗称<strong>“弹子房”</strong>。它既是消金场所，也是社交场所：商人谈事、八旗子弟消磨午后、报馆职员赌一口价，都在这张绿桌上发生。彼时的台球带着三分洋气、三分赌气、四分市井气——这气质它一直保留到今天。</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="no">4.2</span>2005 年，那一杆点燃的热</h3>
+    <p>2005 年 12 月，<strong>18 岁的丁俊晖夺得 UK 锦标赛冠军</strong>，成为首位登上斯诺克三大赛冠军宝座的亚洲球员。那之后的十几年里，中国球员从“偶尔露脸”变成职业巡回赛上的常客，台球馆在城市里成片开起来——很多中国人的第一根球杆，就是那几年握起来的。</p>
+    <p>女子线同样有名字：<strong>潘晓婷</strong>，人称“九球天后”，是迄今成就最高的中国女子台球选手，把九球从边缘项目做成了热门学科。</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="no">4.3</span>各自的江湖：黑八、九球与三库</h3>
+    <p><strong>中式八球（黑八）</strong>：按中国台呢与球性演化出的玩法，群众基础最大；以“乔氏杯”为代表的中式八球赛事已经做成国内招牌，县城球场的水准常常高得离谱。</p>
+    <p><strong>九球</strong>：按号击球、一杆清台的可能性更高，节奏快、观赏性强，是女子职业赛事最成熟的项目之一。</p>
+    <p><strong>三库</strong>：母球必须先碰触至少三次库边才能完成击球。算度最深、变化最繁，有人称它是“台球里的围棋”——亚洲选手（中国、日本、韩国）在这个项目上长期强势。</p>
+    <div class="note">三种玩法共用一张桌子，却像三种棋类：黑八讲布局，九球讲进攻，三库讲计算。同一种器材长出三种性格，这大概就是台球最 Chinese 的地方。</div>
+  </div>
+</section>
+
+<div class="diamonds" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<!-- ================= 第五帧 · 桌上语言 ================= -->
+<section class="frame" id="f5">
+  <header class="frame-head">
+    <span class="frame-ball b-blue" aria-hidden="true">5</span>
+    <div>
+      <p class="frame-kicker">FRAME 05 · 蓝球 · 黑话</p>
+      <h2>桌上语言：一张桌子自成一语</h2>
+    </div>
+  </header>
+
+  <p>任何成熟的运动都会长出自己的语言。台球的黑话尤其生动，因为很多词直接来自画面：贴、翻、K、扎——全是动词。下面这十四句，够你在球房听懂半局。</p>
+
+  <dl class="gloss">
+    <div class="term"><dt>斯诺克 <small>SNOOKERED</small></dt><dd>母球到目标球的直路被挡住。做斯诺克＝故意摆出这种障碍逼对手犯规（犯规至少送对方 4 分）。</dd></div>
+    <div class="term"><dt>解球 <small>ESCAPE</small></dt><dd>把被挡住的球成功打到。解不进要继续解，解到犯规为止——球房最常见的心跳环节。</dd></div>
+    <div class="term"><dt>K 球 <small>KICK OUT</small></dt><dd>用母球撞散堆在一起的目标球，把棋局“炸开”。K 得好叫“K 活了”，K 不好叫“K 死”。</dd></div>
+    <div class="term"><dt>翻袋 <small>BANK</small></dt><dd>目标球先擦库再入袋。靠的是钻石格镜像估角，是球房里最出声音的动作。</dd></div>
+    <div class="term"><dt>贴库 <small>FLUSH TO CUSHION</small></dt><dd>球紧贴库边，皮头几乎无处安放。贴库球是防守者的好朋友、进攻者的噩梦。</dd></div>
+    <div class="term"><dt>清台 <small>CLEARANCE</small></dt><dd>单次上手机会把该进的球全部打进。清台是进攻者的最高礼遇，全场起立的那种。</dd></div>
+    <div class="term"><dt>做球 / 防守 <small>SAFETY</small></dt><dd>这一杆不求进，只求让对手下一杆难受。斯诺克一半的比分是在“做球”里做出来的。</dd></div>
+    <div class="term"><dt>超分 <small>NEED SNOOKERS</small></dt><dd>领先到对手必须靠你犯规才能追分。被超分一方俗称“被超分了”，翻盘叫“做斯诺克大师”。</dd></div>
+    <div class="term"><dt>自由球 <small>FREE BALL</small></dt><dd>对手犯规致你被斯诺克时，可指定任意一颗球当母球打。规则给老实人留的一扇窗。</dd></div>
+    <div class="term"><dt>单杆 <small>BREAK</small></dt><dd>一次上手机会从头打到尾的总分。过百叫“破百”，是转播席上的兴奋剂。</dd></div>
+    <div class="term"><dt>扎杆 <small>MASSÉ</small></dt><dd>杆尾竖起、击球点偏离中心，让球走弧线绕过障碍。球房最炫技的一杆，也是失误最惨的一杆。</dd></div>
+    <div class="term"><dt>推杆 <small>PUSH SHOT</small></dt><dd>皮头与母球接触时间过长或连击两次，犯规。裁判喊“push”的声音，等于球探的哨声。</dd></div>
+    <div class="term"><dt>手桥 <small>BRIDGE</small></dt><dd>架杆的那只手。V 形桥、闭合桥、高桥低桥——桥稳，杆才稳；桥抖，全桌都听见。</dd></div>
+    <div class="term"><dt>巧粉 <small>CHALK</small></dt><dd>涂在皮头上的蓝色摩擦粉，防止“呲杆”（miscue）。擦巧粉那个转圈动作，是球手的赛前仪式。</dd></div>
+  </dl>
+</section>
+
+<div class="diamonds" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<!-- ================= 第六帧 · 尾声 ================= -->
+<section class="frame" id="f6">
+  <header class="frame-head">
+    <span class="frame-ball b-pink" aria-hidden="true">6</span>
+    <div>
+      <p class="frame-kicker">FRAME 06 · 粉球 · 尾声</p>
+      <h2>因果，摆在桌面上</h2>
+    </div>
+  </header>
+
+  <p>台球最迷人的地方，是它把<strong>因果</strong>摆上了桌面：这一杆的角度，决定下一杆的难度；这一杆的力，决定白球停在哪儿。你无法指责球桌，无法指责运气——至少不能长久地指责。走位好的人，不是杆法花哨的人，是<strong>每一杆都在为下一杆铺路</strong>的人。</p>
+  <p>四百年里，这张桌子从都铎王朝的酒馆搬到印度的部队俱乐部，再搬进上海的弹子房和今天的赛事馆。规则换了一茬又一茬，唯一没变的是那个结构：一颗白球，六个袋口，和一条你必须自己负责的线。</p>
+
+  <div class="quote">台球桌上没有偶然，<br>只有还没算清的角度。<span class="who">—— 写在 LX 工位的绿呢上</span></div>
+
+  <p style="text-align:center;color:var(--dim);letter-spacing:.2em">黑球落袋，本帧结束。<br><span style="color:#fff;font-family:var(--serif);font-size:1.2rem;letter-spacing:.4em">下一帧，开球。</span></p>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="diamonds" aria-hidden="true"><i></i><i></i><i></i></div>
+    <p class="f-line" style="margin-top:22px">
+      网页工厂 · LX 工位 · 2026-12-28<br>
+      主题登记：TOPICS.md —「[LX] 台球：绿呢上的四百年」<br>
+      单文件 HTML · 无外部依赖 · 字体使用系统字族<br>
+      文中史实从众说，悬案处已标“或曰”“一说”；物理模型为理想化示意。
+    </p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 帧渐显 ---------- */
+  var frames = document.querySelectorAll('.frame');
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    },{threshold:0.08});
+    frames.forEach(function(f){ io.observe(f); });
+  }else{
+    frames.forEach(function(f){ f.classList.add('in'); });
+  }
+
+  /* ---------- 杆法实验室 ---------- */
+  var MODES = {
+    center:{
+      label:'中杆 · 定杆', dot:[50,50],
+      cue:'M110,150 L274,150', obj:'M300,150 L480,150', objOn:true,
+      desc:'击球点正中心：母球滑行至碰撞点，把动量几乎全部交给目标球，自己停在原地——俗称“定杆”。'
+    },
+    follow:{
+      label:'高杆 · 跟', dot:[50,30],
+      cue:'M110,150 L274,150 C330,150 396,146 470,138', obj:'M300,150 L480,150', objOn:true,
+      desc:'击球点偏上：母球带前滚旋转，撞上目标球后不减多少速，滚着跟上去——跟杆。走位最常用的一杆。'
+    },
+    draw:{
+      label:'低杆 · 缩', dot:[50,70],
+      cue:'M110,150 L274,150 C252,153 208,166 148,198', obj:'M300,150 L480,150', objOn:true,
+      desc:'击球点偏下：母球带后旋，碰撞后旋转“咬”住台呢，反向弹回——缩杆。想从球堆后面逃生就靠它。'
+    },
+    side:{
+      label:'加塞 · 弧线', dot:[66,50],
+      cue:'M110,190 C170,186 226,166 296,138 C368,110 428,98 486,94', obj:'', objOn:false,
+      desc:'击球点偏右、杆尾略抬：母球走出弧线（swerve），吃库后角度也随之改变。加塞是门玄学，也是门学问。'
+    },
+    masse:{
+      label:'扎杆 · massé', dot:[63,66],
+      cue:'M110,200 C140,120 216,216 292,148 C352,94 428,74 490,50', obj:'', objOn:false,
+      desc:'杆尾几乎竖起、重击偏离中心：母球画出夸张的 S 形弧线，绕开挡路的球。炫技满分，失误也满分。'
+    }
+  };
+
+  var cur = 'center', busy = false;
+  var cueBall = document.getElementById('cueBall');
+  var objBall = document.getElementById('objBall');
+  var chalkCue = document.getElementById('chalkCue');
+  var chalkObj = document.getElementById('chalkObj');
+  var flash = document.getElementById('flash');
+  var desc = document.getElementById('labDesc');
+  var dot = document.getElementById('spinDot');
+  var btns = document.querySelectorAll('.lab-btn');
+  var fireBtn = document.getElementById('fireBtn');
+  if(!cueBall || !chalkCue || !fireBtn) return;
+
+  var START = {cue:[110,150], obj:[300,150]};
+
+  function setMode(key){
+    if(busy) return;
+    cur = key;
+    var m = MODES[key];
+    btns.forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-mode')===key); });
+    desc.innerHTML = '<b>'+m.label+'</b>'+m.desc;
+    dot.style.left = m.dot[0]+'%';
+    dot.style.top = m.dot[1]+'%';
+    resetBalls();
+    chalkCue.setAttribute('d', m.cue);
+    if(m.objOn && m.obj){
+      chalkObj.setAttribute('d', m.obj);
+      chalkObj.classList.remove('hidden');
+      objBall.style.opacity = '1';
+    }else{
+      chalkObj.classList.add('hidden');
+      objBall.style.opacity = '0.18';
+    }
+  }
+
+  function resetBalls(){
+    cueBall.setAttribute('cx', START.cue[0]); cueBall.setAttribute('cy', START.cue[1]);
+    objBall.setAttribute('cx', START.obj[0]); objBall.setAttribute('cy', START.obj[1]);
+    flash.setAttribute('opacity','0');
+  }
+
+  function easeOut(t){ return 1-Math.pow(1-t,2.2); }
+
+  function strike(){
+    if(busy) return;
+    busy = true;
+    var m = MODES[cur];
+    resetBalls();
+    chalkCue.setAttribute('d', m.cue);
+    if(m.objOn){ chalkObj.setAttribute('d', m.obj); chalkObj.classList.remove('hidden'); }
+    else { chalkObj.classList.add('hidden'); }
+
+    var cueLen = chalkCue.getTotalLength();
+    var objLen = m.objOn ? chalkObj.getTotalLength() : 0;
+    var CONTACT = 164; /* 母球起点到碰撞点的距离 */
+    var t0 = null, objT0 = null, collided = false;
+    var DUR = 1350;
+
+    function frame(now){
+      if(t0===null) t0 = now;
+      var t = Math.min(1,(now-t0)/DUR);
+      var d = easeOut(t)*cueLen;
+      var p = chalkCue.getPointAtLength(Math.min(d, cueLen));
+      cueBall.setAttribute('cx', p.x); cueBall.setAttribute('cy', p.y);
+
+      if(m.objOn){
+        if(!collided && d >= CONTACT){
+          collided = true; objT0 = now;
+          flash.setAttribute('opacity','0.9');
+        }
+        if(collided){
+          var ot = Math.min(1,(now-objT0)/(DUR*0.85));
+          var op = chalkObj.getPointAtLength(easeOut(ot)*objLen);
+          objBall.setAttribute('cx', op.x); objBall.setAttribute('cy', op.y);
+          var fo = Math.max(0, 0.9 - (now-objT0)/260);
+          flash.setAttribute('opacity', String(fo));
+          flash.setAttribute('r', String(5 + (1-fo)*9));
+        }
+      }
+
+      if(t < 1){ requestAnimationFrame(frame); }
+      else { busy = false; }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  btns.forEach(function(b){
+    b.addEventListener('click', function(){ setMode(b.getAttribute('data-mode')); });
+  });
+  fireBtn.addEventListener('click', strike);
+
+  /* 初始状态 */
+  setMode('center');
+})();
+</script>
+</body>
+</html>

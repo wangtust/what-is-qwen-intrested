@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>篱笆：人类在大地上划出的线</title>
+<meta name="description" content="从荆棘绿篱到带刺铁丝，从陶渊明的东篱到今天的电子围栏——一部关于「划线」的人类史。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f6f1e5'/%3E%3Cpath d='M6 12 L10 7 L14 12 L14 26 L6 26 Z M18 12 L22 7 L26 12 L26 26 L18 26 Z' fill='%23a8502e'/%3E%3Crect x='4' y='15' width='24' height='3' fill='%236c7a45'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --paper:#f6f1e5;
+    --paper-2:#efe6d2;
+    --paper-3:#e7dcc3;
+    --ink:#2c2721;
+    --ink-soft:#5c5344;
+    --ink-faint:#8a7f6c;
+    --rust:#a8502e;
+    --rust-deep:#7e3a20;
+    --moss:#6c7a45;
+    --moss-deep:#525e33;
+    --ochre:#bf8f35;
+    --stone:#8a8378;
+    --line:#d9cdb4;
+    --serif:'Noto Serif SC','Source Han Serif SC','Songti SC','STSong','SimSun',Georgia,'Times New Roman',serif;
+    --sans:'PingFang SC','Hiragino Sans GB','Microsoft YaHei',-apple-system,'Segoe UI',sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--serif);
+    font-size:17px;
+    line-height:1.95;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  /* subtle paper grain */
+  body::before{
+    content:"";
+    position:fixed;inset:0;
+    pointer-events:none;
+    opacity:.5;
+    z-index:0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.40 0 0 0 0 0.32 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  main{position:relative;z-index:1;}
+  .wrap{max-width:760px;margin:0 auto;padding:0 24px;}
+  .wide{max-width:1060px;margin:0 auto;padding:0 24px;}
+
+  /* ---------- progress bar ---------- */
+  #progress{
+    position:fixed;top:0;left:0;height:3px;width:0;
+    background:linear-gradient(90deg,var(--rust),var(--ochre));
+    z-index:50;transition:width .1s linear;
+  }
+
+  /* ---------- hero ---------- */
+  .hero{
+    position:relative;
+    min-height:92vh;
+    display:flex;flex-direction:column;justify-content:center;
+    background:
+      radial-gradient(ellipse 90% 60% at 70% 8%, rgba(232,176,75,.16), transparent 60%),
+      linear-gradient(180deg,#f9f4e8 0%,#f3ecdb 55%,#eee3ca 100%);
+    overflow:hidden;
+  }
+  .hero-inner{position:relative;z-index:2;padding:60px 24px 200px;}
+  .kicker{
+    font-family:var(--sans);
+    font-size:13px;letter-spacing:.42em;
+    color:var(--rust);text-transform:uppercase;
+    margin-bottom:26px;
+    display:flex;align-items:center;gap:14px;
+  }
+  .kicker::before{content:"";width:44px;height:1px;background:var(--rust);display:inline-block;}
+  h1{
+    font-size:clamp(56px,11vw,124px);
+    font-weight:900;
+    line-height:1.04;
+    letter-spacing:.04em;
+    color:var(--ink);
+  }
+  h1 .accent{color:var(--rust);}
+  .hero-sub{
+    margin-top:22px;
+    font-size:clamp(18px,2.6vw,24px);
+    color:var(--ink-soft);
+    letter-spacing:.14em;
+  }
+  .hero-lede{
+    margin-top:34px;max-width:560px;
+    font-size:16.5px;color:var(--ink-soft);
+    border-left:3px solid var(--ochre);
+    padding-left:20px;
+  }
+  .hero-fence{
+    position:absolute;left:0;right:0;bottom:-2px;width:100%;
+    height:clamp(150px,24vw,290px);
+    z-index:1;display:block;
+  }
+  .scroll-hint{
+    position:absolute;bottom:20px;left:50%;transform:translateX(-50%);
+    z-index:3;font-family:var(--sans);font-size:11px;letter-spacing:.28em;
+    color:var(--ink-soft);
+    background:rgba(249,244,232,.92);
+    border:1px solid rgba(60,50,30,.18);
+    padding:7px 14px 7px 17px;border-radius:999px;
+    box-shadow:0 2px 10px rgba(60,50,30,.12);
+    animation:bob 2.2s ease-in-out infinite;
+  }
+  @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,7px)}}
+
+  /* ---------- section scaffolding ---------- */
+  section.chapter{padding:96px 0 30px;}
+  .chap-head{display:flex;align-items:baseline;gap:18px;margin-bottom:14px;}
+  .chap-num{
+    font-family:var(--sans);
+    font-size:13px;letter-spacing:.28em;
+    color:var(--rust);
+    border:1px solid var(--rust);
+    border-radius:999px;
+    padding:5px 14px;
+    white-space:nowrap;
+  }
+  .chap-title{
+    font-size:clamp(30px,4.6vw,44px);
+    font-weight:800;letter-spacing:.06em;
+    color:var(--ink);
+  }
+  .chap-title small{
+    display:block;
+    font-family:var(--sans);
+    font-size:12.5px;letter-spacing:.3em;
+    color:var(--ink-faint);
+    font-weight:400;
+    margin-top:8px;
+  }
+  .rail{
+    height:14px;margin:26px 0 40px;
+    background:
+      repeating-linear-gradient(90deg,transparent 0 26px,var(--line) 26px 28px);
+    position:relative;
+  }
+  .rail::before,.rail::after{
+    content:"";position:absolute;top:0;bottom:0;width:3px;background:var(--rust);
+  }
+  .rail::before{left:0;}
+  .rail::after{right:0;background:var(--moss);}
+
+  p{margin-bottom:1.35em;color:var(--ink);}
+  p.lede{font-size:19px;line-height:2.05;}
+  .dropcap::first-letter{
+    float:left;
+    font-size:64px;line-height:.82;
+    padding:8px 12px 0 0;
+    color:var(--rust);font-weight:800;
+  }
+  strong{color:var(--rust-deep);font-weight:700;}
+  em{font-style:normal;color:var(--moss-deep);border-bottom:1px dotted var(--moss);}
+
+  /* ---------- pull quote ---------- */
+  .poem{
+    margin:44px 0;
+    padding:34px 38px;
+    background:var(--paper-2);
+    border-left:5px solid var(--moss);
+    position:relative;
+  }
+  .poem .verse{
+    font-size:clamp(21px,3vw,27px);
+    line-height:2.1;letter-spacing:.08em;
+    color:var(--ink);font-weight:600;
+  }
+  .poem .src{
+    margin-top:14px;font-family:var(--sans);
+    font-size:12.5px;letter-spacing:.2em;color:var(--ink-faint);
+  }
+  .poem::after{
+    content:"﹂";position:absolute;right:22px;bottom:6px;
+    font-size:56px;color:var(--line);line-height:1;
+  }
+
+  /* ---------- material cards ---------- */
+  .mats{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin:36px 0 20px;}
+  .mat{
+    background:#fbf7ec;
+    border:1px solid var(--line);
+    border-top:6px solid var(--stone);
+    padding:20px 20px 18px;
+    transition:transform .25s ease, box-shadow .25s ease;
+  }
+  .mat:hover{transform:translateY(-5px);box-shadow:0 14px 28px rgba(60,50,30,.12);}
+  .mat h4{font-size:19px;letter-spacing:.06em;margin-bottom:8px;color:var(--ink);}
+  .mat h4 span{font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--ink-faint);display:block;margin-bottom:6px;}
+  .mat p{font-size:14.5px;line-height:1.8;color:var(--ink-soft);margin:0;}
+  .mat.stone{border-top-color:#8a8378;}
+  .mat.wood{border-top-color:#9a6b3f;}
+  .mat.bamboo{border-top-color:#6c7a45;}
+  .mat.thorn{border-top-color:#4c5a38;}
+  .mat.turf{border-top-color:#bf8f35;}
+
+  /* ---------- note callout ---------- */
+  .note{
+    margin:34px 0;
+    background:var(--paper-3);
+    border:1px dashed var(--ink-faint);
+    padding:18px 22px;
+    font-size:14.5px;line-height:1.85;
+    color:var(--ink-soft);
+    position:relative;
+  }
+  .note b{color:var(--rust-deep);}
+  .note .tag{
+    font-family:var(--sans);font-size:11px;letter-spacing:.24em;
+    color:var(--rust);display:block;margin-bottom:6px;
+  }
+
+  /* ---------- enclosure story: two columns ---------- */
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin:30px 0;}
+  .duo .col h4{
+    font-size:16px;letter-spacing:.1em;margin-bottom:10px;
+    padding-bottom:8px;border-bottom:2px solid var(--line);
+  }
+  .duo .col.bad h4{color:var(--rust-deep);border-color:var(--rust);}
+  .duo .col.good h4{color:var(--moss-deep);border-color:var(--moss);}
+  .duo .col p{font-size:14.5px;line-height:1.85;color:var(--ink-soft);margin-bottom:.8em;}
+  @media(max-width:640px){.duo{grid-template-columns:1fr;}}
+
+  /* ---------- timeline for barbed wire ---------- */
+  .tl{margin:34px 0 10px;border-left:2px solid var(--line);padding-left:28px;}
+  .tl-item{position:relative;margin-bottom:26px;}
+  .tl-item::before{
+    content:"";position:absolute;left:-35px;top:8px;
+    width:12px;height:12px;border-radius:50%;
+    background:var(--rust);border:3px solid var(--paper);
+    box-shadow:0 0 0 1px var(--rust);
+  }
+  .tl-item .yr{font-family:var(--sans);font-size:13px;letter-spacing:.14em;color:var(--rust);font-weight:700;}
+  .tl-item p{font-size:15px;line-height:1.85;color:var(--ink-soft);margin:.25em 0 0;}
+
+  /* ---------- gate section ---------- */
+  .gate-fig{
+    margin:40px auto 10px;max-width:420px;text-align:center;
+  }
+  .gate-fig svg{width:100%;height:auto;}
+  .gate-fig .cap{font-family:var(--sans);font-size:12px;letter-spacing:.2em;color:var(--ink-faint);margin-top:12px;}
+
+  /* ---------- modern fences list ---------- */
+  .modern{margin:34px 0;}
+  .modern .row{
+    display:flex;gap:20px;align-items:flex-start;
+    padding:20px 0;border-bottom:1px solid var(--line);
+  }
+  .modern .row:last-child{border-bottom:none;}
+  .modern .glyph{
+    flex:0 0 52px;height:52px;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--paper-2);border:1px solid var(--line);
+    font-size:24px;
+  }
+  .modern h4{font-size:18px;letter-spacing:.05em;margin-bottom:4px;}
+  .modern p{font-size:14.5px;line-height:1.8;color:var(--ink-soft);margin:0;}
+
+  /* ---------- closing ---------- */
+  .closing{
+    margin-top:60px;
+    padding:80px 24px 90px;
+    background:linear-gradient(180deg,var(--paper) 0%,#ece1c8 100%);
+    position:relative;overflow:hidden;
+  }
+  .closing .big{
+    font-size:clamp(24px,4vw,38px);
+    line-height:1.9;letter-spacing:.05em;
+    font-weight:700;color:var(--ink);
+    max-width:720px;margin:0 auto;text-align:center;
+  }
+  .closing .big .hl{color:var(--rust);}
+  .closing .sign{
+    margin-top:44px;text-align:center;
+    font-family:var(--sans);font-size:12px;letter-spacing:.3em;color:var(--ink-faint);
+  }
+  .closing-fence{position:absolute;left:0;right:0;bottom:0;width:100%;height:clamp(54px,9vw,100px);opacity:.9;}
+
+  footer{
+    background:#2c2721;color:#cfc4ae;
+    font-family:var(--sans);
+    font-size:12.5px;letter-spacing:.08em;
+    padding:34px 24px;text-align:center;line-height:2;
+  }
+  footer a{color:#e0b25c;text-decoration:none;}
+
+  /* ---------- reveal (hidden state only when JS is active) ---------- */
+  .js .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease;}
+  .js .reveal.in{opacity:1;transform:none;}
+  @media (prefers-reduced-motion:reduce){
+    .js .reveal{opacity:1;transform:none;transition:none;}
+    .scroll-hint{animation:none;}
+    html{scroll-behavior:auto;}
+  }
+
+  @media(max-width:640px){
+    body{font-size:16px;}
+    .hero-inner{padding-bottom:150px;}
+    section.chapter{padding:70px 0 20px;}
+    .poem{padding:26px 22px;}
+  }
+</style>
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<div id="progress"></div>
+<main>
+
+  <!-- ================= HERO ================= -->
+  <header class="hero">
+    <div class="hero-inner wrap" style="margin:0 auto;">
+      <div class="kicker">网页工厂 · 工位 MF · 主题志</div>
+      <h1>篱<span class="accent">笆</span></h1>
+      <div class="hero-sub">人类在大地上划出的线</div>
+      <p class="hero-lede">
+        圈一块地，插上竹木，横几枝荆棘。篱笆大概是人类最早拥有的东西之一——
+        它划出的不仅是一道界线，更是「我」与「世界」之间的最初距离。
+      </p>
+    </div>
+
+    <!-- horizon + picket fence silhouette -->
+    <svg class="hero-fence" viewBox="0 0 1440 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <!-- far hill -->
+      <path d="M0,214 Q240,168 480,200 T960,190 T1440,196 L1440,300 L0,300 Z" fill="#d8c9a3" opacity="0.55"/>
+      <!-- near hill -->
+      <path d="M0,246 Q300,206 620,238 T1440,232 L1440,300 L0,300 Z" fill="#c3b183" opacity="0.6"/>
+      <!-- birds -->
+      <g stroke="#8a7f6c" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.7">
+        <path d="M1010,84 q10,-11 20,0 q10,-11 20,0"/>
+        <path d="M1082,110 q8,-9 16,0 q8,-9 16,0"/>
+      </g>
+      <!-- fence rails (behind pickets) -->
+      <g fill="#525e33">
+        <rect x="0" y="196" width="1440" height="10"/>
+        <rect x="0" y="252" width="1440" height="10"/>
+      </g>
+      <!-- pickets -->
+      <g fill="#3f4a28">
+        <path id="pk" d="M0,146 L14,120 L28,146 L28,300 L0,300 Z"/>
+        <use href="#pk" x="0"/>   <use href="#pk" x="56"/>  <use href="#pk" x="112"/>
+        <use href="#pk" x="168"/> <use href="#pk" x="224"/> <use href="#pk" x="280"/>
+        <use href="#pk" x="336"/> <use href="#pk" x="392"/> <use href="#pk" x="448"/>
+        <use href="#pk" x="504"/> <use href="#pk" x="560"/> <use href="#pk" x="616"/>
+        <use href="#pk" x="672"/> <use href="#pk" x="728"/> <use href="#pk" x="784"/>
+        <use href="#pk" x="840"/> <use href="#pk" x="896"/> <use href="#pk" x="952"/>
+        <use href="#pk" x="1008"/><use href="#pk" x="1064"/><use href="#pk" x="1120"/>
+        <use href="#pk" x="1176"/><use href="#pk" x="1232"/><use href="#pk" x="1288"/>
+        <use href="#pk" x="1344"/><use href="#pk" x="1400"/>
+      </g>
+    </svg>
+    <div class="scroll-hint">向 下 走</div>
+  </header>
+
+  <!-- ================= 01 第一条线 ================= -->
+  <section class="chapter" id="c1">
+    <div class="wrap">
+      <div class="chap-head reveal">
+        <span class="chap-num">壹</span>
+        <h2 class="chap-title">第一条线<small>THE FIRST LINE</small></h2>
+      </div>
+      <div class="rail reveal"></div>
+
+      <p class="lede dropcap reveal">在学会种田、甚至学会写字之前，人类就先学会了在地面上一道线。</p>
+
+      <p class="reveal">
+        最早的猎人和农人也会圈地：围起营地，拦住走失的牲畜，用石块和树枝插出一处属于自己的地方。
+        考古学家在史前聚落的遗址周围，发现过沟壑、木桩和荆棘丛的痕迹——那是篱笆的雏形。
+      </p>
+      <p class="reveal">
+        篱笆的诞生，几乎和「家」的诞生是同一件事。有了篱笆，才分得清<em>内</em>与<em>外</em>：
+        哪一块是自家院落，哪一片是他人田产；哪里安全，哪里危险。土地从此有了分寸，
+        生活从此有了边界。
+      </p>
+      <p class="reveal">
+        这条线画得很轻，却重过千钧。因为它回答了一个根本的问题——<strong>什么是我的？</strong>
+      </p>
+
+      <div class="note reveal">
+        <span class="tag">冷知识</span>
+        英文里 <b>hedgehog</b>（刺猬）一词，字面意思就是「住在篱笆底下的猪」。
+        古人见它在灌篱间拱动觅食，便这么叫它了。一道篱笆，连动物的名字都能框住。
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 02 就地取材 ================= -->
+  <section class="chapter" id="c2">
+    <div class="wrap">
+      <div class="chap-head reveal">
+        <span class="chap-num">贰</span>
+        <h2 class="chap-title">就地取材<small>WHAT THE LAND PROVIDES</small></h2>
+      </div>
+      <div class="rail reveal"></div>
+
+      <p class="lede reveal">篱笆是土地的直接书写——那里长什么，篱笆就是什么。</p>
+
+      <div class="mats reveal">
+        <div class="mat stone">
+          <h4><span>STONE</span>石</h4>
+          <p>山地与多石之地，干砌的石墙最持久。不用灰浆，一层层垒起，却能站上几百年。</p>
+        </div>
+        <div class="mat wood">
+          <h4><span>TIMBER</span>木</h4>
+          <p>森林边缘，木桩与木栅栏随取随用。砍一根，插一根，线的形状取决于手边有什么。</p>
+        </div>
+        <div class="mat bamboo">
+          <h4><span>BAMBOO</span>竹</h4>
+          <p>东亚最常见。「篱」字是竹字头——最早的篱笆多取竹子，轻灵而韧。</p>
+        </div>
+        <div class="mat thorn">
+          <h4><span>THORN</span>荆棘</h4>
+          <p>带刺的灌木是免费的围墙。蔷薇、皂角、蒺藜，扎手，却最诚实。</p>
+        </div>
+        <div class="mat turf">
+          <h4><span>TURF</span>土</h4>
+          <p>草原与平原上，人们用草皮垒起土篱，甚至筑起高高的土堤，一线分出农牧。</p>
+        </div>
+      </div>
+
+      <p class="reveal">
+        材料决定了篱笆的性格：<strong>石墙厚重，竹篱轻灵，荆棘森严，土坡温和。</strong>
+        一道篱笆立在那里，还没开口，就已说明它所在之地的脾气。
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= 03 东篱 ================= -->
+  <section class="chapter" id="c3">
+    <div class="wrap">
+      <div class="chap-head reveal">
+        <span class="chap-num">叁</span>
+        <h2 class="chap-title">东篱<small>THE EASTERN HEDGE</small></h2>
+      </div>
+      <div class="rail reveal"></div>
+
+      <p class="lede reveal">在中国，篱笆不只是一道围墙，更是一种心境。</p>
+
+      <div class="poem reveal">
+        <div class="verse">采菊东篱下，<br>悠然见南山。</div>
+        <div class="src">—— 陶渊明 ·《饮酒 · 其五》</div>
+      </div>
+
+      <p class="reveal">
+        陶渊明把篱笆写进了诗里。从此，<em>东篱</em>成了隐逸的符号。文人的理想，不是高墙深院，
+        而是疏疏一圈竹篱：篱内种菊，篱外见山。篱笆在这里是「退」的象征——
+        从仕途退回家园，从喧嚣退向自然。
+      </p>
+      <p class="reveal">
+        与它相配的，是<em>柴门</em>：「柴门闻犬吠，风雪夜归人。」柴门篱落，成了清贫却自足的田园理想。
+        一道篱笆，因此有了温度——它不为了炫耀，而为了安顿。
+      </p>
+      <p class="reveal">
+        当然，中国也早有宏伟的「篱笆」：四合院的院墙，把一家人的内外、尊卑、长幼围得严严实实；
+        黄土高原上的院墙，一圈圈围出窑洞的世界。但文人笔下的篱，始终是那一道<strong>疏篱</strong>——
+        它不为了阻挡，而为了<em>框住风景</em>。同一根竹，既可围出规矩，也可留出诗意。
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= 04 圈地 ================= -->
+  <section class="chapter" id="c4">
+    <div class="wrap">
+      <div class="chap-head reveal">
+        <span class="chap-num">肆</span>
+        <h2 class="chap-title">羊吃人<small>THE ENCLOSURE</small></h2>
+      </div>
+      <div class="rail reveal"></div>
+
+      <p class="lede reveal">如果说道光里的东篱是一首田园诗，那么英国的圈地运动，就是一出悲剧。</p>
+
+      <p class="reveal">
+        从十五世纪起，英国的领主与贵族开始把公地、敞田一圈圈占为己有，改作牧场养羊——
+        因为羊毛生意来钱快。一夜之间，炊烟缕缕的村庄被推倒，公地插上篱笆、竖起围墙；
+        失去土地的农民被迫离乡，进城的成了工厂里的工人。
+      </p>
+      <p class="reveal">
+        时人痛心，把这场运动叫做——<strong>「羊吃人」</strong>。
+      </p>
+
+      <div class="duo reveal">
+        <div class="col good">
+          <h4>圈出了什么</h4>
+          <p>更高效、更集约的资本主义农业；更绵密的羊毛与肉类；为工业革命提供了自由劳动力与市场。现代化的账本上，这一笔记在「进步」一侧。</p>
+        </div>
+        <div class="col bad">
+          <h4>圈走了什么</h4>
+          <p>农民的公地、炊烟与邻里；乡村的公共生活；一代人与土地的联系。圈地运动的另一面，是流离失所与被连根拔起。</p>
+        </div>
+      </div>
+
+      <p class="reveal">
+        圈地运动是历史上最著名的一次「划线」。它用一道篱笆改写了生产关系：
+        一边圈出了财富，一边圈走了家园。篱笆从此不再只是「划分」，它成了<em>权力</em>本身——
+        谁能划线，谁就拥有土地。
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= 05 铁蒺藜 ================= -->
+  <section class="chapter" id="c5">
+    <div class="wrap">
+      <div class="chap-head reveal">
+        <span class="chap-num">伍</span>
+        <h2 class="chap-title">带刺的铁丝<small>BARBED WIRE</small></h2>
+      </div>
+      <div class="rail reveal"></div>
+
+      <p class="lede reveal">十九世纪，篱笆学会了「咬人」。</p>
+
+      <div class="tl reveal">
+        <div class="tl-item">
+          <div class="yr">1874 · 美国</div>
+          <p>农场主约瑟夫·格利登（Joseph Glidden）改良并大规模推广了带刺铁丝网。它便宜、坚固、带刺，迅速席卷西部大平原。</p>
+        </div>
+        <div class="tl-item">
+          <div class="yr">1880s · 闭合的边疆</div>
+          <p>此前草原是开放的，牧场之间没有界限，牛仔驱牛任意而行。铁丝网把草原切成一块块私产，历史学家称它是「关上门的篱笆」。围绕拆篱与扎篱，牧场主与农夫甚至兵戎相见。</p>
+        </div>
+        <div class="tl-item">
+          <div class="yr">1914–1918 · 西线</div>
+          <p>第一次世界大战中，铁丝在战壕前层层铺设，把士兵困在弹丸之地。篱笆在这里彻底变成武器：它不再只是划分，而是囚禁与杀伤。</p>
+        </div>
+      </div>
+
+      <p class="reveal">
+        同一根铁丝，既能圈住牲畜，也能圈住人。当「划线」变得锋利，篱笆就站在了保护与伤害的边界上——
+        这是它最危险的一次越界。
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= 06 白栅栏 ================= -->
+  <section class="chapter" id="c6">
+    <div class="wrap">
+      <div class="chap-head reveal">
+        <span class="chap-num">陆</span>
+        <h2 class="chap-title">白栅栏<small>THE AMERICAN DREAM</small></h2>
+      </div>
+      <div class="rail reveal"></div>
+
+      <p class="lede reveal">不是所有的篱笆都森严。在美国，有一种篱笆成了「美国梦」的布景。</p>
+
+      <p class="reveal">
+        <strong>白色尖桩篱笆</strong>（white picket fence），尖头朝上，漆得洁白，围着一栋带草坪的小房子。
+        二战后郊区潮水般蔓延，莱维敦（Levittown）这样的新社区里，家家如此。
+        它宣告的是一种生活：中产、安稳、有院可种、有家可归。
+      </p>
+      <p class="reveal">
+        白栅栏于是成了最流行的文化符号之一。提到「美国梦」，人们总会想到绿草坪与白色尖桩篱笆。
+        它把篱笆从「阻挡」变成了<em>拥抱</em>：圈住的不是敌人，而是日子。
+      </p>
+
+      <div class="note reveal">
+        <span class="tag">注脚</span>
+        尖桩篱笆的「尖桩」（picket），本义是木桩；最早的尖桩并不朝上，也未必是白色。
+        「白色尖桩」更多是二十世纪大众文化塑造出来的意象——一个民族对「安居」的集体想象。
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 07 门 ================= -->
+  <section class="chapter" id="c7">
+    <div class="wrap">
+      <div class="chap-head reveal">
+        <span class="chap-num">柒</span>
+        <h2 class="chap-title">门<small>EVERY FENCE NEEDS A GATE</small></h2>
+      </div>
+      <div class="rail reveal"></div>
+
+      <p class="lede reveal">有篱笆的地方，一定有一道门。</p>
+
+      <div class="gate-fig reveal">
+        <svg viewBox="0 0 420 180" aria-hidden="true">
+          <!-- fence left -->
+          <g fill="#6c7a45">
+            <rect x="8" y="70" width="150" height="7"/><rect x="8" y="104" width="150" height="7"/>
+          </g>
+          <g fill="#525e33">
+            <path d="M20,40 L32,28 L44,40 L44,150 L20,150 Z"/>
+            <path d="M64,40 L76,28 L88,40 L88,150 L64,150 Z"/>
+            <path d="M108,40 L120,28 L132,40 L132,150 L108,150 Z"/>
+          </g>
+          <!-- gate posts -->
+          <rect x="158" y="20" width="12" height="130" fill="#a8502e"/>
+          <rect x="250" y="20" width="12" height="130" fill="#a8502e"/>
+          <!-- gate leaves (open) -->
+          <g stroke="#7e3a20" stroke-width="6" fill="none" stroke-linecap="round">
+            <path d="M170,40 L170,140 M170,52 L206,60 M170,84 L206,92 M170,116 L206,124"/>
+            <path d="M250,40 L250,140 M250,52 L214,60 M250,84 L214,92 M250,116 L214,124"/>
+          </g>
+          <!-- fence right -->
+          <g fill="#6c7a45">
+            <rect x="262" y="70" width="150" height="7"/><rect x="262" y="104" width="150" height="7"/>
+          </g>
+          <g fill="#525e33">
+            <path d="M288,40 L300,28 L312,40 L312,150 L288,150 Z"/>
+            <path d="M332,40 L344,28 L356,40 L356,150 L332,150 Z"/>
+            <path d="M376,40 L388,28 L400,40 L400,150 L376,150 Z"/>
+          </g>
+          <!-- ground -->
+          <rect x="0" y="150" width="420" height="4" fill="#d9cdb4"/>
+        </svg>
+        <div class="cap">篱笆负责区分，门负责决定</div>
+      </div>
+
+      <p class="reveal">
+        篱笆负责区分，门负责决定。它让「隔绝」有了缝隙，让「内外」有了往来。
+        主人开门迎客，关门安居——门是篱笆的例外，也是篱笆的理由。
+      </p>
+      <p class="reveal">
+        中文里，「门」的意象极其丰富：门户、门第、门槛、上门。一个人可以<em>光耀门楣</em>，
+        也可以<em>傍人门户</em>。门不只是通道，更是脸面、阶层与关系的开关。
+      </p>
+      <p class="reveal">
+        篱笆教人分辨，门教人选择。一道篱笆如果永远不开，就只是墙；
+        一扇门如果从无篱笆，也形同虚设。<strong>篱笆与门，互为对方赋予意义。</strong>
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= 08 今天的篱笆 ================= -->
+  <section class="chapter" id="c8">
+    <div class="wrap">
+      <div class="chap-head reveal">
+        <span class="chap-num">捌</span>
+        <h2 class="chap-title">今天的篱笆<small>FENCES, NOW</small></h2>
+      </div>
+      <div class="rail reveal"></div>
+
+      <p class="lede reveal">今天，篱笆换了一副副面孔，材料变了，问题却没变。</p>
+
+      <div class="modern reveal">
+        <div class="row">
+          <div class="glyph">📡</div>
+          <div>
+            <h4>电子围栏</h4>
+            <p>用 GPS 与磁场圈出看不见的边界：宠物一出界就提醒，车辆一进区就解锁。篱笆不再用料，改用信号。</p>
+          </div>
+        </div>
+        <div class="row">
+          <div class="glyph">🏘️</div>
+          <div>
+            <h4>封闭社区</h4>
+            <p>许多城市里，小区四周竖起高墙与门禁。便利与安全的背后，是关于邻里、公平与「城市应否通透」的持续争论。</p>
+          </div>
+        </div>
+        <div class="row">
+          <div class="glyph">🌱</div>
+          <div>
+            <h4>拆篱运动</h4>
+            <p>一些城市鼓励拆掉前院栅栏，让街道更通透、步行更友好，试图用空间设计重新织回邻里。</p>
+          </div>
+        </div>
+        <div class="row">
+          <div class="glyph">🧱</div>
+          <div>
+            <h4>边界墙</h4>
+            <p>在世界的某些地方，篱笆长成了高耸的边境墙——那是「划线」最沉重、也最敏感的一种形态。</p>
+          </div>
+        </div>
+      </div>
+
+      <p class="reveal">
+        篱笆从未消失。它只是在重新回答那个古老的问题：<strong>什么该被圈住，什么该被放行？</strong>
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= 结语 ================= -->
+  <div class="closing">
+    <div class="wrap reveal" style="position:relative;z-index:2;">
+      <p class="big">
+        从荆棘到铁丝网，从东篱到电子围栏，<br>
+        人类一直在大地上划线。<br><br>
+        篱笆是我们对世界说的一句话：<span class="hl">此处是我家，其余是远方。</span><br>
+        它既是最朴素的保护，也是最古老的偏见。<br><br>
+        但请相信——凡有篱笆处，必有门。<br>
+        那道门始终提醒我们：<span class="hl">界线是人画的，而人，是可以走过去的。</span>
+      </p>
+      <div class="sign">网页工厂 · MF 工位 · 篱笆</div>
+    </div>
+    <svg class="closing-fence" viewBox="0 0 1440 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <g fill="#8a7f6c" opacity="0.5">
+        <path d="M0,30 L16,14 L32,30 L32,120 L0,120 Z"/>
+        <path d="M64,30 L80,14 L96,30 L96,120 L64,120 Z"/>
+        <path d="M128,30 L144,14 L160,30 L160,120 L128,120 Z"/>
+        <path d="M192,30 L208,14 L224,30 L224,120 L192,120 Z"/>
+        <path d="M256,30 L272,14 L288,30 L288,120 L256,120 Z"/>
+        <path d="M320,30 L336,14 L352,30 L352,120 L320,120 Z"/>
+        <path d="M384,30 L400,14 L416,30 L416,120 L384,120 Z"/>
+        <path d="M448,30 L464,14 L480,30 L480,120 L448,120 Z"/>
+        <path d="M512,30 L528,14 L544,30 L544,120 L512,120 Z"/>
+        <path d="M576,30 L592,14 L608,30 L608,120 L576,120 Z"/>
+        <path d="M640,30 L656,14 L672,30 L672,120 L640,120 Z"/>
+        <path d="M704,30 L720,14 L736,30 L736,120 L704,120 Z"/>
+        <path d="M768,30 L784,14 L800,30 L800,120 L768,120 Z"/>
+        <path d="M832,30 L848,14 L864,30 L864,120 L832,120 Z"/>
+        <path d="M896,30 L912,14 L928,30 L928,120 L896,120 Z"/>
+        <path d="M960,30 L976,14 L992,30 L992,120 L960,120 Z"/>
+        <path d="M1024,30 L1040,14 L1056,30 L1056,120 L1024,120 Z"/>
+        <path d="M1088,30 L1104,14 L1120,30 L1120,120 L1088,120 Z"/>
+        <path d="M1152,30 L1168,14 L1184,30 L1184,120 L1152,120 Z"/>
+        <path d="M1216,30 L1232,14 L1248,30 L1248,120 L1216,120 Z"/>
+        <path d="M1280,30 L1296,14 L1312,30 L1312,120 L1280,120 Z"/>
+        <path d="M1344,30 L1360,14 L1376,30 L1376,120 L1344,120 Z"/>
+        <path d="M1408,30 L1424,14 L1440,30 L1440,120 L1408,120 Z"/>
+      </g>
+    </svg>
+  </div>
+
+  <footer>
+    篱笆：人类在大地上划出的线 · 网页工厂 工位 MF<br>
+    一条线，第一次让土地有了分寸；一道门，让界线有了希望。
+  </footer>
+
+</main>
+
+<script>
+  // scroll progress
+  const bar=document.getElementById('progress');
+  addEventListener('scroll',()=>{
+    const h=document.documentElement;
+    const max=h.scrollHeight-h.clientHeight;
+    bar.style.width=(max>0?(h.scrollTop/max)*100:0)+'%';
+  },{passive:true});
+
+  // reveal on scroll
+  const io=new IntersectionObserver((es)=>{
+    es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} });
+  },{threshold:0.12,rootMargin:'0px 0px -40px 0px'});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>

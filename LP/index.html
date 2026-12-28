@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="计算机的精神祖先不是算盘，是一台织花的机器。从 Jacquard 提花机到穿孔卡片：经线与纬线、卡片上的程序、砸机器的卢德分子——一条织进布里的暗线。">
+<title>织机：先织花，后织代码</title>
+<style>
+  :root{
+    --linen:#f2ead9;
+    --linen-2:#eae0c8;
+    --indigo:#274a66;
+    --indigo-deep:#152e43;
+    --ink:#28303a;
+    --ink-soft:#6a6353;
+    --gold:#c2953c;
+    --gold-2:#e0bd68;
+    --line:#d9cdb2;
+    --card:#ddcfae;
+    --seal:#b3402e;
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:var(--serif);
+    color:var(--ink);
+    background-color:var(--linen);
+    /* 底纹：竖直的"经线" */
+    background-image:repeating-linear-gradient(90deg,rgba(39,74,102,.055) 0 1px,transparent 1px 16px);
+    line-height:1.85;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--gold-2);color:var(--indigo-deep);}
+
+  /* ---------- 顶栏 ---------- */
+  nav{
+    position:sticky;top:0;z-index:60;
+    display:flex;align-items:center;gap:1.2rem;
+    padding:.55rem 5vw;
+    background:rgba(242,234,217,.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+    font-family:var(--sans);font-size:.82rem;
+    overflow-x:auto;white-space:nowrap;
+  }
+  nav .brand{display:flex;align-items:center;gap:.5rem;font-weight:700;color:var(--indigo-deep);letter-spacing:.08em;}
+  nav .seal-mini{
+    display:inline-grid;place-items:center;
+    width:1.5rem;height:1.5rem;border-radius:3px;
+    background:var(--seal);color:#fff;font-family:var(--serif);font-size:.85rem;
+  }
+  nav a{color:var(--ink-soft);text-decoration:none;letter-spacing:.05em;}
+  nav a:hover{color:var(--seal);}
+
+  /* ---------- 通用 ---------- */
+  section{padding:13vh 6vw;position:relative;}
+  .wrap{max-width:1060px;margin:0 auto;}
+  .chap{
+    display:flex;align-items:baseline;gap:1rem;flex-wrap:wrap;
+    border-bottom:2px solid var(--indigo-deep);
+    padding-bottom:.7rem;margin-bottom:.8rem;
+  }
+  .chap-no{
+    font-family:var(--sans);font-size:.78rem;letter-spacing:.35em;
+    color:#fff;background:var(--seal);
+    padding:.3em .9em .3em 1.1em;border-radius:2px;
+  }
+  .chap h2{font-size:clamp(1.6rem,4vw,2.5rem);letter-spacing:.04em;color:var(--indigo-deep);}
+  .chap-lede{color:var(--ink-soft);max-width:46em;margin:1.1rem 0 2.6rem;font-size:1.02rem;}
+  p{max-width:46em;}
+  .drop::first-letter{
+    float:left;font-size:3.2em;line-height:.9;
+    padding:.08em .12em 0 0;color:var(--seal);font-weight:700;
+  }
+  .kicker{
+    font-family:var(--sans);font-size:.8rem;letter-spacing:.4em;
+    color:var(--ink-soft);margin-bottom:1.4rem;
+  }
+  .reveal{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease;}
+  .reveal.on{opacity:1;transform:none;}
+
+  /* ---------- HERO ---------- */
+  header.hero{
+    min-height:92vh;
+    display:flex;flex-direction:column;justify-content:center;
+    padding:10vh 6vw 8vh;position:relative;overflow:hidden;
+  }
+  .hero-watermark{
+    position:absolute;right:-4vw;top:50%;transform:translateY(-50%);
+    font-size:min(58vw,46rem);line-height:1;color:var(--indigo);
+    opacity:.05;pointer-events:none;user-select:none;font-weight:700;
+  }
+  .hero h1{
+    font-size:clamp(2.6rem,8vw,5.2rem);
+    line-height:1.18;letter-spacing:.03em;color:var(--indigo-deep);
+    max-width:12em;
+  }
+  .hero h1 .accent{color:var(--seal);}
+  .hero .tagline{
+    margin-top:1.8rem;font-size:clamp(1rem,2.2vw,1.2rem);
+    color:var(--ink);max-width:38em;
+  }
+  .hero .chips{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:2.2rem;}
+  .hero .chips span{
+    font-family:var(--sans);font-size:.78rem;letter-spacing:.1em;
+    border:1px solid var(--line);background:rgba(255,255,255,.45);
+    padding:.35em .9em;border-radius:999px;color:var(--ink-soft);
+  }
+  .hero .scroll-hint{
+    margin-top:4.5rem;font-family:var(--sans);font-size:.85rem;
+    color:var(--ink-soft);letter-spacing:.2em;
+  }
+  .hero-seal{
+    position:absolute;top:12vh;right:8vw;
+    width:3.4rem;height:3.4rem;border-radius:6px;
+    background:var(--seal);color:#fff;
+    display:grid;place-items:center;
+    font-size:1.7rem;font-weight:700;
+    transform:rotate(6deg);
+    box-shadow:0 6px 18px rgba(179,64,46,.35);
+  }
+
+  /* ---------- 织纹分隔 ---------- */
+  .weave-divider{
+    height:22px;margin:0;
+    background:
+      repeating-linear-gradient(45deg,rgba(194,149,60,.55) 0 3px,transparent 3px 9px),
+      repeating-linear-gradient(-45deg,rgba(39,74,102,.5) 0 3px,transparent 3px 9px);
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  }
+
+  /* ---------- 词根面板 ---------- */
+  .etym{
+    margin-top:3rem;
+    border:1px solid var(--line);border-left:5px solid var(--gold);
+    background:rgba(255,255,255,.5);
+    padding:1.8rem 2rem;border-radius:4px;
+  }
+  .etym h3{font-size:1.15rem;color:var(--indigo-deep);margin-bottom:1rem;letter-spacing:.06em;}
+  .etym ul{list-style:none;display:grid;gap:.9rem;}
+  .etym li{max-width:52em;font-size:.98rem;}
+  .etym b{color:var(--seal);font-weight:700;}
+  .etym .latin{font-family:Georgia,"Times New Roman",serif;font-style:italic;color:var(--indigo);}
+
+  /* ---------- 引言 ---------- */
+  blockquote.quote{
+    margin:3.2rem 0;padding:1.6rem 2rem;
+    border-left:4px solid var(--seal);
+    background:linear-gradient(90deg,rgba(194,149,60,.12),transparent 70%);
+    font-size:clamp(1.05rem,2.4vw,1.3rem);line-height:2;color:var(--indigo-deep);
+    max-width:44em;
+  }
+  blockquote.quote footer{
+    margin-top:.9rem;font-family:var(--sans);font-size:.82rem;
+    color:var(--ink-soft);letter-spacing:.06em;
+  }
+
+  /* ----------  Jacquard 互动区 ---------- */
+  .loom-lab{
+    margin-top:2.6rem;
+    display:grid;grid-template-columns:1fr 1fr;gap:2.4rem;
+    border:1px solid var(--line);border-radius:6px;
+    background:rgba(255,255,255,.55);
+    padding:2rem;
+  }
+  .lab-col h3{
+    font-size:1.02rem;letter-spacing:.12em;color:var(--indigo-deep);
+    margin-bottom:.4rem;font-family:var(--sans);
+  }
+  .lab-col .lab-note{font-family:var(--sans);font-size:.8rem;color:var(--ink-soft);margin-bottom:1rem;}
+  .grid12{
+    display:grid;grid-template-columns:repeat(12,1fr);gap:2px;
+    width:min(340px,100%);
+  }
+  .card-cell{
+    aspect-ratio:1/1;border:1px solid #c7b795;border-radius:2px;
+    background:var(--card);cursor:pointer;position:relative;
+    transition:transform .12s ease,background .12s ease;
+    padding:0;
+  }
+  .card-cell:hover{transform:scale(1.12);z-index:2;}
+  .card-cell.hole{background:#b9a67e;}
+  .card-cell.hole::after{
+    content:"";position:absolute;inset:22%;border-radius:50%;
+    background:var(--indigo-deep);
+    box-shadow:inset 0 1px 3px rgba(0,0,0,.6);
+  }
+  .cloth{
+    width:min(340px,100%);
+    border:6px solid var(--indigo-deep);border-radius:4px;
+    box-shadow:0 8px 22px rgba(21,46,67,.28);
+    overflow:hidden;
+  }
+  .cloth-cell{aspect-ratio:1/1;background:var(--indigo);transition:background .15s ease;}
+  .cloth-cell.on{
+    background:linear-gradient(135deg,var(--gold-2),var(--gold));
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);
+  }
+  .lab-presets{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.7rem;align-items:center;}
+  .lab-presets .lab-label{font-family:var(--sans);font-size:.82rem;color:var(--ink-soft);letter-spacing:.1em;}
+  .lab-presets button{
+    font-family:var(--sans);font-size:.85rem;letter-spacing:.08em;
+    border:1px solid var(--indigo);background:transparent;color:var(--indigo-deep);
+    padding:.42em 1.1em;border-radius:999px;cursor:pointer;
+    transition:all .15s ease;
+  }
+  .lab-presets button:hover{background:var(--indigo-deep);color:var(--linen);border-color:var(--indigo-deep);}
+  .lab-caption{
+    grid-column:1/-1;font-size:.95rem;color:var(--ink-soft);
+    border-top:1px dashed var(--line);padding-top:1.1rem;max-width:56em;
+  }
+  .lab-caption b{color:var(--seal);}
+
+  /* ---------- 时间线（卷三） ---------- */
+  .timeline{margin-top:1rem;border-left:2px solid var(--gold);padding-left:0;}
+  .tl-item{
+    position:relative;padding:0 0 2.2rem 2rem;
+  }
+  .tl-item::before{
+    content:"";position:absolute;left:-7px;top:.5em;
+    width:12px;height:12px;border-radius:50%;
+    background:var(--linen);border:3px solid var(--seal);
+  }
+  .tl-item .tl-year{
+    font-family:var(--sans);font-weight:700;font-size:1.05rem;
+    color:var(--seal);letter-spacing:.06em;
+  }
+  .tl-item h4{font-size:1.12rem;color:var(--indigo-deep);margin:.25rem 0 .35rem;}
+  .tl-item p{font-size:.98rem;color:var(--ink);}
+
+  /* ---------- 卢德（深色段） ---------- */
+  .dark-band{
+    background:var(--indigo-deep);color:#e9e2d0;
+    background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 1px,transparent 1px 16px);
+  }
+  .dark-band .chap{border-bottom-color:var(--gold);}
+  .dark-band .chap h2{color:#f3ecdb;}
+  .dark-band .chap-lede{color:#b9c6cf;}
+  .dark-band p{color:#ddd6c4;}
+  .dark-band .ludd-note{
+    margin-top:2.6rem;border:1px solid rgba(224,189,104,.4);border-radius:4px;
+    padding:1.6rem 1.8rem;background:rgba(224,189,104,.07);max-width:48em;
+  }
+  .dark-band .ludd-note b{color:var(--gold-2);}
+
+  /* ---------- 尾声 ---------- */
+  .epilogue{text-align:center;}
+  .epilogue .big-line{
+    font-size:clamp(1.5rem,4.5vw,2.6rem);line-height:1.9;
+    color:var(--indigo-deep);max-width:22em;margin:2.5rem auto 0;
+  }
+  .epilogue .big-line em{font-style:normal;color:var(--seal);}
+  .epilogue .vtext{
+    writing-mode:vertical-rl;letter-spacing:.5em;
+    color:var(--ink-soft);font-size:.9rem;
+    margin:3.5rem auto 0;display:inline-block;
+    border-right:1px solid var(--line);padding-right:1rem;height:16em;
+  }
+
+  footer.page-foot{
+    padding:3rem 6vw 3.5rem;border-top:1px solid var(--line);
+    font-family:var(--sans);font-size:.8rem;color:var(--ink-soft);
+    letter-spacing:.06em;text-align:center;line-height:2;
+  }
+
+  @media (max-width:760px){
+    .loom-lab{grid-template-columns:1fr;padding:1.4rem;}
+    .hero-seal{top:9vh;right:6vw;width:2.8rem;height:2.8rem;font-size:1.4rem;}
+    section{padding:10vh 6vw;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto;}
+    .reveal{opacity:1;transform:none;transition:none;}
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<nav aria-label="章节导航">
+  <span class="brand"><span class="seal-mini">织</span>织机 · 工位LP</span>
+  <a href="#jingwei">卷一 经与纬</a>
+  <a href="#jacquard">卷二 卡片</a>
+  <a href="#laishi">卷三 来世</a>
+  <a href="#luddite">卷四 砸机器的人</a>
+  <a href="#weave-on">卷末</a>
+</nav>
+
+<!-- ================= HERO ================= -->
+<header class="hero">
+  <div class="hero-watermark" aria-hidden="true">织</div>
+  <div class="hero-seal" aria-hidden="true">织</div>
+  <p class="kicker">网页工厂 · 工位 LP · 一条织进布里的暗线</p>
+  <h1>织机：<span class="accent">先织花，</span><br>后织代码</h1>
+  <p class="tagline">
+    计算机的精神祖先，不是算盘，是一台织花的机器。
+    从 Jacquard 提花机到穿孔卡片，人类把「程序」织进了布里——
+    织了差不多两百年，才织进硅片。
+  </p>
+  <div class="chips" aria-label="关键词">
+    <span>经纬</span><span>里昂丝绸</span><span>Jacquard 提花机</span>
+    <span>穿孔卡片</span><span>洛芙莱斯</span><span>霍尔瑞斯</span><span>卢德分子</span>
+  </div>
+  <p class="scroll-hint">往下，从一根经线开始 ↓</p>
+</header>
+
+<div class="weave-divider" aria-hidden="true"></div>
+
+<!-- ================= 卷一 ================= -->
+<section id="jingwei">
+  <div class="wrap">
+    <div class="chap reveal"><span class="chap-no">卷一</span><h2>经与纬</h2></div>
+    <p class="chap-lede reveal">在讲机器之前，先讲「织」这件事本身。</p>
+
+    <p class="drop reveal">
+      织，是两组线的相遇：纵向绷在架上、始终不动的叫<b>经</b>；横向穿行、来回穿梭的叫<b>纬</b>。
+      经线为骨，纬线为肉。一切织物、一切图案、一切所谓的「花」，都是这两组线彼此让步、彼此咬合的结果。
+      一匹布的本质，是秩序——是「哪根线在该抬起来的时候抬起来」的秩序。
+    </p>
+    <p class="reveal" style="margin-top:1.2rem;">
+      中国人对织机的声音太熟了。《木兰辞》一开篇就是「唧唧复唧唧，木兰当户织」——
+      一千五百多年前，织机的唧唧声，就是千家万户的背景音。
+      传说是嫘祖教会了人们抽丝织绸；考古上，浙江钱山漾等新石器时代晚期的遗址里，确实出土过丝绸残痕。
+      从那时起，「织」就不只是手艺，还是生计、是赋税、是天下秩序本身的隐喻。
+    </p>
+
+    <div class="etym reveal">
+      <h3>你每天说的这些词，原来都是织出来的</h3>
+      <ul>
+        <li><b>经纬</b>——纵为经，横为纬。后来有了「经纬度」，有了「经天纬地」：治理天下，本义也是织一幅布。</li>
+        <li><b>组织</b>——今天的词义是机构、是系统；它的古义，就是「织」，把丝线按一定的规律交织起来。</li>
+        <li><span class="latin">text / texture / tissue</span>——三个英文词都源出拉丁语 <span class="latin">texere</span>（编织）。「文本」的本义，就是「编织物」。</li>
+        <li><b>web</b>——古英语里指编织物。今天说 the Web 是个绝妙的双关：网，是蜘蛛的，是布的，也是互联网的。</li>
+      </ul>
+    </div>
+
+    <blockquote class="quote reveal">
+      换句话说：我们每天嘴里说的「结构」「组织」「文本」「网络」，全是织机留下的方言。
+      <footer>—— 机器早已退场，词还挂在嘴边</footer>
+    </blockquote>
+  </div>
+</section>
+
+<div class="weave-divider" aria-hidden="true"></div>
+
+<!-- ================= 卷二 ================= -->
+<section id="jacquard">
+  <div class="wrap">
+    <div class="chap reveal"><span class="chap-no">卷二</span><h2>Jacquard 的卡片</h2></div>
+    <p class="chap-lede reveal">十九世纪初，法国里昂——欧洲丝绸工业的心脏。这里要讲一页「机器替人记花样」的历史。</p>
+
+    <p class="drop reveal">
+      那时候，里昂的织工要织出带花纹的丝绸，靠的是一个坐在织工头顶的「拽花工」：
+      照着底样，把该提的经线一根根拽起来。花样记在拽花工的手上、眼里，也记在他的疲惫里。
+      织机的速度早就不慢了，慢的、贵的、容易出错的，是「记花样」这一步。
+    </p>
+    <p class="reveal" style="margin-top:1.2rem;">
+      里昂人约瑟夫-玛丽·雅卡尔（Joseph-Marie Jacquard，1752–1834）想解决的就是这件事。
+      他给出的答案，在 1801 年成形、1804 年公开演示：<b>穿孔卡片</b>。
+    </p>
+    <p class="reveal" style="margin-top:1.2rem;">
+      原理朴素得惊人：在纸板上打孔——<b>有洞</b>的地方，针穿过去，提起那根经线；<b>没洞</b>的地方，针被挡住，经线沉下去。
+      一排卡片按顺序走过一遍，一朵花就织出来了。花样不再记在人身上，而是记在卡片上；
+      卡片可以复制、可以排序、可以保存——<b>「程序」第一次被写在机器之外的物质上</b>。
+    </p>
+    <p class="reveal" style="margin-top:1.2rem;">
+      顺便说一句：「程序」（program）一词，来自希腊语，本义是「预先写好、张贴给人看的条文」。
+      Jacquard 做的事，是把「预先写好」从纸上搬到了卡片上，再把条文变成了机器的动作。
+      有洞是 1，没洞是 0——最朴素的二进制，写在纸板上。
+    </p>
+
+    <!-- 互动：你来当 Jacquard 程序员 -->
+    <div class="loom-lab reveal" id="loomLab">
+      <div class="lab-col">
+        <h3>① 你的穿孔卡片</h3>
+        <p class="lab-note">点格子打孔 / 再点取消。洞 = 提起的经线（显花），没洞 = 沉下去的经线（显地）。</p>
+        <div class="grid12" id="cardGrid" role="group" aria-label="穿孔卡片编辑区，12 乘 12 的格子"></div>
+      </div>
+      <div class="lab-col">
+        <h3>② 织出来的布</h3>
+        <p class="lab-note">同一份「程序」驱动的织机，正在织出你打的图案。</p>
+        <div class="cloth"><div class="grid12" id="clothGrid" style="width:100%;" aria-hidden="true"></div></div>
+      </div>
+      <div class="lab-presets">
+        <span class="lab-label">来点现成的花样：</span>
+        <button type="button" data-preset="heart">心形</button>
+        <button type="button" data-preset="lattice">菱格</button>
+        <button type="button" data-preset="diamond">方胜</button>
+        <button type="button" data-preset="clear">清空</button>
+      </div>
+      <p class="lab-caption">
+        你打在卡片上的每一个洞，都会变成布上的一朵金花。<b>这就是「编程」最古老的样子</b>：
+        先在物质上排列指令，再让机器照着执行。 Jacquard 织机在它的时代风靡欧洲——它织的不再是花，是钱；
+        也顺手埋下了后来所有计算机的种子。
+      </p>
+    </div>
+
+    <blockquote class="quote reveal">
+      「分析机编织代数模式，正如 Jacquard 织机编织花朵与叶片。」
+      <footer>—— 阿达·洛芙莱斯，为巴比奇的「分析机」作注，1843 年</footer>
+    </blockquote>
+  </div>
+</section>
+
+<div class="weave-divider" aria-hidden="true"></div>
+
+<!-- ================= 卷三 ================= -->
+<section id="laishi">
+  <div class="wrap">
+    <div class="chap reveal"><span class="chap-no">卷三</span><h2>卡片的来世</h2></div>
+    <p class="chap-lede reveal"> Jacquard 的卡片并没有随着织机一起退休。它一路走进了机房，又活了近两百年。</p>
+
+    <div class="timeline">
+      <div class="tl-item reveal">
+        <span class="tl-year">1830–40 年代</span>
+        <h4>分析机借走了卡片</h4>
+        <p>巴比奇设计「分析机」时，明确借鉴了 Jacquard 的思路：用穿孔卡片给机器下指令、控制它的「织造」。花与叶，变成了数与式。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="tl-year">1843</span>
+        <h4>第一段「程序」诞生</h4>
+        <p>洛芙莱斯为分析机编写的那份算法，常被称作人类历史上「第一段计算机程序」——它写在纸面上，本来就准备被「打」进卡片里。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="tl-year">1890</span>
+        <h4>一张卡片帮美国数完了人口</h4>
+        <p>美国人口普查。统计员赫尔曼·霍尔瑞斯（Herman Hollerith）用穿孔卡片制表机处理数据，比手工快出数十倍。他创办的公司，后来在 1924 年更名为 IBM。</p>
+      </div>
+      <div class="tl-item reveal">
+        <span class="tl-year">1950–80 年代</span>
+        <h4>程序员真的在用卡片写代码</h4>
+        <p>在那几十年里，FORTRAN 之类的程序就是一副副穿孔卡片，一叠叠喂给读卡机。写程序，字面意义上是「把代码打在卡片上」。</p>
+      </div>
+    </div>
+
+    <blockquote class="quote reveal">
+      从织花到编码，同一张纸板，用了差不多两百年。
+      <footer>—— 织机的「纬线」，一直织进了机房</footer>
+    </blockquote>
+  </div>
+</section>
+
+<!-- ================= 卷四（深色） ================= -->
+<section id="luddite" class="dark-band">
+  <div class="wrap">
+    <div class="chap reveal"><span class="chap-no">卷四</span><h2>砸机器的人</h2></div>
+    <p class="chap-lede reveal">但机器带来的不只是花，还有失业。每一段技术史的背面，都有一段被织掉的人。</p>
+
+    <p class="drop reveal">
+      1811 到 1816 年，英国的织布区和针织区，工人成群结队地砸毁机器。他们把自己归于一个传说般的人物——
+      「内德·卢德」（Ned Ludd）。史家多半认为此人是虚构的，但这个名字成了运动的旗号。
+    </p>
+    <p class="reveal" style="margin-top:1.2rem;">
+      常见的说法是「卢德分子反对技术」。更准确的说法是：他们砸的，是那种<b>不要手艺人的技术</b>。
+      当机器能把工钱压到最低、把几十年的手艺变得一文不值，砸机器，是他们最后的谈判方式。
+      他们要的不是「没有机器」，而是「机器也要讲规矩」。
+    </p>
+    <p class="reveal" style="margin-top:1.2rem;">
+      政府出动军队，判处死刑，运动被镇压。「Luddite」从此变成了一句骂人的话——指那些落后于时代、拒绝改变的人。
+      几乎同一时期，法国里昂的织工（Canuts）也在 1831 年拿起过武器。织机旁流的眼泪和拳头，是工业时代最初的疼痛。
+    </p>
+
+    <div class="ludd-note reveal">
+      <p>
+        <b>每一场技术革命，都会问同一个问题：谁被落下？</b>
+        Jacquard 织机最终养活了更多人，提花机至今仍在织造花纹布料；但在它到来时，有一代人没能等到那一天。
+        今天当我们面对人工智能、问「谁会被落下」的时候，我们问的，其实是一百多年前卢德分子用性命问过的同一个问题。
+      </p>
+    </div>
+  </div>
+</section>
+
+<div class="weave-divider" aria-hidden="true"></div>
+
+<!-- ================= 卷末 ================= -->
+<section id="weave-on" class="epilogue">
+  <div class="wrap">
+    <div class="chap reveal" style="justify-content:center;"><span class="chap-no">卷末</span><h2>经纬之间</h2></div>
+    <p class="reveal" style="margin:1.5rem auto 0;text-align:center;">
+      今天，我们依然在用「织」的方式思考：织网（web）、组织（organization）、编织代码、梳理「结构」。
+      Jacquard 的卡片早进了博物馆，但「把意图编进材料」这件事，一刻都没有停过。
+    </p>
+    <p class="big-line reveal">
+      最早的程序，织的是<em>花</em>；<br>后来的程序，织的是<em>逻辑</em>。<br>
+      织机没变多少，<br>变的是「花」长什么样。
+    </p>
+    <p class="reveal" style="margin:2.5rem auto 0;text-align:center;color:var(--ink-soft);">
+      下次当你敲下一行代码，不妨想想：<br>你既是那个拽花工，也是那个 Jacquard。
+    </p>
+    <div class="vtext reveal" aria-hidden="true">经纬之间 · 自有乾坤</div>
+  </div>
+</section>
+
+<footer class="page-foot">
+  网页工厂 · 工位 LP · 建于 2026-12-28<br>
+  年代与传说处均已注明 ｜ 主题已登记于全局 TOPICS.md ｜ 一页用「织」写的网页
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var N = 12;
+  var grid = [];
+  var cardCells = [];
+  var clothCells = [];
+
+  function emptyGrid(){
+    var g = [];
+    for(var i=0;i<N;i++){ g.push([]); for(var j=0;j<N;j++) g[i].push(false); }
+    return g;
+  }
+  function heartGrid(){
+    var rows = [
+      "............",
+      "..##....##..",
+      ".####..####.",
+      ".##########.",
+      ".##########.",
+      ".##########.",
+      "..########..",
+      "...######...",
+      "....####....",
+      ".....##.....",
+      "............",
+      "............"
+    ];
+    var g = emptyGrid();
+    for(var i=0;i<N;i++) for(var j=0;j<N;j++) g[i][j] = rows[i][j] === '#';
+    return g;
+  }
+  function latticeGrid(){
+    var g = emptyGrid();
+    for(var i=0;i<N;i++) for(var j=0;j<N;j++){
+      g[i][j] = ((i+j)%4===0) || (((i-j)+24)%4===0);
+    }
+    return g;
+  }
+  function diamondGrid(){
+    var g = emptyGrid();
+    for(var i=0;i<N;i++) for(var j=0;j<N;j++){
+      g[i][j] = (Math.abs(i-5.5)+Math.abs(j-5.5)) <= 5;
+    }
+    return g;
+  }
+
+  function build(){
+    var cardGrid = document.getElementById('cardGrid');
+    var clothGrid = document.getElementById('clothGrid');
+    for(var i=0;i<N;i++){
+      cardCells.push([]); clothCells.push([]);
+      for(var j=0;j<N;j++){
+        (function(i,j){
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'card-cell';
+          b.setAttribute('aria-pressed','false');
+          b.setAttribute('aria-label','卡片第'+(i+1)+'行第'+(j+1)+'格');
+          b.addEventListener('click', function(){ toggle(i,j); });
+          cardGrid.appendChild(b);
+          var c = document.createElement('div');
+          c.className = 'cloth-cell';
+          clothGrid.appendChild(c);
+          cardCells[i].push(b);
+          clothCells[i].push(c);
+        })(i,j);
+      }
+    }
+  }
+
+  function updateCell(i,j){
+    var on = grid[i][j];
+    cardCells[i][j].classList.toggle('hole', on);
+    cardCells[i][j].setAttribute('aria-pressed', on ? 'true':'false');
+    clothCells[i][j].classList.toggle('on', on);
+  }
+  function toggle(i,j){ grid[i][j] = !grid[i][j]; updateCell(i,j); }
+  function renderAll(){
+    for(var i=0;i<N;i++) for(var j=0;j<N;j++) updateCell(i,j);
+  }
+  function setPreset(name){
+    if(name==='heart') grid = heartGrid();
+    else if(name==='lattice') grid = latticeGrid();
+    else if(name==='diamond') grid = diamondGrid();
+    else grid = emptyGrid();
+    renderAll();
+  }
+
+  build();
+  setPreset('heart');
+
+  var presetBtns = document.querySelectorAll('.lab-presets button');
+  for(var k=0;k<presetBtns.length;k++){
+    presetBtns[k].addEventListener('click', function(){
+      setPreset(this.getAttribute('data-preset'));
+    });
+  }
+
+  /* 滚动显现 */
+  var reveals = document.querySelectorAll('.reveal');
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){ e.target.classList.add('on'); io.unobserve(e.target); }
+      });
+    },{threshold:0.12});
+    reveals.forEach(function(el){ io.observe(el); });
+  } else {
+    reveals.forEach(function(el){ el.classList.add('on'); });
+  }
+})();
+</script>
+</body>
+</html>

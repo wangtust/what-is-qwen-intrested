@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>算盘：三下五除二里的千年算法</title>
+<style>
+  :root{
+    --paper:#f6efdd;
+    --paper-deep:#efe5cc;
+    --card:#fffaf0;
+    --ink:#2c241d;
+    --ink-soft:#5c4f42;
+    --line:#d9c9a6;
+    --red:#a63a2b;
+    --red-deep:#8c2f22;
+    --wood:#7a4a26;
+    --wood-dark:#5b3619;
+    --wood-light:#96653a;
+    --rod:#c39a5e;
+    --bead:#33231a;
+    --bead-hi:#6b4a33;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:"Noto Serif SC","Songti SC","STSong",SimSun,serif;
+    background:
+      repeating-linear-gradient(0deg, rgba(120,90,50,.028) 0 2px, transparent 2px 5px),
+      repeating-linear-gradient(90deg, rgba(120,90,50,.02) 0 2px, transparent 2px 6px),
+      var(--paper);
+    color:var(--ink);
+    line-height:1.85;
+  }
+  .wrap{max-width:980px; margin:0 auto; padding:0 20px;}
+
+  /* ---------- 头部 ---------- */
+  header.hero{padding:64px 0 30px; text-align:center; position:relative;}
+  .seal{
+    display:inline-block; background:var(--red); color:#fff7ea;
+    font-family:"Kaiti SC","KaiTi","STKaiti",serif;
+    font-size:20px; letter-spacing:6px; padding:8px 10px 8px 16px;
+    border-radius:6px; box-shadow:2px 3px 0 rgba(90,30,20,.25);
+    transform:rotate(-2deg); margin-bottom:22px;
+  }
+  h1{
+    font-family:"Kaiti SC","KaiTi","STKaiti",serif;
+    font-size:clamp(30px,5.4vw,50px); font-weight:700; letter-spacing:3px;
+    color:var(--ink);
+  }
+  .lede{
+    max-width:640px; margin:18px auto 0; color:var(--ink-soft);
+    font-size:16.5px;
+  }
+  .lede em{color:var(--red); font-style:normal;}
+
+  /* ---------- 章节 ---------- */
+  section{padding:46px 0 12px;}
+  h2{
+    display:flex; align-items:center; gap:14px;
+    font-family:"Kaiti SC","KaiTi","STKaiti",serif;
+    font-size:clamp(22px,3.4vw,30px); letter-spacing:2px; margin-bottom:18px;
+  }
+  .secno{
+    flex:none; width:40px; height:40px; border-radius:50%;
+    background:var(--red); color:#fff7ea; font-size:19px;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:1px 2px 0 rgba(90,30,20,.25);
+  }
+  h3{
+    font-family:"Kaiti SC","KaiTi","STKaiti",serif;
+    font-size:19px; letter-spacing:1px; margin:26px 0 10px; color:var(--wood-dark);
+  }
+  p{margin-bottom:12px;}
+  .note{color:var(--ink-soft); font-size:14.5px;}
+  strong{color:var(--red-deep);}
+
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:8px;
+    padding:18px 20px; box-shadow:0 2px 6px rgba(120,90,50,.08);
+  }
+  .grid{display:grid; gap:14px;}
+  .grid.c2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));}
+  .grid.c3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));}
+  .grid.c4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));}
+  .card h4{
+    font-family:"Kaiti SC","KaiTi","STKaiti",serif; font-size:17px;
+    color:var(--red-deep); margin-bottom:6px; letter-spacing:1px;
+  }
+  .card p{font-size:14.5px; margin-bottom:6px;}
+  .tag{
+    display:inline-block; font-size:12px; color:var(--wood-dark);
+    border:1px solid var(--line); border-radius:99px; padding:0 10px;
+    background:var(--paper-deep); margin-bottom:8px; letter-spacing:2px;
+  }
+
+  /* ---------- 算盘 ---------- */
+  .abacus-zone{margin:20px 0 8px;}
+  .abacus-scroll{overflow-x:auto; padding:6px 2px 14px;}
+  .abacus{
+    display:inline-block; margin:0 auto;
+    background:linear-gradient(160deg,var(--wood-light),var(--wood) 55%,var(--wood-dark));
+    border-radius:12px; padding:16px 18px;
+    box-shadow:0 6px 18px rgba(70,45,20,.35), inset 0 1px 0 rgba(255,235,200,.25);
+  }
+  .abacus .columns{display:flex; gap:2px;}
+  .acol{
+    position:relative; width:48px; flex:none;
+  }
+  .acol::before{ /* 档杆 */
+    content:""; position:absolute; left:50%; top:8px; bottom:8px; width:4px;
+    transform:translateX(-50%);
+    background:linear-gradient(90deg,#a8834e,#d8b578 45%,#8a6534);
+    border-radius:2px;
+  }
+  .deck{position:relative; height:92px;}
+  .deck.lower{height:170px;}
+  .beam{
+    height:13px; margin:2px -18px; position:relative; z-index:3;
+    background:linear-gradient(180deg,#4c2d13,#6b4222 50%,#3f250e);
+    border-radius:3px;
+    box-shadow:0 1px 3px rgba(0,0,0,.4);
+  }
+  .beam::after{
+    content:""; position:absolute; left:8%; right:8%; top:50%;
+    border-top:1px dashed rgba(240,215,170,.4);
+  }
+  .bead{
+    position:absolute; left:50%; width:36px; height:25px;
+    margin-left:-18px; top:0;
+    border-radius:50%;
+    background:radial-gradient(ellipse at 32% 28%, var(--bead-hi) 0%, var(--bead) 58%, #1d120c 100%);
+    box-shadow:0 2px 3px rgba(0,0,0,.45), inset 0 -2px 3px rgba(0,0,0,.5), inset 0 2px 2px rgba(255,230,190,.18);
+    cursor:pointer; z-index:2;
+    transition:transform .16s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .bead::after{ /* 穿杆的孔 */
+    content:""; position:absolute; left:50%; top:50%; width:7px; height:7px;
+    transform:translate(-50%,-50%); border-radius:50%;
+    background:rgba(20,10,5,.55);
+    box-shadow:inset 0 1px 1px rgba(0,0,0,.8);
+  }
+  .bead:hover{filter:brightness(1.18);}
+  .bead:focus-visible{outline:2px solid #ffd98a; outline-offset:2px;}
+  .bead.active{
+    background:radial-gradient(ellipse at 32% 28%, #8a5c3c 0%, #4a3222 55%, #241509 100%);
+    box-shadow:0 2px 4px rgba(0,0,0,.5), inset 0 0 6px rgba(255,190,110,.28);
+  }
+  .acol-label{
+    text-align:center; font-size:11px; color:#e8d5ae; letter-spacing:1px;
+    padding-top:6px; opacity:.85; user-select:none;
+  }
+
+  .abacus-panel{
+    display:flex; flex-wrap:wrap; gap:14px; align-items:stretch; margin-top:14px;
+  }
+  .value-box{
+    flex:1 1 260px; background:var(--card); border:1px solid var(--line);
+    border-radius:8px; padding:14px 18px;
+  }
+  .value-box .lbl{font-size:13px; color:var(--ink-soft); letter-spacing:2px;}
+  .value-box .num{
+    font-size:34px; font-weight:700; color:var(--red-deep);
+    font-family:"Kaiti SC","KaiTi","STKaiti",serif; letter-spacing:2px;
+    word-break:break-all; line-height:1.3;
+  }
+  .value-box .read{font-size:14.5px; color:var(--ink-soft);}
+  .controls{
+    flex:1 1 300px; background:var(--card); border:1px solid var(--line);
+    border-radius:8px; padding:14px 18px; display:flex; flex-direction:column; gap:10px;
+  }
+  .controls .row{display:flex; gap:8px; flex-wrap:wrap;}
+  input[type=text]{
+    flex:1; min-width:140px; font:inherit; font-size:16px; letter-spacing:1px;
+    padding:7px 10px; border:1px solid var(--line); border-radius:6px;
+    background:var(--paper); color:var(--ink);
+  }
+  input[type=text]:focus{outline:2px solid rgba(166,58,43,.4);}
+  button{
+    font:inherit; font-size:14.5px; letter-spacing:2px; cursor:pointer;
+    padding:7px 16px; border-radius:6px; border:1px solid var(--wood-dark);
+    background:linear-gradient(180deg,var(--wood-light),var(--wood));
+    color:#fff6e6; box-shadow:0 2px 4px rgba(70,45,20,.3);
+    transition:filter .15s;
+  }
+  button:hover{filter:brightness(1.1);}
+  button:disabled{opacity:.45; cursor:not-allowed;}
+  button.ghost{
+    background:var(--paper-deep); color:var(--wood-dark);
+    border:1px solid var(--line); box-shadow:none;
+  }
+  .hint{font-size:13.5px; color:var(--ink-soft);}
+
+  /* ---------- 口诀 ---------- */
+  .koujue .card p{line-height:2;}
+  .spell{
+    font-family:"Kaiti SC","KaiTi","STKaiti",serif; font-size:17px;
+    color:var(--red-deep); letter-spacing:2px;
+  }
+  .demo-zone{
+    margin-top:22px; display:flex; flex-wrap:wrap; gap:18px; align-items:center;
+  }
+  .demo-zone .mini{flex:none;}
+  .demo-side{flex:1 1 280px; min-width:260px;}
+  .demo-formula{
+    font-family:"Kaiti SC","KaiTi","STKaiti",serif; font-size:30px;
+    color:var(--red-deep); letter-spacing:2px; margin-bottom:10px; min-height:44px;
+  }
+  .demo-cap{
+    background:var(--card); border:1px solid var(--line); border-left:4px solid var(--red);
+    border-radius:6px; padding:12px 16px; font-size:15px; min-height:88px;
+  }
+  .demo-step{font-size:12.5px; color:var(--ink-soft); letter-spacing:2px; margin:10px 0 6px;}
+
+  /* ---------- 算筹 ---------- */
+  .rods{
+    display:flex; gap:26px; justify-content:center; align-items:flex-end;
+    background:var(--card); border:1px solid var(--line); border-radius:8px;
+    padding:22px 16px 14px; flex-wrap:wrap;
+  }
+  .rod-digit{display:flex; flex-direction:column; align-items:center; gap:10px;}
+  .rod-fig{height:96px; display:flex; align-items:center; justify-content:center; gap:5px;}
+  .rod-fig.col{flex-direction:column; gap:5px;}
+  .stroke-v{width:7px; height:56px; border-radius:4px;
+    background:linear-gradient(90deg,#8a5a33,#c1935f 50%,#7a4a26);}
+  .stroke-h{width:56px; height:7px; border-radius:4px;
+    background:linear-gradient(180deg,#8a5a33,#c1935f 50%,#7a4a26);}
+  .rod-digit .cap{font-size:12.5px; color:var(--ink-soft); letter-spacing:1px; text-align:center;}
+
+  /* ---------- 时间轴（算珠串） ---------- */
+  .cord-wrap{overflow-x:auto; padding:26px 4px 10px;}
+  .cord{
+    display:flex; gap:0; min-width:900px; position:relative; padding-top:14px;
+  }
+  .cord::before{ /* 绳子 */
+    content:""; position:absolute; left:10px; right:10px; top:31px; height:3px;
+    background:repeating-linear-gradient(90deg,var(--wood) 0 10px, transparent 10px 14px);
+    border-radius:2px; opacity:.7;
+  }
+  .cord-item{flex:1; min-width:130px; padding:0 10px; position:relative;}
+  .knot{
+    display:block; width:18px; height:18px; border-radius:50%;
+    background:radial-gradient(ellipse at 32% 28%, var(--bead-hi), var(--bead) 65%);
+    box-shadow:0 2px 3px rgba(0,0,0,.35);
+    margin:8px auto 12px; position:relative; z-index:2;
+  }
+  .cord-item .t{
+    font-family:"Kaiti SC","KaiTi","STKaiti",serif; font-size:15.5px;
+    color:var(--red-deep); text-align:center; letter-spacing:1px; margin-bottom:4px;
+  }
+  .cord-item p{font-size:13px; color:var(--ink-soft); line-height:1.7; margin:0;}
+
+  /* ---------- 页脚 ---------- */
+  footer{
+    margin-top:56px; padding:26px 0 40px; text-align:center;
+    border-top:1px dashed var(--line); color:var(--ink-soft); font-size:13.5px;
+    letter-spacing:1px;
+  }
+  footer .zh{font-family:"Kaiti SC","KaiTi","STKaiti",serif; font-size:15px; color:var(--wood-dark);}
+
+  @media (max-width:640px){
+    header.hero{padding-top:44px;}
+    .demo-zone{gap:12px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="seal">珠算</div>
+    <h1>算盘：三下五除二里的千年算法</h1>
+    <p class="lede">
+      在电和计算器之前，中国人用一只木框、一把珠子回答“是多少”。
+      拨上去，退下来，嘴里念着<em>“三下五除二”</em>——
+      这一页，就做一台能用手指拨的算盘。
+    </p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ================= 一、先上手 ================= -->
+  <section id="s1">
+    <h2><span class="secno">一</span>先上手：拨给我看</h2>
+    <p>
+      算盘的规矩不大：<strong>一档一数，位即其值</strong>。从右往左，一档是个位，往左依次是十位、百位……
+      盘上不刻数字，位置本身就是数字。每一档分两截：
+      <strong>上珠一颗抵五，下珠一颗抵一</strong>；珠子拨到梁边才算数，离着梁的不算。
+    </p>
+
+    <div class="abacus-zone">
+      <div class="abacus-scroll">
+        <div class="abacus" id="abacus" aria-label="交互式算盘"></div>
+      </div>
+
+      <div class="abacus-panel">
+        <div class="value-box">
+          <div class="lbl">当 前 盘 面</div>
+          <div class="num" id="abacusValue">0</div>
+          <div class="read" id="abacusRead">零</div>
+          <div class="hint" style="margin-top:6px">默认摆的是 1592——程大位刊行《算法统宗》的那一年。</div>
+        </div>
+        <div class="controls">
+          <div class="row">
+            <input type="text" id="numInput" inputmode="numeric" placeholder="输一个数，把它拨上盘" maxlength="13">
+            <button id="btnLoad">拨上盘</button>
+          </div>
+          <div class="row">
+            <button id="btnReset" class="ghost">清盘</button>
+            <button id="btnDemo" class="ghost">示范 1592</button>
+          </div>
+          <p class="hint">
+            玩法：点下珠，点到第几颗就升起几颗，再点一下又退回去；
+            点靠梁的那颗上珠，加五或退五；想凑出“十”，先点上珠靠梁，再点最上面那颗。
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid c2" style="margin-top:16px">
+      <div class="card">
+        <span class="tag">为什么上档有两颗珠？</span>
+        <p>旧说如此：中国旧制<u>一斤等于十六两</u>，账房常做十六进制折算，上档第二颗珠派得上用场。改用十进制之后一颗就够——日本“そろばん”（算盘）干脆只留一颗上珠，成了今天的样子。</p>
+      </div>
+      <div class="card">
+        <span class="tag">它算得有多快？</span>
+        <p>熟手拨珠，指尖起落如弹钢琴；练到极处，脑中有一部“<strong>无声算盘</strong>”，看见题目便直接报出答案。今天日本、中国仍办珠算比赛，小朋友照样暑期班练指法——快，从来不输按键。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 二、口诀 ================= -->
+  <section id="s2">
+    <h2><span class="secno">二</span>珠子也得背课文：口诀</h2>
+    <p>
+      算盘是硬件，口诀才是说明书。几百年来账房口口相传，把加减法拆成了一套套四字短歌，
+      核心只有一个字：<strong>凑</strong>。下珠不够了，就找上珠凑；凑满十了，就向前一档进一。
+    </p>
+
+    <div class="grid c3 koujue">
+      <div class="card">
+        <span class="tag">直加诀</span>
+        <p class="spell">一上一，二上二，<br>三上三，四上四。</p>
+        <p>下珠够用，添几就拨上几，这是最痛快的一种加。</p>
+      </div>
+      <div class="card">
+        <span class="tag">凑五诀</span>
+        <p class="spell">三下五除二，四下五除一，<br>二下五除三，一下五除四。</p>
+        <p>下珠不够，先请上珠（抵五）救场，再把多拨的下珠退掉。三与二互为凑数（3+2=5），所以“加三”＝“下五除二”。</p>
+      </div>
+      <div class="card">
+        <span class="tag">进位诀</span>
+        <p class="spell">九去一进一，八去二进一，<br>七去三进一……</p>
+        <p>本档满十，就向前一档加一，本档退去余数。减法口诀是加法的反向，理路全同。</p>
+      </div>
+    </div>
+
+    <h3>「三下五除二」逐帧放给你看</h3>
+    <p>
+      先算 <strong>2 + 3</strong>：个档已是两颗下珠，再加三，下珠凑不出“五”的写法——五得上珠来当。
+      于是口诀念开：<em>三下五，除二</em>。
+    </p>
+
+    <div class="demo-zone">
+      <div class="mini">
+        <div class="abacus-scroll">
+          <div class="abacus" id="demoAbacus" aria-label="演示用单档算盘"></div>
+        </div>
+      </div>
+      <div class="demo-side">
+        <div class="demo-formula" id="demoFormula">2</div>
+        <div class="demo-cap" id="demoCap">个位上是 2：两颗下珠已经靠梁。</div>
+        <div class="demo-step" id="demoStep">第 0 / 4 步</div>
+        <div class="row" style="display:flex; gap:8px; margin-top:8px">
+          <button id="demoNext">下一步</button>
+          <button id="demoReplay" class="ghost">重放</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="note" style="margin-top:14px">
+      账房先生拨这段的时候，手指起落不过两下，嘴里一句没完——“三下五除二”后来入了汉语，
+      形容人做事干脆利落。一句口诀活成成语，算是算法里最高的体面。
+    </p>
+  </section>
+
+  <!-- ================= 三、来处 ================= -->
+  <section id="s3">
+    <h2><span class="secno">三</span>它从哪儿来：从竹棍子到珠子</h2>
+    <p>
+      算盘的爸爸是<strong>算筹</strong>。春秋战国起，中国人用小竹棍摆数字：横着摆、竖着摆轮流来，
+      个位竖、十位横、百位再竖……十进制、位值制，早早就配齐了。看，这是用算筹摆出的
+      <strong>1234</strong>：
+    </p>
+
+    <div class="rods" aria-label="算筹摆法示意：一二三四">
+      <div class="rod-digit">
+        <div class="rod-fig col"><div class="stroke-h"></div></div>
+        <div class="cap">千位 · 一<br>（横式）</div>
+      </div>
+      <div class="rod-digit">
+        <div class="rod-fig"><div class="stroke-v"></div><div class="stroke-v"></div></div>
+        <div class="cap">百位 · 二<br>（纵式）</div>
+      </div>
+      <div class="rod-digit">
+        <div class="rod-fig col"><div class="stroke-h"></div><div class="stroke-h"></div><div class="stroke-h"></div></div>
+        <div class="cap">十位 · 三<br>（横式）</div>
+      </div>
+      <div class="rod-digit">
+        <div class="rod-fig"><div class="stroke-v"></div><div class="stroke-v"></div><div class="stroke-v"></div><div class="stroke-v"></div></div>
+        <div class="cap">个位 · 四<br>（纵式）</div>
+      </div>
+    </div>
+
+    <p class="note" style="margin-top:10px">
+      算筹最初连“零”都没有，空着一档就是零。竹棍摆数字终究占地又怕乱，于是人们把筹改成串在杆上的珠——
+      一颗顶一根筹，手一拨就归位，算盘由此诞生。
+    </p>
+
+    <h3>一条串起来的年表</h3>
+    <div class="cord-wrap">
+      <div class="cord">
+        <div class="cord-item">
+          <span class="t">春秋战国</span>
+          <span class="knot"></span>
+          <p>算筹通行于各国，十进制位值制成熟，为算盘备好算法底子。</p>
+        </div>
+        <div class="cord-item">
+          <span class="t">汉 · 周</span>
+          <span class="knot"></span>
+          <p>徐岳《数术记遗》（甄鸾注）记算法十三种，内有一种“珠算”，注曰“控带四时，经纬三才”——学界追认的算盘最早文字线索。</p>
+        </div>
+        <div class="cord-item">
+          <span class="t">宋</span>
+          <span class="knot"></span>
+          <p>城市商业鼎盛，商账繁重，串珠算具渐广，口诀开始成型。</p>
+        </div>
+        <div class="cord-item">
+          <span class="t">1592 · 明</span>
+          <span class="knot"></span>
+          <p>程大位《算法统宗》刊行，口诀与应用题集大成，算盘成为官商标配，风行海内。</p>
+        </div>
+        <div class="cord-item">
+          <span class="t">明清 · 东渡</span>
+          <span class="knot"></span>
+          <p>算法东传日本、朝鲜；日本改一上五下，江户寺子屋把珠算与读写字并列课童。</p>
+        </div>
+        <div class="cord-item">
+          <span class="t">2013</span>
+          <span class="knot"></span>
+          <p>“中国珠算”列入联合国教科文组织人类非物质文化遗产名录。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 四、下海 ================= -->
+  <section id="s4">
+    <h2><span class="secno">四</span>算盘下海：各文明都自己的账珠</h2>
+    <p>
+      会算账的文明不止一个，玩法却各自开花。算盘不是孤例，而是一棵大树上分出来的几根枝：
+    </p>
+    <div class="grid c4">
+      <div class="card">
+        <span class="tag">地中海</span>
+        <h4>算板与石子</h4>
+        <p>古希腊罗马人在沙盘、划线的板上数石子。拉丁语“计算石”<i>calculu</i> 后来长出了英文 calculate（计算）；希腊语“计数板”<i>abax</i> 长出了 abacus。出土的罗马便携算盘，如今躺在博物馆里。</p>
+      </div>
+      <div class="card">
+        <span class="tag">俄国</span>
+        <h4>木架串珠 счёты</h4>
+        <p>俄式算盘木框穿线串珠，形制简朴，乡店与苏维埃初期的柜台一直用到二十世纪上半叶，是老电影里常见的道具。</p>
+      </div>
+      <div class="card">
+        <span class="tag">日本</span>
+        <h4>そろばん（算盘）</h4>
+        <p>一上五下，就为十进。江户时代寺子屋教“三读一算”，算盘与识字同科；今天小学生的书包里仍有它。</p>
+      </div>
+      <div class="card">
+        <span class="tag">东亚 · 东南亚</span>
+        <h4>一家族</h4>
+        <p>朝鲜半岛、越南等地各有自己的算盘形制与口诀，商路把同一套珠子送到不同语言里。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 五、盘子外 ================= -->
+  <section id="s5">
+    <h2><span class="secno">五</span>盘子外的事：算盘活在话里</h2>
+    <p>
+      算盘退出货台之后，反而住进了汉语。你大概天天都在拨它，只是没出声：
+    </p>
+    <div class="grid c2">
+      <div class="card">
+        <span class="tag">成语 · 歇后语</span>
+        <p><strong>三下五除二</strong>——做事干脆利落。</p>
+        <p><strong>算盘珠子——不拨不动</strong>——说人被动，拨一下动一下。</p>
+        <p><strong>铁算盘</strong>——打账精明、分文不让的主儿。</p>
+      </div>
+      <div class="card">
+        <span class="tag">老行当</span>
+        <p>旧时商铺柜台上一只算盘是门面，账房先生指法讲究“打珠子不响”——响，是生手。钱庄学徒入门先练三年拨珠，算盘声曾是一街的商业背景音。</p>
+      </div>
+      <div class="card">
+        <span class="tag">风俗</span>
+        <p>不少地方旧式嫁妆里要放算盘，寓意新日子会打算、能守住；接新娘时讨一把算盘讨口彩，图的是“精打细算、日子滚圆”。</p>
+      </div>
+      <div class="card">
+        <span class="tag">今天</span>
+        <p>计算器接管了算术，珠算退守课堂与博物馆；可脑算高手心中那部“无形算盘”，仍是记忆力和专注力的训练场——世界珠算赛事里，中日少年依旧同场比指速。</p>
+      </div>
+    </div>
+
+    <p style="margin-top:26px; text-align:center; font-family:'Kaiti SC','KaiTi',serif; font-size:18px; color:var(--wood-dark); letter-spacing:2px;">
+      工具换了又换，<br>“三下五除二”的痛快，还在。
+    </p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="zh">网页工厂 · 工位 IO · 二〇二六年十二月</div>
+    <div>单文件页面，无外部依赖 · 算盘可用手指拨 · 数据与典故均据通行说法</div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============ 几何常量 ============ */
+  var BH = 25, GAP = 5;          /* 珠高、珠间距 */
+  var UPPER_H = 92;              /* 上档高度 */
+  var LOWER_H = 170;             /* 下档高度 */
+  var COLW = 48;                 /* 档宽 */
+
+  /* 上珠位置：u0(最上) / u1(靠梁那颗) */
+  function uTop(idx, u){
+    /* idx: 0=最上珠, 1=靠梁珠 */
+    if(idx === 1) return (u >= 1) ? (UPPER_H - BH) : (GAP + BH + GAP);
+    return (u >= 2) ? (UPPER_H - 2*BH - GAP) : GAP;
+  }
+  /* 下珠位置：n 颗靠梁（自梁向下数第 j 颗，j=1..5） */
+  function lTop(j, n){
+    if(j <= n) return GAP + (j-1)*(BH + GAP);
+    return LOWER_H - (6-j)*BH - (5-j)*GAP;
+  }
+
+  /* ============ 建盘 ============ */
+  function buildAbacus(mount, cols){
+    mount.innerHTML = "";
+    var columns = document.createElement("div");
+    columns.className = "columns";
+    var state = [];   /* 每档 {u:0|1|2, l:0..5} */
+
+    for(let c = 0; c < cols; c++){
+      var col = document.createElement("div");
+      col.className = "acol";
+
+      var up = document.createElement("div");
+      up.className = "deck upper";
+      var lower = document.createElement("div");
+      lower.className = "deck lower";
+
+      var beads = {u:[], l:[]};
+      /* 上珠两颗：idx 0 最上，idx 1 靠梁 */
+      for(var i = 0; i < 2; i++){
+        (function(idx){
+          var b = document.createElement("div");
+          b.className = "bead";
+          b.setAttribute("role","button");
+          b.setAttribute("tabindex","0");
+          b.setAttribute("aria-label","上珠"+(idx===0?"（最上）":"（靠梁）"));
+          b.addEventListener("click", function(){
+            var st = state[c];
+            if(idx === 1){
+              st.u = (st.u >= 1) ? 0 : 1;
+            }else{
+              if(st.u === 1) st.u = 2;
+              else if(st.u === 2) st.u = 1;
+              /* u===0 时点最上珠：不理会 */
+            }
+            draw();
+          });
+          b.addEventListener("keydown", function(ev){
+            if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); b.click(); }
+          });
+          up.appendChild(b);
+          beads.u.push(b);
+        })(i);
+      }
+      /* 下珠五颗 */
+      for(var k = 1; k <= 5; k++){
+        (function(j){
+          var b = document.createElement("div");
+          b.className = "bead";
+          b.setAttribute("role","button");
+          b.setAttribute("tabindex","0");
+          b.setAttribute("aria-label","下珠"+j);
+          b.addEventListener("click", function(){
+            var st = state[c];
+            st.l = (j <= st.l) ? (j - 1) : j;
+            draw();
+          });
+          b.addEventListener("keydown", function(ev){
+            if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); b.click(); }
+          });
+          lower.appendChild(b);
+          beads.l.push(b);
+        })(k);
+      }
+
+      var beam = document.createElement("div");
+      beam.className = "beam";
+
+      col.appendChild(up);
+      col.appendChild(beam);
+      col.appendChild(lower);
+
+      var lbl = document.createElement("div");
+      lbl.className = "acol-label";
+      lbl.textContent = (cols - c > 1) ? unitName(cols - 1 - c) : "个";
+      col.appendChild(lbl);
+
+      columns.appendChild(col);
+      state.push({u:0, l:0});
+    }
+
+    mount.appendChild(columns);
+
+    function unitName(p){ /* p: 0=个 1=十 ... */
+      var t = ["","十","百","千"];
+      if(p < 4) return t[p];
+      var m = (p - 4) % 4;
+      var big = p < 8 ? "万" : (p < 12 ? "亿" : "万亿");
+      return (m === 0 ? "" : t[m]) + big;
+    }
+
+    function draw(){
+      var colsEl = mount.querySelectorAll(".acol");
+      for(var c = 0; c < cols; c++){
+        var st = state[c];
+        var colEl = colsEl[c];
+        var us = colEl.querySelectorAll(".deck.upper .bead");
+        var ls = colEl.querySelectorAll(".deck.lower .bead");
+        us[0].style.transform = "translateY(" + uTop(0, st.u) + "px)";
+        us[1].style.transform = "translateY(" + uTop(1, st.u) + "px)";
+        us[1].classList.toggle("active", st.u >= 1);
+        us[0].classList.toggle("active", st.u >= 2);
+        for(var j = 1; j <= 5; j++){
+          var top = lTop(j, st.l);
+          ls[j-1].style.transform = "translateY(" + top + "px)";
+          ls[j-1].classList.toggle("active", j <= st.l);
+        }
+      }
+      if(onChange) onChange(value());
+    }
+
+    var onChange = null;
+    function value(){
+      var v = 0;
+      for(var c = 0; c < cols; c++){
+        var st = state[c];
+        v = v * 10 + (st.u * 5 + st.l);
+      }
+      return v;
+    }
+    function valueString(){
+      var s = "";
+      for(var c = 0; c < cols; c++){
+        var st = state[c];
+        s += String(st.u * 5 + st.l);
+      }
+      return s.replace(/^0+/, "") || "0";
+    }
+    function setStateFromNumber(nstr){
+      var s = String(nstr).replace(/^0+/, "") || "0";
+      if(s.length > cols) s = s.slice(s.length - cols); /* 超出从右截 */
+      var pad = cols - s.length;
+      for(var c = 0; c < cols; c++){
+        var d = c < pad ? 0 : parseInt(s.charAt(c - pad), 10);
+        state[c].u = (d >= 5) ? 1 : 0;
+        state[c].l = (d >= 5) ? d - 5 : d;
+      }
+      draw();
+    }
+    function setCol(c, u, l){
+      state[c].u = u; state[c].l = l; draw();
+    }
+    function setAll(u, l){
+      for(var c = 0; c < cols; c++){ state[c].u = u; state[c].l = l; }
+      draw();
+    }
+    function setOnChange(fn){ onChange = fn; draw(); }
+
+    draw();
+    return {
+      draw: draw, value: value, valueString: valueString,
+      setStateFromNumber: setStateFromNumber, setCol: setCol, setAll: setAll,
+      setOnChange: setOnChange, state: state
+    };
+  }
+
+  /* ============ 数字转中文 ============ */
+  var DIG = "零一二三四五六七八九";
+  function fourToChinese(str){
+    var len = str.length, res = "", zero = false;
+    if(len === 2 && str.charAt(0) === "1"){
+      res = "十" + (str.charAt(1) === "0" ? "" : DIG.charAt(parseInt(str.charAt(1),10)));
+      return res;
+    }
+    var U = ["", "十", "百", "千"];
+    for(var i = 0; i < len; i++){
+      var d = parseInt(str.charAt(i), 10);
+      if(d === 0){ zero = true; continue; }
+      if(zero && res !== "") res += "零";
+      res += DIG.charAt(d) + U[len - 1 - i];
+      zero = false;
+    }
+    return res;
+  }
+  function toChinese(numStr){
+    numStr = String(numStr).replace(/^0+/, "") || "0";
+    if(numStr === "0") return "零";
+    var groups = [];
+    for(var i = numStr.length; i > 0; i -= 4){
+      groups.unshift(numStr.slice(Math.max(0, i - 4), i));
+    }
+    var BIG = ["", "万", "亿", "万亿"];
+    var out = "";
+    for(var g = 0; g < groups.length; g++){
+      var part = fourToChinese(groups[g]);
+      var idx = groups.length - 1 - g;
+      var hasMore = false;
+      for(var h = g + 1; h < groups.length; h++){
+        if(fourToChinese(groups[h]) !== ""){ hasMore = true; break; }
+      }
+      if(part === ""){
+        if(hasMore && out !== "" && out.slice(-1) !== "零") out += "零";
+        continue;
+      }
+      if(out !== "" && groups[g].length === 4 && groups[g].charAt(0) === "0"
+         && out.slice(-1) !== "零"){
+        out += "零";
+      }
+      out += part + BIG[idx];
+    }
+    return out;
+  }
+
+  /* ============ 主盘 ============ */
+  var main = buildAbacus(document.getElementById("abacus"), 13);
+  var valueEl = document.getElementById("abacusValue");
+  var readEl = document.getElementById("abacusRead");
+
+  main.setOnChange(function(v){
+    var s = String(v); /* 数值化显示：即使某档拨出“十”以上，进位也正确 */
+    valueEl.textContent = s;
+    readEl.textContent = "读作：" + toChinese(s);
+  });
+
+  document.getElementById("btnReset").addEventListener("click", function(){
+    main.setAll(0, 0);
+  });
+  document.getElementById("btnDemo").addEventListener("click", function(){
+    main.setStateFromNumber("1592");
+  });
+  var input = document.getElementById("numInput");
+  function loadInput(){
+    var s = input.value.replace(/[^0-9]/g, "");
+    if(s === "") return;
+    main.setStateFromNumber(s);
+    input.value = "";
+  }
+  document.getElementById("btnLoad").addEventListener("click", loadInput);
+  input.addEventListener("keydown", function(ev){
+    if(ev.key === "Enter") loadInput();
+  });
+
+  main.setStateFromNumber("1592");
+
+  /* ============ 演示盘：2 + 3 = 5 ============ */
+  var demo = buildAbacus(document.getElementById("demoAbacus"), 1);
+  var demoCap = document.getElementById("demoCap");
+  var demoFormula = document.getElementById("demoFormula");
+  var demoStep = document.getElementById("demoStep");
+  var btnNext = document.getElementById("demoNext");
+
+  var steps = [
+    {u:0, l:2, f:"2",
+     cap:"个位上是 2：两颗下珠已经靠梁。"},
+    {u:0, l:2, f:"2 + 3 ＝ ?",
+     cap:"要加 3。两颗下珠再添三颗，全推上去也才五颗——可“五”不这么写，五得上珠来当。"},
+    {u:1, l:2, f:"2 + 5",
+     cap:"三下五：先把一颗上珠拨下来，等于先加了 5。"},
+    {u:1, l:0, f:"2 + 5 − 2",
+     cap:"除二：再把两颗下珠退回去。+5 −2，净添的恰好是 3。"},
+    {u:1, l:0, f:"2 + 3 ＝ 5 ✓",
+     cap:"成了。口诀念得脆，手指头更脆——“三下五除二”后来就成了成语，形容做事干脆利落。"}
+  ];
+  var demoIdx = 0;
+  function demoApply(i){
+    demo.setCol(0, steps[i].u, steps[i].l);
+    demoCap.textContent = steps[i].cap;
+    demoFormula.textContent = steps[i].f;
+    demoStep.textContent = "第 " + i + " / " + (steps.length - 1) + " 步";
+    btnNext.disabled = (i >= steps.length - 1);
+  }
+  btnNext.addEventListener("click", function(){
+    if(demoIdx < steps.length - 1){ demoIdx++; demoApply(demoIdx); }
+  });
+  document.getElementById("demoReplay").addEventListener("click", function(){
+    demoIdx = 0; demoApply(0);
+  });
+  demoApply(0);
+
+  /* 演示盘不显示数值框，静默即可 */
+  demo.setOnChange(function(){});
+})();
+</script>
+</body>
+</html>

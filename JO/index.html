@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="一篇可以「听」的文章：从寺院的止语、工业的轰鸣，到降噪耳机与电动车的警报声——人类学习安静的历史。">
+<title>嘘——人类学习安静的历史</title>
+<script>document.documentElement.className += ' js';</script>
+<style>
+  :root{
+    --paper:#f5f0e4;
+    --paper-deep:#ece4d2;
+    --ink:#22201a;
+    --ink-soft:#5c574b;
+    --line:rgba(34,32,26,.16);
+    --accent:#a83a28;
+    --serif:"Songti SC","Noto Serif CJK SC","Noto Serif SC","STSong","SimSun",Georgia,"Times New Roman",serif;
+  }
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--serif);
+    line-height:1.9;
+    -webkit-font-smoothing:antialiased;
+    transition:background-color .8s ease, color .8s ease;
+  }
+  body.quiet{
+    --paper:#171511;
+    --paper-deep:#201d17;
+    --ink:#a29b8d;
+    --ink-soft:#7d766a;
+    --line:rgba(235,228,212,.14);
+    --accent:#9c6a52;
+  }
+  a{ color:var(--accent); }
+
+  /* ---------- 顶部进度条与工具条 ---------- */
+  #progress{
+    position:fixed; top:0; left:0; height:3px; width:0;
+    background:var(--accent); z-index:60;
+  }
+  .top{
+    position:sticky; top:0; z-index:50;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:.55rem 1.1rem;
+    background:var(--paper);
+    background:color-mix(in srgb, var(--paper) 88%, transparent);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{ font-size:.95rem; letter-spacing:.12em; }
+  .brand-sub{ color:var(--ink-soft); font-size:.8rem; letter-spacing:.06em; }
+  #quietBtn{
+    font-family:inherit; font-size:.8rem; letter-spacing:.15em;
+    color:var(--ink-soft); background:transparent;
+    border:1px solid var(--line); border-radius:999px;
+    padding:.3rem .95rem; cursor:pointer;
+    transition:all .3s ease;
+  }
+  #quietBtn:hover{ color:var(--accent); border-color:var(--accent); }
+  #quietBtn[aria-pressed="true"]{ color:var(--paper); background:var(--ink); border-color:var(--ink); }
+
+  main{ max-width:44rem; margin:0 auto; padding:0 1.25rem 5rem; }
+
+  /* ---------- 首屏 ---------- */
+  .hero{
+    min-height:88vh;
+    display:flex; flex-direction:column; justify-content:center; align-items:center;
+    text-align:center; position:relative; padding:3rem 0 2rem;
+  }
+  .kicker{
+    font-size:.78rem; letter-spacing:.35em; color:var(--ink-soft);
+    margin:0 0 2.2rem; text-indent:.35em;
+  }
+  .hero h1{
+    margin:0; line-height:1;
+    font-size:clamp(6.5rem, 24vw, 15rem);
+    font-weight:600; letter-spacing:.02em;
+    position:relative;
+    transition:letter-spacing 1.2s ease;
+    cursor:default;
+  }
+  .hero h1:hover{ letter-spacing:.1em; }
+  .hero h1 .dash{ color:var(--ink-soft); font-weight:400; }
+  .seal{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:2.6rem; height:2.6rem; border-radius:.45rem;
+    background:var(--accent); color:#f7f2e6;
+    font-size:1.5rem; font-weight:600; line-height:1;
+    transform:rotate(-7deg);
+    box-shadow:0 2px 10px rgba(168,58,40,.35);
+    animation:breathe 6s ease-in-out infinite;
+  }
+  .hero h1 .seal{
+    position:absolute; top:-.4em; right:-1.1em;
+    font-size:clamp(1.2rem, 4.5vw, 2rem);
+    width:2.1em; height:2.1em;
+  }
+  body.quiet .seal{ opacity:.45; animation:none; }
+  @keyframes breathe{
+    0%,100%{ transform:rotate(-7deg) scale(1); }
+    50%{ transform:rotate(-7deg) scale(1.05); }
+  }
+  .lede{
+    max-width:32em; margin:2.4rem auto 0;
+    font-size:clamp(1rem, 2.4vw, 1.18rem);
+    color:var(--ink-soft);
+  }
+  .hshtest{ margin-top:3rem; }
+  #shhBtn{
+    --p:0;
+    position:relative; width:172px; height:172px; border-radius:50%;
+    border:none; cursor:pointer; font-family:inherit;
+    user-select:none; -webkit-user-select:none; touch-action:none;
+    background:
+      radial-gradient(closest-side, var(--paper) calc(100% - 11px), transparent calc(100% - 10px)),
+      conic-gradient(var(--accent) 0 calc(var(--p) * 360deg), rgba(120,112,96,.28) calc(var(--p) * 360deg) 360deg);
+    transition:transform .3s ease;
+  }
+  #shhBtn:hover{ transform:scale(1.03); }
+  #shhBtn .shh-label{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    padding:0 1.6rem; text-align:center;
+    font-size:.86rem; letter-spacing:.1em; color:var(--ink-soft);
+    pointer-events:none;
+  }
+  #shhBtn.done .shh-label{ color:var(--accent); }
+  .shh-msg{
+    max-width:26em; margin:1.4rem auto 0; font-size:.95rem; color:var(--ink-soft);
+  }
+  .down{
+    display:inline-block; margin-top:3.2rem;
+    color:var(--ink-soft); text-decoration:none;
+    font-size:.85rem; letter-spacing:.25em; text-indent:.25em;
+  }
+  .down:hover{ color:var(--accent); }
+
+  /* ---------- 章节 ---------- */
+  .sec{ margin-top:6rem; }
+  .sec-head{ margin-bottom:1.6rem; }
+  .sec-head .num{
+    display:inline-block; font-size:2.1rem; color:var(--accent);
+    line-height:1; margin-right:.7rem; vertical-align:-.18em;
+  }
+  .sec-head h2{
+    display:inline-block; margin:0; font-size:1.5rem; font-weight:600; letter-spacing:.04em;
+  }
+  .sec-head .sub{
+    display:block; margin-top:.35rem;
+    font-size:.72rem; letter-spacing:.4em; color:var(--ink-soft); text-transform:uppercase;
+  }
+  .sec p{ margin:.9rem 0; }
+  .sep{
+    border:none; width:38%; height:1px; background:var(--line);
+    margin:4.5rem auto 0;
+  }
+
+  blockquote.pq{
+    margin:2.2rem 0; padding:.2rem 0 .2rem 1.3rem;
+    border-left:2px solid var(--accent);
+    font-size:1.3rem; line-height:2;
+  }
+  blockquote.pq cite{
+    display:block; margin-top:.5rem;
+    font-size:.82rem; font-style:normal; color:var(--ink-soft); letter-spacing:.1em;
+  }
+
+  .fact{
+    background:var(--paper-deep);
+    border-left:3px solid var(--accent);
+    padding:1rem 1.25rem; margin:1.8rem 0;
+    font-size:.95rem;
+  }
+  .fact strong{ color:var(--accent); letter-spacing:.1em; }
+
+  .grid2{
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr));
+    gap:1.1rem; margin:1.8rem 0;
+  }
+  .grid2 article{
+    border:1px solid var(--line); padding:1.05rem 1.2rem;
+  }
+  .grid2 h3{
+    margin:0 0 .45rem; font-size:1.02rem; font-weight:600;
+  }
+  .grid2 h3::before{
+    content:""; display:inline-block; width:.5em; height:.5em;
+    background:var(--accent); margin-right:.55em; vertical-align:.08em;
+  }
+  .grid2 p{ margin:0; font-size:.92rem; color:var(--ink-soft); line-height:1.85; }
+
+  .bang{
+    background:#211f19; color:#e9e2d1;
+    padding:1.5rem 1.5rem 1.6rem; margin:2rem 0;
+    font-size:.98rem;
+  }
+  body.quiet .bang{ background:#0d0c0a; }
+  .bang .tag{
+    display:block; font-size:.72rem; letter-spacing:.4em;
+    color:#c98d7d; margin-bottom:.6rem;
+  }
+  .bang p{ margin:.4rem 0; }
+
+  /* ---------- 分贝尺 ---------- */
+  .ruler{ position:relative; margin:2.4rem 0 .4rem; padding-top:1.9rem; }
+  .ruler-bar{
+    height:18px; border-radius:9px;
+    background:linear-gradient(90deg, #ccd4cb 0%, #9fb3a4 22%, #d3b45e 52%, #b0522e 76%, #4a150e 100%);
+    box-shadow:inset 0 0 0 1px var(--line);
+  }
+  body.quiet .ruler-bar{ filter:grayscale(.75) brightness(.7); }
+  .danger{
+    position:absolute; top:1.3rem; height:30px; width:0;
+    border-left:2px dashed var(--accent);
+  }
+  .danger span{
+    position:absolute; top:-1.15rem; left:0; transform:translateX(-50%);
+    font-size:.68rem; color:var(--accent); white-space:nowrap; letter-spacing:.08em;
+  }
+  .dbmark{
+    position:absolute; top:.55rem; height:36px; width:2px;
+    background:var(--ink); transition:left .15s ease; pointer-events:none;
+  }
+  .dbmark::after{
+    content:""; position:absolute; top:-6px; left:-4px;
+    border:5px solid transparent; border-top-color:var(--ink);
+  }
+  .ticks{ position:relative; height:2.6rem; margin-top:.3rem; font-size:.7rem; color:var(--ink-soft); }
+  .ticks span{
+    position:absolute; top:0; transform:translateX(-50%);
+    text-align:center; line-height:1.5; white-space:nowrap;
+  }
+  .ticks span i{
+    display:block; width:1px; height:7px; background:var(--ink-soft);
+    margin:0 auto 2px;
+  }
+  .ticks span.first{ transform:none; text-align:left; }
+  .ticks span.first i{ margin-left:0; }
+  @media (max-width:600px){
+    .ticks span.opt{ display:none; }
+    .danger span{ display:none; }
+    .hero h1 .seal{ right:-.45em; top:-.55em; }
+  }
+
+  .slider-row{
+    display:flex; align-items:center; gap:1rem; margin-top:.6rem;
+  }
+  .slider-row input[type=range]{
+    flex:1; accent-color:var(--accent); cursor:pointer;
+  }
+  .slider-row output{
+    min-width:6.2em; text-align:right;
+    font-variant-numeric:tabular-nums; font-size:.95rem;
+  }
+  .cap{ min-height:3.2em; font-size:.93rem; color:var(--ink-soft); margin:.4rem 0 0; }
+
+  /* ---------- 试听面板 ---------- */
+  .listen{
+    border:1px solid var(--line); background:var(--paper-deep);
+    padding:1.2rem 1.3rem 1.3rem; margin:2rem 0;
+  }
+  .listen h3{ margin:0 0 .4rem; font-size:1.05rem; letter-spacing:.08em; }
+  .listen .warn{ margin:0 0 .9rem; font-size:.8rem; color:var(--ink-soft); }
+  .listen .btns{ display:flex; flex-wrap:wrap; gap:.6rem; }
+  .listen button{
+    font-family:inherit; font-size:.88rem; letter-spacing:.05em;
+    padding:.45rem 1.05rem; border-radius:999px; cursor:pointer;
+    background:transparent; color:var(--ink);
+    border:1px solid var(--ink-soft);
+    transition:all .25s ease;
+  }
+  .listen button:hover{ border-color:var(--accent); color:var(--accent); }
+  .listen button.playing{ background:var(--accent); border-color:var(--accent); color:#f7f2e6; }
+  .listen .note{ margin:.9rem 0 0; font-size:.85rem; color:var(--ink-soft); min-height:2.6em; }
+
+  /* ---------- 小词典 ---------- */
+  .gloss dl{
+    display:grid; grid-template-columns:9.5em 1fr;
+    gap:.7rem 1.2rem; margin:1.4rem 0 0;
+  }
+  .gloss dt{ font-weight:600; font-size:.95rem; }
+  .gloss dd{ margin:0; font-size:.9rem; color:var(--ink-soft); line-height:1.85; }
+  @media (max-width:600px){
+    .gloss dl{ grid-template-columns:1fr; gap:.15rem; }
+    .gloss dd{ margin-bottom:.8rem; }
+  }
+
+  .final-quote{
+    margin:3.5rem 0 1rem; text-align:center;
+    font-size:clamp(1.5rem, 4.5vw, 2.2rem); line-height:1.9;
+  }
+  .final-quote cite{
+    display:block; margin-top:1rem; font-size:.85rem; font-style:normal;
+    color:var(--ink-soft); letter-spacing:.2em;
+  }
+
+  footer{
+    margin-top:5rem; padding:2.5rem 1.25rem 3.5rem;
+    border-top:1px solid var(--line);
+    text-align:center; font-size:.8rem; color:var(--ink-soft);
+    letter-spacing:.08em; line-height:2.2;
+  }
+  footer .seal{ width:2rem; height:2rem; font-size:1.05rem; margin-bottom:.8rem; }
+
+  /* ---------- 显现动画 ---------- */
+  .js .reveal{ opacity:0; transform:translateY(18px); transition:opacity .8s ease, transform .8s ease; }
+  .js .reveal.on{ opacity:1; transform:none; }
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    .js .reveal{ opacity:1; transform:none; transition:none; }
+    *{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+<body id="top">
+<div id="progress"></div>
+
+<header class="top">
+  <div class="brand">嘘<span class="brand-sub"> · 人类学习安静的历史</span></div>
+  <button id="quietBtn" aria-pressed="false" title="切换：让这一页也安静下来">静音模式</button>
+</header>
+
+<main>
+
+  <!-- 首屏 -->
+  <section class="hero">
+    <p class="kicker">一篇可以「听」的文章 · 请调低音量</p>
+    <h1>嘘<span class="dash">——</span><span class="seal" aria-hidden="true">静</span></h1>
+    <p class="lede">从寺院的止语、工业的轰鸣，到降噪耳机与电动车的警报声——人类从未真正「拥有」过安静，我们只是一遍遍重新发明它。</p>
+    <div class="hshtest">
+      <button id="shhBtn" aria-label="按住三秒，体验一次静音">
+        <span class="shh-label">按住，替世界静音三秒</span>
+      </button>
+      <p id="shhMsg" class="shh-msg" hidden></p>
+    </div>
+    <a class="down" href="#s1">↓ 从刻度开始</a>
+  </section>
+
+  <!-- 壹 · 刻度 -->
+  <section id="s1" class="sec reveal">
+    <header class="sec-head">
+      <span class="num" aria-hidden="true">壹</span><h2>安静，先要有刻度</h2>
+      <span class="sub">The Scale · 分贝</span>
+    </header>
+    <p>安静从来不是「没有声音」，而是一个程度问题。要说清楚安静，得先有一把尺子——分贝（dB）。0 分贝并不是没有声音，那是人耳的平均听觉阈值；阈值之下依然有声音，只是耳朵听不见。</p>
+
+    <div class="ruler" aria-hidden="true">
+      <div class="ruler-bar"></div>
+      <div class="danger" style="left:65.4%"><span>85 危险线</span></div>
+      <div class="dbmark" id="dbMark" style="left:23%"></div>
+      <div class="ticks">
+        <span class="first" style="left:0%"><i></i>0 · 听觉阈值</span>
+        <span class="opt" style="left:7.7%"><i></i>10 · 呼吸</span>
+        <span style="left:23.1%"><i></i>30 · 安静图书馆</span>
+        <span style="left:46.2%"><i></i>60 · 正常交谈</span>
+        <span class="opt" style="left:61.5%"><i></i>80 · 繁忙街道</span>
+        <span style="left:76.9%"><i></i>100 · 地铁进站</span>
+        <span style="left:92.3%"><i></i>120 · 痛阈</span>
+      </div>
+    </div>
+
+    <div class="slider-row">
+      <input type="range" id="dbSlider" min="0" max="130" value="30" step="1" aria-label="分贝滑杆">
+      <output id="dbOut" for="dbSlider">≈ 30 分贝</output>
+    </div>
+    <p class="cap" id="dbCap"></p>
+
+    <aside class="fact">
+      <strong>分贝小账</strong>　分贝以电话发明人亚历山大·格雷厄姆·贝尔命名，刻度是对数的：大约每增加 10 分贝，人耳才觉得「响了一倍」；每增加 3 分贝，声能翻一倍。所以两个 60 分贝的谈话并排进行，不是 120 分贝，而是约 63 分贝。另有一条线要记住：美国国家职业安全卫生研究所（NIOSH）警告，长期暴露于 85 分贝以上（每天八小时），听力损伤不可逆。
+    </aside>
+
+    <div class="listen">
+      <h3>用这里，「听」一段</h3>
+      <p class="warn">⚠️ 请先调低设备音量。以下声音全部由程序实时合成，不是录音，也没有任何外部音频文件。</p>
+      <div class="btns">
+        <button class="env" data-env="chamber">隔音室 −9.4 dB</button>
+        <button class="env" data-env="rain">雨夜</button>
+        <button class="env" data-env="subway">早高峰地铁</button>
+        <button id="stopBtn">停</button>
+      </div>
+      <p class="note" id="audioNote">选一段听听。建议戴耳机，或把音量放在很小。</p>
+    </div>
+  </section>
+
+  <hr class="sep">
+
+  <!-- 贰 · 功课 -->
+  <section id="s2" class="sec reveal">
+    <header class="sec-head">
+      <span class="num" aria-hidden="true">贰</span><h2>古人把安静当一种本事</h2>
+      <span class="sub">The Discipline · 止语</span>
+    </header>
+    <p>在人类历史的绝大部分时间里，安静不是需要争取的权利，而是需要修的功课。它连着神圣、连着修养，也连着权力——会安静的人，往往被认为离「道」更近。</p>
+
+    <blockquote class="pq">
+      大音希声，大象无形。<br>知者不言，言者不知。
+      <cite>—— 老子《道德经》</cite>
+    </blockquote>
+
+    <div class="grid2">
+      <article>
+        <h3>庄子的「心斋」</h3>
+        <p>「无听之以耳而听之以心，无听之以心而听之以气。」听有三个层次：耳朵、心、气。最高的听，几乎是不听——《庄子》把这种状态叫作「心斋」。</p>
+      </article>
+      <article>
+        <h3>吉人之辞寡</h3>
+        <p>《周易·系辞》说：「吉人之辞寡。」吉祥的人话少。不是无话可说，而是知道在哪里停。话多与话少，在古人那里一直是品格问题，不只是习惯问题。</p>
+      </article>
+      <article>
+        <h3>禅宗的一只手</h3>
+        <p>那则著名的公案——「一只手拍出的声音是什么？」——在二十世纪传遍西方。它不打算给你答案，只是把「听」这件事调转过来，对着你自己。</p>
+      </article>
+      <article>
+        <h3>寺院的止语</h3>
+        <p>中国汉传寺院在结夏、打七等精进修行的时段通行「止语」；中世纪欧洲修道院的会规里也写着「静默时段」。僧侣甚至发展出整套手势——修道院手势语言真实存在，至今仍有部分修会在用。</p>
+      </article>
+      <article>
+        <h3>西方的誓默</h3>
+        <p>古希腊厄琉息斯秘仪的入会者要立誓，绝不泄露秘仪所见。在神秘的门口，安静是入场券，也是代价：知道的人，替秘密守口。</p>
+      </article>
+      <article>
+        <h3>安静与权力</h3>
+        <p>宫廷里的「静鞭」「传胪」用声音宣告秩序，而帝王本人的「沉默」则是一种威仪。什么时候该出声、什么时候该安静，从前从来不只是个人修养，也是等级的表演。</p>
+      </article>
+    </div>
+
+    <p>注意这些传统的共同点：古人的安静多是「神圣的」或「修行的」安静。它属于寺院、秘仪和君子，还不属于普通人。把安静变成人人可及的日常资源，要等一座新的城市发明出来——它叫工业城市。</p>
+  </section>
+
+  <hr class="sep">
+
+  <!-- 叁 · 轰鸣 -->
+  <section id="s3" class="sec reveal">
+    <header class="sec-head">
+      <span class="num" aria-hidden="true">叁</span><h2>噪音，是被发明出来的</h2>
+      <span class="sub">The Roar · 工业声景</span>
+    </header>
+    <p>噪音并非古已有之。工业时代以前，世界里最响的东西是雷声、寺钟、炮火与集市场口——它们都「有事而来」，不会没完没了。而包裹日常生活的、无休止的背景轰鸣，是最近两百年才有的新事物。</p>
+
+    <p>十九世纪，火车与工厂的汽锤给人类聚落带来了第一种「永不停歇」的声音。城市第一次有了不睡觉的轰鸣。一八七七年，爱迪生发明留声机——人类历史上第一次，声音可以被保存下来；从那天起，噪音也可以被收藏。</p>
+
+    <p>二十世纪是音量的世纪。一九〇八年之后，福特流水线把汽车变成家用电器；一九五二年，世界上第一种喷气式客机「彗星」升空；一九七六年投入航线的协和号，把「音爆」变成了一个外交辞令。世界的音量被一档一档拧了上去。</p>
+
+    <aside class="fact">
+      <strong>命名与立法</strong>　「噪音污染」成为公共议题，要到二十世纪中后叶。英国在一九六一年就通过了《噪音削减法》，美国随后在一九七二年出台《噪音控制法》。世界卫生组织多次提醒：噪音是仅次于空气污染的第二大环境健康风险因素——它让人睡不好，也让心血管长期承压。
+    </aside>
+
+    <p>时代也有相反的反应。既然打不赢噪音，就加入它：自一九二十年代起，美国的公司开始向商店、电梯与办公室播放「罐头音乐」，后来有了一个著名的名字——Muzak。安静第一次被商业系统性地「填掉」了。电梯里不能没有音乐，商场里不能没有广播；沉默被视为空场，是要被浪费的。</p>
+
+    <p>加拿大作曲家 R·默里·谢弗（R. Murray Schafer）在二十世纪七十年代于西蒙菲莎大学主持「世界声景计划」，一九七七年出版《声景》（<i>The Soundscape</i>）。他提出「声标」（soundmark）：一个地方赖以定义的声音，如同声音的商标。北京灰瓦上的鸽哨、街巷里的叫卖、川西茶馆的盖碗声，都是声标——它们中的许多，已经在城市改造中永远消失了。我们失去的不是声响，而是地方的口音。</p>
+
+    <p>而一九五二年，美国作曲家约翰·凯奇（John Cage）做出了一场著名的实验：《4′33″》。钢琴家上台，三个乐章，一个音也不弹。凯奇说，「沉默」并不存在——观众咳嗽、翻动节目单、座椅吱呀，那都是曲子本身。他把「听」还给了环境。有趣的是，凯奇本人曾在一次走进隔音室后宣称自己「听不见安静」：他听到了两个声音，有人告诉他，高的那个是神经系统，低的那个是血液流动。这段经历后来常被引用，用来说明同一件事：</p>
+
+    <blockquote class="pq">
+      绝对的安静不存在。你越安静，越听得见自己。
+    </blockquote>
+  </section>
+
+  <hr class="sep">
+
+  <!-- 肆 · 最静处 -->
+  <section id="s4" class="sec reveal">
+    <header class="sec-head">
+      <span class="num" aria-hidden="true">肆</span><h2>地球上最安静的地方</h2>
+      <span class="sub">The Quietest · 消声室</span>
+    </header>
+
+    <div class="bang">
+      <span class="tag">对照 · 人类历史上最响的声音</span>
+      <p>一八八三年，喀拉喀托火山爆发。那是有记录以来最响的声音：爆响在数千公里外被听到，气压波绕地球数圈，被各地的气压计一一录下。人类听觉的两极，一极是它，另一极在下一段。</p>
+    </div>
+
+    <p>美国奥菲尔德实验室（Orfield Laboratories）的消声室，被吉尼斯纪录认证为「世界最静的地方」，背景噪声低至 <strong>−9.4 分贝</strong>——比你此刻的房间安静十倍还多。四面墙上布满楔形的吸声结构，绝大部分声能被「吃掉」，连一声最轻的脚步都会被吞掉。</p>
+
+    <p>在里面是什么体验？你听得到自己的心跳、肺的扩张、血液流过血管，有人还说听到了神经系统的「声音」。大多数人只能坚持三十分钟左右，之后会出现眩晕，甚至幻听。最安静的房间，反而成了最难以忍受的房间。</p>
+
+    <aside class="fact">
+      <strong>为什么安静这么难</strong>　因为大脑会「算账」。它会过滤掉恒定不变的声音——你现在就听不见冰箱的嗡嗡声，但二十分钟前它还在。安静因此不是环境的属性，而是大脑计算出来的结果：当环境真的没有声音可过滤时，大脑就开始放大内部信号，把心跳听成鼓声。
+    </aside>
+
+    <p>消声室给了「安静」一个精确的倒影：人类听觉的动态范围极其惊人，从 −9.4 分贝到痛阈，中间隔着约一百三十个分贝；而适应这个范围的，不过是一只约三毫米的耳膜和一颗永远在寻找声音的大脑。我们如此害怕安静，或许是因为安静迫使我们面对自己。</p>
+  </section>
+
+  <hr class="sep">
+
+  <!-- 伍 · 降噪 -->
+  <section id="s5" class="sec reveal">
+    <header class="sec-head">
+      <span class="num" aria-hidden="true">伍</span><h2>我们这一代，正在重新学习安静</h2>
+      <span class="sub">Noise Cancelling · 降噪</span>
+    </header>
+
+    <p>二十一世纪第二个十年起，几乎每个人口袋里都装着一份私人音轨：通勤路上是播客，电梯里是短视频，睡前是白噪音 App。公共的安静正在消失——不是因为有人制造了噪音，而是因为没有人再制造沉默。</p>
+
+    <p>于是「降噪」成了一门生意，也成了一门技术。主动降噪（ANC）用反相声波去「抵消」噪音：发出与噪声波形相反的声波，两者叠加而归零。这个想法的专利早在二十世纪三十年代就出现了（德国工程师保罗·吕格），但真正成熟、小型化、装进耳机，要到世纪之交——Bose 把消声耳机从飞行员的话筒里搬进了普通人的耳朵。今天，一副降噪耳机是地铁里最便宜的避难所。</p>
+
+    <p>而历史开了一个漂亮的玩笑：最安静的机器，反而要学会说话。电动车低速行驶时几乎没有声音，对盲人读者和街上的行人构成真实的危险。美国、欧盟已相继立法，要求低速电动车必须发出人工提示音，中国也有相应标准。于是，一百多年来一直在「变得更安静」的汽车，如今被要求重新发出声音——安静与喧哗，绕了一个圈又回到了彼此身上。</p>
+
+    <p>手机把「安静」变成了最普及的一次开关：自二〇一四年「勿扰模式」被广泛普及以来，人类历史上从来没有这么多人在一天之中主动按下过那么多次静音。但通知永远可以把你唤醒。我们比任何祖先都更擅长关闭世界，也比他们更少体验「无所事事地听见」。</p>
+
+    <p>我们这一代的问题，不再是「如何逃离噪音」，而是「什么时候关掉音轨」。安静从前是寺院的功课、是富人的庄园、是实验室里的奢侈品；现在，它成了一种每天要自己做十次的选择。</p>
+  </section>
+
+  <hr class="sep">
+
+  <!-- 陆 · 惊雷 -->
+  <section id="s6" class="sec reveal">
+    <header class="sec-head">
+      <span class="num" aria-hidden="true">陆</span><h2>于无声处</h2>
+      <span class="sub">The Thunder · 惊雷</span>
+    </header>
+
+    <p>鲁迅一九三四年写：<code>于无声处听惊雷</code>。安静从来不是声音的反面，而是声音的另一半——是声音停歇之后，仍然留下的东西：风声、心跳、隔壁的电视声、自己没有说出口的那句话。</p>
+
+    <p>古人把安静当功课，现代人把安静当资源，而我们，正在学习把它当选择。这一页没有背景音乐，没有弹窗，没有自动播放的视频，没有无限下滑的信息流。当你合上它，安静就还给你了。</p>
+
+    <p>你也可以现在打开页面右上角的「静音模式」——让这一页，也跟着安静下来。</p>
+
+    <blockquote class="final-quote">
+      于此无声处，<br>听见惊雷。
+      <cite>—— 谨以此页，献给一切安静的事物</cite>
+    </blockquote>
+  </section>
+
+  <!-- 小词典 -->
+  <section class="sec gloss reveal" id="gloss">
+    <header class="sec-head">
+      <span class="num" aria-hidden="true">附</span><h2>声音小词典</h2>
+      <span class="sub">Glossary</span>
+    </header>
+    <dl>
+      <dt>分贝（dB）</dt>
+      <dd>声强的对数单位，以亚历山大·格雷厄姆·贝尔命名。每 +3 dB 声能翻倍，约 +10 dB 才「响一倍」。</dd>
+      <dt>消声室</dt>
+      <dd>几乎吸收全部声波、消除回声的房间。它不是「没有声音」，而是让你第一次听清自己。</dd>
+      <dt>白噪音 / 粉红噪音</dt>
+      <dd>白噪音各频段能量均匀，听感偏「尖」；粉红噪音能量随频率递减，听感柔和，更接近雨声与瀑布。</dd>
+      <dt>主动降噪（ANC）</dt>
+      <dd>发出与噪声反相的声波，令两者叠加抵消。专利概念出现于二十世纪三十年代，世纪之交走向民用。</dd>
+      <dt>声景 / 声标</dt>
+      <dd>声景是一个环境全部声音的总和；声标是定义一个地方、如商标般独特的声音。谢弗《声景》，1977。</dd>
+      <dt>4′33″</dt>
+      <dd>约翰·凯奇 1952 年的「无声曲」，三个乐章，演奏者不弹一个音——音乐是现场的环境声。</dd>
+    </dl>
+  </section>
+
+</main>
+
+<footer>
+  <span class="seal" aria-hidden="true">静</span><br>
+  嘘——人类学习安静的历史<br>
+  网页工厂 · JO 工位 · 2026-12-28 · 单文件，无外部依赖，无追踪<br>
+  <a href="#top">↑ 回到开头</a>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+
+  /* ---------- 阅读进度 ---------- */
+  var prog = $('#progress');
+  function onScroll(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    var p = max > 0 ? h.scrollTop / max : 0;
+    prog.style.width = (p * 100).toFixed(2) + '%';
+  }
+  window.addEventListener('scroll', onScroll, { passive:true });
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+  /* ---------- 滚动显现 ---------- */
+  var reveals = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting){ e.target.classList.add('on'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.08 });
+    reveals.forEach(function(r){ io.observe(r); });
+  } else {
+    reveals.forEach(function(r){ r.classList.add('on'); });
+  }
+
+  /* ---------- 静音模式 ---------- */
+  var qbtn = $('#quietBtn');
+  function setQuiet(on){
+    document.body.classList.toggle('quiet', on);
+    qbtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    qbtn.textContent = on ? '恢复' : '静音模式';
+    try{ localStorage.setItem('jo-quiet', on ? '1' : '0'); }catch(e){}
+  }
+  qbtn.addEventListener('click', function(){
+    setQuiet(!document.body.classList.contains('quiet'));
+  });
+  try{ if (localStorage.getItem('jo-quiet') === '1') setQuiet(true); }catch(e){}
+
+  /* ---------- 按住静音三秒 ---------- */
+  var shhBtn = $('#shhBtn'), shhMsg = $('#shhMsg');
+  var shhStart = null, shhRaf = null, shhDone = false;
+  function ring(p){ shhBtn.style.setProperty('--p', p); }
+  function shhTick(t){
+    if (shhStart === null) shhStart = t;
+    var p = Math.min((t - shhStart) / 3000, 1);
+    ring(p);
+    if (p >= 1){
+      shhDone = true; shhStart = null; shhRaf = null;
+      shhBtn.classList.add('done');
+      shhBtn.querySelector('.shh-label').textContent = '✓ 三秒已到';
+      shhMsg.hidden = false;
+      shhMsg.textContent = '这三秒里，你什么也没听。世界其实一直这么安静——只是我们很少肯听。';
+      return;
+    }
+    shhRaf = requestAnimationFrame(shhTick);
+  }
+  function shhStartHold(e){
+    if (shhDone) return;
+    e.preventDefault();
+    shhStart = null;
+    shhRaf = requestAnimationFrame(shhTick);
+  }
+  function shhCancel(){
+    if (shhDone) return;
+    if (shhRaf) cancelAnimationFrame(shhRaf);
+    shhRaf = null; shhStart = null; ring(0);
+  }
+  shhBtn.addEventListener('pointerdown', shhStartHold);
+  shhBtn.addEventListener('pointerup', shhCancel);
+  shhBtn.addEventListener('pointerleave', shhCancel);
+  shhBtn.addEventListener('pointercancel', shhCancel);
+  shhBtn.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+
+  /* ---------- 分贝滑杆 ---------- */
+  var slider = $('#dbSlider'), out = $('#dbOut'), cap = $('#dbCap'), mark = $('#dbMark');
+  var caps = [
+    [0,   '几乎为零。绝对安静并不存在——这种时刻，你总会听到自己的身体。'],
+    [12,  '树叶、耳语、深夜的房间。午夜卧室大约就是这个响度。'],
+    [30,  '安静的图书馆、雨夜的车窗。大多数人觉得舒适。'],
+    [50,  '普通交谈、开放式办公室。再久就开始烦了。'],
+    [70,  '繁忙的街道、吸尘器。打电话得提高嗓门。'],
+    [85,  '地铁进站、电锯。你已经跨过「长期暴露危险线」。'],
+    [100, '摇滚现场第一排、电钻。该戴护耳了。'],
+    [120, '痛阈。耳朵开始报警，鼓膜随时可能受伤。']
+  ];
+  function upd(){
+    var v = +slider.value;
+    out.textContent = '≈ ' + v + ' 分贝';
+    mark.style.left = (v / 130 * 100) + '%';
+    var c = caps[0][1];
+    for (var i = 0; i < caps.length; i++){ if (v >= caps[i][0]) c = caps[i][1]; }
+    cap.textContent = c;
+  }
+  slider.addEventListener('input', upd);
+  upd();
+
+  /* ---------- Web Audio 试听 ---------- */
+  var actx = null, master = null, group = null, activeBtn = null, cleanups = [];
+  var note = $('#audioNote');
+
+  function ensure(){
+    if (!actx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      actx = new AC();
+      master = actx.createGain();
+      master.gain.value = 0.9;
+      master.connect(actx.destination);
+    }
+    if (actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+
+  function noiseBuffer(type){
+    var len = Math.floor(actx.sampleRate * 2);
+    var buf = actx.createBuffer(1, len, actx.sampleRate);
+    var d = buf.getChannelData(0);
+    var i;
+    if (type === 'white'){
+      for (i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    } else if (type === 'pink'){
+      var b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+      for (i = 0; i < len; i++){
+        var w = Math.random() * 2 - 1;
+        b0 = 0.99886*b0 + w*0.0555179;
+        b1 = 0.99332*b1 + w*0.0750759;
+        b2 = 0.96900*b2 + w*0.1538520;
+        b3 = 0.86650*b3 + w*0.3104856;
+        b4 = 0.55000*b4 + w*0.5329522;
+        b5 = -0.7616*b5 - w*0.0168980;
+        d[i] = (b0+b1+b2+b3+b4+b5+b6 + w*0.5362) * 0.11;
+        b6 = w * 0.115926;
+      }
+    } else { /* brown */
+      var last = 0;
+      for (i = 0; i < len; i++){
+        var w2 = Math.random() * 2 - 1;
+        last = (last + 0.02 * w2) / 1.02;
+        d[i] = last * 3.5;
+      }
+    }
+    return buf;
+  }
+
+  function noiseSrc(type){
+    var s = actx.createBufferSource();
+    s.buffer = noiseBuffer(type);
+    s.loop = true;
+    return s;
+  }
+
+  function every(fn, ms){
+    var id = setInterval(fn, ms);
+    cleanups.push(function(){ clearInterval(id); });
+  }
+  function repeat(fn, min, max){
+    var id;
+    function loop(){
+      fn();
+      id = setTimeout(loop, min + Math.random() * (max - min));
+    }
+    loop();
+    cleanups.push(function(){ clearTimeout(id); });
+  }
+
+  function stopAll(silent){
+    cleanups.forEach(function(f){ try{ f(); }catch(e){} });
+    cleanups = [];
+    if (actx && group){
+      var g = group; group = null;
+      try{
+        g.gain.cancelScheduledValues(actx.currentTime);
+        g.gain.setValueAtTime(g.gain.value, actx.currentTime);
+        g.gain.linearRampToValueAtTime(0, actx.currentTime + 0.2);
+        setTimeout(function(){ try{ g.disconnect(); }catch(e){} }, 350);
+      }catch(e){}
+    }
+    if (activeBtn){ activeBtn.classList.remove('playing'); activeBtn = null; }
+    if (!silent) note.textContent = '已停。';
+  }
+
+  function newGroup(){
+    group = actx.createGain();
+    group.gain.value = 0;
+    group.connect(master);
+    group.gain.linearRampToValueAtTime(1, actx.currentTime + 0.4);
+    return group;
+  }
+
+  function presetChamber(){
+    newGroup();
+    var n = noiseSrc('brown');
+    var lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 400;
+    var ng = actx.createGain(); ng.gain.value = 0.012;
+    n.connect(lp); lp.connect(ng); ng.connect(group); n.start();
+    var hb = function(){
+      var t = actx.currentTime;
+      [[0, 0.16], [0.28, 0.10]].forEach(function(pt){
+        var o = actx.createOscillator(); o.type = 'sine'; o.frequency.value = 52;
+        var g2 = actx.createGain();
+        g2.gain.setValueAtTime(0.0001, t + pt[0]);
+        g2.gain.exponentialRampToValueAtTime(pt[1], t + pt[0] + 0.02);
+        g2.gain.exponentialRampToValueAtTime(0.0001, t + pt[0] + 0.22);
+        o.connect(g2); g2.connect(group);
+        o.start(t + pt[0]); o.stop(t + pt[0] + 0.3);
+      });
+    };
+    hb();
+    every(hb, 1000);
+    note.textContent = '隔音室（−9.4 分贝）：一点极轻的底噪，和你自己的心跳。在-orfield 里这就是全部——实际上你还会听到血流和神经的「声音」。';
+  }
+
+  function presetRain(){
+    newGroup();
+    var n = noiseSrc('pink');
+    var hp = actx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 300;
+    var ng = actx.createGain(); ng.gain.value = 0.06;
+    n.connect(hp); hp.connect(ng); ng.connect(group); n.start();
+    repeat(function(){
+      var t = actx.currentTime;
+      var o = actx.createBufferSource();
+      o.buffer = noiseBuffer('white'); o.loop = false;
+      var bp = actx.createBiquadFilter(); bp.type = 'bandpass';
+      bp.frequency.value = 1200 + Math.random() * 3800; bp.Q.value = 8;
+      var g3 = actx.createGain();
+      var peak = 0.015 + Math.random() * 0.03;
+      g3.gain.setValueAtTime(0.0001, t);
+      g3.gain.exponentialRampToValueAtTime(peak, t + 0.005);
+      g3.gain.exponentialRampToValueAtTime(0.0001, t + 0.06 + Math.random() * 0.08);
+      o.connect(bp); bp.connect(g3); g3.connect(group);
+      o.start(t); o.stop(t + 0.25);
+    }, 60, 300);
+    note.textContent = '雨夜（约 40 分贝）：人类记忆中最常见的「白噪音」。很多人靠着它入睡，或者靠着它确认自己还醒着。';
+  }
+
+  function presetSubway(){
+    newGroup();
+    var n = noiseSrc('brown');
+    var ng = actx.createGain(); ng.gain.value = 0.10;
+    n.connect(ng); ng.connect(group); n.start();
+    var lfo = actx.createOscillator(); lfo.frequency.value = 0.08;
+    var lfoG = actx.createGain(); lfoG.gain.value = 0.05;
+    lfo.connect(lfoG); lfoG.connect(ng.gain); lfo.start();
+    cleanups.push(function(){ try{ lfo.stop(); }catch(e){} });
+    repeat(function(){
+      var t = actx.currentTime;
+      for (var k = 0; k < 2; k++){
+        var tt = t + k * 0.18;
+        var o = actx.createBufferSource(); o.buffer = noiseBuffer('white');
+        var bp = actx.createBiquadFilter(); bp.type = 'bandpass';
+        bp.frequency.value = 180; bp.Q.value = 1.2;
+        var g4 = actx.createGain();
+        g4.gain.setValueAtTime(0.0001, tt);
+        g4.gain.exponentialRampToValueAtTime(0.12, tt + 0.01);
+        g4.gain.exponentialRampToValueAtTime(0.0001, tt + 0.15);
+        o.connect(bp); bp.connect(g4); g4.connect(group);
+        o.start(tt); o.stop(tt + 0.2);
+      }
+    }, 2600, 3600);
+    note.textContent = '早高峰地铁（90 分贝以上）：低频的轰鸣、铁轨的接缝声。这个响度，待上一整天足以损伤听力。';
+  }
+
+  var presets = { chamber: presetChamber, rain: presetRain, subway: presetSubway };
+  var envBtns = document.querySelectorAll('.listen .env');
+  Array.prototype.forEach.call(envBtns, function(b){
+    b.addEventListener('click', function(){
+      if (!ensure()){
+        note.textContent = '当前浏览器不支持 Web Audio，无法发声。';
+        return;
+      }
+      var name = b.getAttribute('data-env');
+      if (activeBtn === b){ stopAll(); return; }
+      stopAll(true);
+      presets[name]();
+      activeBtn = b;
+      b.classList.add('playing');
+    });
+  });
+  $('#stopBtn').addEventListener('click', function(){ stopAll(); });
+})();
+</script>
+</body>
+</html>

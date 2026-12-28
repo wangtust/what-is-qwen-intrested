@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="一个关于机械钟擒纵机构的单页：它如何把发条的蛮力切成一秒一秒的均匀节拍——从苏颂的天衡到宝玑的陀飞轮。">
+<title>擒纵：钟表的心脏 ｜ 网页工厂 · 工位 IA</title>
+<style>
+:root{
+  --bg:#171310;
+  --panel:#201a15;
+  --line:rgba(201,162,39,.22);
+  --brass:#c9a227;
+  --brass-hi:#ecd27a;
+  --brass-dim:#8a6d2f;
+  --cream:#ede4d3;
+  --muted:#b3a68d;
+  --faint:#8f8471;
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,SimSun,serif;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(1100px 700px at 75% -10%, rgba(201,162,39,.09), transparent 60%),
+    var(--bg);
+  color:var(--cream);
+  font-family:var(--serif);
+  line-height:1.9;
+  overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:200;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+}
+::selection{background:rgba(201,162,39,.35)}
+
+/* ---------- nav ---------- */
+nav{position:fixed;top:0;left:0;right:0;z-index:50;background:rgba(23,19,16,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(201,162,39,.16)}
+.nav-in{max-width:1100px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:18px}
+.logo{font-weight:700;color:var(--brass-hi);letter-spacing:.2em;text-decoration:none;font-size:15px;white-space:nowrap}
+.logo span{font-family:var(--sans);font-size:10px;letter-spacing:.28em;color:var(--faint);margin-left:8px}
+.links{display:flex;gap:2px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.links::-webkit-scrollbar{display:none}
+.links a{font-family:var(--sans);font-size:13px;color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:8px;white-space:nowrap;transition:color .2s,background .2s}
+.links a:hover{color:var(--cream)}
+.links a.active{color:var(--brass-hi);background:rgba(201,162,39,.1)}
+
+/* ---------- hero ---------- */
+.hero{max-width:1100px;margin:0 auto;padding:118px 24px 30px}
+.hero-in{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center}
+.kicker{display:inline-block;font-family:var(--sans);font-size:11px;letter-spacing:.24em;color:var(--brass);border:1px solid rgba(201,162,39,.45);padding:5px 12px;border-radius:999px}
+h1{
+  font-size:clamp(76px,13vw,170px);letter-spacing:.12em;line-height:1.12;font-weight:700;
+  margin:20px 0 4px;
+  background:linear-gradient(160deg,#f0dc94,#c9a227 55%,#8a6d2f);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero-sub{font-family:var(--sans);letter-spacing:.34em;font-size:12px;color:var(--brass);margin-bottom:28px}
+.tagline{font-size:clamp(16px,2vw,20px);line-height:2.05;color:#d6cab0;max-width:30em}
+.scrollcue{display:inline-block;margin-top:36px;color:var(--muted);text-decoration:none;font-size:14px;border-bottom:1px dashed rgba(201,162,39,.4);padding-bottom:3px;transition:color .2s}
+.scrollcue:hover{color:var(--brass-hi)}
+.hero-esc svg{width:100%;height:auto;max-height:76vh;display:block;filter:drop-shadow(0 6px 40px rgba(201,162,39,.10))}
+.figcap{text-align:center;color:var(--faint);font-size:.85em;margin-top:18px;line-height:2}
+.beatline b{color:var(--brass-hi);font-variant-numeric:tabular-nums}
+.rm-note{display:none;text-align:center;color:var(--faint);font-size:.85em;margin-top:6px}
+body.reduced .rm-note{display:block}
+noscript p{text-align:center;color:var(--faint);font-size:.9em;margin-top:12px}
+
+/* escapement animation bits */
+g.pt{transition:opacity .25s}
+svg.hl-mode>g.pt{opacity:.22}
+svg.hl-mode>g.pt.hl{opacity:1}
+g.hl{filter:drop-shadow(0 0 7px rgba(236,210,122,.7))}
+.tt{opacity:0;transition:opacity .55s ease;font-family:var(--serif)}
+.tt.on{opacity:1;transition:opacity .04s ease}
+.ping{opacity:0;transform-box:fill-box;transform-origin:center}
+.ping.on{animation:pingA .55s ease-out}
+@keyframes pingA{0%{opacity:.9;transform:scale(.35)}100%{opacity:0;transform:scale(2.4)}}
+
+/* ---------- sections ---------- */
+section{max-width:1100px;margin:0 auto;padding:92px 24px 12px;scroll-margin-top:76px}
+h2{font-size:clamp(28px,4.2vw,42px);letter-spacing:.06em;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:30px}
+.no{color:var(--brass);margin-right:.45em;font-size:.8em}
+.lead{font-size:1.08em;color:#ddd1b6;max-width:40em;margin-bottom:18px}
+section p{max-width:44em}
+section p+p{margin-top:14px}
+blockquote{margin:38px 0 10px;padding:6px 0 6px 22px;border-left:3px solid var(--brass);font-size:1.15em;color:#e8dcbf;max-width:38em}
+
+/* flow diagram */
+.flow{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:36px 0 8px}
+.fbox{flex:1 1 150px;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--panel)}
+.fbox b{color:var(--brass-hi);font-size:1.05em}
+.fbox span{display:block;color:var(--muted);font-size:.85em;line-height:1.7;margin-top:4px}
+.fbox.hot{border-color:var(--brass);background:rgba(201,162,39,.09);box-shadow:0 0 24px rgba(201,162,39,.12)}
+.flow i{align-self:center;color:var(--brass-dim);font-style:normal;font-size:20px}
+
+/* lock-release-impulse cards */
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:30px 0}
+.duo-card{border:1px solid var(--line);border-radius:12px;padding:20px;background:var(--panel)}
+.duo-card b{display:block;font-size:30px;color:var(--brass-hi);margin-bottom:8px}
+.duo-card span{color:var(--muted);font-size:.95em;line-height:1.8}
+
+/* anatomy */
+.anat-grid{display:grid;grid-template-columns:minmax(260px,430px) 1fr;gap:36px;align-items:start;margin-top:8px}
+.anat-svg svg{width:100%;height:auto;max-height:70vh;display:block}
+.part{padding:12px 14px;border:1px solid transparent;border-radius:12px;margin-bottom:10px;cursor:pointer;transition:border-color .25s,background .25s}
+.part:hover{border-color:rgba(201,162,39,.45);background:rgba(201,162,39,.06)}
+.part b{color:var(--brass-hi)}
+.part span{display:block;color:var(--muted);font-size:.88em;line-height:1.8;margin-top:3px}
+.anat-note{color:var(--faint);font-size:.85em;margin-top:16px;line-height:1.9}
+
+/* timeline */
+.tl{list-style:none;margin:14px 0 0 6px;padding-left:30px;border-left:1px solid rgba(201,162,39,.3)}
+.tl-item{position:relative;margin-bottom:46px}
+.tl-item::before{content:"";position:absolute;left:-37px;top:14px;width:11px;height:11px;border-radius:50%;background:var(--bg);border:2px solid var(--brass)}
+.tl-year{font-size:clamp(26px,3.4vw,36px);color:var(--brass-hi);font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.tl-era{display:inline-block;margin-left:10px;font-family:var(--sans);font-size:11px;letter-spacing:.15em;color:var(--brass);border:1px solid rgba(201,162,39,.4);padding:2px 9px;border-radius:999px;vertical-align:middle;white-space:nowrap}
+.tl-item h3{font-size:1.2em;margin:8px 0 6px;color:var(--cream)}
+.tl-item p{color:#c6b99f;max-width:44em;font-size:.98em}
+
+/* lab */
+.lab-grid{display:grid;grid-template-columns:minmax(260px,420px) 1fr;gap:34px;align-items:start;margin-top:8px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px}
+.lab-svg svg{width:100%;height:auto;display:block}
+.ro{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 2px;border-bottom:1px dashed rgba(201,162,39,.2)}
+.ro b{color:var(--brass-hi);font-size:1.25em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ro span{color:var(--muted);font-size:.9em;text-align:right}
+input[type=range]{width:100%;accent-color:var(--brass);margin:16px 0 4px;cursor:pointer}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{font-family:var(--serif);font-size:.9em;background:transparent;border:1px solid rgba(201,162,39,.45);color:#e8d9ae;padding:7px 14px;border-radius:8px;cursor:pointer;transition:background .2s}
+.btn:hover{background:rgba(201,162,39,.12)}
+.btn.star{border-color:var(--brass);color:var(--brass-hi)}
+.badge-sec{display:none;margin-top:16px;padding:10px 14px;border:1px solid var(--brass);border-radius:10px;background:rgba(201,162,39,.1);color:var(--brass-hi);font-size:.92em;line-height:1.8}
+.factbox{margin-top:28px;border:1px solid var(--line);border-radius:14px;padding:22px;background:var(--panel)}
+.factbox h4{color:var(--brass-hi);margin-bottom:8px;font-size:1.02em}
+.factbox p{color:var(--muted);font-size:.92em;line-height:1.9}
+.lab-note{color:var(--faint);font-size:.85em;margin-top:14px;line-height:1.9}
+
+/* the second */
+.giant{text-align:center;font-size:clamp(30px,5.6vw,64px);color:var(--brass-hi);font-weight:700;letter-spacing:.03em;margin:40px 0 8px;font-variant-numeric:tabular-nums;text-shadow:0 0 40px rgba(201,162,39,.25)}
+.giant-cap{text-align:center;color:var(--muted);margin-bottom:6px;font-size:.95em}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-top:36px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+.stat .num{font-size:clamp(26px,3.2vw,38px);color:var(--brass-hi);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.3}
+.stat .cap{color:var(--muted);font-size:.88em;line-height:1.8;margin-top:8px}
+.stat-live{display:flex;flex-direction:column;gap:4px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--brass-hi);animation:pulse 2.4s infinite}
+@keyframes pulse{0%,100%{opacity:.25}50%{opacity:1}}
+
+/* epilogue */
+.epilogue{max-width:42em;margin:0 auto;text-align:center;padding-bottom:30px}
+.epilogue p{margin:0 auto 1.5em;color:#d8ccb2;max-width:38em}
+.epilogue .final{color:var(--brass-hi);font-size:1.15em}
+
+footer{border-top:1px solid rgba(201,162,39,.18);margin-top:70px;padding:36px 24px 64px;text-align:center;color:var(--faint);font-size:.85em;line-height:2.1}
+
+/* reveal on scroll */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+.reveal.in{opacity:1;transform:none}
+body.reduced .reveal{opacity:1;transform:none;transition:none}
+
+@media (max-width:900px){
+  .hero-in{grid-template-columns:1fr}
+  .hero-esc{max-width:400px;margin:10px auto 0}
+  .anat-grid,.lab-grid{grid-template-columns:1fr}
+  .anat-svg{max-width:380px;margin:0 auto}
+}
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <div class="nav-in">
+    <a class="logo" href="#top">擒纵<span>ESCAPEMENT · IA</span></a>
+    <div class="links">
+      <a href="#intro">起源</a>
+      <a href="#anatomy">构造</a>
+      <a href="#history">简史</a>
+      <a href="#lab">摆实验室</a>
+      <a href="#second">一秒</a>
+      <a href="#epilogue">尾声</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="hero-in">
+    <div class="hero-txt">
+      <span class="kicker">网页工厂 · 工位 IA · 自选主题</span>
+      <h1>擒　纵</h1>
+      <p class="hero-sub">THE ESCAPEMENT · 钟表的心脏</p>
+      <p class="tagline">发条只会泄气，摆只会晃荡。是擒纵——一锁、一放、一推——把这两件暴烈的事，切成了一秒一秒均等的小事。</p>
+      <a class="scrollcue" href="#intro">往下，听它滴答 ↓</a>
+      <noscript><p>本页的擒纵动画需要 JavaScript；文字内容不受影响。</p></noscript>
+    </div>
+    <div class="hero-esc" id="hero-esc"></div>
+  </div>
+  <p class="figcap">锚式擒纵示意 · 摆每完成一次全振动，轮子放行一齿，并得到一次补充推力<br>
+  <span class="beatline">这只擒纵已经滴答了 <b id="beat-hero">0</b> 次</span></p>
+  <p class="rm-note">系统开启了「减少动态效果」，动画已暂停为静态图。</p>
+</header>
+
+<main>
+
+<!-- 壹 · 它是什么 -->
+<section id="intro">
+  <h2><span class="no">壹</span>钟为什么会「滴答」？</h2>
+  <p class="lead">一座机械钟里住着一头蛮力：重锤下坠，或发条回卷。它想一口气把所有能量放完——若无人拦阻，塔钟的轮子几分钟就会转尽，像脱缰的马。</p>
+  <p>另一头是个娇气的计时员：摆，或摆轮。它只肯慢悠悠、等幅地来回晃；而且晃起来之后，希望整个宇宙都照着它的节奏来。</p>
+  <p>擒纵机构站在两者中间，一人干三份工：</p>
+  <div class="duo">
+    <div class="duo-card reveal"><b>锁</b><span>大部分时间，叉瓦扣住轮齿，轮系寸步难行，蛮力被拦在闸门口。</span></div>
+    <div class="duo-card reveal"><b>放</b><span>摆荡到位置，瓦一松，轮齿「咔」地放行一齿，轮子精确地走一步。</span></div>
+    <div class="duo-card reveal"><b>推</b><span>放行的瞬间，轮齿借叉瓦推摆一把，补上摩擦损耗的能量，摆才肯一直晃下去。</span></div>
+  </div>
+  <p>这三件事按摆的节奏轮流上演——每秒一次，或每秒几次。「滴」，是齿被放行、砸在瓦上的声音；「答」，是下一步。<strong>力被切成了节拍，节拍被数成了时间。</strong></p>
+  <div class="flow reveal">
+    <div class="fbox"><b>力源</b><span>发条 · 重锤<br>持续的蛮力</span></div><i>→</i>
+    <div class="fbox"><b>轮系</b><span>齿轮组<br>传递并减速</span></div><i>→</i>
+    <div class="fbox hot"><b>擒纵</b><span>关卡<br>锁 · 放 · 推</span></div><i>→</i>
+    <div class="fbox"><b>摆 / 摆轮</b><span>节拍器<br>均匀的往复</span></div>
+  </div>
+  <blockquote>没有擒纵的钟，不是「不准的钟」，而根本不再是钟——只是一台正在散架的发条装置。</blockquote>
+</section>
+
+<!-- 贰 · 解剖 -->
+<section id="anatomy">
+  <h2><span class="no">贰</span>解剖一只锚式擒纵</h2>
+  <p class="lead">把页首那只钟拆开展看。鼠标悬停（手机上点按）下面的零件名，图中对应部分会亮起来。</p>
+  <div class="anat-grid">
+    <div class="anat-svg" id="anat-esc"></div>
+    <div class="anat-parts">
+      <div class="part reveal" data-part="wheel"><b>擒纵轮（escape wheel）</b><span>被「切」的轮子，15 枚不对称的棘齿。每放行一次，它精确地转过一齿——本页动画里是 24°。</span></div>
+      <div class="part reveal" data-part="anchor"><b>锚 / 擒纵叉（anchor）</b><span>像一只倒扣的锚，骑在轮子上方，与摆共用一根枢轴，随摆左右 rocking。</span></div>
+      <div class="part reveal" data-part="pallets"><b>进瓦 · 出瓦（pallets）</b><span>两块交替工作的工作面：一块锁住轮齿时，另一块正在放行。「滴」与「答」，就是齿落上这两块瓦的声音。</span></div>
+      <div class="part reveal" data-part="pend"><b>摆杆与摆锤（pendulum）</b><span>节拍器本身。它的周期几乎只取决于摆长与重力——这正是它配当「心脏起搏器」的原因。</span></div>
+      <p class="anat-note">图：锚式擒纵（anchor escapement），17—18 世纪塔钟与座钟的主流方案。今天机械手表里跳动的是它的孙辈——杠杆式擒纵；但「锁—放—推」的分工，七百年未变。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 叁 · 简史 -->
+<section id="history">
+  <h2><span class="no">叁</span>七百年，一把闸门的进化史</h2>
+  <p class="lead">从汴京的水轮，到腕间的飞轮——擒纵的历史，就是人类学习「如何与时间签约」的历史。</p>
+  <ol class="tl">
+    <li class="tl-item reveal">
+      <span class="tl-year">1088–1092</span><span class="tl-era">北宋 · 汴京</span>
+      <h3>水运仪象台与「天衡」</h3>
+      <p>苏颂、韩公廉等在汴京（今开封）建成一座水力天文钟楼：水流驱动轮系，「天衡」装置间歇地锁住、释放天轮，使观测与报时稳定运行。有科技史学者视其为世界上最早的擒纵器雏形。靖康之乱后，仪象台毁于兵火，技术失传。</p>
+    </li>
+    <li class="tl-item reveal">
+      <span class="tl-year">约 1275</span><span class="tl-era">中世纪欧洲</span>
+      <h3>竖销擒纵与平衡杆</h3>
+      <p>欧洲修道院的塔钟上出现最早的机械擒纵：一根竖直的轴（verge）两端带叉，配一根两端挂重物的平衡杆（foliot）来回摆动。日误差以「刻」计，钟全凭敲钟人手工校正。索尔兹伯里大教堂那台约 1386 年的钟，历经多次修复，至今仍在走。</p>
+    </li>
+    <li class="tl-item reveal">
+      <span class="tl-year">1583</span><span class="tl-era">比萨</span>
+      <h3>伽利略与吊灯</h3>
+      <p>据传记作者维维阿尼记载，年轻的伽利略在比萨大教堂仰观一盏摇晃的吊灯，用自己的脉搏计时，发现：无论摆幅大小，来回一次的时间几乎不变——摆的等时性。这个「懒洋洋」的规律，此后再也没有被任何钟表绕开。</p>
+    </li>
+    <li class="tl-item reveal">
+      <span class="tl-year">1656</span><span class="tl-era">海牙</span>
+      <h3>惠更斯的摆钟</h3>
+      <p>惠更斯把伽利略的摆装进钟里，配合锚式擒纵（胡克也自称独立发明，两人为优先权争了一辈子），造出第一台摆钟：日误差从十几分钟骤降到十几秒——精度一夜之间提高约两个数量级。钟表从此进入「秒的时代」。</p>
+    </li>
+    <li class="tl-item reveal">
+      <span class="tl-year">1675</span><span class="tl-era">海牙 / 伦敦</span>
+      <h3>游丝：钟缩小成表</h3>
+      <p>惠更斯（与胡克各自独立）给摆轮装上螺旋形游丝：摆轮靠游丝往复，不再依赖重力方向——钟于是能装进口袋。怀表的日误差从小时级降到分钟级，时间第一次变得可以随身携带。</p>
+    </li>
+    <li class="tl-item reveal">
+      <span class="tl-year">1714–1773</span><span class="tl-era">航海时代</span>
+      <h3>经度奖与哈里森</h3>
+      <p>海上定不了经度，船只触礁丧命；英国议会以《经度法案》悬出两万英镑的重赏。约克郡自学成才的木匠兼钟表匠约翰·哈里森几乎搭上全部身家，磨了三十年，造出 H1—H4 系列航海钟。1761 年 H4 横渡牙买加，与推算位置只差不到五秒——约合两公里。评审会拖延不付，1773 年国王出面，把奖金判给了这位老人。</p>
+    </li>
+    <li class="tl-item reveal">
+      <span class="tl-year">1715</span><span class="tl-era">伦敦</span>
+      <h3>格雷厄姆与「死擒纵」</h3>
+      <p>钟表匠乔治·格雷厄姆把锚式擒纵改进为「死擒纵」（deadbeat）：轮齿锁定后不再被顶得微微回跳，走时更安静、更守规矩。他经手的调节器钟（regulator），成为此后两百年天文台的「标准钟」。</p>
+    </li>
+    <li class="tl-item reveal">
+      <span class="tl-year">约 1755</span><span class="tl-era">伦敦</span>
+      <h3>杠杆擒纵问世</h3>
+      <p>托马斯·马奇（Mudge）制成杠杆式擒纵（detached lever）：把「锁住」与「推动」分给两个零件，摆轮不再被迫为轮系让路。一个半世纪后，它成为机械钟表的绝对主流——今天你腕上的机械表，多半仍是它的子孙。</p>
+    </li>
+    <li class="tl-item reveal">
+      <span class="tl-year">1801</span><span class="tl-era">巴黎</span>
+      <h3>宝玑与陀飞轮</h3>
+      <p>阿伯拉罕-路易·宝玑为怀表取得「陀飞轮」（tourbillon）专利：把整个擒纵机构装进一只每分钟自转的旋转 cage，让地心引力在不同表位造成的误差互相平均。实用价值后来让位于装饰——它成了高级制表的「飞翼徽章」，至今仍是复杂工艺的代名词。</p>
+    </li>
+    <li class="tl-item reveal">
+      <span class="tl-year">1967</span><span class="tl-era">原子时代</span>
+      <h3>秒被重新定义</h3>
+      <p>第十三届国际计量大会把「秒」钉在铯-133 原子上：一秒，是铯-133 原子基态两个超精细能级间跃迁辐射的 9,192,631,770 个周期所持续的时间。摆从「秒的定义」里退休——它只是这位宇宙学生最忠实的第一届学长。</p>
+    </li>
+    <li class="tl-item reveal">
+      <span class="tl-year">1969</span><span class="tl-era">石英时代</span>
+      <h3>石英来了</h3>
+      <p>精工（Seiko）发布世界首只石英表 Astron：石英晶体在电压下每秒精确振动 32,768 次（2¹⁵），电子线路把它分频成每秒一次的「滴答」。七十年代的「石英危机」几乎摧毁瑞士机械表业——机械钟从此由「精准工具」转型为「手艺与饰品」。</p>
+    </li>
+    <li class="tl-item reveal">
+      <span class="tl-year">1974–1999</span><span class="tl-era">现代制表</span>
+      <h3>丹尼尔斯的同轴擒纵</h3>
+      <p>英国钟表大师乔治·丹尼尔斯（George Daniels）构想出同轴擒纵：进瓦与出力瓦分开做功，把滑动冲击变成近乎滑动的摩擦，大幅降低对润滑油的依赖。欧米茄于 1999 年将其实用化，给机械表在石英时代又续了一条命。</p>
+    </li>
+  </ol>
+</section>
+
+<!-- 肆 · 摆实验室 -->
+<section id="lab">
+  <h2><span class="no">肆</span>摆实验室</h2>
+  <p class="lead">拖一拖滑块，给这只摆换根摆杆，看它的脾气怎么变。</p>
+  <div class="lab-grid">
+    <div class="lab-svg panel">
+      <svg id="lab-svg" viewBox="0 0 400 470" role="img" aria-label="可调节摆长的单摆动画">
+        <defs>
+          <radialGradient id="lab-brass" cx=".35" cy=".3" r="1">
+            <stop offset="0" stop-color="#f2dd94"/><stop offset=".6" stop-color="#c9a227"/><stop offset="1" stop-color="#7a5c1a"/>
+          </radialGradient>
+        </defs>
+        <line x1="200" y1="60" x2="200" y2="440" stroke="rgba(201,162,39,.25)" stroke-width="1" stroke-dasharray="4 7"/>
+        <g id="lab-pend">
+          <line id="lab-rod" x1="200" y1="60" x2="200" y2="269" stroke="#9a7a33" stroke-width="4"/>
+          <circle id="lab-bob" cx="200" cy="269" r="20" fill="url(#lab-brass)" stroke="#6d5316" stroke-width="2"/>
+        </g>
+        <circle cx="200" cy="60" r="8" fill="#c9a227" stroke="#6d5316" stroke-width="2"/>
+      </svg>
+    </div>
+    <div class="panel">
+      <label for="lab-len" style="color:var(--muted);font-size:.9em">摆长 L（米）</label>
+      <input type="range" id="lab-len" min="0.2" max="2" step="0.001" value="0.994">
+      <div class="ro"><span>摆长 L</span><b><span id="ro-L">0.994</span> m</b></div>
+      <div class="ro"><span>周期 T = 2π√(L/g)</span><b><span id="ro-T">2.01</span> s</b></div>
+      <div class="ro"><span>半周期（一次滴答）</span><b><span id="ro-half">1.00</span> s</b></div>
+      <div class="ro"><span>每小时滴答数</span><b><span id="ro-bph">3,589</span> 次</b></div>
+      <div class="btnrow">
+        <button class="btn preset" data-len="0.25">小摆 0.25 m</button>
+        <button class="btn star preset" data-len="0.994">★ 秒摆 0.994 m</button>
+        <button class="btn preset" data-len="1.00">米摆 1.00 m</button>
+        <button class="btn preset" data-len="1.80">长摆 1.80 m</button>
+      </div>
+      <div class="badge-sec" id="ro-sec">★ 秒摆区间：摆长≈0.994 米时，周期≈2 秒——正好一秒一滴答。17 世纪人们认真考虑过用它作时间与长度的「自然标准」；法国大革命后定义「米」时，秒摆仍是候选方案之一（最终胜出的是子午线弧线）。</div>
+      <div class="factbox">
+        <h4>为什么摆长决定一切？</h4>
+        <p>小摆幅下，单摆周期 T = 2π√(L/g)，与摆锤多重、摆幅大小几乎无关（g 取 9.81 m/s²）。摆长变为 4 倍，周期才变为 2 倍——所以塔钟用几米长的摆，怀表才装得下游丝摆轮。</p>
+      </div>
+      <p class="lab-note">现实中的摆钟还要对付温度热胀冷缩：格雷厄姆的补偿摆杠与汞摆为此而生。本页为小摆幅理想模型，动画速率已按真实比例换算。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 伍 · 一秒的解剖 -->
+<section id="second">
+  <h2><span class="no">伍</span>一秒的解剖</h2>
+  <p class="giant">9,192,631,770</p>
+  <p class="giant-cap">铯-133 原子跃迁辐射的周期数——1967 年起，这就是「一秒」的法定定义。</p>
+  <p style="margin:26px auto 0">从「日晷的影子」到「原子的振频」，人类对一秒的定义越来越抽象，但钟表匠的那一推没有变：<strong>把连续的世界，切成可以赴约的格子。</strong>下面这些数字，是这场切割术的刻度。</p>
+  <div class="stats">
+    <div class="stat reveal"><div class="num">0.994 m</div><div class="cap">秒摆的摆长：周期恰好 2 秒，一秒一滴答。 Huygens 时代起，它是「天然标准」的头号候选。</div></div>
+    <div class="stat reveal"><div class="num">±15 s / 日</div><div class="cap">1656 年惠更斯摆钟的日误差——此前的竖销擒纵时代，日误差以十几分钟计。</div></div>
+    <div class="stat reveal"><div class="num">&lt; 5 s</div><div class="cap">1761 年哈里森 H4 航海钟横渡牙买加的全程误差，换算成位置约合两公里。</div></div>
+    <div class="stat reveal"><div class="num">32,768 Hz</div><div class="cap">石英振频（2¹⁵）：石英表用分频电路把它切成每秒一次的「滴答」。</div></div>
+    <div class="stat reveal"><div class="num">1 s / 3 亿年</div><div class="cap">铯原子钟的量级精度：三亿年才差出一秒。机械钟的「准」，早已退位让贤。</div></div>
+    <div class="stat reveal"><div class="num">24°</div><div class="cap">本页擒纵轮每放行一齿转过的角度（360° ÷ 15 齿）。一齿不多，一齿不少。</div></div>
+    <div class="stat stat-live reveal"><div class="dot"></div><div class="num" id="beat-live">0</div><div class="cap">次——自你打开本页，页首那只锚式擒纵替时间打下的拍子。</div></div>
+  </div>
+</section>
+
+<!-- 尾 · 尾声 -->
+<section id="epilogue">
+  <h2><span class="no">尾</span>尾声</h2>
+  <div class="epilogue">
+    <p>今天，论精准，一只几十块的石英表就能碾压十七世纪的摆钟。机械钟没有死——靠的不再是准，而是那把小叉子还在替我们数拍子，像一种坚持了几百年的礼仪。</p>
+    <p>下一次听见滴答——不管来自塔楼、怀表，还是博物馆的玻璃柜——请想起这条接力：汴京的天衡，比萨的吊灯，海牙的摆，伦敦的叉瓦，巴黎的旋转 cage，东京的晶体，和比恩的同轴。</p>
+    <p class="final">力是暴烈的，摆是任性的；<br>而擒纵说：别急，我们一秒一秒来。</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  网页工厂 · 工位 IA ｜ 主题：擒纵机构：钟表的心脏 ｜ 2026-12-27<br>
+  单文件页面，无外部依赖；擒纵动画为原理示意，非精确运动学仿真。<br>
+  年代与数据取钟表史通说（惠更斯《摆钟论》、各博物馆公开资料等）。
+</footer>
+
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)};
+var $$=function(s){return document.querySelectorAll(s)};
+var reduceMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(reduceMotion)document.body.classList.add('reduced');
+
+/* ---------- 擒纵机构生成器 ---------- */
+function toothPath(cx,cy,rT,rR,n){
+  var step=2*Math.PI/n,d='',i,a,ra;
+  for(i=0;i<n;i++){
+    a=i*step;ra=a+step*0.46;
+    d+=(i===0?'M':'L')+(cx+rT*Math.cos(a)).toFixed(1)+' '+(cy+rT*Math.sin(a)).toFixed(1)
+      +' L'+(cx+rR*Math.cos(ra)).toFixed(1)+' '+(cy+rR*Math.sin(ra)).toFixed(1)+' ';
+  }
+  return d+'Z';
+}
+function escMarkup(p,withTicks){
+  var d=toothPath(230,250,118,94,15),spokes='',i;
+  for(i=0;i<5;i++){
+    spokes+='<line x1="230" y1="250" x2="230" y2="164" transform="rotate('+(i*72)+' 230 250)" stroke="#c9a227" stroke-width="9" stroke-linecap="round" opacity=".9"/>';
+  }
+  return '<svg viewBox="0 0 460 600" role="img" aria-label="锚式擒纵机构示意图：擒纵轮、锚式擒纵叉与摆锤">'
+  +'<defs>'
+  +'<linearGradient id="'+p+'-brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eed688"/><stop offset=".55" stop-color="#c9a227"/><stop offset="1" stop-color="#8a6d2f"/></linearGradient>'
+  +'<radialGradient id="'+p+'-bob" cx=".35" cy=".3" r="1"><stop offset="0" stop-color="#f2dd94"/><stop offset=".6" stop-color="#c9a227"/><stop offset="1" stop-color="#7a5c1a"/></radialGradient>'
+  +'</defs>'
+  +'<g id="'+p+'-wheelG" class="pt">'
+  +'<path d="'+d+'" fill="url(#'+p+'-brass)" stroke="#6d5316" stroke-width="1.5"/>'
+  +'<circle cx="230" cy="250" r="70" fill="#14100c"/>'
+  +spokes
+  +'<circle cx="230" cy="250" r="88" fill="none" stroke="#8a6d2f" stroke-width="2" opacity=".75"/>'
+  +'<circle cx="230" cy="250" r="17" fill="url(#'+p+'-brass)" stroke="#6d5316" stroke-width="2"/>'
+  +'<circle cx="230" cy="250" r="5" fill="#14100c"/>'
+  +'</g>'
+  +'<g id="'+p+'-anchorG" class="pt">'
+  +'<path d="M 100.6 215.3 A 134 134 0 0 1 359.4 215.3" fill="none" stroke="url(#'+p+'-brass)" stroke-width="13" stroke-linecap="round"/>'
+  +'<line x1="230" y1="96" x2="128.6" y2="202.7" stroke="url(#'+p+'-brass)" stroke-width="12" stroke-linecap="round"/>'
+  +'<line x1="230" y1="96" x2="331.5" y2="202.7" stroke="url(#'+p+'-brass)" stroke-width="12" stroke-linecap="round"/>'
+  +'<g id="'+p+'-palletsG">'
+  +'<g transform="translate(128.6 202.7) rotate(-65)"><rect x="-15" y="-7" width="30" height="14" rx="3" fill="#e6d49a" stroke="#6d5316" stroke-width="1.5"/></g>'
+  +'<g transform="translate(331.5 202.7) rotate(65)"><rect x="-15" y="-7" width="30" height="14" rx="3" fill="#e6d49a" stroke="#6d5316" stroke-width="1.5"/></g>'
+  +'</g>'
+  +'<circle cx="230" cy="96" r="15" fill="url(#'+p+'-brass)" stroke="#6d5316" stroke-width="2"/>'
+  +'<circle cx="230" cy="96" r="5" fill="#14100c"/>'
+  +'</g>'
+  +'<g id="'+p+'-pendG" class="pt">'
+  +'<line x1="230" y1="96" x2="230" y2="503" stroke="#9a7a33" stroke-width="5" opacity=".95"/>'
+  +'<circle cx="230" cy="520" r="42" fill="url(#'+p+'-bob)" stroke="#6d5316" stroke-width="2"/>'
+  +'<rect x="221" y="566" width="18" height="11" rx="2.5" fill="#8a6d2f"/>'
+  +'</g>'
+  +(withTicks
+    ?'<text class="tt" id="'+p+'-tt0" x="112" y="152" text-anchor="middle" font-size="27" fill="#ecd27a">滴</text>'
+     +'<text class="tt" id="'+p+'-tt1" x="348" y="152" text-anchor="middle" font-size="27" fill="#ecd27a">答</text>'
+     +'<circle class="ping" id="'+p+'-pg0" cx="128.6" cy="202.7" r="9" fill="none" stroke="#ecd27a" stroke-width="2"/>'
+     +'<circle class="ping" id="'+p+'-pg1" cx="331.5" cy="202.7" r="9" fill="none" stroke="#ecd27a" stroke-width="2"/>'
+    :'')
+  +'</svg>';
+}
+
+function createEscapement(rootEl,opts){
+  var p=opts.id;
+  rootEl.innerHTML=escMarkup(p,!!opts.withTicks);
+  var svg=rootEl.querySelector('svg');
+  var wheel=svg.querySelector('#'+p+'-wheelG');
+  var anchor=svg.querySelector('#'+p+'-anchorG');
+  var pend=svg.querySelector('#'+p+'-pendG');
+  var tt=[svg.querySelector('#'+p+'-tt0'),svg.querySelector('#'+p+'-tt1')];
+  var pg=[svg.querySelector('#'+p+'-pg0'),svg.querySelector('#'+p+'-pg1')];
+  var STEP=360/15, beat=opts.period/2;
+  var phase=0,last=null,beatIdx=-1,beats=0,raf=0,running=false;
+
+  function pose(ph){
+    var k=Math.floor(ph),f=ph-k;
+    var th=opts.amp*Math.sin(Math.PI*ph);
+    pend.setAttribute('transform','rotate('+th.toFixed(2)+' 230 96)');
+    anchor.setAttribute('transform','rotate('+(opts.forkAmp*Math.sin(Math.PI*ph)).toFixed(2)+' 230 96)');
+    var u=(f-0.40)/0.24;u=Math.max(0,Math.min(1,u));
+    var e=u*u*(3-2*u);
+    wheel.setAttribute('transform','rotate('+((k+e)*STEP).toFixed(2)+' 230 250)');
+    return k;
+  }
+  function flash(el){
+    if(!el)return;
+    el.classList.remove('on');
+    requestAnimationFrame(function(){
+      el.classList.add('on');
+      clearTimeout(el._t);
+      el._t=setTimeout(function(){el.classList.remove('on')},130);
+    });
+  }
+  function frame(now){
+    if(last==null)last=now;
+    var dt=(now-last)/1000;last=now;
+    if(dt>0.1)dt=0.1;
+    phase+=dt/beat;
+    var k=pose(phase);
+    if(k!==beatIdx){
+      beatIdx=k;beats++;
+      if(opts.onBeat)opts.onBeat(beats,k);
+      if(tt[0]){flash(tt[k&1]);flash(pg[k&1]);}
+    }
+    raf=requestAnimationFrame(frame);
+  }
+  return {
+    start:function(){
+      if(reduceMotion){pose(0.5);return;}
+      if(running)return;
+      running=true;last=null;
+      raf=requestAnimationFrame(frame);
+    },
+    stop:function(){running=false;cancelAnimationFrame(raf);},
+    getBeats:function(){return beats;},
+    svg:svg
+  };
+}
+
+/* ---------- 页首擒纵 ---------- */
+var beatHero=$('#beat-hero'),beatLive=$('#beat-live');
+function onHeroBeat(b){
+  var s=b.toLocaleString();
+  if(beatHero)beatHero.textContent=s;
+  if(beatLive)beatLive.textContent=s;
+}
+var heroApi=createEscapement($('#hero-esc'),{id:'hero',period:2.4,amp:16,forkAmp:7,withTicks:true,onBeat:onHeroBeat});
+heroApi.start();
+
+/* ---------- 解剖图擒纵 ---------- */
+var anatApi=createEscapement($('#anat-esc'),{id:'anat',period:3.2,amp:18,forkAmp:8,withTicks:false});
+anatApi.start();
+
+/* 离开视口暂停，回到视口继续 */
+function watch(el,api){
+  if(!('IntersectionObserver'in window))return;
+  new IntersectionObserver(function(en){
+    en.forEach(function(e){e.isIntersecting?api.start():api.stop();});
+  },{threshold:0.05}).observe(el);
+}
+watch($('#hero-esc'),heroApi);
+watch($('#anat-esc'),anatApi);
+
+/* 零件悬停高亮 */
+(function(){
+  var svg=$('#anat-esc').querySelector('svg');
+  if(!svg)return;
+  var map={
+    wheel:['anat-wheelG'],
+    anchor:['anat-anchorG'],
+    pallets:['anat-anchorG','anat-palletsG'],
+    pend:['anat-pendG']
+  };
+  $$('.part').forEach(function(item){
+    var part=item.dataset.part,ids=map[part]||[];
+    function on(){
+      svg.classList.add('hl-mode');
+      ids.forEach(function(id){var g=svg.querySelector('#'+id);if(g)g.classList.add('hl');});
+    }
+    function off(){
+      svg.classList.remove('hl-mode');
+      ids.forEach(function(id){var g=svg.querySelector('#'+id);if(g)g.classList.remove('hl');});
+    }
+    item.addEventListener('mouseenter',on);
+    item.addEventListener('mouseleave',off);
+    item.addEventListener('click',on);
+  });
+})();
+
+/* ---------- 摆实验室 ---------- */
+(function(){
+  var lenEl=$('#lab-len'),rod=$('#lab-rod'),bob=$('#lab-bob'),pend=$('#lab-pend');
+  var roL=$('#ro-L'),roT=$('#ro-T'),roHalf=$('#ro-half'),roBph=$('#ro-bph'),sec=$('#ro-sec');
+  if(!lenEl)return;
+  var ph=0,last=null;
+  function T_of(L){return 2*Math.PI*Math.sqrt(L/9.80665);}
+  function update(){
+    var L=parseFloat(lenEl.value),T=T_of(L);
+    var len=90+(L-0.2)*150;
+    rod.setAttribute('y2',(60+len).toFixed(1));
+    bob.setAttribute('cy',(60+len).toFixed(1));
+    roL.textContent=L.toFixed(3);
+    roT.textContent=T.toFixed(2);
+    roHalf.textContent=(T/2).toFixed(2);
+    roBph.textContent=Math.round(7200/T).toLocaleString();
+    sec.style.display=(Math.abs(L-0.994)<=0.03)?'inline-block':'none';
+  }
+  function frame(now){
+    if(last==null)last=now;
+    var dt=(now-last)/1000;last=now;
+    if(dt>0.1)dt=0.1;
+    var L=parseFloat(lenEl.value),T=T_of(L);
+    ph+=dt/T;
+    var th=16*Math.sin(2*Math.PI*ph);
+    pend.setAttribute('transform','rotate('+th.toFixed(2)+' 200 60)');
+    requestAnimationFrame(frame);
+  }
+  lenEl.addEventListener('input',update);
+  $$('.preset').forEach(function(b){
+    b.addEventListener('click',function(){lenEl.value=b.dataset.len;update();});
+  });
+  update();
+  if(!reduceMotion)requestAnimationFrame(frame);
+})();
+
+/* ---------- 滚动显现 ---------- */
+(function(){
+  var els=$$('.reveal');
+  if(!('IntersectionObserver'in window)||reduceMotion){
+    els.forEach(function(e){e.classList.add('in')});
+    return;
+  }
+  var io=new IntersectionObserver(function(en){
+    en.forEach(function(e){
+      if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}
+    });
+  },{threshold:0.12});
+  els.forEach(function(e){io.observe(e)});
+})();
+
+/* ---------- 导航高亮 ---------- */
+(function(){
+  var links=$$('#nav a[href^="#"]');
+  var secs=[];
+  links.forEach(function(a){
+    var el=document.querySelector(a.getAttribute('href'));
+    if(el)secs.push({el:el,a:a});
+  });
+  if(!('IntersectionObserver'in window))return;
+  var io=new IntersectionObserver(function(en){
+    en.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active')});
+        secs.forEach(function(s){if(s.el===e.target)s.a.classList.add('active')});
+      }
+    });
+  },{rootMargin:'-45% 0px -50% 0px'});
+  secs.forEach(function(s){io.observe(s.el)});
+})();
+
+})();
+</script>
+</body>
+</html>

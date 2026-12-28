@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>竹谱：一种草的七次出场</title>
+<style>
+  :root{
+    --paper:#f6f1e3;
+    --paper-deep:#efe7d2;
+    --ink:#2b2b25;
+    --ink-soft:#5c594c;
+    --bamboo:#41704f;
+    --bamboo-deep:#2e5238;
+    --bamboo-pale:#dce7d8;
+    --seal:#b23a2f;
+    --line:#d9cfb4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--paper);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(120,105,70,.028) 0 2px, transparent 2px 5px),
+      radial-gradient(ellipse at 20% 10%, rgba(65,112,79,.05), transparent 55%);
+    color:var(--ink);
+    font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+    line-height:2;
+    font-size:17px;
+  }
+
+  /* ---- 背景竹竿装饰 ---- */
+  .culm{
+    position:fixed;top:-4vh;bottom:-4vh;width:30px;z-index:0;pointer-events:none;
+    background:
+      repeating-linear-gradient(180deg, transparent 0 128px, rgba(46,82,56,.35) 128px 133px, transparent 133px 137px),
+      linear-gradient(90deg, rgba(65,112,79,.10), rgba(65,112,79,.20) 45%, rgba(65,112,79,.10));
+    border-radius:15px;
+  }
+  .culm.c1{left:2.5vw;}
+  .culm.c2{left:6vw;width:16px;top:-12vh;opacity:.7;}
+  .culm.c3{right:3vw;width:22px;top:8vh;opacity:.55;}
+  @media (max-width:960px){.culm{display:none;}}
+
+  .page{position:relative;z-index:1;max-width:52em;margin:0 auto;padding:4.5rem 1.4rem 3rem;}
+
+  /* ---- 顶部进度（竹色） ---- */
+  .progress{position:fixed;top:0;left:0;height:4px;width:0;background:linear-gradient(90deg,var(--bamboo),#7ba36a);z-index:9;}
+
+  /* ---- 卷首 ---- */
+  header{text-align:center;margin-bottom:3.2rem;}
+  .kicker{letter-spacing:.55em;text-indent:.55em;font-size:.8rem;color:var(--bamboo);margin-bottom:1.2rem;}
+  h1{
+    font-family:"STKaiti","KaiTi","Noto Serif SC",serif;
+    font-size:clamp(3.2rem,9vw,5.2rem);
+    font-weight:700;letter-spacing:.18em;text-indent:.18em;
+    color:var(--bamboo-deep);
+  }
+  .subtitle{margin-top:.8rem;color:var(--ink-soft);font-size:1.05rem;letter-spacing:.12em;}
+  .rule{width:72px;height:3px;background:var(--bamboo);margin:1.6rem auto;border-radius:2px;}
+  .epigraph{
+    max-width:26em;margin:0 auto;color:var(--ink-soft);font-size:.95rem;line-height:2.2;
+  }
+  .epigraph .src{display:block;margin-top:.4rem;font-size:.85rem;color:var(--bamboo);}
+
+  /* ---- 目录 ---- */
+  nav{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem;margin:2.6rem 0 3.6rem;}
+  nav a{
+    text-decoration:none;color:var(--ink-soft);border:1px solid var(--line);
+    padding:.3rem .85rem;border-radius:999px;font-size:.9rem;letter-spacing:.1em;
+    background:rgba(255,255,255,.35);transition:all .25s ease;
+  }
+  nav a:hover{color:#fff;background:var(--bamboo);border-color:var(--bamboo);}
+
+  /* ---- 引言 ---- */
+  .lede{max-width:40em;margin:0 auto 4rem;color:var(--ink);}
+  .lede p+p{margin-top:1rem;}
+  .lede .keys{color:var(--bamboo-deep);font-weight:700;letter-spacing:.06em;}
+
+  /* ---- 条目 ---- */
+  section.entry{
+    display:grid;grid-template-columns:5.2rem 1fr;gap:1.6rem;
+    margin:0 0 4.2rem;scroll-margin-top:2rem;
+  }
+  .tag{
+    writing-mode:vertical-rl;text-orientation:upright;
+    justify-self:center;align-self:start;
+    font-family:"STKaiti","KaiTi","Noto Serif SC",serif;
+    font-size:1.7rem;font-weight:700;color:var(--bamboo-deep);
+    letter-spacing:.35em;padding-top:.4rem;
+    border-left:2px solid var(--bamboo);border-right:2px solid var(--bamboo);
+    padding-left:.55rem;padding-right:.55rem;
+    background:linear-gradient(180deg,var(--bamboo-pale),transparent);
+    border-radius:4px;
+  }
+  .entry h2{
+    font-family:"STKaiti","KaiTi","Noto Serif SC",serif;
+    font-size:1.55rem;color:var(--bamboo-deep);margin-bottom:.3rem;letter-spacing:.05em;
+  }
+  .stage{color:var(--ink-soft);font-size:.95rem;margin-bottom:1.1rem;font-style:normal;}
+  .stage::before{content:"—— ";color:var(--bamboo);}
+  .entry p{margin-bottom:1rem;text-align:justify;}
+  .entry p:last-child{margin-bottom:0;}
+
+  .note{
+    margin-top:1.3rem;padding:.85rem 1.1rem;
+    border:1px dashed var(--bamboo);border-radius:6px;
+    background:rgba(220,231,216,.4);
+    font-size:.95rem;color:var(--bamboo-deep);
+  }
+  .note b{letter-spacing:.2em;margin-right:.4em;}
+
+  /* ---- 引文横幅 ---- */
+  .quoteband{
+    margin:0 0 4.2rem;text-align:center;padding:1.6rem 1rem;
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  }
+  .quoteband .q{
+    font-family:"STKaiti","KaiTi","Noto Serif SC",serif;
+    font-size:clamp(1.2rem,3.4vw,1.6rem);color:var(--bamboo-deep);
+    letter-spacing:.08em;line-height:2;
+  }
+  .quoteband .who{margin-top:.5rem;font-size:.85rem;color:var(--ink-soft);letter-spacing:.15em;}
+
+  /* ---- 卷尾 ---- */
+  .colophon{margin-top:1rem;text-align:center;}
+  .colophon p{max-width:38em;margin:0 auto 1rem;text-align:justify;}
+  .seal{
+    width:92px;height:92px;margin:2.4rem auto 1rem;
+    background:var(--seal);color:var(--paper);
+    display:grid;grid-template-columns:1fr 1fr;place-items:center;
+    font-family:"STKaiti","KaiTi",serif;font-size:1.9rem;font-weight:700;
+    border-radius:8px;transform:rotate(-4deg);
+    box-shadow:2px 3px 0 rgba(43,43,37,.18);
+    line-height:1;
+  }
+  .foot{margin-top:2.6rem;text-align:center;color:var(--ink-soft);font-size:.85rem;letter-spacing:.12em;}
+  .foot .dot{color:var(--bamboo);}
+
+  /* ---- 入场动画（仅 JS 可用时启用） ---- */
+  html.js .reveal{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease;}
+  html.js .reveal.in{opacity:1;transform:none;}
+
+  @media (max-width:640px){
+    body{font-size:16px;}
+    section.entry{grid-template-columns:1fr;gap:.6rem;}
+    .tag{writing-mode:horizontal-tb;justify-self:start;letter-spacing:.2em;border-left:none;border-right:none;border-bottom:2px solid var(--bamboo);padding:.2rem .6rem;}
+  }
+</style>
+</head>
+<body>
+<div class="culm c1"></div><div class="culm c2"></div><div class="culm c3"></div>
+<div class="progress" id="progress"></div>
+
+<div class="page">
+
+<header>
+  <div class="kicker">网页工厂 · 工位 KI 谨制</div>
+  <h1>竹谱</h1>
+  <div class="subtitle">一种草的七次出场</div>
+  <div class="rule"></div>
+  <div class="epigraph">
+    咬定青山不放松，立根原在破岩中。<br>
+    千磨万击还坚劲，任尔东西南北风。
+    <span class="src">—— 清 · 郑燮《竹石》</span>
+  </div>
+</header>
+
+<nav>
+  <a href="#s1">壹 · 草</a>
+  <a href="#s2">贰 · 食</a>
+  <a href="#s3">叁 · 书</a>
+  <a href="#s4">肆 · 屋</a>
+  <a href="#s5">伍 · 器</a>
+  <a href="#s6">陆 · 魂</a>
+  <a href="#s7">柒 · 花</a>
+</nav>
+
+<div class="lede reveal">
+  <p>在中国，竹出现得太多——庭院、案头、碗筷、书简、笛孔、席面。多到人们忘了它本来是什么：一种草，禾本科的草，与水稻、小麦同科。</p>
+  <p>这份谱子记它的七次出场。七次出场不是一张用途清单，而是七种身份：<span class="keys">草、食、书、屋、器、魂、花</span>。合起来，才是一株完整的竹子。</p>
+</div>
+
+<section class="entry reveal" id="s1">
+  <div class="tag">壹 · 草</div>
+  <div>
+    <h2>它是草，不是树</h2>
+    <div class="stage">泥土里先长出一张网</div>
+    <p>竹属禾本科竹亚科，是地球上有花植物里长得最快的类群之一：毛竹在笋期，一昼夜可以拔高近一米。树长高靠顶端，加粗靠形成层；竹长高靠节间拉伸——一夜之间，把已经定好的节间距"抽"出来。</p>
+    <p>它靠地下的竹鞭蔓延。一片看着东一枝西一枝的竹林，地下可能是同一条鞭、同一张网；老鞭分株，新鞭千里。"砍不完、烧不尽"说的就是这张网。</p>
+    <p>竹中空、有节：节是它的加固肋，空是它的轻骨架。这副骨架，决定了它后来的一切用途——能承重、能剖篾、能发音。</p>
+    <div class="note"><b>按</b>笋与竹是同一植物的两段。笋的节间数目在出土前已经定好，拔高只是把节间拉长；一夜近一米，靠的是细胞吸水伸长，不是长出新节。</div>
+  </div>
+</section>
+
+<section class="entry reveal" id="s2">
+  <div class="tag">贰 · 食</div>
+  <div>
+    <h2>第一次出场，在锅里</h2>
+    <div class="stage">山珍也要与苦谈判</div>
+    <p>竹的可食部分是笋：冬笋在土里酝酿，春笋顶土而出，是江南春宴头一道。但鲜笋带苦——它含氰苷类物质，直接煮食会麻口。</p>
+    <p>中国人对付苦有老办法：焯水、久煨、晾晒成干、入坛成腌。把苦交给水和时间，把鲜留给自己。</p>
+    <p>笋也不只是山珍。荒年它是救急粮；竹林结实时的"竹米"，青黄不接时曾救过许多人的命——只不过那往往意味着，一片竹林正在走完它的一生（见柒）。</p>
+    <div class="note"><b>按</b>鲜在氨基酸，苦在氰苷。一刀一焯，是厨房里的化学，也是生存的智慧。</div>
+  </div>
+</section>
+
+<div class="quoteband reveal">
+  <div class="q">"宁可食无肉，不可居无竹。<br>无肉令人瘦，无竹令人俗。"</div>
+  <div class="who">—— 宋 · 苏轼《于潜僧绿筠轩》</div>
+</div>
+
+<section class="entry reveal" id="s3">
+  <div class="tag">叁 · 书</div>
+  <div>
+    <h2>纸之前，字住在竹里</h2>
+    <div class="stage">汗青，是最重的承诺</div>
+    <p>在纸成为主角之前的一千多年里，中国字住在竹子里。削青竹为简，烤干、写字、编联成册——这是简牍时代。</p>
+    <p>新竹含水含油，直接写易蛀易霉。古人把青简放在火上烘，水汽渗出，像出汗，所以叫"汗青"，也叫"杀青"。文天祥写"人生自古谁无死，留取丹心照汗青"——"汗青"从此就是史册的代名词。一个人肯把名字押给汗青，是最重的承诺。</p>
+    <p>竹简之重，今天不易体会。战国时惠施"其书五车"——五车竹简是什么分量。"学富五车"听着像夸张，其实是写实。</p>
+    <p>地下出土的简牍，不断把文献学往回拉。1972 年山东银雀山汉墓出土西汉竹简，《孙子兵法》与《孙膑兵法》同出——佚失千余年的《孙膑兵法》就此重现天日。2008 年，清华从海外购回两千余枚战国竹简，其中多有先秦典籍。</p>
+    <div class="note"><b>按</b>纸胜竹简，胜在"轻"。但竹没有退场——它只是换了一种在场的方式。</div>
+  </div>
+</section>
+
+<section class="entry reveal" id="s4">
+  <div class="tag">肆 · 屋</div>
+  <div>
+    <h2>最轻的骨架，挑最重的活</h2>
+    <div class="stage">从脚手架到千米盐井</div>
+    <p>竹是南方最老的脚手架。竿直、节牢、韧而抗风——在钢筋混凝土到来之前，高楼、戏台、塔棚的搭建，离不开毛竹与篾缆。</p>
+    <p>都江堰安澜桥，古以绞竹为索、铺板为面，横跨内江，因此又名"竹索桥"。一根竹丝易断，万根绞在一起却能在江上承人走路——竹的力学，是以众为强。</p>
+    <p>四川盐井深钻，以竹篾缆悬钻、冲击硬岩；井深破千米的奇迹里，有竹的一份功劳。</p>
+    <p>今天，竹脚手架正被更安全的方案替代，但在一些城市，它仍是天际线里一段温暖的旧影。而现代工程竹——重组竹、竹基纤维板——正把这种"韧"写进新建筑。</p>
+    <div class="note"><b>按</b>竹构地震时常"摇而不倒"：抗拉好、自重轻。韧性，是被低估了一千年的本事。</div>
+  </div>
+</section>
+
+<section class="entry reveal" id="s5">
+  <div class="tag">伍 · 器</div>
+  <div>
+    <h2>手之所及，皆竹</h2>
+    <div class="stage">从斗笠到一支笛</div>
+    <p>竹入器物，无处不在：席、篮、笠、笼、帘、椅、筏、管。剖竹为篾，细可发丝；一领席、一只篮，都是手温。</p>
+    <p>古人把音律分"八音"：金、石、丝、竹、匏、土、革、木——"竹"独占其一。笛、箫、篪，取竹为身。竹之中空，正好出音：一段竹，就是一个共鸣腔。</p>
+    <p>造纸一途，竹后来居上。南方竹纸廉价宜书，宋以来大盛；至今四川夹江等地，仍存手工竹纸技艺。</p>
+    <div class="note"><b>按</b>竹器之巧，在"以直为曲"——剖薄的篾片可弯可编，让直的材料有了曲线的命运。</div>
+  </div>
+</section>
+
+<div class="quoteband reveal">
+  <div class="q">"水能性淡为吾友，竹解心虚即我师。"</div>
+  <div class="who">—— 唐 · 白居易</div>
+</div>
+
+<section class="entry reveal" id="s6">
+  <div class="tag">陆 · 魂</div>
+  <div>
+    <h2>人把德性押给竹</h2>
+    <div class="stage">此君</div>
+    <p>竹走进中国人的精神，靠的是形状：中空、有节、四季常青、经冬不凋。</p>
+    <p>魏晋间，嵇康、阮籍等七人常聚竹林之下，饮酒、清谈、吟咏，对乱世的沉默成了抵抗。嵇康终被杀，临刑索琴，一曲《广陵散》后叹："袁孝尼尝请学此散，吾靳固不与，《广陵散》于今绝矣。"此后，"竹林"成了士人精神飞地的代名词。</p>
+    <p>《世说新语》里，王子猷暂寄空宅，便令种竹，笑曰："何可一日无此君！"竹因此得了个潇洒的别号——此君。</p>
+    <p>松、竹、梅是"岁寒三友"；梅、兰、竹、菊是"四君子"。君子谱里，竹占一席：虚其心，节其身，不屈其根。</p>
+    <div class="note"><b>按</b>所谓"人格化"，不过是竹子先于人有了名誉。</div>
+  </div>
+</section>
+
+<section class="entry reveal" id="s7">
+  <div class="tag">柒 · 花</div>
+  <div>
+    <h2>沉默一生，只为一次开花</h2>
+    <div class="stage">迟到几十年的出场</div>
+    <p>竹是草，草就会开花。但竹花开得极晚、极稀：许多竹种一生只开一次花，周期从几十年到上百年不等。</p>
+    <p>更奇的是"同步"：同一竹种往往相隔几十年，整片整片地同时开花、结实，然后成片枯死。印度东北部米佐拉姆的竹子约每 48 年集中开花一次；竹实引鼠群暴增，鼠衰之后常随饥馑与疫，当地人称 Mautam——大饥馑。</p>
+    <p>为什么同步？生物学有一叫"捕食者饱和"的解释：种子多到鼠、虫吃不完，总有一部分活成下一代；也有气候说、遗传钟说，尚无定论。</p>
+    <p>开花的竹会死。但地下的鞭根还在，条件合适，再发新笋。死与生，在同一张网里。</p>
+    <div class="note"><b>按</b>以竹观之，"大器晚成"不是比喻，是字面意思。</div>
+  </div>
+</section>
+
+<div class="colophon reveal">
+  <div class="rule"></div>
+  <p>竹子从未离场。它是再生最快的建材之一，是"以竹代塑"的主角，是熊猫的粮、雨后的笋、笛孔里的一口气。</p>
+  <p>七次出场，它仍是草——只是这株草，把中国人的一千年，都长进了自己身上。</p>
+  <div class="seal"><span>网</span><span>页</span><span>工</span><span>厂</span></div>
+  <div class="foot">工位 KI <span class="dot">·</span> 竹谱 <span class="dot">·</span> 2026 年 12 月 28 日</div>
+</div>
+
+</div>
+
+<script>
+(function(){
+  document.documentElement.classList.add('js');
+
+  // 入场动画
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  },{threshold:0.12});
+  document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+
+  // 顶部进度
+  var bar = document.getElementById('progress');
+  function update(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+  }
+  window.addEventListener('scroll', update, {passive:true});
+  update();
+})();
+</script>
+</body>
+</html>

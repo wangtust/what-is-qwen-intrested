@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="键下：键盘与打字的三百年——从打字机的字杆到玻璃屏幕，人类如何用十根手指把话敲进机器。">
+<title>键下：键盘与打字的三百年</title>
+<style>
+  :root{
+    --bg:#14110d;
+    --bg2:#1a1611;
+    --panel:#201b15;
+    --panel2:#262019;
+    --line:#3a332a;
+    --ink:#ece5d8;
+    --dim:#a89f8d;
+    --faint:#6f675a;
+    --amber:#e8a33d;
+    --amber2:#f2c14e;
+    --red:#d97a63;
+    --green:#a9c47f;
+    --legend:#2a251d;
+    --key-hi:#f3eee1;
+    --key-lo:#ddd5c1;
+    --key-side:#b0a488;
+    --mono:ui-monospace,"SF Mono","Cascadia Mono","JetBrains Mono",Menlo,Consolas,"Courier New",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+  body{
+    background:
+      radial-gradient(1200px 500px at 50% -100px, rgba(232,163,61,.07), transparent 70%),
+      linear-gradient(180deg,var(--bg2),var(--bg) 420px);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:16.5px;
+    line-height:1.9;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--amber);color:#221c12}
+  a{color:var(--amber)}
+  :focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:4px}
+
+  /* ---------- nav ---------- */
+  nav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(20,17,13,.86);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-inner{
+    max-width:860px;margin:0 auto;padding:10px 20px;
+    display:flex;align-items:center;gap:16px;
+  }
+  .nav-brand{
+    font-family:var(--mono);font-weight:700;font-size:15px;
+    color:var(--amber);letter-spacing:.06em;white-space:nowrap;
+  }
+  .nav-chips{
+    display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;
+    padding:2px;flex:1;
+  }
+  .nav-chips::-webkit-scrollbar{display:none}
+  .chip{
+    display:inline-flex;align-items:center;justify-content:center;
+    min-width:34px;height:28px;padding:0 9px;
+    font-family:var(--mono);font-size:12px;font-weight:700;
+    color:var(--dim);text-decoration:none;white-space:nowrap;
+    background:linear-gradient(180deg,#2b251d,#221d16);
+    border:1px solid var(--line);border-radius:7px;
+    box-shadow:0 2px 0 #14110c;
+    transition:color .15s,background .15s,transform .1s,box-shadow .1s;
+  }
+  .chip:hover{color:var(--ink)}
+  .chip.active{
+    background:linear-gradient(180deg,var(--amber2),var(--amber));
+    color:#221c12;border-color:var(--amber);
+    box-shadow:0 2px 0 #8a5f1e,0 0 14px rgba(232,163,61,.35);
+  }
+
+  /* ---------- hero ---------- */
+  header.hero{
+    max-width:860px;margin:0 auto;
+    padding:88px 24px 30px;
+    text-align:center;
+  }
+  .kicker{
+    font-family:var(--mono);font-size:12.5px;letter-spacing:.22em;
+    color:var(--dim);text-transform:uppercase;margin-bottom:22px;
+  }
+  .kicker b{color:var(--amber);font-weight:700}
+  h1{
+    font-size:clamp(56px,11vw,96px);
+    line-height:1.05;letter-spacing:.08em;
+    font-weight:800;
+    text-shadow:0 0 40px rgba(232,163,61,.18);
+  }
+  .subtitle{
+    margin-top:14px;font-size:clamp(16px,2.6vw,20px);color:var(--dim);
+  }
+  .subtitle .en{
+    display:block;margin-top:8px;
+    font-family:var(--mono);font-size:12px;letter-spacing:.3em;color:var(--faint);
+  }
+  .lede{
+    max-width:620px;margin:26px auto 0;
+    color:var(--ink);font-size:17px;
+  }
+  .stats{
+    max-width:680px;margin:38px auto 0;
+    display:grid;grid-template-columns:repeat(4,1fr);
+    border:1px solid var(--line);border-radius:14px;
+    background:var(--panel);
+    overflow:hidden;
+  }
+  .stat{padding:16px 8px 14px;border-left:1px solid var(--line)}
+  .stat:first-child{border-left:none}
+  .stat .num{
+    font-family:var(--mono);font-weight:700;font-size:clamp(20px,3.4vw,28px);
+    color:var(--amber);
+  }
+  .stat .lab{font-size:12.5px;color:var(--dim);margin-top:4px;line-height:1.5}
+  @media (max-width:560px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .stat:nth-child(3){border-left:none}
+    .stat:nth-child(n+3){border-top:1px solid var(--line)}
+  }
+
+  /* ---------- mini keyboard ---------- */
+  .kb-demo{max-width:660px;margin:44px auto 0}
+  .kb-shell{
+    background:linear-gradient(180deg,#241e16,#1b1710);
+    border:1px solid var(--line);border-radius:18px;
+    padding:18px 16px 14px;
+    box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .kb-row{display:flex;gap:6px;justify-content:center;margin-bottom:6px}
+  .kb-row:nth-child(2){padding-left:20px}
+  .kb-row:nth-child(3){padding-left:40px}
+  .mk{
+    min-width:36px;height:40px;padding:0 6px;
+    display:inline-flex;align-items:center;justify-content:center;
+    font-family:var(--mono);font-size:13px;font-weight:700;
+    color:var(--legend);
+    background:linear-gradient(180deg,var(--key-hi),var(--key-lo));
+    border-radius:7px;
+    box-shadow:0 3px 0 var(--key-side),0 5px 8px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.75);
+    cursor:pointer;user-select:none;
+    transition:transform .08s,box-shadow .08s;
+  }
+  .mk.wide{min-width:190px;font-size:11px;letter-spacing:.25em}
+  .mk.down{
+    transform:translateY(3px);
+    box-shadow:0 0 0 var(--key-side),0 1px 3px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.5);
+    background:linear-gradient(180deg,#e6dfcd,#cfc6ae);
+  }
+  .kb-line{
+    margin-top:14px;padding:10px 14px;
+    background:#12100b;border:1px solid var(--line);border-radius:10px;
+    font-family:var(--mono);font-size:14px;color:var(--green);
+    text-align:left;min-height:42px;
+    overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  }
+  .kb-line .prompt{color:var(--amber);margin-right:8px}
+  .cursor{
+    display:inline-block;width:8px;height:16px;margin-left:2px;
+    background:var(--green);vertical-align:-2px;
+    animation:blink 1.1s steps(1) infinite;
+  }
+  @keyframes blink{50%{opacity:0}}
+  .kb-meta{
+    margin-top:10px;display:flex;justify-content:space-between;align-items:center;
+    font-family:var(--mono);font-size:12.5px;color:var(--faint);
+  }
+  .kb-meta button{
+    font-family:var(--mono);font-size:12px;color:var(--dim);
+    background:none;border:1px solid var(--line);border-radius:6px;
+    padding:4px 12px;cursor:pointer;transition:color .15s,border-color .15s;
+  }
+  .kb-meta button:hover{color:var(--amber);border-color:var(--amber)}
+  .scroll-hint{
+    margin-top:34px;font-family:var(--mono);font-size:12px;
+    color:var(--faint);letter-spacing:.2em;
+  }
+
+  /* ---------- layout ---------- */
+  main{max-width:760px;margin:0 auto;padding:0 24px}
+  section{scroll-margin-top:80px}
+  .prose{padding-top:56px}
+  .prose p{margin:16px 0}
+  .prose p:first-of-type::first-letter{
+    font-size:1em;
+  }
+  .pull{
+    margin:30px 0;padding:2px 0 2px 20px;
+    border-left:3px solid var(--amber);
+    font-size:19px;line-height:1.8;color:var(--ink);
+  }
+  .pull small{display:block;margin-top:6px;font-size:13px;color:var(--dim)}
+
+  /* timeline */
+  .timeline{margin:48px 0 8px}
+  .tl-title{
+    font-family:var(--mono);font-size:12px;letter-spacing:.25em;
+    color:var(--faint);margin-bottom:12px;
+  }
+  .tl-strip{
+    display:flex;gap:10px;overflow-x:auto;padding:4px 2px 14px;
+    scrollbar-width:thin;scrollbar-color:var(--line) transparent;
+  }
+  .tl-item{
+    flex:0 0 auto;min-width:150px;max-width:190px;
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:12px 14px;
+  }
+  .tl-item .yr{
+    font-family:var(--mono);font-weight:700;font-size:17px;color:var(--amber);
+  }
+  .tl-item .ev{font-size:13px;color:var(--dim);line-height:1.6;margin-top:4px}
+
+  /* sections */
+  .sec{margin-top:84px}
+  .sec-head{display:flex;align-items:center;gap:20px;margin-bottom:22px}
+  .badge{
+    flex:0 0 auto;
+    width:76px;height:66px;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--mono);font-weight:700;font-size:19px;
+    color:var(--legend);
+    background:linear-gradient(180deg,var(--key-hi),var(--key-lo));
+    box-shadow:0 5px 0 var(--key-side),0 9px 18px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.8);
+    transform:rotate(-3deg);
+  }
+  .badge.red{color:#8c3a28}
+  .badge.amber{color:#8a5f1e}
+  .sec-head h2{font-size:clamp(22px,4vw,27px);line-height:1.4;font-weight:800}
+  .sec-head .en{
+    display:block;font-family:var(--mono);font-size:11.5px;
+    letter-spacing:.22em;color:var(--faint);margin-top:4px;font-weight:400;
+  }
+  .sec p{margin:15px 0}
+  .sec .note{font-size:14px;color:var(--dim)}
+
+  .story{
+    margin:22px 0;padding:16px 20px;
+    background:var(--panel);border:1px solid var(--line);
+    border-left:3px solid var(--amber);border-radius:0 12px 12px 0;
+  }
+  .story .tag{
+    font-family:var(--mono);font-size:11px;letter-spacing:.2em;
+    color:var(--amber);margin-bottom:6px;
+  }
+  .story p{margin:6px 0;font-size:15.5px}
+
+  /* bars */
+  .bars{margin:24px 0;padding:18px 20px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+  .bars .bt{font-family:var(--mono);font-size:12px;color:var(--faint);letter-spacing:.12em;margin-bottom:14px}
+  .bar-row{display:flex;align-items:center;gap:12px;margin:10px 0}
+  .bar-lab{flex:0 0 92px;font-family:var(--mono);font-size:13px;color:var(--dim)}
+  .bar-track{flex:1;height:16px;background:#171310;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+  .bar-fill{height:100%;border-radius:8px;background:linear-gradient(90deg,#8a5f1e,var(--amber));width:0;transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
+  .bar-fill.alt{background:linear-gradient(90deg,#3f5a2e,var(--green))}
+  .bar-val{flex:0 0 52px;font-family:var(--mono);font-size:13px;color:var(--ink)}
+  .bars .src{font-size:12px;color:var(--faint);margin-top:10px}
+
+  /* fossils table */
+  table.fossils{width:100%;border-collapse:collapse;margin:20px 0;font-size:15px}
+  .fossils th{
+    text-align:left;font-family:var(--mono);font-size:11.5px;
+    letter-spacing:.18em;color:var(--faint);font-weight:400;
+    padding:8px 10px;border-bottom:1px solid var(--line);
+  }
+  .fossils td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.75}
+  .fossils tr:last-child td{border-bottom:none}
+  .fossils .k{
+    font-family:var(--mono);font-weight:700;font-size:14px;color:var(--amber);
+    white-space:nowrap;
+  }
+  .fossils .k small{display:block;color:var(--faint);font-weight:400;font-size:11px;margin-top:2px}
+  .fossils td em{color:var(--dim);font-style:normal}
+
+  /* typing widget */
+  .typer{
+    margin:28px 0;padding:22px;
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:16px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 14px 30px rgba(0,0,0,.35);
+  }
+  .typer .tt{
+    font-family:var(--mono);font-size:11.5px;letter-spacing:.22em;color:var(--faint);
+    margin-bottom:12px;
+  }
+  .target{
+    font-family:var(--mono);font-size:19px;line-height:2;
+    white-space:pre-wrap;word-break:break-word;
+    padding:14px 16px;background:#12100b;border:1px solid var(--line);border-radius:10px;
+    min-height:76px;
+  }
+  .target .p{color:var(--faint)}
+  .target .ok{color:var(--amber2)}
+  .target .bad{color:var(--red);text-decoration:underline}
+  .typer input{
+    width:100%;margin-top:14px;padding:12px 14px;
+    background:#12100b;border:1px solid var(--line);border-radius:10px;
+    color:var(--ink);font-family:var(--mono);font-size:15px;
+  }
+  .typer input:focus{outline:none;border-color:var(--amber);box-shadow:0 0 0 3px rgba(232,163,61,.15)}
+  .tp-stats{
+    display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:14px;
+    font-family:var(--mono);font-size:13.5px;color:var(--dim);
+  }
+  .tp-stats b{color:var(--amber);font-size:17px;font-weight:700}
+  .tp-btns{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .kbtn{
+    font-family:var(--mono);font-size:13px;font-weight:700;color:var(--legend);
+    background:linear-gradient(180deg,var(--key-hi),var(--key-lo));
+    border:none;border-radius:8px;padding:9px 18px;cursor:pointer;
+    box-shadow:0 3px 0 var(--key-side),0 4px 8px rgba(0,0,0,.35);
+    transition:transform .08s,box-shadow .08s;
+  }
+  .kbtn:hover{filter:brightness(1.04)}
+  .kbtn:active{transform:translateY(3px);box-shadow:0 0 0 var(--key-side)}
+  .tp-msg{margin-top:12px;font-size:14px;color:var(--green);min-height:1.6em}
+
+  /* final enter */
+  .enter-zone{text-align:center;margin:36px 0 8px}
+  .enter-big{
+    font-family:var(--mono);font-size:20px;font-weight:700;letter-spacing:.15em;
+    color:var(--legend);
+    background:linear-gradient(180deg,var(--key-hi),var(--key-lo));
+    border:none;border-radius:14px;padding:22px 54px;cursor:pointer;
+    box-shadow:0 7px 0 var(--key-side),0 14px 28px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.8);
+    transition:transform .08s,box-shadow .08s;
+  }
+  .enter-big:active,.enter-big.down{
+    transform:translateY(5px);
+    box-shadow:0 2px 0 var(--key-side),0 4px 10px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  .enter-msg{
+    margin-top:20px;font-family:var(--mono);font-size:14px;color:var(--amber);
+    min-height:1.8em;letter-spacing:.08em;
+  }
+
+  /* footer */
+  .colophon{
+    margin:96px 0 48px;padding-top:28px;
+    border-top:1px solid var(--line);
+    font-size:13.5px;color:var(--dim);line-height:1.9;
+  }
+  .colophon .fc{
+    margin-top:14px;font-family:var(--mono);font-size:11.5px;
+    letter-spacing:.18em;color:var(--faint);
+  }
+
+  /* reveal */
+  .reveal{opacity:0;transform:translateY(18px);transition:opacity .65s ease,transform .65s ease}
+  .reveal.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){
+    .reveal{opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+
+<nav aria-label="章节导航">
+  <div class="nav-inner">
+    <span class="nav-brand">键下</span>
+    <div class="nav-chips" id="navChips">
+      <a class="chip" href="#sec-esc" data-sec="sec-esc" title="开机">ESC</a>
+      <a class="chip" href="#sec-q" data-sec="sec-q" title="布局">Q</a>
+      <a class="chip" href="#sec-shift" data-sec="sec-shift" title="化石">⇧</a>
+      <a class="chip" href="#sec-asdf" data-sec="sec-asdf" title="指法">ASDF</a>
+      <a class="chip" href="#sec-zh" data-sec="sec-zh" title="汉字">中</a>
+      <a class="chip" href="#sec-fn" data-sec="sec-fn" title="手感">Fn</a>
+      <a class="chip" href="#sec-enter" data-sec="sec-enter" title="回车">⏎</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <p class="kicker">网页工厂 · <b>NW</b> 工位 · 主题自选</p>
+  <h1>键下</h1>
+  <p class="subtitle">键盘与打字的三百年
+    <span class="en">KEYS &amp; TYPING · 1714 → NOW</span>
+  </p>
+  <p class="lede">从字杆敲击的打字机，到玻璃上的虚拟键盘——人类如何用十根手指，把话一句一句敲进机器。</p>
+
+  <div class="stats" role="list">
+    <div class="stat" role="listitem"><div class="num">300+</div><div class="lab">年，从第一份「写字机」专利到今天</div></div>
+    <div class="stat" role="listitem"><div class="num">26</div><div class="lab">只字母键，装下英语的全部家当</div></div>
+    <div class="stat" role="listitem"><div class="num">10</div><div class="lab">根手指，各管一片键区的分工</div></div>
+    <div class="stat" role="listitem"><div class="num">1</div><div class="lab">套布局，从 1870 年代沿用至今</div></div>
+  </div>
+
+  <div class="kb-demo">
+    <div class="kb-shell">
+      <div id="miniKb" aria-hidden="true"></div>
+      <noscript><p style="color:var(--dim);font-size:13px;margin-top:10px">（未启用 JavaScript：实体键盘演示不可用，正文不受影响。）</p></noscript>
+      <div class="kb-line"><span class="prompt">▸</span><span id="kbOut"></span><span class="cursor"></span></div>
+      <div class="kb-meta">
+        <span id="kbCount">已按下 0 次按键——点上面的键，或者直接用你的键盘</span>
+        <button id="kbClear" type="button">清空</button>
+      </div>
+    </div>
+  </div>
+  <p class="scroll-hint">▼ 向下滚动</p>
+</header>
+
+<main>
+
+  <section class="prose reveal">
+    <p>你大概刚刚才意识到这件事：你读这行字的方式是「划」出来的，但你写任何一句话的方式，几百年来几乎没变过——<b>敲击</b>。</p>
+    <p>键盘是人类造给机器的最亲密的接口。它不拍照、不录音、不测温，它只接受一种输入：你的手指，按下了哪一只键。</p>
+    <p>而这只接口最古怪的地方在于——它属于一台几乎已经退出历史的机器。你今天敲下的每一个键，都还是十九世纪那台打字机的遗产。</p>
+    <p>这一页讲的就是这份遗产的故事：它从哪里来，为什么长这样，谁在用它，以及——当说话都能被机器听懂之后，它还会在吗。</p>
+  </section>
+
+  <section class="timeline reveal" aria-label="大事年表">
+    <p class="tl-title">一条时间轴 · A BRIEF CHRONOLOGY</p>
+    <div class="tl-strip">
+      <div class="tl-item"><div class="yr">1714</div><div class="ev">米尔的「写字机」专利：机器替人写字的念头第一次登记在案</div></div>
+      <div class="tl-item"><div class="yr">1868</div><div class="ev">密尔沃基：肖尔斯、格利登、索尔组队开工</div></div>
+      <div class="tl-item"><div class="yr">1874</div><div class="ev">雷明顿打字机上市，第一次卖给了普通人</div></div>
+      <div class="tl-item"><div class="yr">1878</div><div class="ev">二号机带来换挡键：一套键位打出大小写</div></div>
+      <div class="tl-item"><div class="yr">1936</div><div class="ev">德沃拉克提出新布局：键盘是可以被设计的</div></div>
+      <div class="tl-item"><div class="yr">1940s</div><div class="ev">林语堂造中文打字机，试图让方块字上键</div></div>
+      <div class="tl-item"><div class="yr">1958</div><div class="ev">《汉语拼音方案》批准，「会读就会打」有了依据</div></div>
+      <div class="tl-item"><div class="yr">1983</div><div class="ev">王永民发明五笔字型：形码路线的巅峰</div></div>
+      <div class="tl-item"><div class="yr">1985</div><div class="ev">IBM Model M：一声「咔嗒」，三十年后的圣物</div></div>
+      <div class="tl-item"><div class="yr">2007</div><div class="ev">iPhone 把键盘变成一块玻璃</div></div>
+      <div class="tl-item"><div class="yr">今天</div><div class="ev">语音、预测、整句输入——打字越来越不像打字</div></div>
+    </div>
+  </section>
+
+  <!-- ESC -->
+  <section id="sec-esc" class="sec reveal">
+    <div class="sec-head">
+      <div class="badge red" aria-hidden="true">ESC</div>
+      <h2>开机：机器想替人写字<span class="en">THE WRITING MACHINE DREAM</span></h2>
+    </div>
+    <p>故事要从一份「多管闲事」的专利说起。1714 年，一位叫亨利·米尔（Henry Mill）的人在英国申请了一项专利：一台能把字「一个一个写出来」的机器。机器从未被造出来，专利也早已过期，但「让机器替人写字」这个念头，从这一刻起住了下来，一住就是三百年。</p>
+    <p>一百五十多年后，在威斯康星州的密尔沃基，三个「不务正业」的人坐到了一起：记者肖尔斯（C. Latham Sholes）、格利登（Carlos Glidden）和索尔（Samuel Soule）。他们想造一台实用的写字机。雷明顿（Remington）公司出钱、出厂房——这家做农机和枪械起家的公司，成了世界上第一批打字机工厂。</p>
+    <p>1874 年，雷明顿一号上市，售价约 125 美元。原理简单得近乎粗暴：按下键，对应的字杆抬起，把蘸了墨的色带狠狠印上纸。1878 年的二号机加装了换挡键（Shift），一套键位从此能打出大小写——这个动作的名称，你会在下一节见到它的余生。</p>
+    <div class="pull">打字机没有消灭 handwriting，它消灭的是「誊写」。<small>信件、合同、账簿第一次变得一样工整；「写字」从一门手艺，变成一种可以训练、可以计件、可以雇佣的劳动。而这一切的第一个入口，就是那排键。</small></div>
+    <p class="note">顺带一提： ESC 键是 1960 年才出现的（由计算机科学家埃弗雷特·帕尔默提议，意为 escape，「逃离」当前状态）。它出现在键盘上的时间，比打字机年轻将近一百岁——但它现在是键冒上被按得最多、也最没人依赖的一只：所有人都知道它用来「取消」，很少有人真的在乎取消了什么。</p>
+  </section>
+
+  <!-- Q -->
+  <section id="sec-q" class="sec reveal">
+    <div class="sec-head">
+      <div class="badge" aria-hidden="true">Q</div>
+      <h2>布局：QWERTY 与它的竞争者们<span class="en">WHY THESE LETTERS, IN THIS ORDER</span></h2>
+    </div>
+    <p>现在看你键盘的第一排：Q W E R T Y——名字就这么来的。但「为什么是这六个字母打头」，是一个讲了近一百年、也没完全讲清的故事。</p>
+
+    <div class="story">
+      <p class="tag">流传最广的说法</p>
+      <p>早期打字机的字杆是纯机械的，两个相邻字母打得太快，字杆会在半空撞在一起、卡住。于是肖尔斯把常用字母对拆远，打字员被迫放慢手速，卡纸就少了。——这个解释听着无懈可击，但历史学者一直在打问号：存世的图纸和信件，并不能完全证实这个动机。</p>
+    </div>
+
+    <p>可以肯定的是另一件事：雷明顿把这套布局标准化了，然后，就再也没换过。经济学家保罗·大卫（Paul David）在 1985 年把这件事做成了著名案例——当成千上万的打字员已经练熟了 QWERTY、当成千上万块键盘已经按它生产，任何「更好」的新布局都要面对一笔巨大的转换成本。<b>标准不是被批准的，是被锁住的。</b>没有哪个委员会颁布过 QWERTY；它是协调的产物，是路径依赖的活标本。</p>
+
+    <p>挑战者一直有。1936 年，教育家德沃拉克（August Dvorak）设计了一套新布局：把最常用的字母放在中排（home row），让手指少移动、双手轮流干活。他的团队宣称，中排能承载约七成的英文文本。德沃拉克没有赢——但它证明了一件更重要的事：<b>键盘布局是可以被设计的</b>，QWERTY 不是物理规律，只是历史惯性。</p>
+
+    <div class="bars" aria-label="中排字母承载率对比（示意）">
+      <p class="bt">HOME ROW 承载率 · 示意对比</p>
+      <div class="bar-row">
+        <span class="bar-lab">Dvorak</span>
+        <div class="bar-track"><div class="bar-fill alt" data-w="70"></div></div>
+        <span class="bar-val">~70%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-lab">QWERTY</span>
+        <div class="bar-track"><div class="bar-fill" data-w="33"></div></div>
+        <span class="bar-val">~1/3</span>
+      </div>
+      <p class="src">数字为德沃拉克一方宣称的量级，仅作示意；不同语料统计会有出入。</p>
+    </div>
+
+    <p>同一套字母，不同的国家还换过别的排法：法国把 Q 和 A、Z 和 W 对调，成了 AZERTY；德国成了 QWERTZ；俄国人干脆用同样的键位敲出自己的字母表（第一排是 й ц у к е н……）。键位是通用的，灵魂是本地的。</p>
+    <p>今天仍有一小群人坚持用德沃拉克或它的后来者（比如 Colemak），但绝大多数人用的还是 1870 年代定下的那套。这不是因为它最好，而是因为「换」这件事，永远比「用」贵。</p>
+
+    <div class="typer" id="typer">
+      <p class="tt">试手 · TYPE ALONG —— 下面这句英文包含全部 26 个字母（所以叫「全字母句」）。敲敲看你的速度：</p>
+      <div class="target" id="tpTarget" aria-live="polite"></div>
+      <input id="tpInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="点进来看，照着敲……" aria-label="打字练习输入框">
+      <div class="tp-stats">
+        <span>速度 <b id="tpWpm">—</b> WPM</span>
+        <span>准确率 <b id="tpAcc">—</b></span>
+        <span>进度 <b id="tpProg">0%</b></span>
+      </div>
+      <div class="tp-btns">
+        <button class="kbtn" id="tpReset" type="button">重来</button>
+        <button class="kbtn" id="tpNext" type="button">换一句</button>
+      </div>
+      <p class="tp-msg" id="tpMsg" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- Shift -->
+  <section id="sec-shift" class="sec reveal">
+    <div class="sec-head">
+      <div class="badge" aria-hidden="true">⇧</div>
+      <h2>化石：键帽上的机械记忆<span class="en">EVERY KEY IS A FOSSIL</span></h2>
+    </div>
+    <p>键盘上有一半的键，名字来自它们曾经服务过的机器。把它们逐一亮相，你会得到一座微缩的机械博物馆：</p>
+
+    <table class="fossils">
+      <thead><tr><th style="width:120px">键</th><th>来历与今天</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="k">⏎ Enter<small>carriage return</small></span></td>
+          <td>来自电传机时代：字车打完一行，要<em>物理地</em>推回行首。今天它表示「确认、执行」。ASCII 里的 CR 与 LF 还活着——Windows 的文本文件至今用 <code>\r\n</code> 换行，一记 150 年前的机械动作，仍在每一台电脑里回响。</td>
+        </tr>
+        <tr>
+          <td><span class="k">Tab<small>tabulator</small></span></td>
+          <td>打字机上的「定位点」：按一下就跳到下一栏。今天用来切换焦点、缩进代码——本质还是「跳到下一个该在的位置」。</td>
+        </tr>
+        <tr>
+          <td><span class="k">⇧ Shift<small>换挡</small></span></td>
+          <td>早期打字机靠「换挡」改变字杆位置，才能在一套键上打出大写。现在你按它，只是为了打一个大写字母，或者选中两个文件。</td>
+        </tr>
+        <tr>
+          <td><span class="k">⌫ Backspace<small>退格</small></span></td>
+          <td>电传终端上「抹掉前一个字」的键。打字机上可没有退格——纸上写错，只能重写。从纸到屏幕，人类花了一百年才学会「删除」。</td>
+        </tr>
+        <tr>
+          <td><span class="k">Esc<small>escape</small></span></td>
+          <td>1960 年由埃弗雷特·帕尔默提议：逃离当前状态。从分时终端一路活到浏览器全屏，用途没变过，情绪价值与日俱增。</td>
+        </tr>
+        <tr>
+          <td><span class="k">Ctrl / Alt<small>control · alternate</small></span></td>
+          <td>来自电传与早期终端的控制信号，如今是全世界快捷键的修饰键。你按下的每一个 Ctrl+C，都是对那个终端时代的一次 salute。</td>
+        </tr>
+        <tr>
+          <td><span class="k">Space<small>空格</small></span></td>
+          <td>最初只干一件事：分隔单词。在中文输入法里，它兼职「选中第一个候选词」——一只键，两份职业，全键盘里最身兼多职的普通键。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>最著名的组合键 Ctrl+Alt+Del 出自 IBM 工程师大卫·布拉德利（David Bradley）之手，1980 年前后。他后来说，选三个键而不是一个，是因为单手很难同时按下它们——不至于被误触。这个解释的真伪至今有人争论，但组合键本身已经成了计算机文化的「重启」符号，甚至被写进了歌里。</p>
+    <div class="pull">键帽是一座微缩的机械博物馆。下一次你按下 Enter，不妨想一下：这个动作在一百多年前，是真的要把一辆字车推回行首的。</div>
+  </section>
+
+  <!-- ASDF -->
+  <section id="sec-asdf" class="sec reveal">
+    <div class="sec-head">
+      <div class="badge" aria-hidden="true">ASDF</div>
+      <h2>指法：打字间里的女性<span class="en">THE HOME ROW &amp; THE Typing POOL</span></h2>
+    </div>
+    <p>最早用打字机的人，是一个键一个键「戳」出来的——像戳琴键一样，眼睛在键盘和原稿之间来回跳，效率有限，腕痛不止。二十世纪初，「盲打」（touch typing）推广开来：十指分工，各管一片键区，中排（A S D F · J K L ;）是home row，手指 resting 的地方；眼睛只看书和屏幕，不看键。</p>
+    <p>这套技能改变了性别分工。十九世纪末到二十世纪中叶，打字是少数向职业女性敞开、且报酬不错的白领技能：打字间（typing pool）里坐满了打字员，她们是办公室的枢纽——信件、备忘录、档案，都经她们的手变成铅字。「打字女郎」（typewriter girl）成了那个年代广告和电影里的常客：新女性、职业、独立。打字机是她们最早的职业伙伴，键盘是她们最早的办公桌。</p>
+    <p>后来的故事你知道了：个人电脑和文字处理软件把「打字」从职业变成了义务。每个会敲键盘的人，都曾是（或将是）打字员。那个职业消失了，但它定下的规矩留了下来：十指、盲打、中排——今天学校教指法，教的还是一百多年前那套手势。</p>
+    <div class="pull">打字曾经是一门职业，后来变成了一种基础设施。<small>没有谁规定你必须会盲打，但整栋办公楼的默契默认你会。</small></div>
+  </section>
+
+  <!-- 中 -->
+  <section id="sec-zh" class="sec reveal">
+    <div class="sec-head">
+      <div class="badge amber" aria-hidden="true">中</div>
+      <h2>汉字：四千年文字与二十六只键<span class="en">CHINESE MEETS QWERTY</span></h2>
+    </div>
+    <p>对汉字来说，键盘曾被判过「死刑」。英语二十六个字母，一套键位就装下了；汉字成千上万，怎么塞进几十只键里？从清末到民国，「中文打字机」的尝试数不胜数——字盘越做越大，效率越来越低，始终没能流行起来。问题不在于键不够，而在于「字」太多。</p>
+    <p>最著名的一次尝试来自林语堂。1940 年代，他发明「快输法」，试图把汉字编码进一套键位，还真的造出了中文打字机，跑到美国去演示。机器没有普及，但思路留了下来：<b>汉字上键，靠的不是把字搬上去，而是把「字的某种编码」搬上去。</b></p>
+    <p>编码的路有两条。一条走「音」：1958 年《汉语拼音方案》批准，拼音输入法从此有了标准依据——会读就会打。另一条走「形」：1983 年，王永民发明五笔字型，把汉字拆成横、竖、撇、捺、折五种笔画，按字根拼形编码。五笔快得像代码，1990 年代一度是专业录入员的首选；「五笔和拼音谁更快」的争论，至今没有停过。</p>
+    <p>再后来，输入法越来越「聪明」：词库、云输入、联想、整句预测——你敲的拼音还没打完，候选词已经排好队。手机先是用九宫格 T9 对付二十六个字母；2007 年 iPhone 把键盘变成一块玻璃；2010 年代，滑动输入、语音输入先后登场。打字这件事，越来越不像「打字」了。</p>
+    <div class="pull">有意思的是结局：键盘没有打败汉字——恰恰相反，输入法教会了二十六只键说中文。<small>方块字没有为键位让路，是键位学会了说方块字的话。</small></div>
+  </section>
+
+  <!-- Fn -->
+  <section id="sec-fn" class="sec reveal">
+    <div class="sec-head">
+      <div class="badge" aria-hidden="true">Fn</div>
+      <h2>手感：从「咔嗒」到「麻雀音」<span class="en">THE SOUND OF TYPING</span></h2>
+    </div>
+    <p>键盘不只是通道，它还有性格。性格一半来自手感，一半来自声音。</p>
+    <p>1985 年，IBM 推出 Model M 键盘，用的是「柱式弹簧」（buckling spring）结构：按键到底时「咔嗒」一声，干脆利落，像踩碎什么东西。三十年过去，它仍是爱好者心里的圣物，二手市场价格坚挺——一把四十多年前的键盘，打字体验至今被奉为标杆。</p>
+    <p>德国樱桃（Cherry）公司 1980 年代推出的 MX 系列轴体，成了此后几十年机械键盘的「字母表」：红轴直上直下、轻；茶轴带轻微段落感；青轴「咔嗒」最响。颜色成了黑话，「换轴」成了玩家的日常仪式。</p>
+    <p>2010 年代，机械键盘大规模复兴：客制化外壳、收藏级键帽、团购、声音品鉴。有人在键盘声里听出「麻将音」「麻雀音」，有人把打字录音做成 ASMR 电台；与此同时，笔记本的剪刀脚键盘、办公室里的「安静键帽」之争，又是另一个故事——<b>声音是快感，也是打扰。</b>一只键的手感史，半部都是这两种声音的拉锯。</p>
+    <div class="pull">手感这件小事，其实是人机关系的大事：一只好的键盘会让你忘记它在手里，只记得话已经说完了。</div>
+  </section>
+
+  <!-- Enter -->
+  <section id="sec-enter" class="sec reveal">
+    <div class="sec-head">
+      <div class="badge amber" aria-hidden="true">⏎</div>
+      <h2>回车：说完，发送<span class="en">THE LAST KEY</span></h2>
+    </div>
+    <p>2007 年之后，键盘换了形态：它变平了，住进了口袋，看不见摸不着，却无处不在。手指从十指变成拇指，「敲」变成了「点」。2010 年代末，连「点」都开始省了：语音识别足够好，AI 能接着你的半句话往下写。输入的粒度从「字」变成了「意思」——你说，机器猜，你确认。</p>
+    <p>那键盘会消失吗？大概不会。它只是退后了一步，像计算尺退后一步变成计算器那样：你不再需要知道每一个键，但你仍然需要「输入」这件事本身。ATM、车机、智能手表、电梯按键、工厂面板……人类和机器之间，总得有一个「按下去」的动作。</p>
+    <p>键盘是人类造过的最民主的机器：它不问你是谁、来自哪里、说什么腔调的话——它只等你按。每一次对话的开头，都是一只键被按下；每一次对话的结尾，都是一声回车。</p>
+
+    <div class="enter-zone">
+      <button class="enter-big" id="enterBig" type="button">⏎ ENTER</button>
+      <p class="enter-msg" id="enterMsg" aria-live="polite">按下去试试。这一页的最后一件事，就是让你再按一次回车。</p>
+    </div>
+  </section>
+
+  <footer class="colophon reveal">
+    <p><b>说明</b>：本页由公开史料与通识性资料编成。个别细节（如 QWERTY 排布的确切动机、部分型号年份、德沃拉克的承载率宣称）在文中已作存疑或示意处理；「中排承载率」图为量级示意，非精确测量。所有交互均为本地脚本，无外部依赖、无网络请求。</p>
+    <p class="fc">网页工厂 · NW 工位 · 键下：键盘与打字的三百年 · 2026-12-28 · 单文件 index.html</p>
+  </footer>
+
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- mini keyboard ---------- */
+  var ROWS = [
+    "QWERTYUIOP".split(""),
+    "ASDFGHJKL".split(""),
+    "ZXCVBNM,.".split(""),
+    ["SPACE"]
+  ];
+  var kb = document.getElementById("miniKb");
+  var kbOut = document.getElementById("kbOut");
+  var kbCount = document.getElementById("kbCount");
+  var presses = 0;
+  var out = "";
+
+  ROWS.forEach(function(row){
+    var r = document.createElement("div");
+    r.className = "kb-row";
+    row.forEach(function(ch){
+      var k = document.createElement("div");
+      k.className = "mk" + (ch === "SPACE" ? " wide" : "");
+      k.textContent = ch === "SPACE" ? "S P A C E" : ch;
+      k.dataset.key = ch;
+      r.appendChild(k);
+    });
+    kb.appendChild(r);
+  });
+
+  function pressKey(ch){
+    var el = kb.querySelector('.mk[data-key="' + ch + '"]');
+    if (!el) return false;
+    el.classList.add("down");
+    setTimeout(function(){ el.classList.remove("down"); }, 140);
+    out += (ch === "SPACE" ? " " : ch);
+    if (out.length > 64) out = out.slice(-64);
+    kbOut.textContent = out;
+    presses++;
+    kbCount.textContent = "已按下 " + presses + " 次按键";
+    return true;
+  }
+
+  kb.addEventListener("click", function(e){
+    var k = e.target.closest(".mk");
+    if (k) pressKey(k.dataset.key);
+  });
+
+  document.getElementById("kbClear").addEventListener("click", function(){
+    out = ""; presses = 0;
+    kbOut.textContent = "";
+    kbCount.textContent = "已按下 0 次按键";
+  });
+
+  /* the whole page listens to your physical keyboard */
+  document.addEventListener("keydown", function(e){
+    var t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var ch;
+    if (e.key === " ") ch = "SPACE";
+    else if (e.key.length === 1) ch = e.key.toUpperCase();
+    else return;
+    if (pressKey(ch) && e.key === " ") e.preventDefault();
+  });
+
+  /* ---------- typing test ---------- */
+  var PANGRAMS = [
+    "the quick brown fox jumps over the lazy dog",
+    "pack my box with five dozen liquor jugs",
+    "how vexingly quick daft zebras jump"
+  ];
+  var pi = 0, target = "", start = 0, keystrokes = 0, finished = false;
+  var tpTarget = document.getElementById("tpTarget");
+  var tpInput = document.getElementById("tpInput");
+  var tpWpm = document.getElementById("tpWpm");
+  var tpAcc = document.getElementById("tpAcc");
+  var tpProg = document.getElementById("tpProg");
+  var tpMsg = document.getElementById("tpMsg");
+
+  function renderTarget(){
+    tpTarget.innerHTML = "";
+    for (var i = 0; i < target.length; i++){
+      var s = document.createElement("span");
+      s.className = "p";
+      s.textContent = target[i];
+      tpTarget.appendChild(s);
+    }
+  }
+
+  function updateStats(){
+    var v = tpInput.value;
+    var spans = tpTarget.children;
+    var correct = 0;
+    for (var i = 0; i < v.length && i < target.length; i++){
+      var ok = v[i] === target[i];
+      if (spans[i]) spans[i].className = ok ? "ok" : "bad";
+      if (ok) correct++;
+    }
+    for (var j = v.length; j < target.length; j++){
+      if (spans[j]) spans[j].className = "p";
+    }
+    var mins = start ? (performance.now() - start) / 60000 : 0;
+    var wpm = (mins > 0.002 && correct > 0) ? Math.round((correct / 5) / mins) : 0;
+    tpWpm.textContent = start ? wpm : "—";
+    tpAcc.textContent = (keystrokes > 0) ? Math.round(100 * correct / keystrokes) + "%" : "—";
+    tpProg.textContent = Math.round(100 * Math.min(v.length, target.length) / target.length) + "%";
+    if (!finished && v === target){
+      finished = true;
+      tpMsg.textContent = "完成！" + wpm + " WPM · 准确率 " + tpAcc.textContent + " —— 点「换一句」再来。";
+    }
+  }
+
+  function load(){
+    target = PANGRAMS[pi];
+    tpInput.value = "";
+    start = 0; keystrokes = 0; finished = false;
+    tpMsg.textContent = "";
+    tpWpm.textContent = "—"; tpAcc.textContent = "—"; tpProg.textContent = "0%";
+    renderTarget();
+  }
+
+  tpInput.addEventListener("keydown", function(e){
+    if (e.key.length === 1 || e.key === "Backspace") keystrokes++;
+  });
+  tpInput.addEventListener("input", function(){
+    if (!start && tpInput.value.length) start = performance.now();
+    updateStats();
+  });
+  document.getElementById("tpReset").addEventListener("click", function(){ load(); tpInput.focus(); });
+  document.getElementById("tpNext").addEventListener("click", function(){
+    pi = (pi + 1) % PANGRAMS.length;
+    load(); tpInput.focus();
+  });
+  load();
+  setInterval(function(){ if (start && !finished) updateStats(); }, 400);
+
+  /* ---------- bars animate on reveal ---------- */
+  var barsAnimated = false;
+  function animateBars(){
+    if (barsAnimated) return;
+    barsAnimated = true;
+    document.querySelectorAll(".bar-fill").forEach(function(b){
+      b.style.width = b.dataset.w + "%";
+    });
+  }
+
+  /* ---------- reveal on scroll ---------- */
+  var revealIO = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting){
+        en.target.classList.add("in");
+        if (en.target.querySelector && en.target.querySelector(".bar-fill")) animateBars();
+        revealIO.unobserve(en.target);
+      }
+    });
+  }, { threshold: 0.06 });
+  document.querySelectorAll(".reveal").forEach(function(el){ revealIO.observe(el); });
+
+  /* ---------- nav active state ---------- */
+  var chips = {};
+  document.querySelectorAll("#navChips .chip").forEach(function(c){ chips[c.dataset.sec] = c; });
+  var secIO = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting){
+        Object.keys(chips).forEach(function(k){ chips[k].classList.remove("active"); });
+        var c = chips[en.target.id];
+        if (c) c.classList.add("active");
+      }
+    });
+  }, { rootMargin: "-35% 0px -55% 0px" });
+  document.querySelectorAll("main section[id]").forEach(function(s){ secIO.observe(s); });
+
+  /* ---------- final enter ---------- */
+  var enterMsgs = [
+    "已发送 · 世界收到了你的回车。",
+    "再按一次也没关系——世界还在听。",
+    "第三声了。每声回车都是一次「我说完了，该你说」。",
+    "好，收手。去把这句话真的敲给一个人听吧。"
+  ];
+  var enterN = 0;
+  var enterBig = document.getElementById("enterBig");
+  var enterMsg = document.getElementById("enterMsg");
+  enterBig.addEventListener("click", function(){
+    enterBig.classList.add("down");
+    setTimeout(function(){ enterBig.classList.remove("down"); }, 160);
+    enterMsg.textContent = enterMsgs[Math.min(enterN, enterMsgs.length - 1)];
+    enterN++;
+  });
+})();
+</script>
+</body>
+</html>

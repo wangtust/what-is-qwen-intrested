@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="越荡越高——秋千的物理学与诗意：从寒食清明到宋词闺阁，从半仙之戏到参数共振。一块踏板上的三千年。">
+<title>越荡越高 · 秋千的物理学与诗意</title>
+<style>
+  :root{
+    --paper:#f6f3e8;
+    --paper-2:#fdfaf1;
+    --ink:#2e2b23;
+    --ink-soft:#6a6455;
+    --green:#4d7c3f;
+    --green-deep:#37592c;
+    --peach:#d97b66;
+    --pink:#cf6f8d;
+    --sky:#e3edf1;
+    --line:#ddd6c4;
+    --wood:#b3855c;
+    --rope:#7a6248;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html{ scroll-behavior:smooth; }
+  body{
+    font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+    background:var(--paper);
+    color:var(--ink);
+    line-height:2;
+    font-size:17px;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  /* subtle paper grain */
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    pointer-events:none;
+    background-image:radial-gradient(rgba(60,50,30,.05) 1px, transparent 1px);
+    background-size:26px 26px;
+    z-index:0;
+  }
+  ::selection{ background:rgba(77,124,63,.25); }
+
+  .wrap{ position:relative; z-index:1; }
+
+  /* ---------------- HERO ---------------- */
+  .hero{
+    min-height:100vh;
+    min-height:100svh;
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    text-align:center;
+    padding:64px 24px 48px;
+    background:linear-gradient(180deg, var(--sky) 0%, rgba(227,237,241,0) 46%), var(--paper);
+    position:relative;
+  }
+  .glow{
+    position:absolute; top:-140px; left:50%; transform:translateX(-50%);
+    width:640px; height:420px; border-radius:50%;
+    background:radial-gradient(closest-side, rgba(255,236,190,.55), rgba(255,236,190,0));
+    pointer-events:none;
+  }
+  .kicker{
+    font-size:.82rem; letter-spacing:.42em; text-indent:.42em;
+    color:var(--green); margin-bottom:22px; font-weight:600;
+  }
+  h1{
+    font-size:clamp(3rem, 9vw, 5.4rem);
+    font-weight:900; letter-spacing:.06em; line-height:1.15;
+    margin-bottom:14px;
+  }
+  h1 .hl{ color:var(--green); position:relative; }
+  .subtitle{
+    font-size:clamp(1.05rem, 2.6vw, 1.35rem);
+    color:var(--ink-soft); letter-spacing:.14em; margin-bottom:26px;
+  }
+  .lead{
+    max-width:34rem; color:var(--ink-soft);
+    font-size:1.02rem; margin-bottom:8px;
+  }
+  .swing-stage{ margin-top:18px; display:flex; flex-direction:column; align-items:center; gap:14px; }
+  .swing-wrap{ cursor:pointer; line-height:0; border-radius:18px; transition:transform .2s ease; }
+  .swing-wrap:active{ transform:scale(.985); }
+  .swing-svg{ width:min(300px, 78vw); height:auto; }
+  .swing-frame line{ stroke:#93a08b; stroke-width:6; stroke-linecap:round; }
+  .rope{ stroke:var(--rope); stroke-width:3.4; stroke-linecap:round; }
+  .board{ stroke:var(--wood); stroke-width:9; stroke-linecap:round; }
+  .figure line, .figure path{ stroke:#33302a; stroke-linecap:round; fill:none; }
+  .figure .body{ stroke-width:9; }
+  .figure .arm{ stroke-width:5; }
+  .figure .leg{ stroke-width:6; }
+  .figure circle{ fill:#33302a; }
+
+  .pump{ display:flex; flex-direction:column; align-items:center; gap:10px; margin-top:4px; }
+  .btn{
+    font-family:inherit; font-size:1.05rem; letter-spacing:.2em; text-indent:.2em;
+    color:#fff; background:var(--green);
+    border:none; border-radius:999px; padding:13px 40px;
+    cursor:pointer; box-shadow:0 6px 18px rgba(77,124,63,.35);
+    transition:transform .15s ease, background .2s ease, box-shadow .2s ease;
+  }
+  .btn:hover{ background:var(--green-deep); transform:translateY(-2px); box-shadow:0 10px 22px rgba(77,124,63,.4); }
+  .btn:active{ transform:translateY(1px) scale(.98); }
+  .meter{
+    width:220px; height:8px; border-radius:99px;
+    background:rgba(60,50,30,.12); overflow:hidden;
+  }
+  .meter-fill{
+    height:100%; width:26%; border-radius:99px;
+    background:linear-gradient(90deg, var(--peach), var(--green));
+    transition:width .25s ease;
+  }
+  .swing-status{ font-size:.92rem; color:var(--ink-soft); min-height:1.8em; letter-spacing:.05em; }
+  .hint{ font-size:.8rem; color:#a09a89; letter-spacing:.1em; }
+  .scroll-hint{
+    margin-top:34px; font-size:.82rem; letter-spacing:.3em; text-indent:.3em;
+    color:#a09a89; animation:bob 2.4s ease-in-out infinite;
+  }
+  @keyframes bob{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(7px);} }
+
+  /* ---------------- SECTIONS ---------------- */
+  main{ max-width:760px; margin:0 auto; padding:20px 24px 40px; }
+  .section{ padding:64px 0 30px; }
+  .sec-head{ display:flex; align-items:flex-start; gap:20px; margin-bottom:30px; }
+  .sec-no{
+    flex:0 0 auto; font-size:2.2rem; line-height:1; font-weight:900;
+    color:var(--peach); opacity:.9; margin-top:6px;
+    font-family:"Noto Serif SC",serif;
+  }
+  .sec-kicker{
+    font-size:.8rem; letter-spacing:.4em; text-indent:.05em;
+    color:var(--green); font-weight:600; margin-bottom:6px;
+  }
+  .sec-head h2{
+    font-size:clamp(1.7rem, 4.4vw, 2.4rem); font-weight:800; letter-spacing:.04em;
+    line-height:1.3;
+  }
+  .section p{ margin-bottom:1.4em; color:#454135; }
+  .section p b{ color:var(--green-deep); }
+  .section p .em{ color:var(--peach); font-weight:700; }
+
+  .pull{
+    margin:34px 0; padding:6px 0 6px 26px;
+    border-left:4px solid var(--peach);
+    font-size:1.25rem; line-height:1.9; color:var(--ink);
+    font-weight:600;
+  }
+  .pull .attr{ display:block; margin-top:10px; font-size:.9rem; color:var(--ink-soft); font-weight:400; }
+
+  .aside{
+    margin:26px 0; padding:18px 22px;
+    background:rgba(77,124,63,.08);
+    border-radius:14px;
+    font-size:.95rem; color:var(--ink-soft);
+    border:1px dashed rgba(77,124,63,.35);
+  }
+  .aside b{ color:var(--green-deep); }
+
+  /* vertical poetry */
+  .poem-panel{
+    margin:38px auto; padding:40px 30px;
+    background:var(--paper-2);
+    border:1px solid var(--line);
+    border-radius:6px;
+    box-shadow:0 12px 30px rgba(60,50,30,.08);
+    display:flex; justify-content:center;
+    position:relative;
+  }
+  .poem-panel::before{
+    content:"秋"; position:absolute; right:18px; bottom:12px;
+    font-size:2.4rem; color:rgba(207,111,141,.18); font-weight:900;
+  }
+  .pv-text{
+    writing-mode:vertical-rl;
+    height:min(52vh, 360px);
+    font-size:1.18rem; line-height:2.35; letter-spacing:.28em;
+    color:var(--ink);
+  }
+  .pv-cap{
+    text-align:center; margin-top:14px;
+    font-size:.9rem; color:var(--ink-soft); letter-spacing:.2em;
+  }
+
+  /* physics diagram */
+  .diagram-box{
+    margin:30px 0; padding:22px 16px 10px;
+    background:var(--paper-2); border:1px solid var(--line); border-radius:16px;
+  }
+  .diagram{ width:100%; height:auto; display:block; }
+  .diagram .arc{ fill:none; stroke:#c9c2ae; stroke-width:2; stroke-dasharray:5 7; }
+  .diagram .rope-side{ stroke:#c2bba7; stroke-width:2.4; }
+  .diagram .rope-mid{ stroke:var(--green); stroke-width:3.4; }
+  .diagram .pivot{ fill:var(--ink-soft); }
+  .diagram .bob-side{ fill:#c2bba7; }
+  .diagram .bob-mid{ fill:var(--green); }
+  .diagram text{ font-family:inherit; }
+  .diagram .anno{ font-size:13px; fill:var(--ink-soft); }
+  .diagram .anno-strong{ font-size:13px; fill:var(--green-deep); font-weight:700; }
+  .diagram-cap{ text-align:center; font-size:.85rem; color:var(--ink-soft); padding:10px 8px 12px; }
+
+  /* divider */
+  .divider{ display:flex; justify-content:center; padding:8px 0; color:#c3bda9; }
+  .divider svg line{ stroke:currentColor; stroke-width:3; stroke-linecap:round; }
+  .divider svg circle{ fill:currentColor; }
+
+  /* coda */
+  .final-line{
+    text-align:center; font-size:clamp(1.5rem, 4vw, 2.1rem);
+    font-weight:800; color:var(--green-deep); letter-spacing:.12em;
+    margin:44px 0 10px;
+  }
+  .back-top{ display:block; text-align:center; margin:26px 0 8px; }
+  .back-top a{
+    color:var(--peach); text-decoration:none; letter-spacing:.14em; font-size:.95rem;
+    border-bottom:1px dashed rgba(217,123,102,.6); padding-bottom:3px;
+    transition:opacity .2s;
+  }
+  .back-top a:hover{ opacity:.7; }
+
+  footer{
+    max-width:760px; margin:0 auto; padding:40px 24px 70px;
+    border-top:1px solid var(--line);
+    color:#a09a89; font-size:.85rem; line-height:2;
+  }
+  footer p{ margin-bottom:6px; }
+
+  /* reveal on scroll */
+  .reveal{ opacity:0; transform:translateY(24px); transition:opacity .7s ease, transform .7s ease; }
+  .reveal.visible{ opacity:1; transform:none; }
+
+  @media (max-width:560px){
+    body{ font-size:16px; }
+    .sec-head{ gap:14px; }
+    .sec-no{ font-size:1.8rem; }
+    .pv-text{ height:min(46vh, 300px); font-size:1.05rem; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    .reveal{ opacity:1 !important; transform:none !important; transition:none !important; }
+    .scroll-hint{ animation:none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ================= HERO ================= -->
+  <header class="hero" id="top">
+    <div class="glow" aria-hidden="true"></div>
+    <p class="kicker reveal">一项古老游戏的物理学与诗意</p>
+    <h1 class="reveal">越<span class="hl">荡</span>越高</h1>
+    <p class="subtitle reveal">秋千 —— 一块踏板上的三千年</p>
+    <p class="lead reveal">两根绳子，一块木板，和离开地面的一瞬。秋千也许是人类最古老的游戏之一：它连着寒食清明的雨、宋词里的女子与笑声，也连着一个漂亮的物理学术语——<b>参数共振</b>。蹬一下，帮它荡起来。</p>
+
+    <div class="swing-stage reveal">
+      <div class="swing-wrap" id="swingWrap" title="点一下，帮秋千蹬腿">
+        <svg class="swing-svg" viewBox="0 0 260 250" role="img" aria-label="一个正在荡的秋千，上面坐着一个蹬腿的人">
+          <g class="swing-frame">
+            <line x1="35" y1="26" x2="225" y2="26"></line>
+            <line x1="55" y1="26" x2="28" y2="232"></line>
+            <line x1="205" y1="26" x2="232" y2="232"></line>
+          </g>
+          <g id="swingGroup" transform="rotate(0 130 26)">
+            <line class="rope" x1="124" y1="26" x2="104" y2="166"></line>
+            <line class="rope" x1="136" y1="26" x2="156" y2="166"></line>
+            <line class="board" x1="96" y1="170" x2="164" y2="170"></line>
+            <g class="figure">
+              <circle cx="130" cy="112" r="10"></circle>
+              <line class="body" x1="130" y1="122" x2="130" y2="162"></line>
+              <line class="arm" x1="130" y1="130" x2="105" y2="164"></line>
+              <line class="arm" x1="130" y1="130" x2="155" y2="164"></line>
+              <path class="leg" d="M130 160 Q152 166 164 180"></path>
+              <path class="leg" d="M130 160 Q148 174 156 190"></path>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="pump">
+        <button class="btn" id="pumpBtn" type="button">蹬 一 下</button>
+        <div class="meter" aria-hidden="true"><div class="meter-fill" id="meterFill"></div></div>
+        <p class="swing-status" id="swingStatus">荡起来了，找到节奏。</p>
+        <p class="hint">点秋千或按按钮，每一次蹬腿都注入一点能量</p>
+      </div>
+    </div>
+
+    <div class="scroll-hint reveal">向下滑动 ↓</div>
+  </header>
+
+  <main>
+
+    <!-- ================= 起源 ================= -->
+    <section class="section" id="origin">
+      <div class="sec-head reveal">
+        <div class="sec-no">壹</div>
+        <div>
+          <p class="sec-kicker">起 源</p>
+          <h2>一块木板的诞生</h2>
+        </div>
+      </div>
+      <p class="reveal">秋千的起源已难确考。流传较广的说法是，它来自北方山地民族，最初与跳跃、训练甚至祭祀有关，后来才传入中原，走进宫廷与村野。确切的只有一点：至迟在唐宋，秋千已经成为中国春天里最生动的风景——寒食、清明时节，荡秋千是上至宫阙、下至巷陌的全民游戏。</p>
+      <p class="reveal">它的构造简单得近乎原始：两根绳子，一块踏板。可正是这块踏板，让人第一次尝到<span class="em">"离开地面"</span>的滋味——以及，如何单凭自己，越荡越高。</p>
+    </section>
+
+    <div class="divider" aria-hidden="true">
+      <svg viewBox="0 0 120 46" width="86" height="33">
+        <line x1="14" y1="6" x2="106" y2="6"></line>
+        <line x1="60" y1="6" x2="60" y2="26"></line>
+        <circle cx="60" cy="32" r="5"></circle>
+      </svg>
+    </div>
+
+    <!-- ================= 唐宋 ================= -->
+    <section class="section" id="tang">
+      <div class="sec-head reveal">
+        <div class="sec-no">贰</div>
+        <div>
+          <p class="sec-kicker">风 流</p>
+          <h2>"半仙之戏"</h2>
+        </div>
+      </div>
+      <p class="reveal">唐代宫廷给秋千起了一个仙气十足的名字——<b>"半仙之戏"</b>。每逢寒食，宫中垂下秋千绳，宫女们荡向高空，衣袂翻飞，仿佛离神仙更近了一步。到了宋代，寒食荡秋千更盛，秋千架成了春天里年复一年的风景。</p>
+      <p class="reveal">对古代的女子来说，秋千还是难得的、能够自由奔跑跳跃的户外活动。荡起来的那一刻，裙裾飞扬、笑声脆响，是整个春天里最肆意的瞬间。也因此，秋千频繁地出现在诗词里——它几乎就是春天的代名词。</p>
+    </section>
+
+    <div class="divider" aria-hidden="true">
+      <svg viewBox="0 0 120 46" width="86" height="33">
+        <line x1="14" y1="6" x2="106" y2="6"></line>
+        <line x1="60" y1="6" x2="60" y2="26"></line>
+        <circle cx="60" cy="32" r="5"></circle>
+      </svg>
+    </div>
+
+    <!-- ================= 诗词 ================= -->
+    <section class="section" id="poetry">
+      <div class="sec-head reveal">
+        <div class="sec-no">叁</div>
+        <div>
+          <p class="sec-kicker">词 里</p>
+          <h2>诗词里的秋千</h2>
+        </div>
+      </div>
+      <p class="reveal">在宋词里，秋千总是和寒食、清明、桃花、笑闹纠缠在一起。最著名的一记，是苏轼墙里墙外的错过——</p>
+      <blockquote class="pull reveal">
+        "墙里秋千墙外道。墙外行人，墙里佳人笑。"
+        <span class="attr">—— 苏轼《蝶恋花·春景》</span>
+      </blockquote>
+      <p class="reveal">而少女荡完秋千的那一瞬，被李清照写成了千古名篇。竖着读，更像那座秋千架本身：</p>
+      <div class="reveal">
+        <div class="poem-panel">
+          <div class="pv-text">蹴罢秋千，起来慵整纤纤手。露浓花瘦，薄汗轻衣透。见客入来，袜刬金钗溜。和羞走，倚门回首，却把青梅嗅。</div>
+        </div>
+        <p class="pv-cap">李清照《点绛唇》</p>
+      </div>
+      <p class="reveal">一个"蹴罢秋千"，把少女荡完秋千的慵懒、微汗与娇羞，全写活了。秋千在这里不只是游戏，更是青春本身的一次轻轻腾跃。</p>
+    </section>
+
+    <div class="divider" aria-hidden="true">
+      <svg viewBox="0 0 120 46" width="86" height="33">
+        <line x1="14" y1="6" x2="106" y2="6"></line>
+        <line x1="60" y1="6" x2="60" y2="26"></line>
+        <circle cx="60" cy="32" r="5"></circle>
+      </svg>
+    </div>
+
+    <!-- ================= 物理 ================= -->
+    <section class="section" id="physics">
+      <div class="sec-head reveal">
+        <div class="sec-no">肆</div>
+        <div>
+          <p class="sec-kicker">格 物</p>
+          <h2>为什么越荡越高</h2>
+        </div>
+      </div>
+      <p class="reveal">秋千是一个单摆。想荡得更高，就得不断给它"加能量"，去抵消空气阻力和支架摩擦。可问题是：人坐在板上，<b>拉绳子是内力</b>，没法凭臂力把自己荡高。窍门在于——用身体改变摆的"等效摆长"与重心，并在<b>恰当的时机</b>做功。</p>
+      <p class="reveal">经典动作是这样的：每次经过最低点，猛地蹬腿、起身，把重心抬高；一到两侧最高点，再收腿、下蹲。在最低点，绳子张力最大（既要托住你，又要提供向心力），此刻抬高重心做的功最多；在最高点下蹲，则尽量少做负功。这样一圈下来，净赚一点能量，摆幅便一点点变大。</p>
+
+      <div class="diagram-box reveal">
+        <svg class="diagram" viewBox="0 0 420 224" role="img" aria-label="秋千摆动示意图：最低点蹬腿起身做功最多，最高点收腿下蹲少做负功">
+          <path class="arc" d="M118 138 Q210 202 302 138"></path>
+          <line class="rope-side" x1="210" y1="22" x2="118" y2="138"></line>
+          <line class="rope-side" x1="210" y1="22" x2="302" y2="138"></line>
+          <line class="rope-mid" x1="210" y1="22" x2="210" y2="170"></line>
+          <circle class="pivot" cx="210" cy="22" r="4.5"></circle>
+          <circle class="bob-side" cx="118" cy="138" r="5"></circle>
+          <circle class="bob-side" cx="302" cy="138" r="5"></circle>
+          <circle class="bob-mid" cx="210" cy="170" r="7"></circle>
+          <text class="anno-strong" x="210" y="204" text-anchor="middle">最低点 · 蹬腿起身 ↑ 做功最多</text>
+        </svg>
+        <p class="diagram-cap">在最低点蹬腿起身（做功最多），在最高点收腿下蹲（少做负功）——泵动频率恰为摆动频率的两倍，这正是参数共振。</p>
+      </div>
+
+      <p class="reveal">这在物理学里叫<b>参数共振</b>（parametric resonance）：通过周期性地改变系统的参数，在正确的频率上向系统泵入能量。有趣的是，人每次经过最低点蹬一次腿，泵动频率恰好是摆动频率的两倍——正中参数共振的要害。婴儿车里"自己蹬蹬腿就荡高了"的宝宝，懂的道理和它一模一样。</p>
+      <p class="aside reveal"><b>一个题外话：</b>荡到最低点时，你会觉得最"重"——那一刻绳子的拉力等于重力加上向心力。所以最考验一架秋千的，也从来是最低点。</p>
+    </section>
+
+    <div class="divider" aria-hidden="true">
+      <svg viewBox="0 0 120 46" width="86" height="33">
+        <line x1="14" y1="6" x2="106" y2="6"></line>
+        <line x1="60" y1="6" x2="60" y2="26"></line>
+        <circle cx="60" cy="32" r="5"></circle>
+      </svg>
+    </div>
+
+    <!-- ================= 世界 ================= -->
+    <section class="section" id="world">
+      <div class="sec-head reveal">
+        <div class="sec-no">伍</div>
+        <div>
+          <p class="sec-kicker">四 海</p>
+          <h2>秋千与世界</h2>
+        </div>
+      </div>
+      <p class="reveal">秋千不是中国的专利。朝鲜族的妇女荡秋千是流传久远的传统游戏，节日里比谁荡得又高又美；在远西，洛可可画家弗拉戈纳尔的名画《秋千》（1767 年），把荡秋千画成了春天与暧昧的同义词。从东亚到欧洲，一块踏板上的快乐惊人地一致。</p>
+      <p class="reveal">今天，秋千大多落在公园和游乐场，成了孩子的专利。但它也偶尔以别的姿态回来：马戏与杂技里的高空秋千、极限运动的几十米飞跃……形状没变，变的只是离地的高度。</p>
+    </section>
+
+    <div class="divider" aria-hidden="true">
+      <svg viewBox="0 0 120 46" width="86" height="33">
+        <line x1="14" y1="6" x2="106" y2="6"></line>
+        <line x1="60" y1="6" x2="60" y2="26"></line>
+        <circle cx="60" cy="32" r="5"></circle>
+      </svg>
+    </div>
+
+    <!-- ================= 尾声 ================= -->
+    <section class="section" id="coda">
+      <div class="sec-head reveal">
+        <div class="sec-no">陆</div>
+        <div>
+          <p class="sec-kicker">回 落</p>
+          <h2>节奏</h2>
+        </div>
+      </div>
+      <p class="reveal">秋千是一种"离开地面"的隐喻：暂时脱离日常，体验升高与回落、失重与着地。它教给我们的，也许恰恰是节奏——在最低点蓄力，在最高点停留一瞬，然后再次落下、再次荡起。</p>
+      <p class="reveal">生活也像荡秋千：有起有落，有快有慢。要紧的不是停在最高处，而是保持节奏、记得蹬腿。所以——</p>
+      <p class="final-line reveal">蹬一下，再荡起来。</p>
+      <div class="back-top reveal"><a href="#top" id="backTop">回到秋千，再蹬一下 ↑</a></div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>网页工厂 · 工位 KY · 2026-12-28 · 主题已登记于 TOPICS.md</p>
+    <p>诗词出自苏轼《蝶恋花·春景》与李清照《点绛唇》；《秋千》为弗拉戈纳尔 1767 年所作。本页秋千为手绘 SVG——物理公式是真的，诗意也是真的，只有摆幅，取决于你蹬了几下。</p>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- 顶部秋千交互 ---------- */
+  var group = document.getElementById('swingGroup');
+  var statusEl = document.getElementById('swingStatus');
+  var meterFill = document.getElementById('meterFill');
+  var wrap = document.getElementById('swingWrap');
+  var btn = document.getElementById('pumpBtn');
+
+  var MAX_AMP = 60, KICK = 6, MIN_AMP = 2.5;
+  var amp = 16, phase = 0;
+  var omega = Math.PI;          // 弧度/秒 → 周期约 2 秒
+  var last = null;
+
+  function render(angle){
+    if(group) group.setAttribute('transform', 'rotate(' + angle.toFixed(2) + ' 130 26)');
+  }
+  function statusFor(a){
+    if(a < 6)  return '秋千快停了——帮它蹬一下。';
+    if(a < 18) return '荡起来了，找到节奏。';
+    if(a < 35) return '越荡越高！';
+    if(a < 50) return '再高一点——这正是"半仙之戏"。';
+    return '要碰到天了！';
+  }
+  function updateUI(){
+    if(statusEl) statusEl.textContent = statusFor(amp);
+    if(meterFill) meterFill.style.width = Math.min(100, amp / MAX_AMP * 100) + '%';
+  }
+  function pump(){
+    amp = Math.min(amp + KICK, MAX_AMP);
+    updateUI();
+  }
+
+  if(reduced){
+    render(14); updateUI();
+    function staticPump(){ amp = Math.min(amp + KICK, MAX_AMP); render(amp * 0.5); updateUI(); }
+    if(btn) btn.addEventListener('click', staticPump);
+    if(wrap) wrap.addEventListener('click', staticPump);
+  } else {
+    function frame(now){
+      if(last === null) last = now;
+      var dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      phase += omega * dt;
+      amp *= Math.exp(-0.12 * dt);      // 摩擦：不蹬就慢慢衰减
+      if(amp < MIN_AMP) amp = MIN_AMP;
+      render(amp * Math.sin(phase));
+      updateUI();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    if(btn) btn.addEventListener('click', pump);
+    if(wrap) wrap.addEventListener('click', pump);
+  }
+
+  /* ---------- 回到顶部 ---------- */
+  var backTop = document.getElementById('backTop');
+  if(backTop){
+    backTop.addEventListener('click', function(e){
+      e.preventDefault();
+      window.scrollTo({ top:0, behavior: reduced ? 'auto' : 'smooth' });
+    });
+  }
+
+  /* ---------- 滚动显现 ---------- */
+  var revealEls = document.querySelectorAll('.reveal');
+  if(reduced || !('IntersectionObserver' in window)){
+    for(var i=0;i<revealEls.length;i++) revealEls[i].classList.add('visible');
+  } else {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){ en.target.classList.add('visible'); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.12 });
+    for(var j=0;j<revealEls.length;j++) io.observe(revealEls[j]);
+  }
+})();
+</script>
+</body>
+</html>

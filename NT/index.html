@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>土壤里的犁 · 蚯蚓</title>
+<meta name="description" content="一种没有眼睛的动物，如何一口一口把地球表面翻新——从「冬至初候，蚯蚓结」到达尔文的最后一本书。">
+<style>
+  :root{
+    --p: 0; /* 滚动深度 0~1，由 JS 驱动 */
+    --paper: #f1e7d2;
+    --paper-dim: #cdbfa4;
+    --ink: #2c2117;
+    --worm: #c96f5a;
+    --worm-deep: #9c4a38;
+    --moss: #8a9a5b;
+    --gold: #d9a441;
+    --serif: "Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun",Georgia,serif;
+    --sans: "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{
+    font-family: var(--sans);
+    color: var(--paper);
+    background: linear-gradient(180deg,
+      #4a3620 0%, #33230f 18%, #241708 42%, #170f06 68%, #0c0702 100%);
+    background-attachment: fixed;
+    line-height: 1.9;
+    overflow-x: hidden;
+  }
+  /* 越往深处越暗的遮罩 */
+  #soilDark{
+    position: fixed; inset: 0; pointer-events: none; z-index: 1;
+    background: radial-gradient(120% 90% at 50% 0%, transparent 40%, rgba(0,0,0,.55) 100%);
+    opacity: calc(var(--p) * .9);
+  }
+  main{ position: relative; z-index: 2; }
+
+  ::selection{ background: var(--worm-deep); color: var(--paper); }
+
+  /* ============ 左侧深度标尺 ============ */
+  #gauge{
+    position: fixed; left: 30px; top: 50%; transform: translateY(-50%);
+    height: 58vh; width: 56px; z-index: 5;
+    display: flex; flex-direction: column; align-items: center;
+    font-size: 11px; color: var(--paper-dim);
+  }
+  #gauge .track{
+    position: relative; flex: 1; width: 2px;
+    background: linear-gradient(180deg, rgba(241,231,210,.5), rgba(241,231,210,.08));
+    border-radius: 2px;
+  }
+  #gauge .tick{
+    position: absolute; left: -5px; width: 12px; height: 1px;
+    background: rgba(241,231,210,.35);
+  }
+  #gauge .tick span{
+    position: absolute; left: 16px; top: -8px; white-space: nowrap;
+    font-size: 10px; color: rgba(241,231,210,.4); letter-spacing: .05em;
+  }
+  #gaugeWorm{
+    position: absolute; left: 50%; top: 0%;
+    width: 14px; height: 8px; transform: translate(-50%,-50%);
+    background: var(--worm); border-radius: 50% 40% 45% 55%;
+    box-shadow: 0 0 10px rgba(201,111,90,.6);
+    transition: top .15s linear;
+  }
+  #gaugeWorm::after{
+    content:""; position:absolute; right:-8px; top:2px;
+    width:9px; height:4px; background: var(--worm);
+    border-radius: 50%; opacity:.7;
+  }
+  #gaugeLabel{
+    margin-top: 12px; writing-mode: horizontal-tb;
+    font-family: var(--serif); letter-spacing: .1em;
+    color: var(--gold); white-space: nowrap;
+  }
+  #gaugeTitle{
+    margin-bottom: 12px; writing-mode: vertical-rl; letter-spacing: .5em;
+    color: rgba(241,231,210,.45); font-size: 10px;
+  }
+  @media (max-width: 960px){ #gauge{ display:none; } }
+
+  /* ============ 封面 ============ */
+  header.hero{
+    position: relative; min-height: 100vh;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    text-align: center; padding: 8vh 24px 12vh; overflow: hidden;
+  }
+  #heroCanvas{ position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hero-inner{ position: relative; z-index: 2; max-width: 860px; }
+  .kicker{
+    font-size: 13px; letter-spacing: .55em; text-indent: .55em;
+    color: var(--moss); margin-bottom: 3.2vh; text-transform: uppercase;
+  }
+  h1.title{
+    font-family: var(--serif); font-weight: 700;
+    font-size: clamp(3.2rem, 10vw, 7rem);
+    letter-spacing: .12em; text-indent: .12em;
+    color: var(--paper);
+    text-shadow: 0 4px 30px rgba(0,0,0,.6);
+    line-height: 1.25;
+  }
+  .hero-sub{
+    margin-top: 3.4vh; font-family: var(--serif);
+    font-size: clamp(1rem, 2.4vw, 1.35rem);
+    color: var(--paper-dim); letter-spacing: .18em;
+  }
+  .hero-quote{
+    margin-top: 6vh; font-size: 14px; color: rgba(241,231,210,.55);
+    letter-spacing: .1em;
+  }
+  .hero-quote b{ color: var(--worm); font-weight: 600; }
+  .scroll-hint{
+    position: absolute; bottom: 4vh; left: 50%; transform: translateX(-50%);
+    z-index: 2; font-size: 12px; letter-spacing: .4em; text-indent: .4em;
+    color: rgba(241,231,210,.5);
+    animation: bob 2.6s ease-in-out infinite;
+  }
+  .scroll-hint::after{
+    content:""; display:block; width:1px; height:34px; margin:10px auto 0;
+    background: linear-gradient(180deg, var(--worm), transparent);
+  }
+  @keyframes bob{ 0%,100%{ transform: translate(-50%,0);} 50%{ transform: translate(-50%,8px);} }
+
+  /* ============ 正文分节 ============ */
+  section.chapter{
+    position: relative;
+    max-width: 720px; margin: 0 auto;
+    padding: 16vh 26px 10vh;
+  }
+  .layer-head{ margin-bottom: 5.5vh; position: relative; }
+  .depth-tag{
+    display: inline-block;
+    font-size: 11px; letter-spacing: .35em; text-indent: .35em;
+    color: var(--worm); border: 1px solid rgba(201,111,90,.4);
+    padding: 5px 14px 5px 16px; border-radius: 99px;
+    margin-bottom: 18px;
+    background: rgba(201,111,90,.06);
+  }
+  h2.layer-title{
+    font-family: var(--serif); font-weight: 700;
+    font-size: clamp(1.7rem, 4.6vw, 2.5rem);
+    letter-spacing: .08em; line-height: 1.5;
+  }
+  .layer-num{
+    position: absolute; right: -10px; top: -46px;
+    font-family: var(--serif); font-size: clamp(7rem, 18vw, 11rem);
+    color: rgba(241,231,210,.05); line-height: 1; user-select: none; z-index: -1;
+  }
+  p{ margin-bottom: 1.4em; font-size: 16.5px; color: rgba(241,231,210,.92); }
+  p.dim{ color: var(--paper-dim); font-size: 15px; }
+  strong{ color: var(--gold); font-weight: 600; }
+  em.worm{ font-style: normal; color: var(--worm); }
+
+  .pull{
+    margin: 5vh 0; padding: 4px 0 4px 26px;
+    border-left: 3px solid var(--worm);
+    font-family: var(--serif); font-size: clamp(1.1rem, 2.6vw, 1.4rem);
+    line-height: 2; color: var(--paper); letter-spacing: .04em;
+  }
+  .pull small{ display:block; margin-top: 12px; font-size: 13px; color: var(--paper-dim); font-family: var(--sans); }
+
+  /* 蚯蚓形分隔线 */
+  .squiggle{ display:block; margin: 7vh auto 0; opacity:.55; }
+
+  /* ============ 数据卡片 ============ */
+  .stat-grid{
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+    margin: 5vh 0;
+  }
+  @media (max-width: 620px){ .stat-grid{ grid-template-columns: 1fr; } }
+  .stat{
+    background: rgba(241,231,210,.045);
+    border: 1px solid rgba(241,231,210,.1);
+    border-radius: 10px; padding: 22px 22px 18px;
+    transition: border-color .3s, transform .3s;
+  }
+  .stat:hover{ border-color: rgba(201,111,90,.5); transform: translateY(-3px); }
+  .stat .num{
+    font-family: var(--serif); font-size: clamp(1.9rem, 4.5vw, 2.6rem);
+    color: var(--gold); line-height: 1.3; letter-spacing: .02em;
+  }
+  .stat .num small{ font-size: .5em; color: var(--paper-dim); letter-spacing: .1em; }
+  .stat .lab{ margin-top: 8px; font-size: 13.5px; color: var(--paper-dim); line-height: 1.8; }
+
+  /* ============ 翻牌问答 ============ */
+  .flip-grid{
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+    margin: 5vh 0; perspective: 1200px;
+  }
+  @media (max-width: 620px){ .flip-grid{ grid-template-columns: 1fr; } }
+  .flip-card{
+    position: relative; height: 230px; cursor: pointer;
+    background: none; border: none; padding: 0;
+    font-family: inherit; color: inherit; text-align: left;
+  }
+  .flip-inner{
+    position: absolute; inset: 0;
+    transform-style: preserve-3d; transition: transform .7s cubic-bezier(.2,.7,.3,1);
+  }
+  .flip-card.flipped .flip-inner{ transform: rotateY(180deg); }
+  .flip-face{
+    position: absolute; inset: 0; backface-visibility: hidden;
+    border-radius: 10px; padding: 22px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .flip-front{
+    background: rgba(241,231,210,.05);
+    border: 1px solid rgba(241,231,210,.14);
+  }
+  .flip-front .q{
+    font-family: var(--serif); font-size: 17px; line-height: 1.9; letter-spacing: .03em;
+  }
+  .flip-front .tap{ font-size: 12px; color: var(--paper-dim); letter-spacing: .2em; }
+  .flip-back{
+    transform: rotateY(180deg);
+    background: linear-gradient(160deg, rgba(156,74,56,.28), rgba(156,74,56,.12));
+    border: 1px solid rgba(201,111,90,.5);
+    font-size: 13.5px; line-height: 1.9;
+  }
+  .flip-back .verdict{
+    font-family: var(--serif); font-size: 20px; letter-spacing: .15em; margin-bottom: 8px;
+  }
+  .verdict.true{ color: var(--moss); }
+  .verdict.false{ color: var(--worm); }
+  .verdict.maybe{ color: var(--gold); }
+  .flip-back .why{ color: rgba(241,231,210,.88); }
+
+  /* ============ 埋硬币模拟 ============ */
+  .sim{
+    margin: 6vh 0; border: 1px solid rgba(241,231,210,.14);
+    border-radius: 12px; overflow: hidden;
+    background: rgba(0,0,0,.25);
+  }
+  .sim-stage{
+    position: relative; height: 340px; overflow: hidden;
+    background:
+      linear-gradient(180deg,
+        #6b5333 0px, #6b5333 6px,
+        #57402a 6px, #57402a 40px,
+        #46331f 40px, #46331f 110px,
+        #382818 110px, #382818 200px,
+        #2a1d10 200px, #2a1d10 340px);
+  }
+  .sim-stage .grass{
+    position:absolute; top:0; left:0; right:0; height:6px;
+    background: repeating-linear-gradient(90deg, var(--moss) 0 3px, transparent 3px 9px);
+    opacity:.8;
+  }
+  .sim-stage .speck{ position:absolute; border-radius:50%; background: rgba(241,231,210,.12); }
+  #coin{
+    position: absolute; left: 50%; top: 10px;
+    width: 46px; height: 46px;
+    transform: translate(-50%, 0);
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,.5));
+    will-change: transform;
+  }
+  .sim-readout{
+    position: absolute; right: 14px; top: 12px;
+    font-family: var(--serif); font-size: 13px; letter-spacing: .08em;
+    color: var(--gold); text-align: right; line-height: 1.8;
+    text-shadow: 0 1px 4px rgba(0,0,0,.8);
+  }
+  .sim-controls{
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    padding: 16px 18px; background: rgba(241,231,210,.04);
+    border-top: 1px solid rgba(241,231,210,.1);
+  }
+  .btn{
+    font-family: var(--sans); font-size: 13.5px; letter-spacing: .12em;
+    color: var(--paper); background: rgba(201,111,90,.16);
+    border: 1px solid rgba(201,111,90,.5);
+    padding: 8px 18px; border-radius: 99px; cursor: pointer;
+    transition: background .25s, transform .15s;
+  }
+  .btn:hover:not(:disabled){ background: rgba(201,111,90,.35); }
+  .btn:active:not(:disabled){ transform: scale(.96); }
+  .btn:disabled{ opacity: .35; cursor: default; }
+  .btn.ghost{ background: none; border-color: rgba(241,231,210,.25); color: var(--paper-dim); }
+  .sim-note{ flex-basis: 100%; font-size: 12px; color: var(--paper-dim); line-height: 1.8; }
+
+  /* ============ 食量计算器 ============ */
+  .calc{
+    margin: 6vh 0; padding: 26px 26px 22px;
+    border: 1px solid rgba(241,231,210,.14); border-radius: 12px;
+    background: rgba(241,231,210,.035);
+  }
+  .calc h3{
+    font-family: var(--serif); font-size: 18px; letter-spacing: .1em;
+    color: var(--paper); margin-bottom: 18px;
+  }
+  .calc label{ font-size: 13.5px; color: var(--paper-dim); letter-spacing: .05em; }
+  .calc input[type=range]{
+    width: 100%; margin: 14px 0 20px; accent-color: var(--worm);
+  }
+  .calc-out{
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+  }
+  @media (max-width: 620px){ .calc-out{ grid-template-columns: 1fr; } }
+  .calc-out .cell{
+    background: rgba(0,0,0,.25); border-radius: 8px; padding: 14px 16px;
+  }
+  .calc-out .v{ font-family: var(--serif); font-size: 24px; color: var(--gold); }
+  .calc-out .k{ font-size: 12px; color: var(--paper-dim); margin-top: 4px; letter-spacing: .06em; }
+  .calc .foot{ margin-top: 16px; font-size: 12px; color: var(--paper-dim); }
+
+  /* ============ 时间线 ============ */
+  .timeline{ margin: 5vh 0; border-left: 1px solid rgba(241,231,210,.2); padding-left: 26px; }
+  .timeline .tl-item{ position: relative; padding-bottom: 30px; }
+  .timeline .tl-item:last-child{ padding-bottom: 0; }
+  .timeline .tl-item::before{
+    content:""; position: absolute; left: -31px; top: 10px;
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--worm); box-shadow: 0 0 8px rgba(201,111,90,.5);
+  }
+  .timeline .tl-year{
+    font-family: var(--serif); font-size: 15px; color: var(--gold);
+    letter-spacing: .1em; margin-bottom: 4px;
+  }
+  .timeline .tl-text{ font-size: 14.5px; color: rgba(241,231,210,.85); line-height: 1.9; }
+
+  /* ============ 延伸阅读 ============ */
+  .further{
+    display: grid; grid-template-columns: repeat(2,1fr); gap: 14px; margin: 5vh 0;
+  }
+  @media (max-width: 620px){ .further{ grid-template-columns: 1fr; } }
+  .further .f-card{
+    border: 1px dashed rgba(241,231,210,.22); border-radius: 10px;
+    padding: 18px 20px; font-size: 13.5px; color: var(--paper-dim); line-height: 1.9;
+  }
+  .further .f-card b{ color: var(--paper); font-weight: 600; display:block; margin-bottom: 4px; font-family: var(--serif); letter-spacing: .06em; }
+
+  /* ============ 页脚 ============ */
+  footer{
+    position: relative; z-index: 2;
+    max-width: 720px; margin: 0 auto; padding: 8vh 26px 12vh;
+    text-align: center; font-size: 12.5px; color: rgba(241,231,210,.4);
+    letter-spacing: .12em; line-height: 2.2;
+  }
+  footer .fin{
+    font-family: var(--serif); font-size: 15px; color: var(--paper-dim);
+    letter-spacing: .3em; margin-bottom: 2vh;
+  }
+
+  /* ============ 浮现动画 ============ */
+  .rev{ opacity: 0; transform: translateY(26px); transition: opacity .9s ease, transform .9s ease; }
+  .rev.in{ opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior: auto; }
+    .rev{ opacity: 1; transform: none; transition: none; }
+    .scroll-hint{ animation: none; }
+    #gaugeWorm{ transition: none; }
+  }
+</style>
+<noscript><style>.rev{opacity:1;transform:none}</style></noscript>
+</head>
+<body>
+
+<div id="soilDark"></div>
+
+<!-- 深度标尺 -->
+<aside id="gauge" aria-hidden="true">
+  <div id="gaugeTitle">深度</div>
+  <div class="track" id="gaugeTrack">
+    <div id="gaugeWorm"></div>
+  </div>
+  <div id="gaugeLabel">地表</div>
+</aside>
+
+<main>
+
+<!-- ================= 封面 ================= -->
+<header class="hero">
+  <canvas id="heroCanvas"></canvas>
+  <div class="hero-inner">
+    <div class="kicker">网页工厂 · 工位 NT · 主题外的一铲土</div>
+    <h1 class="title">土壤里的犁</h1>
+    <div class="hero-sub">无脚之犁，土壤的胃：一种没有眼睛的动物，如何把地球表面翻新一遍</div>
+    <div class="hero-quote">「冬至初候，<b>蚯蚓结</b>。」——古人把这种虫写进历法，已经两千多年。</div>
+  </div>
+  <div class="scroll-hint">向下，就是向下挖</div>
+</header>
+
+<!-- ================= 壹 · 序 ================= -->
+<section class="chapter" id="c1">
+  <div class="layer-head rev">
+    <span class="depth-tag">深度 · 约 5 厘米 · 腐殖层</span>
+    <h2 class="layer-title">壹 · 你踩过的，正是它们翻过的</h2>
+    <div class="layer-num">壹</div>
+  </div>
+  <p class="rev">现在走进一块荒芜的草地，随便挖一铲，你多半会挖到蚯蚓。它们没有眼睛，没有骨头，没有名字被认真念过——但达尔文在自家草坪上数出过<strong>每英亩数万条</strong>；它们每天吃掉约<strong>自身体重一半</strong>的土壤，一年复一年，把地表的落叶、碎骨、甚至硬币，一口一口运到下面去。</p>
+  <p class="rev">我们踩在上面，几乎从没低头看过它们。这一页想做的，就是替你把头低下来，往下挖九十厘米，看看这条没有眼睛的虫，怎样一点点翻新了人类脚下的世界。</p>
+  <div class="pull rev">
+    在达尔文看来，蚯蚓不只是虫，而是地表最勤劳的「地质学家」：它们吃土、排土、打通气道，把岩石碎屑和落叶搅成腐殖质——没有它们，地球表层的土壤会完全是另一个样子。
+    <small>—— 大意出自达尔文 1881 年出版的最后一部著作《腐殖土的形成》</small>
+  </div>
+  <svg class="squiggle rev" width="180" height="16" viewBox="0 0 180 16" fill="none" aria-hidden="true">
+    <path d="M2 8 Q 12 2, 22 8 T 42 8 T 62 8 T 82 8 T 102 8 T 122 8 T 142 8 T 162 8 T 178 8" stroke="#c96f5a" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>
+</section>
+
+<!-- ================= 贰 · 蚯蚓是谁 ================= -->
+<section class="chapter" id="c2">
+  <div class="layer-head rev">
+    <span class="depth-tag">深度 · 约 15 厘米 · 根须层</span>
+    <h2 class="layer-title">贰 · 蚯蚓是谁：一节一节的身体，五套「心」</h2>
+    <div class="layer-num">贰</div>
+  </div>
+  <p class="rev">先认识一下这位主角。以欧洲最常见的<em class="worm">正蚯蚓</em>（学名 <i>Lumbricus terrestris</i>）为例：身体由上百个体节串成，靠皮肤上细小的<strong>刚毛</strong>抓住土壁一伸一缩地挪动；没有眼睛，但皮肤里布满感光细胞，分得清昼与夜；不用肺呼吸，<strong>直接靠湿润的皮肤吃氧气</strong>——所以它必须保持潮湿，也是雨后常常爬到路面上的原因之一。</p>
+  <p class="rev">身体里更有意思：它有<strong>五对搏动的「心脏」</strong>（解剖学上叫主动脉弓），藏在身体前段，一收一缩地把血泵向全身。它是<strong>雌雄同体</strong>，却也要找另一个个体交换精卵，各自把卵裹进一个柠檬状的小「茧」里。至于脑子——咽周围一小团神经节而已，后面拖着一条串珠似的神经索，够用了。</p>
+  <p class="rev">它的名字也不少：中药里叫<strong>「地龙」</strong>，民间叫「曲鳝」；全世界已描述的蚯蚓约数千种，实际数目可能远不止此。从热带雨林到耕地，除了极端严寒和干旱，几乎到处都有它们的踪迹。</p>
+
+  <h3 class="rev" style="font-family:var(--serif);font-size:18px;letter-spacing:.1em;margin-top:6vh;">翻一翻，验一验（点卡片翻面）</h3>
+  <div class="flip-grid">
+    <button class="flip-card rev" aria-pressed="false">
+      <div class="flip-inner">
+        <div class="flip-face flip-front">
+          <div class="q">把蚯蚓切成两段，会变成两条蚯蚓。</div>
+          <div class="tap">点按翻面 ▸</div>
+        </div>
+        <div class="flip-face flip-back">
+          <div class="verdict false">多半不是</div>
+          <div class="why">一刀下去，往往两截都活不成：再生很难，切口还容易感染。只有少数种类、恰好在合适的位置断，前段才可能长出后半截。「切蚯蚓」在西方还被认为不吉利——因为有人真这么干过，蚯蚓死了。</div>
+        </div>
+      </div>
+    </button>
+    <button class="flip-card rev" aria-pressed="false">
+      <div class="flip-inner">
+        <div class="flip-face flip-front">
+          <div class="q">大雨过后蚯蚓钻出地面，是因为怕被淹死。</div>
+          <div class="tap">点按翻面 ▸</div>
+        </div>
+        <div class="flip-face flip-back">
+          <div class="verdict maybe">尚无定论</div>
+          <div class="why">蚯蚓能在积水里活一阵子，「怕淹」只是假说之一。另有说法：雨点震动像鼹鼠挖洞，它们以为天敌来了，赶紧搬家；或者潮湿地面让移动更省力。真相如何，科学家也还在吵。</div>
+        </div>
+      </div>
+    </button>
+    <button class="flip-card rev" aria-pressed="false">
+      <div class="flip-inner">
+        <div class="flip-face flip-front">
+          <div class="q">蚯蚓有五个心脏。</div>
+          <div class="tap">点按翻面 ▸</div>
+        </div>
+        <div class="flip-face flip-back">
+          <div class="verdict true">真的</div>
+          <div class="why">身体前段有五对搏动的血管弓（主动脉弓），功能类似心脏，把血液压向全身。数目不多，但够它一辈子在土里奔波。</div>
+        </div>
+      </div>
+    </button>
+    <button class="flip-card rev" aria-pressed="false">
+      <div class="flip-inner">
+        <div class="flip-face flip-front">
+          <div class="q">蚯蚓是昆虫。</div>
+          <div class="tap">点按翻面 ▸</div>
+        </div>
+        <div class="flip-face flip-back">
+          <div class="verdict false">不是</div>
+          <div class="why">蚯蚓是环节动物，跟水蛭、沙蚕是近亲——没有腿、没有触角、没有翅膀，既不是鱼也不是虫。昆虫是六条腿的；蚯蚓一身几百条「腿」，那是刚毛，一条也不算数。</div>
+        </div>
+      </div>
+    </button>
+  </div>
+  <svg class="squiggle rev" width="180" height="16" viewBox="0 0 180 16" fill="none" aria-hidden="true">
+    <path d="M2 8 Q 12 2, 22 8 T 42 8 T 62 8 T 82 8 T 102 8 T 122 8 T 142 8 T 162 8 T 178 8" stroke="#8a9a5b" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>
+</section>
+
+<!-- ================= 叁 · 工程师 ================= -->
+<section class="chapter" id="c3">
+  <div class="layer-head rev">
+    <span class="depth-tag">深度 · 约 30 厘米 · 蚯蚓最忙的深度</span>
+    <h2 class="layer-title">叁 · 工程师：让数字自己说话</h2>
+    <div class="layer-num">叁</div>
+  </div>
+  <p class="rev">蚯蚓的功劳很难被看见，因为它的工地就在脚底下。达尔文花了几十年记录它们：在一英亩（约四千平方米）地里，蚯蚓的数目常以<strong>万</strong>计；它们每年搬动、吞咽、排出的土壤，按他的估计达到<strong>十吨上下</strong>——比许多耕作措施翻得都深、都匀。它们吃掉落叶，把嚼碎的残骸和黏土混成<em class="worm">蚯蚓粪</em>：一种团粒结构极好、有效养分数倍于周围土壤的「有机肥」，至今还是园丁眼中的黑金。</p>
+
+  <div class="stat-grid">
+    <div class="stat rev">
+      <div class="num">50,000<small> 条 / 英亩</small></div>
+      <div class="lab">达尔文在自家草坪与花园里反复计数得到的量级——一块看着「干净」的草地，地下是个拥挤的社会。</div>
+    </div>
+    <div class="stat rev">
+      <div class="num">½<small> 倍体重 / 天</small></div>
+      <div class="lab">一条蚯蚓每天吞下的泥土约等于自身体重的一半。一年下来，它把「半个自己」的地球吃进又排出。</div>
+    </div>
+    <div class="stat rev">
+      <div class="num">~10<small> 吨 / 英亩 / 年</small></div>
+      <div class="lab">达尔文估算的年土壤搬运量级。雨水冲刷岩石、磨利山谷，蚯蚓在表土做的事与此同级。</div>
+    </div>
+    <div class="stat rev">
+      <div class="num">数倍</div>
+      <div class="lab">蚯蚓粪中有效氮、磷等养分相对周围土壤的浓缩倍数——这是「蚯蚓堆肥」两千年后依然流行的理由。</div>
+    </div>
+  </div>
+
+  <div class="sim rev" id="simCoin">
+    <div class="sim-stage" id="simStage">
+      <div class="grass"></div>
+      <svg id="coin" viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <radialGradient id="coinGold" cx="38%" cy="34%" r="75%">
+            <stop offset="0%" stop-color="#f0cf7e"/>
+            <stop offset="55%" stop-color="#d9a441"/>
+            <stop offset="100%" stop-color="#9a6b22"/>
+          </radialGradient>
+        </defs>
+        <circle cx="32" cy="32" r="29" fill="url(#coinGold)" stroke="#7c5a1e" stroke-width="2"/>
+        <rect x="25" y="25" width="14" height="14" rx="1.5" fill="#170f06" stroke="#7c5a1e" stroke-width="1.5"/>
+        <path d="M12 22 a 22 22 0 0 1 8 -8" stroke="#f6e3ae" stroke-width="2" fill="none" opacity=".7" stroke-linecap="round"/>
+      </svg>
+      <div class="sim-readout" id="simReadout">
+        埋下 0 年<br>深度 0 厘米
+      </div>
+    </div>
+    <div class="sim-controls">
+      <button class="btn" id="btnBury">埋下一枚铜钱</button>
+      <button class="btn" id="btn10" disabled>快进 10 年</button>
+      <button class="btn" id="btn50" disabled>快进 50 年</button>
+      <button class="btn" id="btn100" disabled>快进 100 年</button>
+      <button class="btn ghost" id="btnReset">重新埋</button>
+      <div class="sim-note">达尔文做过同款实验：把硬币埋进草坪，多年后再挖，发现它们已经被蚯蚓一点一点「拉」进土里。真实下沉速度因土质、蚯蚓种群而异（每十年几毫米到几厘米不等），这里取示意值：每年约 0.3 厘米。</div>
+    </div>
+  </div>
+
+  <div class="calc rev">
+    <h3>食量计算器：一条蚯蚓一年吃多少土？</h3>
+    <label for="wormWeight">假设一条蚯蚓重 <strong id="wLabel">0.5</strong> 克（拖动滑块）</label>
+    <input type="range" id="wormWeight" min="0.1" max="3" step="0.1" value="0.5">
+    <div class="calc-out">
+      <div class="cell"><div class="v" id="outDaily">0.25 克</div><div class="k">它每天吃掉的土</div></div>
+      <div class="cell"><div class="v" id="outYearly">91 克</div><div class="k">一条蚯蚓一年吃掉的土</div></div>
+      <div class="cell"><div class="v" id="outAcre">4.6 吨</div><div class="k">按每英亩 5 万条算，全英亩一年搬动的土</div></div>
+    </div>
+    <div class="foot">算法：每天吃掉体重的一半 × 365 天。达尔文的估算更高（十吨级），因为大粒度土壤、黏粒与有机质的账更复杂——这里只给你一个可以亲手拖的数量级。</div>
+  </div>
+
+  <p class="rev dim">顺便一提：蚯蚓也有天敌。鸟在雨后翻捡路面，鼹鼠在地下追着它们跑——一只鼹鼠一个夏天能吃掉以公斤计的蚯蚓。挖得最深、吃得最多、被吃也最多的，都是它们。</p>
+  <svg class="squiggle rev" width="180" height="16" viewBox="0 0 180 16" fill="none" aria-hidden="true">
+    <path d="M2 8 Q 12 2, 22 8 T 42 8 T 62 8 T 82 8 T 102 8 T 122 8 T 142 8 T 162 8 T 178 8" stroke="#c96f5a" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>
+</section>
+
+<!-- ================= 肆 · 中国人早就在看 ================= -->
+<section class="chapter" id="c4">
+  <div class="layer-head rev">
+    <span class="depth-tag">深度 · 约 45 厘米 · 老土层</span>
+    <h2 class="layer-title">肆 · 中国人早就在盯着它看</h2>
+    <div class="layer-num">肆</div>
+  </div>
+  <p class="rev">蚯蚓不是被达尔文「发现」的。早在战国至秦汉成型的<strong>七十二候</strong>体系里，它就占了一席：<strong>冬至初候，蚯蚓结</strong>。古人观察到这种虫冬天把身体蜷缩成一团，夏天又舒展开来，于是把它的蜷与伸写进了历法——一只虫的体态，成了天地之气的刻度。同一种观察，也写在别处：老农说「有蚯蚓的土才是活土」，牛粪里翻出的蚯蚓是鸡最好的高蛋白饲料，钓者则把它唤作「神饵」。</p>
+  <p class="rev">到了明代，李时珍在《本草纲目》里给它立了传：药名<strong>「地龙」</strong>，入虫部，功在清热息风、通络、平喘、利尿。今天中医院里的地龙散、地龙注射液，原料还是它。从物候到药典到鱼塘边，蚯蚓在中国人的经验世界里从来没有缺席——缺席的只是把它当作「工程师」来系统看待的那一步，那一步由一个英国人补上了。</p>
+
+  <div class="timeline rev">
+    <div class="tl-item">
+      <div class="tl-year">战国 — 秦汉</div>
+      <div class="tl-text">七十二候成型，「冬至初候，蚯蚓结」把蚯蚓写进历法；它成为节气体系里少数以虫态记时的成员。</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">16 世纪</div>
+      <div class="tl-text">李时珍《本草纲目》收录「地龙」，列虫部，定为清热、通络、平喘、利尿之药。</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">1881 年</div>
+      <div class="tl-text">达尔文出版《腐殖土的形成——兼论蚯蚓的习性》，一部关于脚下泥土的专著。</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">20 世纪后期</div>
+      <div class="tl-text">生态学家在北美森林确认：引入的欧洲蚯蚓正在吃光落叶层，成为外来种入侵的经典案例（详见下一章）。</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">今天</div>
+      <div class="tl-text">蚯蚓堆肥（vermicomposting）复兴，城市里立起「蚯蚓塔」；土壤健康运动把蚯蚓重新放回舞台中央。</div>
+    </div>
+  </div>
+  <svg class="squiggle rev" width="180" height="16" viewBox="0 0 180 16" fill="none" aria-hidden="true">
+    <path d="M2 8 Q 12 2, 22 8 T 42 8 T 62 8 T 82 8 T 102 8 T 122 8 T 142 8 T 162 8 T 178 8" stroke="#8a9a5b" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>
+</section>
+
+<!-- ================= 伍 · 达尔文 ================= -->
+<section class="chapter" id="c5">
+  <div class="layer-head rev">
+    <span class="depth-tag">深度 · 约 60 厘米 · 碑石层</span>
+    <h2 class="layer-title">伍 · 达尔文的最后一本书，写的不是猴子</h2>
+    <div class="layer-num">伍</div>
+  </div>
+  <p class="rev">1881 年，69 岁的达尔文出版了生前最后一部著作：《腐殖土的形成——兼论蚯蚓的习性》（<i>The Formation of Vegetable Mould through the Action of Worms</i>）。写这本书的人，刚刚用《物种起源》改变了人类对自身位置的看法；而他在生命的最后几年，却蹲在自家花园里，一遍遍地筛泥土、数蚯蚓、埋硬币。</p>
+  <p class="rev">从 1830 年代起，他就把各种物件埋进英格兰肯特郡<strong>唐恩庄园</strong>（Down House）的草坪：硬币、贝壳、碎骨，然后等——等蚯蚓把它们一口一口吞下去、拉上来、再埋进去。他还喂给蚯蚓各种叶子，等排出的粪再来称重；他测量蚯蚓粪堆积的速度，计算它们把地表磨低了多少。这些实验断断续续做了<strong>四十多年</strong>，比《物种起源》的写作还长。</p>
+  <div class="pull rev">
+    出版次年，1882 年 4 月 19 日，达尔文去世。距这部书的出版不到一年。一个以「物竞天择」闻名的人，把最后的精力留给了一种最不起眼、最被忽视的动物——也许正因为如此，这本书比他的任何一部都更像遗嘱：世界不是由壮丽的竞争完成的，也是由无数看不见的吞咽完成的。
+    <small>—— 据其生平与著作年表整理</small>
+  </div>
+  <p class="rev">今天去唐恩庄园，还能看到那栋房子和他留下的实验痕迹。达尔文在书里写道（大意）：如果蚯蚓被消灭，地表的景观将大不相同——农田会更浅薄，古迹会被垃圾埋住，连莎士比亚墓前的草皮都保不住。他把蚯蚓抬到了与雨水、风、冰川同级的地质力量位置上。这个评价，此后一百年里不断被土壤学证实。</p>
+  <svg class="squiggle rev" width="180" height="16" viewBox="0 0 180 16" fill="none" aria-hidden="true">
+    <path d="M2 8 Q 12 2, 22 8 T 42 8 T 62 8 T 82 8 T 102 8 T 122 8 T 142 8 T 162 8 T 178 8" stroke="#c96f5a" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>
+</section>
+
+<!-- ================= 陆 · 两种命运 ================= -->
+<section class="chapter" id="c6">
+  <div class="layer-head rev">
+    <span class="depth-tag">深度 · 约 75 厘米 · 黏土层</span>
+    <h2 class="layer-title">陆 · 同一种动物，两种命运</h2>
+    <div class="layer-num">陆</div>
+  </div>
+  <p class="rev">故事到这里有个反转。在欧亚大陆，蚯蚓与农业共生了几千年；但在<strong>北美洲</strong>，情况完全不同。更新世的大冰盖南下时，把北美大部分地区的蚯蚓赶出了历史——冰退了，它们却没有回来。所以直到近代以前，北美温带森林的地表铺着厚厚一层未被消化的<strong>落叶层</strong>（duff），那是几千年积攒下来的礼物。</p>
+  <p class="rev">然后欧洲移民来了。船舱里的泥土、压舱土、钓箱里的鱼饵，把欧洲蚯蚓一路带了过去。没有了天敌与竞争者，北美森林里的蚯蚓迅速繁殖，开始以惊人的速度吃光落叶层。后果是一连串的：森林地面变得「干净」得反常，幼苗失去了扎根的基质，依赖落叶层的真菌与昆虫跟着受损，连林下鸟类的觅食环境都变了。生态学家把北美蚯蚓列为<strong>最成功的外来入侵种</strong>之一——而它们不过是被几千克泥土、几根鱼线带来的一群虫。</p>
+  <div class="pull rev">
+    同一种动物，在这里是农民的犁，在那里是森林的扰动源。益与害从来不是动物身上的属性，而是它在生态系统里所处位置的属性。蚯蚓只是把这件事演示得格外清楚。
+    <small>—— 本页想让你记住的一句话</small>
+  </div>
+  <svg class="squiggle rev" width="180" height="16" viewBox="0 0 180 16" fill="none" aria-hidden="true">
+    <path d="M2 8 Q 12 2, 22 8 T 42 8 T 62 8 T 82 8 T 102 8 T 122 8 T 142 8 T 162 8 T 178 8" stroke="#8a9a5b" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>
+</section>
+
+<!-- ================= 柒 · 尾声 ================= -->
+<section class="chapter" id="c7">
+  <div class="layer-head rev">
+    <span class="depth-tag">深度 · 约 90 厘米 · 母质层</span>
+    <h2 class="layer-title">柒 · 尾声：一个弯腰的理由</h2>
+    <div class="layer-num">柒</div>
+  </div>
+  <p class="rev">挖到九十厘米，该收工了。回头看：土壤是这颗行星上最慢的资源——形成一厘米的表土要几百年甚至上千年，而流失它只需要一场暴雨。蚯蚓站在最要害的位置上：它们是土壤健康的<strong>指示剂</strong>，有蚯蚓的地方，土还活着；它们也是修复者，蚯蚓堆肥正在被城市重新捡起，把厨房果皮变回黑金。</p>
+  <p class="rev">所以，下次雨后在路上遇见一条蚯蚓，别只想着钓鱼，也别一脚踩过去。弯下腰看一看：这颗行星上最老的农民之一，正在它的田里工作。它没有眼睛，不知道自己在被感谢——但土壤记得。</p>
+
+  <div class="further">
+    <div class="f-card rev"><b>《腐殖土的形成》</b>查尔斯·达尔文，1881。公版书，各图书馆与古腾堡计划可查；中译本可检索书名或英文原题。</div>
+    <div class="f-card rev"><b>唐恩庄园 Down House</b>达尔文在肯特郡的故居，今对公众开放；书中那些筛土、埋币的实验就发生在那片草坪上。</div>
+    <div class="f-card rev"><b>北美蚯蚓生态</b>检索关键词：non-native earthworms North American forests——关于入侵蚯蚓与落叶层消失的研究很多。</div>
+    <div class="f-card rev"><b>蚯蚓堆肥</b>检索关键词：vermicomposting——从阳台泡沫箱到城市蚯蚓塔，入门门槛比想象中低得多。</div>
+  </div>
+  <p class="rev dim" style="margin-top:4vh;font-size:13px;">数据与说法说明：蚯蚓计数、搬运量等数字为达尔文著作中的估计量级，用于建立直觉，非精确值；物候、本草、北美入侵等史实可在延伸阅读中核查。本页为「网页工厂」工位 NT 的自选主题创作，主题登记见全局台账 TOPICS.md。</p>
+</section>
+
+<footer>
+  <div class="fin">土壤里的犁</div>
+  网页工厂 · 工位 NT · 2026-12-28<br>
+  一种没有眼睛的动物，和一部关于脚下的书。
+</footer>
+
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- 滚动深度：标尺 + 变暗 ---------- */
+  var root = document.documentElement;
+  var wormDot = document.getElementById("gaugeWorm");
+  var gaugeLabel = document.getElementById("gaugeLabel");
+  var ticking = false;
+
+  function onScroll(){
+    if(!ticking){
+      window.requestAnimationFrame(updateDepth);
+      ticking = true;
+    }
+  }
+  function updateDepth(){
+    ticking = false;
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    root.style.setProperty("--p", p.toFixed(4));
+    if(wormDot) wormDot.style.top = (p*100).toFixed(2) + "%";
+    if(gaugeLabel){
+      var cm = Math.round(p * 95);
+      gaugeLabel.textContent = cm <= 0 ? "地表" : "地下 " + cm + " 厘米";
+    }
+  }
+  window.addEventListener("scroll", onScroll, {passive:true});
+  window.addEventListener("resize", onScroll);
+  updateDepth();
+
+  /* 标尺刻度 */
+  var track = document.getElementById("gaugeTrack");
+  if(track){
+    for(var i=0;i<=9;i++){
+      var t = document.createElement("div");
+      t.className = "tick";
+      t.style.top = (i*10) + "%";
+      var s = document.createElement("span");
+      s.textContent = i===0 ? "0" : (i*10)+"cm";
+      t.appendChild(s);
+      track.appendChild(t);
+    }
+  }
+
+  /* ---------- 封面画布：土壤颗粒 + 两条蠕动蚯蚓 ---------- */
+  var canvas = document.getElementById("heroCanvas");
+  if(canvas && canvas.getContext){
+    var ctx = canvas.getContext("2d");
+    var W=0, H=0, dpr = Math.min(2, window.devicePixelRatio||1);
+    var particles = [];
+    var worms = [
+      {x:0.22, y:0.78, amp:14, len:150, phase:0,   speed:0.9,  alpha:0.5,  width:9},
+      {x:0.74, y:0.62, amp:10, len:110, phase:2.1, speed:0.7,  alpha:0.35, width:7}
+    ];
+    function resize(){
+      W = canvas.clientWidth; H = canvas.clientHeight;
+      canvas.width = W*dpr; canvas.height = H*dpr;
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      particles = [];
+      var n = Math.floor(W*H/9000);
+      for(var i=0;i<n;i++){
+        particles.push({
+          x: Math.random()*W, y: Math.random()*H,
+          r: Math.random()*1.8+0.4,
+          vx: (Math.random()-0.5)*0.12,
+          vy: Math.random()*0.18+0.04,
+          a: Math.random()*0.25+0.06
+        });
+      }
+    }
+    function drawWorm(w, time){
+      var segs = 26;
+      var baseX = w.x*W, baseY = w.y*H + Math.sin(time*0.0004 + w.phase)*8;
+      ctx.beginPath();
+      for(var i=0;i<=segs;i++){
+        var t = i/segs;
+        var px = baseX + t*w.len;
+        var py = baseY + Math.sin(time*0.001*w.speed + t*5 + w.phase)*w.amp*(0.4+t*0.8);
+        if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+      }
+      ctx.strokeStyle = "rgba(201,111,90,"+w.alpha+")";
+      ctx.lineWidth = w.width;
+      ctx.lineCap = "round";
+      ctx.stroke();
+      /* 头部高光 */
+      var hx = baseX, hy = baseY + Math.sin(time*0.001*w.speed + w.phase)*w.amp*0.4;
+      ctx.beginPath();
+      ctx.arc(hx, hy, w.width*0.55, 0, Math.PI*2);
+      ctx.fillStyle = "rgba(201,111,90,"+(w.alpha+0.15)+")";
+      ctx.fill();
+    }
+    var lastT = 0;
+    function frame(time){
+      if(!lastT) lastT = time;
+      lastT = time;
+      ctx.clearRect(0,0,W,H);
+      /* 颗粒缓慢下沉 */
+      for(var i=0;i<particles.length;i++){
+        var pt = particles[i];
+        pt.x += pt.vx; pt.y += pt.vy;
+        if(pt.y > H+4){ pt.y = -4; pt.x = Math.random()*W; }
+        if(pt.x > W+4) pt.x = -4;
+        if(pt.x < -4) pt.x = W+4;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI*2);
+        ctx.fillStyle = "rgba(241,231,210,"+pt.a+")";
+        ctx.fill();
+      }
+      for(var j=0;j<worms.length;j++) drawWorm(worms[j], time);
+      window.requestAnimationFrame(frame);
+    }
+    resize();
+    window.addEventListener("resize", resize);
+    if(reduceMotion){
+      /* 静态渲染一帧 */
+      ctx.clearRect(0,0,W,H);
+      for(var i=0;i<particles.length;i++){
+        var pt = particles[i];
+        ctx.beginPath(); ctx.arc(pt.x,pt.y,pt.r,0,Math.PI*2);
+        ctx.fillStyle = "rgba(241,231,210,"+pt.a+")"; ctx.fill();
+      }
+      for(var j=0;j<worms.length;j++) drawWorm(worms[j], 1200);
+    } else {
+      window.requestAnimationFrame(frame);
+    }
+  }
+
+  /* ---------- 翻牌 ---------- */
+  var flips = document.querySelectorAll(".flip-card");
+  for(var f=0; f<flips.length; f++){
+    (function(card){
+      card.addEventListener("click", function(){
+        var flipped = card.classList.toggle("flipped");
+        card.setAttribute("aria-pressed", flipped ? "true" : "false");
+      });
+    })(flips[f]);
+  }
+
+  /* ---------- 埋硬币模拟 ---------- */
+  var coin = document.getElementById("coin");
+  var readout = document.getElementById("simReadout");
+  var btnBury = document.getElementById("btnBury");
+  var btn10 = document.getElementById("btn10");
+  var btn50 = document.getElementById("btn50");
+  var btn100 = document.getElementById("btn100");
+  var btnReset = document.getElementById("btnReset");
+  var stage = document.getElementById("simStage");
+
+  var RATE_CM_PER_YEAR = 0.3;   /* 示意值 */
+  var state = { buried:false, years:0, depth:0 };
+  var animId = null;
+
+  /* 撒几点土壤颗粒做背景 */
+  if(stage){
+    for(var k=0;k<26;k++){
+      var sp = document.createElement("div");
+      sp.className = "speck";
+      var sz = Math.random()*3+1;
+      sp.style.width = sz+"px"; sp.style.height = sz+"px";
+      sp.style.left = (Math.random()*96)+"%";
+      sp.style.top = (12+Math.random()*86)+"%";
+      stage.appendChild(sp);
+    }
+  }
+
+  function setCoin(depthCm, animateMs){
+    if(!coin) return;
+    var stageH = stage.clientHeight;
+    var PX_PER_CM = 4.5; /* 视觉比例：1 厘米 ≈ 4.5 像素，让下沉看得出来 */
+    var yPx = Math.min(depthCm * PX_PER_CM, stageH - 70);
+    if(animId) cancelAnimationFrame(animId);
+    if(!animateMs || reduceMotion){
+      coin.style.transform = "translate(-50%, "+yPx+"px)";
+      return;
+    }
+    var start = performance.now();
+    var fromY = state._renderedY || 0;
+    function step(now){
+      var t = Math.min(1, (now-start)/animateMs);
+      var e = 1 - Math.pow(1-t, 3);
+      var y = fromY + (yPx-fromY)*e;
+      state._renderedY = y;
+      coin.style.transform = "translate(-50%, "+y+"px)";
+      if(t<1) animId = requestAnimationFrame(step);
+    }
+    animId = requestAnimationFrame(step);
+  }
+
+  function updateReadout(){
+    if(readout){
+      readout.innerHTML = (state.buried ? "已埋 " : "埋下 ") + state.years + " 年<br>深度 " + (Math.round(state.depth*10)/10) + " 厘米";
+    }
+  }
+  function setButtons(){
+    if(btnBury) btnBury.disabled = state.buried;
+    if(btn10) btn10.disabled = !state.buried;
+    if(btn50) btn50.disabled = !state.buried;
+    if(btn100) btn100.disabled = !state.buried;
+    if(btnReset) btnReset.disabled = !state.buried;
+  }
+
+  function bury(){
+    state.buried = true; state.years = 0; state.depth = 0; state._renderedY = 0;
+    setCoin(0, 0);
+    updateReadout(); setButtons();
+  }
+  function fastForward(years){
+    if(!state.buried) return;
+    state.years += years;
+    state.depth = state.years * RATE_CM_PER_YEAR;
+    setCoin(state.depth, 1100);
+    updateReadout();
+  }
+  function reset(){
+    state.buried = false; state.years = 0; state.depth = 0; state._renderedY = 0;
+    setCoin(0, 0);
+    updateReadout(); setButtons();
+  }
+  if(btnBury) btnBury.addEventListener("click", bury);
+  if(btn10) btn10.addEventListener("click", function(){ fastForward(10); });
+  if(btn50) btn50.addEventListener("click", function(){ fastForward(50); });
+  if(btn100) btn100.addEventListener("click", function(){ fastForward(100); });
+  if(btnReset) btnReset.addEventListener("click", reset);
+  setButtons(); updateReadout();
+
+  /* ---------- 食量计算器 ---------- */
+  var slider = document.getElementById("wormWeight");
+  var wLabel = document.getElementById("wLabel");
+  var outDaily = document.getElementById("outDaily");
+  var outYearly = document.getElementById("outYearly");
+  var outAcre = document.getElementById("outAcre");
+  function fmt(n){
+    if(n >= 10000) return (n/10000).toFixed(1) + " 万";
+    if(n >= 100) return Math.round(n) + "";
+    return (Math.round(n*100)/100) + "";
+  }
+  function calc(){
+    if(!slider) return;
+    var w = parseFloat(slider.value);
+    var daily = w * 0.5;                 /* 克/天 */
+    var yearly = daily * 365;            /* 克/年 */
+    var acreTons = yearly * 50000 / 1e6; /* 吨/英亩/年 */
+    if(wLabel) wLabel.textContent = w.toFixed(1);
+    if(outDaily) outDaily.textContent = (Math.round(daily*100)/100) + " 克";
+    if(outYearly) outYearly.textContent = fmt(yearly) + " 克";
+    if(outAcre) outAcre.textContent = (Math.round(acreTons*10)/10) + " 吨";
+  }
+  if(slider){
+    slider.addEventListener("input", calc);
+    calc();
+  }
+
+  /* ---------- 浮现动画 ---------- */
+  var revs = document.querySelectorAll(".rev");
+  if("IntersectionObserver" in window && !reduceMotion){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){
+          en.target.classList.add("in");
+          io.unobserve(en.target);
+        }
+      });
+    }, {threshold: 0.12, rootMargin: "0px 0px -6% 0px"});
+    for(var r=0;r<revs.length;r++) io.observe(revs[r]);
+  } else {
+    for(var r2=0;r2<revs.length;r2++) revs[r2].classList.add("in");
+  }
+})();
+</script>
+</body>
+</html>

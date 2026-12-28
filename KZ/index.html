@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN" id="top">
+<head>
+<!-- 网页工厂 · KZ 工位 · 主题：散步 · 2026-12-28
+     单文件，无外部依赖，可离线打开 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="散步：一项没有终点线的运动。从「步」字到漫游者，从朝圣之路到 city walk——一页关于慢慢走的网页。">
+<title>散步 · 一项没有终点线的运动 · 网页工厂 KZ</title>
+<style>
+:root{
+  --paper:#f7f2e8;
+  --ink:#2b2620;
+  --muted:#8b8171;
+  --line:#d9cfbe;
+  --accent:#a63d2f;
+  --soft:#5a5344;
+  --serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","STSong","SimSun","Times New Roman",serif;
+  --kai:"Kaiti SC","STKaiti","KaiTi","DFKai-SB",serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background-color:var(--paper);
+  background-image:radial-gradient(rgba(60,50,30,.022) 1px, transparent 1px);
+  background-size:26px 26px;
+  color:var(--ink);
+  font-family:var(--serif);
+  font-size:16px;
+  line-height:2;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--accent);color:var(--paper)}
+a{color:inherit}
+
+/* ---- 左侧蜿蜒小径（随滚动绘制） ---- */
+#trail{
+  position:absolute;top:0;
+  left:max(16px, calc(50% - 480px));
+  z-index:0;pointer-events:none;
+}
+#trail path{fill:none;stroke:#c9bca2;stroke-width:2;stroke-linecap:round}
+#walker{fill:var(--accent);stroke:var(--paper);stroke-width:2}
+
+/* ---- 步数牌 ---- */
+#badge{
+  position:fixed;right:18px;bottom:18px;z-index:20;
+  background:rgba(247,242,232,.92);
+  border:1px solid var(--line);border-radius:999px;
+  padding:7px 16px;font-size:13px;letter-spacing:.08em;
+  color:var(--soft);
+  box-shadow:0 2px 10px rgba(60,50,30,.08);
+}
+#badge b{color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums}
+
+/* ---- 布局 ---- */
+.wrap{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:0 24px}
+section{padding:70px 0 30px}
+
+/* ---- 首屏 ---- */
+.hero{min-height:94vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:80px 24px 40px}
+.hero-over{font-size:12px;letter-spacing:.42em;color:var(--muted);text-indent:.42em}
+.seal{
+  width:62px;height:62px;margin:30px auto 8px;
+  background:var(--accent);color:#f6efe2;
+  writing-mode:vertical-rl;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--kai);font-size:21px;letter-spacing:3px;
+  border-radius:6px;transform:rotate(-4deg);
+  box-shadow:0 2px 0 rgba(60,40,20,.12);
+}
+h1{font-size:clamp(84px,20vw,190px);letter-spacing:.14em;text-indent:.14em;margin:8px 0 4px;font-weight:600;line-height:1.15}
+.hero-sub{font-size:18px;letter-spacing:.52em;text-indent:.52em;color:var(--ink)}
+.dict{
+  max-width:540px;margin:46px auto 0;text-align:left;
+  border:1px solid var(--line);border-radius:5px;
+  background:rgba(255,255,255,.45);
+  padding:26px 32px;
+}
+.dict-head{display:flex;align-items:baseline;gap:14px;border-bottom:1px dashed var(--line);padding-bottom:12px;margin-bottom:14px}
+.dict-word{font-size:30px;font-weight:600;letter-spacing:.1em}
+.dict-py{color:var(--muted);font-size:14px;letter-spacing:.08em}
+.dict-pos{margin-left:auto;font-size:12px;color:var(--accent);letter-spacing:.2em}
+.dict ol{margin:0;padding:0;list-style:none}
+.dict li{margin:8px 0;font-size:15px;color:var(--soft)}
+.dict li::before{content:attr(data-n);color:var(--accent);margin-right:10px}
+.hint{margin-top:9vh;color:var(--muted);font-size:13px;letter-spacing:.3em;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
+
+/* ---- 章节头 ---- */
+.sec-head{display:flex;align-items:baseline;gap:20px;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:36px}
+.sec-num{font-size:14px;color:var(--accent);letter-spacing:.5em;white-space:nowrap}
+.sec-head h2{margin:0;font-size:54px;font-weight:600;line-height:1}
+.sec-en{margin-left:auto;font-size:11px;color:var(--muted);letter-spacing:.28em;text-align:right;white-space:nowrap}
+
+p{margin:0 0 1.5em}
+.lede{font-size:17px}
+.small-note{font-size:13.5px;color:var(--muted)}
+
+/* ---- 引用 ---- */
+.quote{margin:44px 0;text-align:center}
+.quote .q-main{font-family:var(--kai);font-size:24px;line-height:2;letter-spacing:.06em}
+.quote .q-src{margin-top:10px;font-size:13px;color:var(--muted);letter-spacing:.15em}
+
+/* ---- 同路人卡片 ---- */
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin:34px 0 10px}
+.person{border:1px solid var(--line);border-radius:5px;background:rgba(255,255,255,.4);padding:20px 22px;transition:transform .35s ease, box-shadow .35s ease}
+.person:hover{transform:translateY(-4px);box-shadow:0 8px 22px rgba(60,50,30,.10)}
+.p-era{font-size:11.5px;letter-spacing:.22em;color:var(--accent);margin-bottom:8px}
+.person h3{margin:0 0 8px;font-size:20px;font-weight:600;letter-spacing:.05em}
+.person p{margin:0;font-size:14.5px;line-height:1.95;color:var(--soft)}
+
+/* ---- 竖排词 ---- */
+.poem-wrap{display:flex;justify-content:center;margin:70px 0 30px}
+.poem{
+  writing-mode:vertical-rl;
+  font-family:var(--kai);
+  font-size:25px;line-height:2.35;letter-spacing:.28em;
+  height:400px;color:#3a342a;
+}
+.poem .attr{font-size:13.5px;color:var(--muted);letter-spacing:.2em}
+
+/* ---- 双卡片 ---- */
+.cards2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:30px 0}
+.card{border:1px solid var(--line);border-radius:5px;background:rgba(255,255,255,.4);padding:22px 24px}
+.card h3{margin:0 0 4px;font-size:19px;font-weight:600;letter-spacing:.05em}
+.card .c-sub{font-size:11.5px;color:var(--accent);letter-spacing:.2em;margin-bottom:10px}
+.card p{margin:0;font-size:14.5px;line-height:1.95;color:var(--soft)}
+
+/* ---- 深色特写：苏堤 ---- */
+.feature{background:#2b2620;color:#ddd2bd;border-radius:6px;padding:42px 40px;margin:34px 0}
+.feature .f-tag{font-size:11.5px;letter-spacing:.3em;color:#cfa76a;margin-bottom:10px}
+.feature h3{margin:0 0 14px;font-size:28px;color:#f4ecdb;letter-spacing:.12em;font-weight:600}
+.feature p{margin:0;font-size:15px;line-height:2.1;color:#d5cab4}
+
+/* ---- 数据 ---- */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin:34px 0}
+.stat{border:1px solid var(--line);border-radius:5px;background:rgba(255,255,255,.4);padding:22px 20px}
+.stat b{display:block;font-size:32px;color:var(--accent);font-weight:600;margin-bottom:8px;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;line-height:1.85;color:var(--soft)}
+
+/* ---- 步态小词典 ---- */
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 10px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:7px 15px;font-size:13px;background:rgba(255,255,255,.4)}
+.chip b{font-weight:600;margin-right:9px;letter-spacing:.05em}
+.chip i{font-style:normal;color:var(--muted)}
+
+/* ---- 结尾 ---- */
+.end{text-align:center;margin:90px 0 50px}
+.end .end-line{font-size:17px;line-height:2.2}
+.go-btn{
+  margin-top:30px;padding:14px 46px;
+  background:transparent;color:var(--ink);
+  border:1.5px solid var(--ink);border-radius:3px;
+  font-family:var(--serif);font-size:17px;letter-spacing:.34em;text-indent:.34em;
+  cursor:pointer;transition:background .3s ease,color .3s ease,transform .3s ease;
+}
+.go-btn:hover{background:var(--ink);color:var(--paper)}
+.go-btn.done{background:var(--accent);border-color:var(--accent);color:#f6efe2;cursor:default}
+.go-note{opacity:0;transition:opacity .9s ease;margin-top:22px;color:var(--muted);font-size:14px;letter-spacing:.12em}
+.go-note.show{opacity:1}
+
+/* ---- 页脚 ---- */
+footer{border-top:1px solid var(--line);margin-top:60px;padding:34px 24px 46px;text-align:center;font-size:12px;color:var(--muted);letter-spacing:.14em;line-height:2.2}
+footer a{text-decoration:none;border-bottom:1px dotted var(--muted)}
+
+/* ---- 入场动画 ---- */
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .8s ease,transform .8s ease}
+.reveal.in{opacity:1;transform:none}
+
+@media (max-width:719px){
+  .sec-head h2{font-size:42px}
+  .sec-en{display:none}
+  .poem{font-size:21px;height:360px}
+  #badge{right:12px;bottom:12px;font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none;transition:none}
+  .hint{animation:none}
+}
+</style>
+</head>
+<body>
+
+<svg id="trail" aria-hidden="true"><path id="trailPath" d=""/><circle id="walker" r="5" cx="-50" cy="-50"/></svg>
+
+<div id="badge" aria-hidden="true">散步中 · 第 <b id="stepNum">0</b> 步</div>
+
+<!-- ============ 首屏 ============ -->
+<header class="hero">
+  <div class="hero-over">网页工厂 · KZ 工位 · 二〇二六年冬</div>
+  <div class="seal" aria-hidden="true">且慢</div>
+  <h1>散步</h1>
+  <div class="hero-sub">一项没有终点线的运动</div>
+
+  <div class="dict">
+    <div class="dict-head">
+      <span class="dict-word">散步</span>
+      <span class="dict-py">sàn bù</span>
+      <span class="dict-pos">〈动〉</span>
+    </div>
+    <ol>
+      <li data-n="①">没有目的地走走。</li>
+      <li data-n="②">把世界调回慢速度的方式。</li>
+      <li data-n="③">人类最古老的身体技术：用两条腿，更新自己与土地的关系。</li>
+    </ol>
+  </div>
+
+  <div class="hint">往下走 ↓</div>
+</header>
+
+<main class="wrap">
+
+<!-- ============ 壹 · 步 ============ -->
+<section id="s1">
+  <header class="sec-head reveal">
+    <span class="sec-num">壹</span>
+    <h2>步</h2>
+    <span class="sec-en">STEPS · 脚步是最老的仪器</span>
+  </header>
+
+  <p class="lede reveal">先看「步」字。甲骨文里的步，是两只一前一后的脚——左脚刚刚落下，右脚跟上来，就是「步」。而古人说的「走」，其实是今天说的跑：夸父与日逐走，是跑；走马观花的走，也是跑。慢的叫步，快的才叫走。</p>
+
+  <p class="reveal">古代汉语给脚步分过级：慢慢挪叫「步」，小步快行叫「趋」——臣子见君主、学生见老师，都要趋，表示敬意；撒开腿才叫「走」。换句话说，从诞生起，「步」就是唯一不用小跑着去赴约的走法。</p>
+
+  <p class="reveal">「步」还是身体带来的第一把尺子。古人以步量田、以步计程；罗马军团行军，一英里（mile）就是拉丁语 mille passus——「一千个步子」。今天地图上每一条路的名字里，都还藏着无数只脚。</p>
+
+  <p class="reveal">道教则把散步走成了仪式：步罡踏斗——踩着北斗七星的方位走「禹步」，口唱步虚词，据说能步上云天。后来文人把这种调子写进诗里，就叫《步虚词》。你看，最神秘的散步，是踩着星宿走。</p>
+
+  <div class="chips reveal" aria-label="步态小词典">
+    <span class="chip"><b>徐步</b><i>慢慢地走</i></span>
+    <span class="chip"><b>踱步</b><i>来来回回地走</i></span>
+    <span class="chip"><b>徜徉</b><i>闲游，走得不设目的</i></span>
+    <span class="chip"><b>徘徊</b><i>在一个地方来回</i></span>
+    <span class="chip"><b>踟蹰</b><i>想走又停下，迟疑的样子</i></span>
+    <span class="chip"><b>蹒跚</b><i>腿脚不稳，左右摇摆</i></span>
+    <span class="chip"><b>健步</b><i>步子轻而快</i></span>
+    <span class="chip"><b>大步流星</b><i>步子又大又快</i></span>
+    <span class="chip"><b>方步</b><i>步幅端正、故意放慢的走法</i></span>
+    <span class="chip"><b>闲庭信步</b><i>庭院里随便走走，从容不迫</i></span>
+  </div>
+</section>
+
+<!-- ============ 贰 · 人 ============ -->
+<section id="s2">
+  <header class="sec-head reveal">
+    <span class="sec-num">贰</span>
+    <h2>人</h2>
+    <span class="sec-en">FELLOW WALKERS · 他们边走边想</span>
+  </header>
+
+  <div class="quote reveal">
+    <div class="q-main">「子在川上曰：逝者如斯夫，不舍昼夜。」</div>
+    <div class="q-src">——《论语 · 子罕》</div>
+  </div>
+
+  <p class="reveal">圣人看水，我们看路。但「边走边看、看着看着就想了许多」的姿势，两千多年没变过。这一页记下十位同路人：</p>
+
+  <div class="people">
+    <article class="person reveal">
+      <div class="p-era">古希腊 · 公元前 4 世纪</div>
+      <h3>亚里士多德</h3>
+      <p>在吕克昂的走廊里一边散步一边讲学。中文把他们的学派译作「逍遥学派」——庄子若知道了，多半会稽然一笑。</p>
+    </article>
+    <article class="person reveal">
+      <div class="p-era">日本 · 1689</div>
+      <h3>松尾芭蕉</h3>
+      <p>从江户徒步北上两个多月，写下《奥之细道》。开篇一句「月日は百代の過客」——时间是百代的过客，而路是唯一的正文。</p>
+    </article>
+    <article class="person reveal">
+      <div class="p-era">法国 · 18 世纪</div>
+      <h3>卢梭</h3>
+      <p>《忏悔录》里说得明白：我只在走动时才能思考；一停下来，我就不思考了。我的腿只有在我动脑筋时才走路。</p>
+    </article>
+    <article class="person reveal">
+      <div class="p-era">德国 · 18 世纪</div>
+      <h3>康德</h3>
+      <p>每天下午准时出门散步，据说邻人以他的出现校正钟表。传说未必可靠，但这份「被当成钟」的自律，足够可爱。</p>
+    </article>
+    <article class="person reveal">
+      <div class="p-era">德国 · 19 世纪</div>
+      <h3>尼采</h3>
+      <p>常年多病，医生开的处方多半是走路。他在山里一天走上三四个小时，留下过一句大意是「一切真正伟大的思想，都是走着想出来的」。</p>
+    </article>
+    <article class="person reveal">
+      <div class="p-era">英国 · 19 世纪</div>
+      <h3>达尔文</h3>
+      <p>住宅旁有一条砂径（Sandwalk），他每天绕着它走，边走边想。家里的规矩是：砂径上的他，最好不要打扰。</p>
+    </article>
+    <article class="person reveal">
+      <div class="p-era">北宋 · 1082</div>
+      <h3>苏轼</h3>
+      <p>沙湖道中遇雨，雨具先行，同行皆狼狈，独有他写「何妨吟啸且徐行」——被雨淋透也能散步的人，才是散步的主人。</p>
+    </article>
+    <article class="person reveal">
+      <div class="p-era">明 · 17 世纪</div>
+      <h3>徐霞客</h3>
+      <p>把散步走成癖：三十多年，大半个中国，用脚力换笔力，留下约六十万字的《徐霞客游记》。</p>
+    </article>
+    <article class="person reveal">
+      <div class="p-era">法国 · 1863</div>
+      <h3>波特莱尔</h3>
+      <p>为「闲逛」写传的人。他笔下的漫游者（flâneur）是陷在人群里的观客：饱览一切，保持匿名。</p>
+    </article>
+    <article class="person reveal">
+      <div class="p-era">美国 · 1854</div>
+      <h3>梭罗</h3>
+      <p>在瓦尔登湖，他测量湖，也绕着湖走。散步不是浪费时光，是把时光用成自己的。</p>
+    </article>
+  </div>
+
+  <div class="poem-wrap reveal">
+    <div class="poem" aria-label="苏轼《定风波》">莫听穿林打叶声，何妨吟啸且徐行。竹杖芒鞋轻胜马，谁怕？一蓑烟雨任平生。<span class="attr">——苏轼《定风波》</span></div>
+  </div>
+</section>
+
+<!-- ============ 叁 · 路 ============ -->
+<section id="s3">
+  <header class="sec-head reveal">
+    <span class="sec-num">叁</span>
+    <h2>路</h2>
+    <span class="sec-en">ROADS · 散步需要路吗</span>
+  </header>
+
+  <p class="lede reveal">散步需要路吗？需要——但路不必是为散步修的。田埂是路，海滩是路，雨中的走廊也是路。路是大地让出来的，散步是腿让出来的。</p>
+
+  <div class="cards2">
+    <div class="card reveal">
+      <div class="c-sub"> Camino de Santiago</div>
+      <h3>朝圣之路</h3>
+      <p>圣雅各朝圣之路已经走了八百多年。今天，步行满一百公里的人，可以在圣地亚哥德孔波斯特拉领一张证书。走在这条路上的，早已不只是信徒——还有失眠的人、心碎的人，以及只是想知道自己能不能走完的人。</p>
+    </div>
+    <div class="card reveal">
+      <div class="c-sub"> 转经 · 转山</div>
+      <h3>绕着走</h3>
+      <p>在拉萨，八廓街绕着大昭寺，一圈又一圈，是信徒们的散步；在冈仁波齐，转山道约五十公里，把散步走成了朝拜。散步的另一种名字，叫「绕」。</p>
+    </div>
+  </div>
+
+  <div class="feature reveal">
+    <div class="f-tag">苏堤 · 杭州 · 元祐年间</div>
+    <h3>一条自己变成风景的路</h3>
+    <p>苏轼在杭州疏浚西湖，用葑泥筑起一条纵贯南北的长堤——近三公里，六座桥。后人就叫它苏堤，「苏堤春晓」从此成了西湖的脸面。散步的人多了，路就有了名字；爱走路的人走了，路就成了风景。</p>
+  </div>
+
+  <div class="cards2">
+    <div class="card reveal">
+      <div class="c-sub"> 巴黎 · 19 世纪中叶</div>
+      <h3>奥斯曼的大道</h3>
+      <p>奥斯曼改造巴黎，开出笔直宽阔的大道。本意是交通与卫生，却意外成全了漫游者：人行道宽了，「看世界」这门手艺终于有了舞台。</p>
+    </div>
+    <div class="card reveal">
+      <div class="c-sub"> 今天</div>
+      <h3>绿道</h3>
+      <p>今天的城市在补这一课：滨江绿道、森林步道、口袋公园……城市终于开始为「慢慢走」专门修路。这大概是散步史上，路对腿最客气的一次。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 肆 · 息 ============ -->
+<section id="s4">
+  <header class="sec-head reveal">
+    <span class="sec-num">肆</span>
+    <h2>息</h2>
+    <span class="sec-en">BREATH · 身体偷偷记账</span>
+  </header>
+
+  <p class="lede reveal">散步的人不赶路，但身体会偷偷记账。</p>
+
+  <div class="stats">
+    <div class="stat reveal"><b>+60%</b><span>有实验发现：与坐着相比，散步能明显提高创造性思维——在部分实验里，想出的点子多了约六成。</span></div>
+    <div class="stat reveal"><b>1965</b><span>日本的「万步计」上市。「一万步」从商品名变成大众目标——但它从来不是医学标准。</span></div>
+    <div class="stat reveal"><b>7000–8000</b><span>近年的观察研究多认为：每天走到这个数上下，已能拿到大部分健康收益。</span></div>
+    <div class="stat reveal"><b>0</b><span>散步的门槛：无器械、无年卡、无报名。唯一的条件是——肯出门。</span></div>
+  </div>
+
+  <p class="reveal">老话讲「饭后百步走，活到九十九」。散步的妙处在于：它不承诺任何东西，却什么都给一点——给腿，给眼睛，给一个把乱线慢慢捋顺的下午。</p>
+
+  <p class="reveal">帕斯卡尔说，人类的全部不幸，在于「不能安静地待在一个房间里」。散步的人恰好相反：他们能安静，而且偏要带着那份安静出门。</p>
+</section>
+
+<!-- ============ 伍 · 今 ============ -->
+<section id="s5">
+  <header class="sec-head reveal">
+    <span class="sec-num">伍</span>
+    <h2>今</h2>
+    <span class="sec-en">NOW · 当散步变成漫游</span>
+  </header>
+
+  <p class="lede reveal">2023 年夏天，「city walk」忽然成了中文里的热词。人们惊讶地发现：自己住了多年的城市，原来可以用脚重新读一遍。街角的名字、修鞋的摊子、某棵树下的猫——都是第一次「看见」。</p>
+
+  <p class="reveal">只是今天的散步带着计数器：手机、手表、微信运动的排行榜。步数成了新的货币——有人为它走路，也有人被它催着走路。</p>
+
+  <p class="reveal">波特莱尔要是还在世，大概会取消关注所有运动 App。但也没关系：被计数，也是爱这个动作的一种方式——前提是，别忘了当初为什么出发。</p>
+
+  <div class="end reveal">
+    <p class="end-line">这一页读完了。<br>散步这件事，书里讲不完——<br>它只承认两种完成方式：<br><b>走，或者正在走。</b></p>
+    <button class="go-btn" id="goBtn" type="button">出发 →</button>
+    <div class="go-note" id="goNote">把手机调成飞行模式，走十分钟。别记步数，别回头。</div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  网页工厂 · KZ 工位 · 散步 · 2026-12-28<br>
+  主题已登记于 TOPICS.md · 本页无外部依赖，可离线打开<br>
+  <a href="#top">回到起点 ↑</a>
+</footer>
+
+<script>
+(function(){
+  var svg=document.getElementById('trail');
+  var path=document.getElementById('trailPath');
+  var walker=document.getElementById('walker');
+  var badge=document.getElementById('stepNum');
+  var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var TOTAL=10000;
+  var L=0;
+
+  function buildTrail(){
+    if(!svg||!path)return;
+    if(window.innerWidth<1100){svg.style.display='none';return;}
+    svg.style.display='';
+    var H=Math.max(document.documentElement.scrollHeight,window.innerHeight);
+    svg.setAttribute('width','100');
+    svg.setAttribute('height',H);
+    svg.setAttribute('viewBox','0 0 100 '+H);
+    svg.style.height=H+'px';
+    var d='',step=16,y=0;
+    while(y<=H){
+      var x=50+26*Math.sin(y/150)+6*Math.sin(y/47);
+      d+=(y===0?'M':'L')+x.toFixed(1)+','+y;
+      y+=step;
+    }
+    path.setAttribute('d',d);
+    L=path.getTotalLength();
+    path.style.strokeDasharray=L;
+    update();
+  }
+
+  function update(){
+    var max=document.documentElement.scrollHeight-window.innerHeight;
+    var p=max>0?Math.min(1,Math.max(0,(window.scrollY||document.documentElement.scrollTop)/max)):1;
+    if(L&&path){
+      path.style.strokeDashoffset=reduced?0:(L*(1-p));
+      var pt=path.getPointAtLength(L*p);
+      walker.setAttribute('cx',pt.x);
+      walker.setAttribute('cy',pt.y);
+    }
+    if(badge)badge.textContent=Math.round(p*TOTAL).toLocaleString('en-US');
+  }
+
+  var ticking=false;
+  window.addEventListener('scroll',function(){
+    if(!ticking){ticking=true;requestAnimationFrame(function(){update();ticking=false;});}
+  },{passive:true});
+  window.addEventListener('resize',function(){buildTrail();});
+  window.addEventListener('load',function(){buildTrail();update();});
+  buildTrail();update();
+
+  /* 入场动画 */
+  var reveals=document.querySelectorAll('.reveal');
+  if(reduced||!('IntersectionObserver' in window)){
+    reveals.forEach(function(el){el.classList.add('in');});
+  }else{
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}
+      });
+    },{threshold:0.12,rootMargin:'0px 0px -40px 0px'});
+    reveals.forEach(function(el){io.observe(el);});
+  }
+
+  /* 结尾按钮 */
+  var btn=document.getElementById('goBtn');
+  var note=document.getElementById('goNote');
+  if(btn&&note){
+    btn.addEventListener('click',function(){
+      if(btn.classList.contains('done'))return;
+      btn.classList.add('done');
+      btn.textContent='去吧。';
+      note.classList.add('show');
+      setTimeout(function(){buildTrail();},100);
+    });
+  }
+})();
+</script>
+</body>
+</html>

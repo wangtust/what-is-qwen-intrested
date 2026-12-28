@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>指纹与身份：皮肤上的唯一坐标</title>
+<meta name="description" content="一页讲透指纹：脊线的科学、断案的历史、光与影的暗面，以及它如何成为这个时代最敏感的密码。">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+  :root{
+    --paper:#f4efe4;
+    --paper-2:#fbf7ee;
+    --ink:#2b2620;
+    --ink-soft:#5c5346;
+    --ink-faint:#8a7f6e;
+    --line:#d9cfba;
+    --line-soft:#e7dfcd;
+    --cinnabar:#b23a2e;
+    --cinnabar-deep:#8c2b21;
+    --gold:#a07f2d;
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","SimSun",serif;
+    --sans:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  /* 纸张颗粒 + 账本横线 */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:
+      repeating-linear-gradient(0deg, transparent 0 31px, rgba(120,100,70,.05) 31px 32px),
+      radial-gradient(rgba(90,70,40,.05) 1px, transparent 1px);
+    background-size:100% 32px, 5px 5px;
+    mix-blend-mode:multiply;
+  }
+  main,header.topbar,footer{position:relative;z-index:1}
+
+  ::selection{background:rgba(178,58,46,.22)}
+
+  .wrap{max-width:1060px;margin:0 auto;padding:0 24px}
+
+  /* ---------- 顶栏 ---------- */
+  header.topbar{
+    position:sticky;top:0;z-index:50;
+    background:rgba(244,239,228,.86);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar .wrap{display:flex;align-items:center;justify-content:space-between;height:56px;gap:16px}
+  .brand{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-weight:700;letter-spacing:.06em}
+  .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--cinnabar);box-shadow:0 0 0 3px rgba(178,58,46,.18)}
+  nav.toc{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+  nav.toc::-webkit-scrollbar{display:none}
+  nav.toc a{
+    white-space:nowrap;text-decoration:none;color:var(--ink-soft);
+    font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid transparent;
+    transition:.2s;
+  }
+  nav.toc a:hover{color:var(--cinnabar-deep);border-color:var(--line);background:var(--paper-2)}
+
+  /* ---------- HERO ---------- */
+  .hero{padding:72px 0 64px}
+  .hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
+  .kicker{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:13px;letter-spacing:.18em;color:var(--ink-faint);
+    border:1px solid var(--line);background:var(--paper-2);
+    padding:6px 14px;border-radius:999px;margin-bottom:22px;
+  }
+  .kicker b{color:var(--cinnabar);font-weight:600}
+  h1.title{
+    font-family:var(--serif);font-weight:900;
+    font-size:clamp(56px,9vw,104px);line-height:1.02;letter-spacing:.04em;
+    margin-bottom:6px;
+  }
+  h1.title .seal{
+    display:inline-block;vertical-align:super;font-size:.28em;color:var(--cinnabar);
+    border:2px solid var(--cinnabar);border-radius:8px;padding:2px 8px;margin-left:10px;
+    transform:rotate(-6deg);letter-spacing:.2em;font-weight:700;
+    box-shadow:0 0 0 3px rgba(178,58,46,.12);
+  }
+  .subtitle{font-family:var(--serif);font-size:clamp(20px,3vw,28px);color:var(--cinnabar-deep);letter-spacing:.14em;margin-bottom:20px}
+  .lede{color:var(--ink-soft);font-size:17px;max-width:34em}
+  .lede em{font-style:normal;color:var(--ink);border-bottom:2px solid rgba(178,58,46,.4)}
+
+  .stats{display:flex;gap:14px;margin-top:34px;flex-wrap:wrap}
+  .stat{
+    flex:1;min-width:150px;background:var(--paper-2);border:1px solid var(--line);
+    border-radius:14px;padding:16px 18px;position:relative;overflow:hidden;
+  }
+  .stat::after{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--cinnabar);opacity:.7}
+  .stat .num{font-family:var(--serif);font-weight:900;font-size:30px;line-height:1.1;color:var(--ink)}
+  .stat .num small{font-size:.5em;color:var(--ink-faint);font-weight:400}
+  .stat .lab{font-size:13px;color:var(--ink-faint);margin-top:4px}
+
+  .hero-print{display:flex;justify-content:center;align-items:center;position:relative}
+  .hero-print svg{width:100%;max-width:360px;height:auto;display:block}
+  .hero-print .ring{
+    position:absolute;inset:8%;border:1px dashed var(--line);border-radius:50%;
+    animation:spin 60s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .hero-print .cap{
+    position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);
+    font-size:12px;color:var(--ink-faint);letter-spacing:.1em;white-space:nowrap;
+  }
+
+  /* ---------- 通用节 ---------- */
+  section{padding:72px 0}
+  section + section{border-top:1px solid var(--line-soft)}
+  .sec-head{margin-bottom:40px}
+  .sec-no{
+    font-family:var(--serif);font-size:14px;letter-spacing:.3em;color:var(--cinnabar);
+    display:flex;align-items:center;gap:12px;margin-bottom:12px;
+  }
+  .sec-no::after{content:"";height:1px;width:64px;background:var(--cinnabar);opacity:.5}
+  h2{font-family:var(--serif);font-weight:900;font-size:clamp(30px,4.5vw,44px);letter-spacing:.04em;line-height:1.2}
+  .sec-sub{color:var(--ink-soft);margin-top:12px;max-width:44em}
+
+  /* 指纹三型卡片 */
+  .types{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .type-card{
+    background:var(--paper-2);border:1px solid var(--line);border-radius:16px;
+    padding:26px 22px;transition:.25s;position:relative;
+  }
+  .type-card:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(90,70,40,.12);border-color:var(--cinnabar)}
+  .type-card svg{width:110px;height:76px;color:var(--ink);display:block;margin-bottom:14px}
+  .type-card:hover svg{color:var(--cinnabar-deep)}
+  .type-card h3{font-family:var(--serif);font-size:24px;letter-spacing:.1em;display:flex;align-items:baseline;gap:10px}
+  .type-card h3 span{font-size:13px;color:var(--ink-faint);letter-spacing:.08em;font-family:var(--sans)}
+  .type-card p{font-size:14.5px;color:var(--ink-soft);margin-top:8px}
+  .bar{height:6px;background:var(--line-soft);border-radius:99px;margin-top:16px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--cinnabar);border-radius:99px;width:0;transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
+  .bar-lab{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-faint);margin-top:6px}
+
+  .facts{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:26px}
+  .fact{
+    background:transparent;border:1px solid var(--line);border-left:4px solid var(--gold);
+    border-radius:10px;padding:18px 20px;
+  }
+  .fact h4{font-family:var(--serif);font-size:17px;letter-spacing:.05em;margin-bottom:6px}
+  .fact p{font-size:14.5px;color:var(--ink-soft)}
+  .fact p b{color:var(--cinnabar-deep);font-weight:600}
+
+  /* ---------- 时间线 ---------- */
+  .timeline{position:relative;margin-top:8px;padding-left:26px}
+  .timeline::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:var(--line)}
+  .t-item{position:relative;padding:0 0 34px 22px}
+  .t-item:last-child{padding-bottom:0}
+  .t-item::before{
+    content:"";position:absolute;left:-26px;top:6px;width:16px;height:16px;border-radius:50%;
+    background:var(--paper);border:3px solid var(--cinnabar);
+  }
+  .t-item.alt::before{border-color:var(--gold)}
+  .t-year{font-family:var(--serif);font-weight:900;font-size:20px;color:var(--cinnabar-deep);letter-spacing:.05em}
+  .t-item.alt .t-year{color:var(--gold)}
+  .t-item h4{font-family:var(--serif);font-size:17px;margin:2px 0 6px;letter-spacing:.04em}
+  .t-item p{font-size:14.5px;color:var(--ink-soft);max-width:46em}
+
+  /* ---------- 光与影 ---------- */
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .duo-col h3{font-family:var(--serif);font-size:22px;letter-spacing:.1em;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+  .duo-col h3 .tag{font-size:12px;padding:2px 10px;border-radius:999px;font-family:var(--sans);letter-spacing:.1em}
+  .light h3 .tag{background:rgba(160,127,45,.15);color:var(--gold)}
+  .dark h3 .tag{background:rgba(178,58,46,.14);color:var(--cinnabar)}
+  .mini{
+    background:var(--paper-2);border:1px solid var(--line);border-radius:12px;
+    padding:18px 20px;margin-bottom:14px;
+  }
+  .dark .mini{border-left:4px solid var(--cinnabar)}
+  .light .mini{border-left:4px solid var(--gold)}
+  .mini h5{font-family:var(--serif);font-size:16px;margin-bottom:6px;letter-spacing:.03em}
+  .mini p{font-size:14px;color:var(--ink-soft)}
+  .pull{
+    margin:44px auto 0;max-width:44em;text-align:center;
+    font-family:var(--serif);font-size:clamp(19px,2.6vw,24px);line-height:1.9;color:var(--ink);
+    position:relative;padding:0 20px;
+  }
+  .pull::before,.pull::after{content:"";display:block;width:40px;height:2px;background:var(--cinnabar);opacity:.5;margin:18px auto}
+
+  /* ---------- 今天 / 互动 ---------- */
+  .today-grid{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}
+  .today-list{list-style:none}
+  .today-list li{
+    padding:14px 0 14px 34px;border-bottom:1px dashed var(--line);position:relative;
+    color:var(--ink-soft);font-size:15px;
+  }
+  .today-list li::before{
+    content:"";position:absolute;left:6px;top:22px;width:9px;height:9px;border-radius:50%;
+    background:var(--cinnabar);opacity:.75;
+  }
+  .today-list li b{color:var(--ink)}
+  .question{
+    margin-top:22px;background:rgba(178,58,46,.06);border:1px solid rgba(178,58,46,.3);
+    border-radius:12px;padding:20px 22px;
+  }
+  .question h4{font-family:var(--serif);color:var(--cinnabar-deep);font-size:17px;margin-bottom:8px}
+  .question p{font-size:14.5px;color:var(--ink-soft)}
+
+  .pad-box{background:var(--paper-2);border:1px solid var(--line);border-radius:16px;padding:20px;position:sticky;top:76px}
+  .pad-box h4{font-family:var(--serif);font-size:18px;letter-spacing:.06em;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center}
+  .pad-box .hint{font-size:13px;color:var(--ink-faint);margin-bottom:12px}
+  #pad{
+    width:100%;height:300px;display:block;border:2px dashed var(--line);border-radius:12px;
+    background:
+      radial-gradient(circle at 50% 40%, rgba(178,58,46,.04), transparent 60%),
+      var(--paper);
+    cursor:crosshair;touch-action:none;
+  }
+  .pad-foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:10px}
+  .pad-foot .count{font-size:13px;color:var(--ink-faint)}
+  .pad-foot .count b{color:var(--cinnabar-deep);font-family:var(--serif);font-size:16px}
+  .btn{
+    font-family:var(--sans);font-size:13px;color:var(--ink-soft);background:transparent;
+    border:1px solid var(--line);border-radius:999px;padding:6px 16px;cursor:pointer;transition:.2s;
+  }
+  .btn:hover{border-color:var(--cinnabar);color:var(--cinnabar-deep)}
+  .pad-caption{margin-top:14px;font-size:13.5px;color:var(--ink-soft);min-height:2.6em;text-align:center;font-family:var(--serif);letter-spacing:.03em}
+
+  /* ---------- 页脚 ---------- */
+  footer{border-top:1px solid var(--line);padding:56px 0 48px;margin-top:20px}
+  .foot-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:32px;align-items:start}
+  .foot-motto{font-family:var(--serif);font-size:clamp(20px,3vw,26px);line-height:1.9;letter-spacing:.04em}
+  .foot-motto em{font-style:normal;color:var(--cinnabar-deep)}
+  .foot-meta{font-size:13px;color:var(--ink-faint);margin-top:18px;line-height:2}
+  .foot-meta a{color:var(--ink-soft);text-decoration:none;border-bottom:1px dotted var(--ink-faint)}
+  .foot-meta a:hover{color:var(--cinnabar-deep)}
+  .big-seal{
+    justify-self:end;width:120px;height:120px;border:3px solid var(--cinnabar);border-radius:50%;
+    display:flex;align-items:center;justify-content:center;flex-direction:column;
+    color:var(--cinnabar);transform:rotate(-8deg);opacity:.85;
+    font-family:var(--serif);letter-spacing:.2em;
+    box-shadow:0 0 0 4px rgba(178,58,46,.1) inset;
+  }
+  .big-seal .zh{font-size:26px;font-weight:900}
+  .big-seal .en{font-size:9px;letter-spacing:.3em;margin-top:4px}
+
+  /* ---------- 动效 ---------- */
+  html.js .reveal{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
+  html.js .reveal.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+    html{scroll-behavior:auto}
+    html.js .reveal{opacity:1;transform:none}
+  }
+
+  @media (max-width:860px){
+    .hero .wrap{grid-template-columns:1fr;gap:36px}
+    .hero-print{order:-1;max-width:300px;margin:0 auto}
+    .types{grid-template-columns:1fr}
+    .facts{grid-template-columns:1fr}
+    .duo{grid-template-columns:1fr}
+    .today-grid{grid-template-columns:1fr}
+    .pad-box{position:static}
+    .foot-grid{grid-template-columns:1fr}
+    .big-seal{justify-self:start}
+    section{padding:56px 0}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand"><span class="dot"></span>指纹与身份</div>
+    <nav class="toc" aria-label="目录">
+      <a href="#science">壹 · 地图</a>
+      <a href="#history">贰 · 历史</a>
+      <a href="#shadow">叁 · 光影</a>
+      <a href="#today">肆 · 今天</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <!-- ============ HERO ============ -->
+  <section class="hero" id="top">
+    <div class="wrap">
+      <div>
+        <span class="kicker">网页工厂 · 工位 LL · <b>主题档案</b></span>
+        <h1 class="title">指纹<span class="seal">唯一</span></h1>
+        <div class="subtitle">皮肤上的唯一坐标</div>
+        <p class="lede">
+          在你出生之前，它已经画好；在你离开之后，它仍留在原地。
+          没有两枚指纹相同——<em>即使你是同卵双胞胎</em>。
+          这一页讲这门「皮肤上的学问」：它如何被科学看见、如何断案，
+          又如何成了这个时代最敏感的密码。
+        </p>
+        <div class="stats">
+          <div class="stat"><div class="num">640<small> 亿分之一</small></div><div class="lab">两人指纹完全重合的估算概率</div></div>
+          <div class="stat"><div class="num">3<small> 种</small></div><div class="lab">指纹的基本图案：弓 · 箕 · 斗</div></div>
+          <div class="stat"><div class="num">1892</div><div class="lab">世界首例凭指纹定罪的凶案</div></div>
+        </div>
+      </div>
+      <div class="hero-print">
+        <div class="ring" aria-hidden="true"></div>
+        <svg id="heroSvg" viewBox="0 0 320 360" role="img" aria-label="一枚生成的指纹图案"></svg>
+        <div class="cap">每一次刷新，这枚指纹都不同</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 壹 · 地图 ============ -->
+  <section id="science">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="sec-no">壹 / SCIENCE</div>
+        <h2>你身上的地图</h2>
+        <p class="sec-sub">
+          指尖的皮肤并不平坦，它隆起一道又一道脊线，叫「皮纹」。
+          脊线之间是沟。它们组成的图案，就是指纹。研究它的学问叫皮纹学（dermatoglyphics）。
+        </p>
+      </div>
+
+      <div class="types reveal">
+        <div class="type-card">
+          <svg viewBox="0 0 100 76" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <path d="M10 66 Q50 22 90 66"/><path d="M18 66 Q50 32 82 66"/>
+            <path d="M26 66 Q50 42 74 66"/><path d="M34 66 Q50 52 66 66"/>
+          </svg>
+          <h3>弓 <span>ARCH</span></h3>
+          <p>脊线从一侧进来，在中间隆起一座小山，再从另一侧出去，像一道安静的山脊。最稀有。</p>
+          <div class="bar"><i data-w="5%"></i></div>
+          <div class="bar-lab"><span>约占人口</span><span>5%</span></div>
+        </div>
+        <div class="type-card">
+          <svg viewBox="0 0 100 76" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <path d="M24 66 L24 36 Q24 16 46 16 Q68 16 68 36 Q68 50 54 50"/>
+            <path d="M32 66 L32 39 Q32 24 46 24 Q60 24 60 39 Q60 44 52 44"/>
+            <path d="M40 66 L40 42 Q40 32 46 32 Q52 32 51 39"/>
+          </svg>
+          <h3>箕 <span>LOOP</span></h3>
+          <p>脊线从一侧进来，在顶端折返，再从同一侧出去，像一条单行道。最常见。</p>
+          <div class="bar"><i data-w="62%"></i></div>
+          <div class="bar-lab"><span>约占人口</span><span>60–65%</span></div>
+        </div>
+        <div class="type-card">
+          <svg viewBox="0 0 100 76" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <circle cx="50" cy="38" r="7"/><circle cx="50" cy="38" r="15"/>
+            <circle cx="50" cy="38" r="23"/><circle cx="50" cy="38" r="31"/>
+          </svg>
+          <h3>斗 <span>WHORL</span></h3>
+          <p>脊线绕着中心旋转，一圈套一圈，形成环或螺旋。次常见。</p>
+          <div class="bar"><i data-w="33%"></i></div>
+          <div class="bar-lab"><span>约占人口</span><span>30–35%</span></div>
+        </div>
+      </div>
+
+      <div class="facts reveal">
+        <div class="fact">
+          <h4>唯一，是随机写就的</h4>
+          <p>同卵双胞胎共享同一套 DNA，指纹却各不相同。在子宫里，羊水压力、手指位置、血流速度，都在「随机」雕刻脊线的细节——<b>没有两枚指纹相同</b>。</p>
+        </div>
+        <div class="fact">
+          <h4>细节才是密码</h4>
+          <p>真正的身份锁在「细节」里：脊线的终点、分叉、孤立的小点，术语叫 <b>minutiae</b>。正是这些细节的组合，让每个人成为独一无二的那个。</p>
+        </div>
+        <div class="fact">
+          <h4>会愈合，也会留疤</h4>
+          <p>只伤及表皮的伤口，指纹能<b>完好复原</b>；但若伤及真皮层，就会留下永久疤痕——那枚指纹，从此永远改变。</p>
+        </div>
+        <div class="fact">
+          <h4>不止你有</h4>
+          <p>考拉也有指纹，相似到在显微镜下都难与人类区分——趋同进化，因为它们也要抓住光滑的树干。黑猩猩、大猩猩同样拥有「指纹」。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 贰 · 历史 ============ -->
+  <section id="history">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="sec-no">贰 / HISTORY</div>
+        <h2>从泥板到云端</h2>
+        <p class="sec-sub">指纹被「使用」的历史，远比它被「理解」的历史古老。从契约上的手印，到云端的生物识别，这是一条很长的路。</p>
+      </div>
+
+      <div class="timeline reveal">
+        <div class="t-item alt">
+          <div class="t-year">古代</div>
+          <h4>手印，先是「信任」</h4>
+          <p>洞穴壁画上的手印更像「我曾来过」。而在古代中国与两河流域，人们早已把指纹、手印按在契约上，作为画押与信物——那时还没人明白它为何无法伪造。</p>
+        </div>
+        <div class="t-item">
+          <div class="t-year">1823</div>
+          <h4> Purkinje 第一次「看见」</h4>
+          <p>捷克生理学家 Purkinje 系统描述并分类了指纹脊线，第一次注意到：它们因人而异，独一无二。</p>
+        </div>
+        <div class="t-item alt">
+          <div class="t-year">1858</div>
+          <h4> Herschel 在印度</h4>
+          <p>英国官员 Herschel 在印度坚持让当地人按手印签约以防欺诈，并逐渐意识到：手印几乎不可能被伪造，也无法抵赖。</p>
+        </div>
+        <div class="t-item">
+          <div class="t-year">1880</div>
+          <h4> Faulds 致信《自然》</h4>
+          <p>苏格兰医生 Faulds 在日本于一处犯罪现场发现指纹，写信给 Nature，主张指纹可用于身份鉴别与破案。</p>
+        </div>
+        <div class="t-item">
+          <div class="t-year">1892</div>
+          <h4> 奠基，与第一案</h4>
+          <p>高尔顿（Galton）出版《Finger Points》，为指纹建立统计与分类基础。同年，阿根廷警官 Vucetich 在 Francisca Rojas 案中凭指纹定罪——世界首例指纹凶案判决。</p>
+        </div>
+        <div class="t-item alt">
+          <div class="t-year">世纪之交</div>
+          <h4> 亨利分类法</h4>
+          <p>在高尔顿基础上改进的「亨利分类法」被苏格兰场采用，随后推广到世界各地，成为现代警务的标准工具。</p>
+        </div>
+        <div class="t-item">
+          <div class="t-year">1924</div>
+          <h4> 指纹档案时代</h4>
+          <p>美国联邦调查局建立全国性指纹档案，指纹鉴识进入鼎盛，「按指纹」成为现代身份制度的一部分。</p>
+        </div>
+        <div class="t-item alt">
+          <div class="t-year">20 世纪末</div>
+          <h4> DNA 登场</h4>
+          <p> DNA 技术让指纹不再是「唯一」的证据，但它仍是犯罪现场的「第一响应者」。</p>
+        </div>
+        <div class="t-item">
+          <div class="t-year">21 世纪</div>
+          <h4> 指纹进了口袋</h4>
+          <p>指纹传感器进入手机、门锁、闸机与支付终端。指纹从「证据」变成日常的「密码」——我们每天按下的，不再是口供，而是自己。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 叁 · 光影 ============ -->
+  <section id="shadow">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="sec-no">叁 / LIGHT &amp; SHADOW</div>
+        <h2>光与影</h2>
+        <p class="sec-sub">同一组脊线，既能守护，也能困住。指纹的历史，从来不只是破案的故事。</p>
+      </div>
+
+      <div class="duo reveal">
+        <div class="duo-col light">
+          <h3>光 <span class="tag">它守护</span></h3>
+          <div class="mini"><h5>破案，也洗冤</h5><p>指纹比对把许多真凶送上法庭，也曾为被冤枉的人洗清嫌疑。它是「让证据说话」的早期典范。</p></div>
+          <div class="mini"><h5>辨认灾难中的面孔</h5><p>在灾难、事故与战争之后，指纹是辨认遇难者、寻找失踪者的重要依据。</p></div>
+          <div class="mini"><h5>让身份可被信任</h5><p>从契约画押到银行开户，指纹提供了一种「你确实是你」的低成本证明。</p></div>
+        </div>
+        <div class="duo-col dark">
+          <h3>影 <span class="tag">它困住</span></h3>
+          <div class="mini"><h5>并非无懈可击</h5><p>指纹会被转移、被污染，比对长期依赖鉴定者的主观判断。历史上确有指纹证据导致冤案，倒逼出更严格的规范与复核。</p></div>
+          <div class="mini"><h5>权力的工具</h5><p>指纹也曾被用来给特定人群「建档」，成为管控与歧视的抓手。身份的档案，可以变成监视的档案。</p></div>
+          <div class="mini"><h5>改不了的密码</h5><p>密码泄露可以改，指纹不能。一旦指纹数据被窃取，或你在某个关口被迫「按下」，风险就是终身的。</p></div>
+        </div>
+      </div>
+
+      <p class="pull reveal">「便利」与「被记录」之间，<br>往往只隔着一按。</p>
+    </div>
+  </section>
+
+  <!-- ============ 肆 · 今天 ============ -->
+  <section id="today">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="sec-no">肆 / TODAY</div>
+        <h2>你的指纹，今天在哪里</h2>
+        <p class="sec-sub">你走到哪里，就「签」到哪里。指纹是我们留下的最多的痕迹，也是我们最少察觉的让渡。</p>
+      </div>
+
+      <div class="today-grid reveal">
+        <div>
+          <ul class="today-list">
+            <li><b>你摸过的每样东西</b>都留下指纹。警方用粉末「显影」犯罪现场 latent 的潜指纹——你以为无人知晓，其实处处签名。</li>
+            <li><b>你的手机</b>布满你的指纹，也留着把它卖给你的人、修它的人的指纹。</li>
+            <li><b>机场、闸机、考勤机、支付终端</b>……「证明你是你」，越来越多地变成「证明你的指纹」。</li>
+            <li><b>数据会泄露</b>。指纹库一旦被窃取，就无法像密码一样「重置」。</li>
+          </ul>
+          <div class="question">
+            <h4>一个问题</h4>
+            <p>当指纹能被高分辨率照片复制、能被特殊材料还原，当指纹数据库可能被攻破——我们用来换「便利」的，到底是什么？</p>
+          </div>
+        </div>
+
+        <div class="pad-box">
+          <h4>按一按，留一枚指纹 <span aria-hidden="true">🖋</span></h4>
+          <div class="hint">在下方区域按下 / 长按（或按 Tab 聚焦后按空格）。程序会为你生成一枚指纹——当然，那不是真的你。</div>
+          <canvas id="pad" tabindex="0" role="img" aria-label="指纹生成器：按下以生成一枚指纹"></canvas>
+          <div class="pad-foot">
+            <span class="count">已留下 <b id="padCount">0</b> 枚</span>
+            <button class="btn" id="padClear" type="button">清空</button>
+          </div>
+          <div class="pad-caption" id="padCaption">每一枚，都不一样。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <p class="foot-motto">指纹，是身体写给世界的一封信。<br><em>落款，只有你自己认得。</em></p>
+        <div class="foot-meta">
+          延伸阅读：维基百科「指纹」「皮纹学」「犯罪侦查」条目。<br>
+          本页为「网页工厂」工位 LL 的独立创作，单个 HTML 文件，无外部资源。<br>
+          数据为常见科普口径，比例与概率为约数。 · 2026
+        </div>
+      </div>
+      <div class="big-seal" aria-hidden="true">
+        <span class="zh">唯一</span>
+        <span class="en">UNIQUE</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- 伪随机 & 指纹生成 ---------- */
+  function mulberry32(a){
+    return function(){
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // 生成一组脊线（绕中心旋涡状），返回 ridge -> array of [x,y]
+  function makePrint(cx, cy, R, seed, opt){
+    opt = opt || {};
+    var rnd = mulberry32(seed);
+    var n = opt.ridges || 14;
+    var squash = opt.squash || 0.82;          // 横向收一点，更像指纹
+    var k1 = 2 + Math.floor(rnd()*2);
+    var k2 = 4 + Math.floor(rnd()*3);
+    var k3 = 7 + Math.floor(rnd()*4);
+    var p1 = rnd()*Math.PI*2, p2 = rnd()*Math.PI*2, p3 = rnd()*Math.PI*2;
+    var coreX = cx + (rnd()-0.5)*R*0.16;
+    var coreY = cy + (rnd()-0.5)*R*0.16;
+    var wob = 0.06 + rnd()*0.05;
+    var ridges = [];
+    for(var i=0;i<n;i++){
+      var f = (i+1)/n;
+      // 脊线间距略有疏密 + 逐条相位漂移，避免"年轮"般的机械感
+      var r = R * Math.pow(f, 0.92) * (1 + (rnd()-0.5)*0.05);
+      var phase = i*0.45 + rnd()*0.4;
+      var pts = [];
+      var steps = 96;
+      for(var s=0;s<=steps;s++){
+        var t = s/steps * Math.PI*2;
+        var rr = r * (1
+          + wob*Math.sin(k1*t + p1 + phase)
+          + 0.05*Math.sin(k2*t + p2)
+          + 0.025*Math.sin(k3*t + p3));
+        rr *= 1 + (rnd()-0.5)*0.02;           // 细微抖动
+        var x = coreX + rr*Math.cos(t)*squash + (rnd()-0.5)*0.8;
+        var y = coreY + rr*Math.sin(t)       + (rnd()-0.5)*0.8;
+        pts.push([x,y]);
+      }
+      ridges.push(pts);
+    }
+    return ridges;
+  }
+
+  function toPath(pts){
+    var d = "M" + pts[0][0].toFixed(1) + " " + pts[0][1].toFixed(1);
+    for(var i=1;i<pts.length;i++){ d += "L" + pts[i][0].toFixed(1) + " " + pts[i][1].toFixed(1); }
+    return d;
+  }
+
+  /* ---------- HERO 指纹（SVG 描边动画） ---------- */
+  var heroSvg = document.getElementById("heroSvg");
+  if(heroSvg){
+    var NS = "http://www.w3.org/2000/svg";
+    var seed = (Math.random()*1e9)>>>0;
+    var ridges = makePrint(160, 180, 130, seed, {ridges:16, squash:0.8});
+    var paths = [];
+    ridges.forEach(function(pts, idx){
+      var p = document.createElementNS(NS, "path");
+      p.setAttribute("d", toPath(pts));
+      p.setAttribute("fill", "none");
+      p.setAttribute("stroke", "#2b2620");
+      p.setAttribute("stroke-width", idx%3===0 ? "2" : "1.4");
+      p.setAttribute("stroke-linecap", "round");
+      p.setAttribute("opacity", "0.85");
+      heroSvg.appendChild(p);
+      paths.push(p);
+    });
+    if(!reduceMotion){
+      paths.forEach(function(p, i){
+        var len = p.getTotalLength();
+        p.style.strokeDasharray = len;
+        p.style.strokeDashoffset = len;
+        p.style.transition = "stroke-dashoffset 1.6s cubic-bezier(.4,0,.2,1) " + (i*70) + "ms";
+      });
+      // 触发
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){
+        paths.forEach(function(p){ p.style.strokeDashoffset = "0"; });
+      });});
+    }
+  }
+
+  /* ---------- 互动指纹板（Canvas） ---------- */
+  var pad = document.getElementById("pad");
+  var countEl = document.getElementById("padCount");
+  var capEl = document.getElementById("padCaption");
+  var clearBtn = document.getElementById("padClear");
+  var captions = [
+    "每一枚，都不一样。",
+    "真的指纹，从出生到离开，都不会变。",
+    "你现在按下的这枚，此刻正躺在你的手机上。",
+    "它抓过树枝、翻过书页、也按过指纹锁。",
+    "没有两枚相同——包括这一枚。"
+  ];
+  var capIdx = 0, count = 0;
+  var prints = [];   // {ridges, progress, t0}
+  var ctx = pad.getContext("2d");
+  var W = 0, H = 0, dpr = 1;
+  var rafId = null;
+
+  function resizePad(){
+    dpr = window.devicePixelRatio || 1;
+    var rect = pad.getBoundingClientRect();
+    W = rect.width; H = rect.height;
+    pad.width = Math.round(W*dpr);
+    pad.height = Math.round(H*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    redraw();
+  }
+
+  function drawPrint(p){
+    ctx.strokeStyle = "rgba(43,38,32,0.85)";
+    ctx.lineCap = "round";
+    for(var i=0;i<p.ridges.length;i++){
+      var pts = p.ridges[i];
+      var upto = Math.max(2, Math.floor(pts.length * p.progress));
+      ctx.lineWidth = (i%3===0) ? 1.8 : 1.2;
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for(var j=1;j<upto;j++){ ctx.lineTo(pts[j][0], pts[j][1]); }
+      ctx.stroke();
+    }
+  }
+  function redraw(){
+    ctx.clearRect(0,0,W,H);
+    for(var i=0;i<prints.length;i++){ drawPrint(prints[i]); }
+  }
+  function tick(now){
+    var active = false;
+    for(var i=0;i<prints.length;i++){
+      var p = prints[i];
+      if(p.progress < 1){
+        p.progress = Math.min(1, (now - p.t0)/900);
+        active = true;
+      }
+    }
+    redraw();
+    if(active){ rafId = requestAnimationFrame(tick); } else { rafId = null; }
+  }
+
+  function addPrint(x, y){
+    var R = 42 + Math.random()*30;
+    var seed = (Math.random()*1e9)>>>0;
+    var ridges = makePrint(x, y, R, seed, {ridges: 10 + Math.floor(Math.random()*5)});
+    prints.push({ridges:ridges, progress: reduceMotion?1:0, t0: performance.now()});
+    if(prints.length > 9){ prints.shift(); }
+    count++;
+    countEl.textContent = count;
+    capIdx = (capIdx+1) % captions.length;
+    capEl.textContent = captions[capIdx];
+    if(reduceMotion){ redraw(); }
+    else if(rafId === null){ rafId = requestAnimationFrame(tick); }
+  }
+
+  if(pad){
+    pad.addEventListener("pointerdown", function(e){
+      e.preventDefault();
+      var rect = pad.getBoundingClientRect();
+      addPrint(e.clientX - rect.left, e.clientY - rect.top);
+    });
+    pad.addEventListener("keydown", function(e){
+      if(e.key === " " || e.key === "Enter"){
+        e.preventDefault();
+        addPrint(W/2 + (Math.random()-0.5)*80, H/2 + (Math.random()-0.5)*60);
+      }
+    });
+    clearBtn.addEventListener("click", function(){
+      prints = []; count = 0;
+      countEl.textContent = "0";
+      capEl.textContent = "每一枚，都不一样。";
+      redraw();
+    });
+    window.addEventListener("resize", resizePad);
+    // 初始化
+    resizePad();
+  }
+
+  /* ---------- 滚动显现 & 比例条 ---------- */
+  var revealEls = document.querySelectorAll(".reveal");
+  if("IntersectionObserver" in window && !reduceMotion){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){
+          en.target.classList.add("in");
+          // 触发该区块内的比例条
+          en.target.querySelectorAll(".bar i").forEach(function(bar){
+            bar.style.width = bar.getAttribute("data-w");
+          });
+          io.unobserve(en.target);
+        }
+      });
+    }, {threshold:0.12});
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add("in"); });
+    document.querySelectorAll(".bar i").forEach(function(bar){ bar.style.width = bar.getAttribute("data-w"); });
+  }
+})();
+</script>
+</body>
+</html>

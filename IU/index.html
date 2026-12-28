@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>左撇子 · 被右手世界矫正的少数派</title>
+<style>
+  :root{
+    --paper:#f4eee1;
+    --card:#fbf7ee;
+    --ink:#2b2620;
+    --muted:#7a7060;
+    --red:#b23a2b;
+    --red-deep:#8e2c20;
+    --blue:#41618f;
+    --line:#d9d0bd;
+    --serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","STSong","SimSun",serif;
+    --sans:"PingFang SC","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--paper);
+    background-image:radial-gradient(rgba(43,38,32,.045) 1px, transparent 1px);
+    background-size:26px 26px;
+    color:var(--ink);
+    font-family:var(--serif);
+    font-size:17px;
+    line-height:1.95;
+  }
+  ::selection{background:var(--red);color:#fff;}
+
+  /* ---------- 顶栏 ---------- */
+  nav{
+    position:sticky;top:0;z-index:50;
+    display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+    padding:10px 22px;
+    background:rgba(244,238,225,.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+    font-family:var(--sans);font-size:13.5px;
+  }
+  nav .brand{font-family:var(--serif);font-weight:700;font-size:16px;letter-spacing:.12em;}
+  nav .brand em{font-style:normal;color:var(--red);}
+  nav a{color:var(--muted);text-decoration:none;}
+  nav a:hover{color:var(--red);}
+  nav .spacer{flex:1;}
+  nav .hand{
+    font-size:12px;color:var(--blue);border:1px solid var(--blue);
+    border-radius:999px;padding:1px 10px;white-space:nowrap;
+  }
+
+  /* ---------- 头图 ---------- */
+  header{
+    position:relative;overflow:hidden;
+    max-width:1060px;margin:0 auto;
+    padding:88px 28px 64px;
+  }
+  header .ghost{
+    position:absolute;right:-40px;top:-70px;
+    font-size:26rem;line-height:1;font-weight:700;
+    color:rgba(43,38,32,.05);
+    user-select:none;pointer-events:none;
+  }
+  .kicker{
+    font-family:var(--sans);font-size:13px;letter-spacing:.35em;
+    color:var(--red);text-transform:uppercase;margin-bottom:18px;
+  }
+  h1{
+    font-size:clamp(52px,9vw,104px);
+    line-height:1.08;font-weight:700;letter-spacing:.02em;
+  }
+  h1 .tilt{display:inline-block;transform:rotate(-2.5deg);color:var(--red);}
+  .lede{
+    max-width:620px;margin-top:22px;
+    font-size:18.5px;color:#4c4437;
+  }
+  .seal{
+    display:inline-block;vertical-align:super;margin-left:14px;
+    writing-mode:vertical-rl;
+    background:var(--red);color:#fff;
+    font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:.2em;
+    padding:10px 6px;border-radius:4px;
+    transform:rotate(3deg);
+    box-shadow:2px 2px 0 rgba(43,38,32,.25);
+  }
+
+  /* 笔画演示 */
+  .stroke-demo{
+    position:relative;margin-top:44px;max-width:720px;
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:18px 18px 12px;
+    box-shadow:4px 4px 0 rgba(43,38,32,.08);
+  }
+  .stroke-demo .cap{
+    font-family:var(--sans);font-size:13.5px;color:var(--muted);
+    min-height:2.6em;margin-top:8px;
+  }
+  .stroke-btns{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+  .stroke-btns button{
+    font-family:var(--sans);font-size:14px;cursor:pointer;
+    padding:7px 16px;border-radius:999px;
+    border:1.5px solid var(--ink);background:transparent;color:var(--ink);
+    transition:all .18s;
+  }
+  .stroke-btns button:hover{background:var(--ink);color:var(--paper);}
+  .stroke-btns button.left{border-color:var(--blue);color:var(--blue);}
+  .stroke-btns button.left:hover{background:var(--blue);color:#fff;}
+  #strokeCanvas{width:100%;height:130px;display:block;border-radius:6px;background:
+    repeating-linear-gradient(transparent 0 31px, rgba(65,97,143,.18) 31px 32px);}
+
+  /* 数字条 */
+  .stats{
+    max-width:1060px;margin:0 auto;padding:0 28px 10px;
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;
+  }
+  .stat{
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:16px 18px;
+  }
+  .stat b{display:block;font-size:26px;color:var(--red);font-weight:700;line-height:1.3;}
+  .stat span{font-family:var(--sans);font-size:13px;color:var(--muted);}
+
+  /* ---------- 通用节 ---------- */
+  section{max-width:1060px;margin:0 auto;padding:64px 28px 8px;}
+  .sec-head{display:flex;align-items:baseline;gap:16px;margin-bottom:8px;}
+  .sec-head .num{
+    font-family:var(--sans);font-size:13px;font-weight:700;color:#fff;
+    background:var(--red);border-radius:50%;
+    width:30px;height:30px;line-height:30px;text-align:center;flex:none;
+    transform:translateY(-2px);
+  }
+  h2{font-size:clamp(26px,4vw,36px);font-weight:700;letter-spacing:.02em;}
+  .sec-sub{color:var(--muted);font-size:15px;margin-bottom:30px;font-family:var(--sans);}
+  p.body{max-width:760px;margin-bottom:16px;}
+  .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease;}
+  .reveal.in{opacity:1;transform:none;}
+  @media (prefers-reduced-motion:reduce){
+    .reveal{opacity:1;transform:none;transition:none;}
+    html{scroll-behavior:auto;}
+  }
+
+  /* ---------- 测验 ---------- */
+  .quiz{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:26px 26px 20px;box-shadow:5px 5px 0 rgba(43,38,32,.07);
+  }
+  .q{padding:14px 0;border-bottom:1px dashed var(--line);}
+  .q:last-of-type{border-bottom:none;}
+  .q .qt{font-weight:700;margin-bottom:8px;}
+  .q .opts{display:flex;gap:8px;flex-wrap:wrap;}
+  .q .opts button{
+    font-family:var(--sans);font-size:13.5px;cursor:pointer;
+    border:1.5px solid var(--line);background:transparent;color:var(--ink);
+    border-radius:8px;padding:5px 16px;transition:all .15s;
+  }
+  .q .opts button:hover{border-color:var(--ink);}
+  .q .opts button.sel-r{background:var(--ink);border-color:var(--ink);color:var(--paper);}
+  .q .opts button.sel-l{background:var(--blue);border-color:var(--blue);color:#fff;}
+  .q .opts button.sel-u{background:#e7dfcf;border-color:#c9bda4;color:var(--muted);}
+  .quiz-result{
+    margin-top:18px;padding:16px 18px;border-radius:10px;
+    background:#efe6d2;border-left:4px solid var(--red);
+    font-size:15.5px;display:none;
+  }
+  .quiz-result.show{display:block;animation:pop .35s ease;}
+  @keyframes pop{from{opacity:0;transform:scale(.97);}to{opacity:1;transform:scale(1);}}
+  .quiz-result b{color:var(--red-deep);}
+  .quiz .tiny{font-family:var(--sans);font-size:12px;color:var(--muted);margin-top:10px;}
+
+  /* ---------- 词源翻卡 ---------- */
+  .flipgrid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;
+    perspective:1200px;
+  }
+  .flip{position:relative;height:170px;cursor:pointer;}
+  .flip .face{
+    position:absolute;inset:0;border-radius:10px;
+    backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    transition:transform .55s cubic-bezier(.2,.7,.3,1);
+    display:flex;flex-direction:column;justify-content:center;
+    padding:16px 18px;
+  }
+  .flip .front{
+    background:var(--card);border:1px solid var(--line);
+    box-shadow:3px 3px 0 rgba(43,38,32,.08);
+  }
+  .flip .front .term{font-size:26px;font-weight:700;letter-spacing:.03em;}
+  .flip .front .lang{font-family:var(--sans);font-size:12px;color:var(--muted);margin-top:6px;}
+  .flip .front .hint{font-family:var(--sans);font-size:11.5px;color:#b3a88f;margin-top:auto;}
+  .flip .back{
+    background:var(--ink);color:#efe8d8;transform:rotateY(180deg);
+    font-size:14.5px;line-height:1.8;
+  }
+  .flip .back b{color:#e8b04b;}
+  .flip.flipped .front{transform:rotateY(-180deg);}
+  .flip.flipped .back{transform:rotateY(0);}
+  .flip:focus-visible{outline:2px solid var(--red);outline-offset:3px;}
+
+  /* ---------- 时间线 ---------- */
+  .timeline{list-style:none;position:relative;margin:6px 0 0 8px;padding-left:30px;}
+  .timeline::before{
+    content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;
+    background:linear-gradient(var(--red),var(--blue));
+    border-radius:2px;
+  }
+  .timeline li{position:relative;padding:0 0 30px;}
+  .timeline li::before{
+    content:"";position:absolute;left:-30px;top:9px;
+    width:14px;height:14px;border-radius:50%;
+    background:var(--paper);border:3px solid var(--red);
+  }
+  .timeline li:nth-child(even)::before{border-color:var(--blue);}
+  .timeline .era{
+    font-family:var(--sans);font-size:12.5px;font-weight:700;
+    color:var(--red);letter-spacing:.08em;
+  }
+  .timeline li:nth-child(even) .era{color:var(--blue);}
+  .timeline h4{font-size:19px;margin:2px 0 4px;}
+  .timeline p{max-width:700px;font-size:15.5px;color:#4c4437;}
+
+  /* ---------- 器物馆 ---------- */
+  .objgrid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;
+  }
+  .obj{
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:18px;transition:transform .18s, box-shadow .18s;
+  }
+  .obj:hover{transform:translateY(-4px);box-shadow:4px 6px 0 rgba(43,38,32,.1);}
+  .obj .ico{font-size:30px;line-height:1;display:block;margin-bottom:10px;}
+  .obj h4{font-size:17.5px;margin-bottom:4px;}
+  .obj h4 small{font-family:var(--sans);font-size:11px;color:var(--muted);font-weight:400;margin-left:6px;}
+  .obj p{font-size:14px;color:#4c4437;line-height:1.8;}
+
+  /* ---------- 科学 ---------- */
+  .sci{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;}
+  .sci .cell{
+    background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;
+  }
+  .sci h4{font-size:17px;margin-bottom:6px;color:var(--red-deep);}
+  .sci p{font-size:14.5px;color:#4c4437;}
+  .aside-note{
+    margin-top:16px;padding:14px 18px;border-radius:10px;
+    background:#e9eef5;border-left:4px solid var(--blue);
+    font-size:14.5px;max-width:760px;
+  }
+  .aside-note b{color:var(--blue);}
+
+  /* ---------- 镜书 ---------- */
+  .mirror-box{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:26px;box-shadow:5px 5px 0 rgba(43,38,32,.07);
+    max-width:760px;
+  }
+  .mirror-box textarea{
+    width:100%;font-family:var(--serif);font-size:20px;line-height:1.8;
+    background:#fffef9;color:var(--ink);
+    border:1px solid var(--line);border-radius:8px;padding:12px 14px;resize:vertical;
+  }
+  .mirror-stage{
+    margin-top:16px;min-height:96px;
+    display:flex;align-items:center;justify-content:center;
+    background:#fffef9;border:1px dashed var(--line);border-radius:8px;
+    padding:18px;overflow-wrap:anywhere;text-align:center;
+    font-size:24px;letter-spacing:.06em;
+    transition:transform .5s;
+  }
+  .mirror-stage.mirrored{transform:scaleX(-1);}
+  .mirror-tools{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center;}
+  .mirror-tools button{
+    font-family:var(--sans);font-size:13.5px;cursor:pointer;
+    border:1.5px solid var(--ink);background:transparent;color:var(--ink);
+    border-radius:999px;padding:6px 18px;transition:all .15s;
+  }
+  .mirror-tools button:hover{background:var(--ink);color:var(--paper);}
+  .mirror-tools .tip{font-family:var(--sans);font-size:12px;color:var(--muted);}
+
+  /* ---------- 结尾 ---------- */
+  .colophon{
+    max-width:1060px;margin:70px auto 0;padding:36px 28px 60px;
+    border-top:1px solid var(--line);
+    font-family:var(--sans);font-size:13px;color:var(--muted);
+  }
+  .colophon .end{
+    font-family:var(--serif);font-size:19px;color:var(--ink);
+    margin-bottom:14px;letter-spacing:.04em;
+  }
+  .colophon .end em{font-style:normal;color:var(--red);}
+  .colophon p{margin-bottom:6px;}
+
+  @media (max-width:640px){
+    body{font-size:16px;}
+    header{padding-top:56px;}
+    header .ghost{font-size:15rem;top:-30px;right:-50px;}
+    nav{gap:10px;}
+    .flip{height:190px;}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="brand">左<em>撇</em>子</span>
+  <a href="#test">小测验</a>
+  <a href="#words">词语的偏见</a>
+  <a href="#timeline">矫正时间线</a>
+  <a href="#objects">右手器物馆</a>
+  <a href="#science">科学与动物</a>
+  <a href="#mirror">镜书</a>
+  <span class="spacer"></span>
+  <span class="hand">本页对左手用户友好度：未知</span>
+</nav>
+
+<header>
+  <div class="ghost" aria-hidden="true">左</div>
+  <div class="kicker">一个关于「哪边才是顺的」的故事</div>
+  <h1>左撇子<span class="seal">十分之一</span><br><span class="tilt">被改写的少数派</span></h1>
+  <p class="lede">
+    世界上大约每十个人中就有一个左撇子。但在很长一段历史里，
+    他们要面对的不是欣赏，而是一双双伸过来、把他们的手掰向另一侧的大手——
+    来自老师、父母、教堂，甚至外科医生。这一页讲的就是这场持续了很久的「矫正」，
+    以及它为什么最终失败了。
+  </p>
+
+  <div class="stroke-demo">
+    <div class="stroke-btns">
+      <button id="btnRight" type="button">让右手画一笔</button>
+      <button id="btnLeft" class="left" type="button">让左手画一笔（模拟被强制换手）</button>
+    </div>
+    <canvas id="strokeCanvas" width="720" height="130" aria-label="笔画演示画布"></canvas>
+    <div class="cap" id="strokeCap">点一个按钮，看看同一条线，两只「手」画出来有什么不同。</div>
+  </div>
+</header>
+
+<div class="stats">
+  <div class="stat reveal"><b>≈ 10%</b><span>全球左利者比例，男性略多于女性</span></div>
+  <div class="stat reveal"><b>sinister</b><span>拉丁语「左边的」，也是「不吉利的」</span></div>
+  <div class="stat reveal"><b>1970s</b><span>各大教育体系陆续放弃强制换手的时间点</span></div>
+</div>
+
+<!-- ================= 测验 ================= -->
+<section id="test">
+  <div class="sec-head"><span class="num">一</span><h2>先做个小测验</h2></div>
+  <p class="sec-sub">六道题，凭第一反应选。答案没有对错，手比脑子先知道。</p>
+  <div class="quiz reveal" id="quiz">
+    <div class="q" data-q="0"><div class="qt">1. 写字的时候，你习惯用——</div>
+      <div class="opts"><button type="button" data-v="R">右手</button><button type="button" data-v="L">左手</button><button type="button" data-v="U">不确定</button></div></div>
+    <div class="q" data-q="1"><div class="qt">2. 扔一个纸团进垃圾桶，你顺手用——</div>
+      <div class="opts"><button type="button" data-v="R">右手</button><button type="button" data-v="L">左手</button><button type="button" data-v="U">不确定</button></div></div>
+    <div class="q" data-q="2"><div class="qt">3. 刷牙、刷牙线、用牙线，你惯用——</div>
+      <div class="opts"><button type="button" data-v="R">右手</button><button type="button" data-v="L">左手</button><button type="button" data-v="U">不确定</button></div></div>
+    <div class="q" data-q="3"><div class="qt">4. 用剪刀剪纸，你主要发力的是——</div>
+      <div class="opts"><button type="button" data-v="R">右手</button><button type="button" data-v="L">左手</button><button type="button" data-v="U">不确定</button></div></div>
+    <div class="q" data-q="4"><div class="qt">5. 端碗持筷（或拿刀叉），另一只手辅助，你主导的是——</div>
+      <div class="opts"><button type="button" data-v="R">右手</button><button type="button" data-v="L">左手</button><button type="button" data-v="U">不确定</button></div></div>
+    <div class="q" data-q="5"><div class="qt">6. 踢固定球、开门把手、拧瓶盖，你更常用——</div>
+      <div class="opts"><button type="button" data-v="R">右手</button><button type="button" data-v="L">左手</button><button type="button" data-v="U">不确定</button></div></div>
+    <div class="quiz-result" id="quizResult"></div>
+    <p class="tiny">* 仅供娱乐。人类的利手没有官方认证机构。</p>
+  </div>
+</section>
+
+<!-- ================= 词语 ================= -->
+<section id="words">
+  <div class="sec-head"><span class="num">二</span><h2>几种语言里，左手都没讨到好</h2></div>
+  <p class="sec-sub">点开卡片看背面。你会发现：偏见不只写在行为里，还刻在词根里。</p>
+  <div class="flipgrid">
+    <div class="flip reveal" tabindex="0" role="button" aria-pressed="false">
+      <div class="face front"><div class="term">sinister</div><div class="lang">拉丁语 · 英语</div><div class="hint">点一下看背面 ↺</div></div>
+      <div class="face back">拉丁语 sinister 本义就是<b>「左边」</b>，同时带着「不吉利、邪恶」的义项。英语 sinister 至今保留着「阴险」的意思——右手的词根 dexter 则变成了 dexterous（灵巧）。</div>
+    </div>
+    <div class="flip reveal" tabindex="0" role="button" aria-pressed="false">
+      <div class="face front"><div class="term">dexter</div><div class="lang">拉丁语 · 英语</div><div class="hint">点一下看背面 ↺</div></div>
+      <div class="face back">拉丁语 dexter =「右边」。衍生出英语 <b>dexterous</b>（灵巧）、dexterity（熟练），以及中世纪行会「<b>Dexter</b> 手艺人协会」的传统。右边，天生就是好的那边。</div>
+    </div>
+    <div class="flip reveal" tabindex="0" role="button" aria-pressed="false">
+      <div class="face front"><div class="term">gauche</div><div class="lang">法语 · 英语</div><div class="hint">点一下看背面 ↺</div></div>
+      <div class="face back">法语 gauche =「左边」。进入英语后意为<b>「笨拙、不合社交礼仪」</b>。一个左撇子小时候大概听过太多「笨手笨脚」——这个词只是把日常嫌弃铸成了字典义项。</div>
+    </div>
+    <div class="flip reveal" tabindex="0" role="button" aria-pressed="false">
+      <div class="face front"><div class="term">adroit</div><div class="lang">法语</div><div class="hint">点一下看背面 ↺</div></div>
+      <div class="face back">adroit 来自古法语 à droit，「<b>朝右边的方向</b>」，引申为「手艺娴熟」。换句话说：在造词者的直觉里，「熟练」和「往右」几乎是同一个意思。</div>
+    </div>
+    <div class="flip reveal" tabindex="0" role="button" aria-pressed="false">
+      <div class="face front"><div class="term">link</div><div class="lang">德语</div><div class="hint">点一下看背面 ↺</div></div>
+      <div class="face back">德语 link =「左边」，也有「<b>笨拙、别扭</b>」之意；而recht 既是「右边」，也是「法律、正确」（das Recht = 法）。右 = 对，左 = 歪——日耳曼语 family 也难逃。</div>
+    </div>
+    <div class="flip reveal" tabindex="0" role="button" aria-pressed="false">
+      <div class="face front"><div class="term">左迁</div><div class="lang">古汉语</div><div class="hint">点一下看背面 ↺</div></div>
+      <div class="face back">古代中国多以右为尊，于是「左」成了贬抑之位：官员被降职叫「<b>左迁</b>」。白居易《琵琶行》序里那句「予左迁九江郡司马」，就是被贬了。反之，「无出其右」= 没人能超过他。</div>
+    </div>
+    <div class="flip reveal" tabindex="0" role="button" aria-pressed="false">
+      <div class="face front"><div class="term">左道</div><div class="lang">古汉语</div><div class="hint">点一下看背面 ↺</div></div>
+      <div class="face back">不合正统的信仰、民间巫术，古人称之为「<b>左道</b>」，成语有「左道旁门」。主流为右、边缘为左——词语的地理学，从来都是权力地理学。</div>
+    </div>
+    <div class="flip reveal" tabindex="0" role="button" aria-pressed="false">
+      <div class="face front"><div class="term">左相 · 右相</div><div class="lang">古汉语 · 例外</div><div class="hint">点一下看背面 ↺</div></div>
+      <div class="face back">当然，「右尊左卑」并非永远：哪边更尊位，历代来回摇摆——汉以前多右，唐代多以左为相中之首，明清又偏向右。但即便如此，「左」字在汉语里的脸色，整体还是不太好。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 时间线 ================= -->
+<section id="timeline">
+  <div class="sec-head"><span class="num">三</span><h2>一条矫正的时间线</h2></div>
+  <p class="sec-sub">从 stone 到手术刀，从教室到字典——「改过来」这件事，坚持了很久。</p>
+  <ol class="timeline">
+    <li class="reveal">
+      <span class="era">史前 · 数万年前</span>
+      <h4>石器上的 handedness</h4>
+      <p>考古学家通过古人类打制石器的剥片方向与磨光痕迹，推断出直立人与尼安德特人已有用手偏好。利手的历史，可能和工具本身一样古老。</p>
+    </li>
+    <li class="reveal">
+      <span class="era">公元 1 世纪 · 罗马帝国</span>
+      <h4>绵羊在右，山羊在左</h4>
+      <p>《马太福音》结尾的末日审判：绵羊被安置在基督的右边，山羊在左边。基督教艺术把「右」钉死在救赎一侧——虽然在实际生活里，这并没有让左手摆脱干脏活的命运。</p>
+    </li>
+    <li class="reveal">
+      <span class="era">中世纪 · 欧洲</span>
+      <h4>右手起誓，左手干活</h4>
+      <p>法庭与教堂只认右手：宣誓要举右手，授职要按右手。左手则被留给洒扫清洗一类的粗活。也是在这个时代，婚戒戴上了左手无名指——传说那里有一条「爱情之脉」直通心脏。</p>
+    </li>
+    <li class="reveal">
+      <span class="era">19 世纪 — 20 世纪中叶 · 全球</span>
+      <h4>矫正的黄金时代</h4>
+      <p>学校与家庭把左撇子当作缺陷来「治疗」：用戒尺敲、把左手绑在背后、逼着重写几百行字母，极端者甚至接受手术切断神经。在不少地方的观念里，左撇子还象征着退化、犯罪倾向乃至道德缺陷。</p>
+    </li>
+    <li class="reveal">
+      <span class="era">20 世纪中后期 · 学术界</span>
+      <h4>证据反转</h4>
+      <p>教育与心理学研究逐渐确认：强制换手毫无益处，反而可能带来口吃、焦虑、自我认同问题，连字也未必写得更好。左利是神经发育的自然变异，不是需要修的 bug。</p>
+    </li>
+    <li class="reveal">
+      <span class="era">1970 年代起 · 各行业</span>
+      <h4>放弃矫正，开始设计</h4>
+      <p>各大教育体系陆续放弃强制换手；左利剪刀、左利笔尖、左利吉他在上世纪后半叶从新奇玩意变成正经商品。设计师终于开始问一句：剩下那 10% 的人，手往哪边?</p>
+    </li>
+    <li class="reveal">
+      <span class="era">今天</span>
+      <h4>默认仍然存在</h4>
+      <p>左撇子不再被矫正，但绝大多数工具、工位、剪刀、鼠标依然按右手设计。「被看见」和「被适配」之间，还差着不少东西。</p>
+    </li>
+  </ol>
+</section>
+
+<!-- ================= 器物 ================= -->
+<section id="objects">
+  <div class="sec-head"><span class="num">四</span><h2>右手器物馆</h2></div>
+  <p class="sec-sub">逛一圈日常用品柜，数数有多少东西默认你是右撇子。</p>
+  <div class="objgrid">
+    <div class="obj reveal"><span class="ico">🎻</span><h4>小提琴 <small>最严格的一件</small></h4><p>琴弦、琴码、拉弦弓路全部按右手持琴设定。左利学习者要么把乐器「反过来」拉，要么定制左小提琴——更贵，也更难买。</p></div>
+    <div class="obj reveal"><span class="ico">🎸</span><h4>电吉他 <small>被一个人改写的规矩</small></h4><p>Jim Hendrix 是左撇子，他把右手琴的弦反过来装、用左手按品，硬是弹出了革命性的声音。此后「左利吉他」才成为一种正经品类。</p></div>
+    <div class="obj reveal"><span class="ico">✂️</span><h4>剪刀 <small>刃口有方向</small></h4><p>普通剪刀两片刃的叠压方式让右手握持时纸被压紧；左手用同一把剪刀，纸会翘、剪口会歪。左利剪刀存在，但常年在货架的角落里。</p></div>
+    <div class="obj reveal"><span class="ico">🖊️</span><h4>钢笔与笔尖 <small>斜度也是设计</small></h4><p>钢笔尖按右手运笔的角度与供墨打磨。左撇子写字时手会蹭过未干的墨，于是有了快干墨水，甚至专门磨制的「左利笔尖」。</p></div>
+    <div class="obj reveal"><span class="ico">🖱️</span><h4>鼠标 <small>掌心的形状</small></h4><p>主流鼠标的弧度、侧键、配重都为右手掌定制。左手版产品一直存在，但选择少、迭代慢——连「右键菜单」这个说法都默认了方向。</p></div>
+    <div class="obj reveal"><span class="ico">⌚</span><h4>手表 <small>戴在哪只腕上?</small></h4><p>表冠通常设在表壳右侧，方便右手手指上弦调时——所以全世界多数人的表戴在左腕。左利者常把表戴右腕，然后被表冠硌手背。</p></div>
+    <div class="obj reveal"><span class="ico">🥫</span><h4>开罐器 <small>转的方向</small></h4><p>老式开罐器的旋钮转向、卡罐的弧度都按右手发力设计。左利主妇/主夫们多少都练过一套「反着转」的功夫。</p></div>
+    <div class="obj reveal"><span class="ico">⚾</span><h4>对抗性运动 <small>左手的战略价值</small></h4><p>棒球里左投是宝贵的战术资源；击剑、乒乓球、拳击中，左利选手（southpaw）常因对手不适应而占优。规则没有禁止左手，只是没人陪练左手。</p></div>
+  </div>
+</section>
+
+<!-- ================= 科学 ================= -->
+<section id="science">
+  <div class="sec-head"><span class="num">五</span><h2>手，为什么分两边?</h2></div>
+  <p class="sec-sub">一些被反复研究、仍没有标准答案的问题。</p>
+  <div class="sci">
+    <div class="cell reveal"><h4>大脑偏侧化</h4><p>运动偏好与大脑两半球的分工相关。多数人的语言中枢在左脑，对应右手占优；但左利者的语言偏侧化程度不一，约有一部分人左右脑「平分秋色」。利手与智力的关系，远没有民间传闻那么戏剧化。</p></div>
+    <div class="cell reveal"><h4>不止人类</h4><p>黑猩猩舀白蚁有惯用手，幼猫伸爪有惯用侧，母鸡啄食时表现出眼偏好。手偏好或许是最古老的「两侧分工」策略之一，在脊椎动物中反复出现。</p></div>
+    <div class="cell reveal"><h4>基因之外</h4><p>利手不是单基因性状。研究提示多个基因位点加发育环境的随机因素共同作用——这也解释了为什么家族里会「蹦出」一个左撇子，以及为什么同卵双胞胎也可能一左一右。</p></div>
+    <div class="cell reveal"><h4>人口统计</h4><p>全球约 10% 的人为左利，男性约为女性的 1.2–1.6 倍。有假说认为，正因左手者稀少，他们在对抗性项目中获得「对手不熟悉」的战术红利。</p></div>
+  </div>
+  <div class="aside-note reveal">
+    <b>顺带一提：</b>政治上的「左派」「右派」跟用手没有关系——主流说法是它来自 1789 年法国国民议会里支持改革者与保守者的座席分区。只是巧合的是，两边都没落下对左手的偏见。
+  </div>
+</section>
+
+<!-- ================= 镜书 ================= -->
+<section id="mirror">
+  <div class="sec-head"><span class="num">六</span><h2>镜书：像达·芬奇那样写字</h2></div>
+  <p class="sec-sub">达·芬奇是左撇子，他的笔记从右往左写，要举镜子才能读。输入几个字，体验一下镜像。</p>
+  <div class="mirror-box reveal">
+    <textarea id="mirrorInput" rows="2" maxlength="60" placeholder="在这里输入一句话……">达·芬奇也这样写字</textarea>
+    <div class="mirror-stage mirrored" id="mirrorStage" aria-live="polite"></div>
+    <div class="mirror-tools">
+      <button type="button" id="btnToggleMirror">镜像 ⇄ 还原</button>
+      <span class="tip">提示：镜像状态下，把纸举到镜子前（或手机屏幕前）就能正常阅读了。</span>
+    </div>
+  </div>
+</section>
+
+<footer class="colophon">
+  <p class="end">左手没有输，只是花了很久，才被允许<em>按自己的方式</em>存在。</p>
+  <p>内容依据公开资料与词源词典整理，用于科普与闲读；个别年代与说法为学界通俗叙述，细节可再查证。</p>
+  <p>网页工厂 · 第二轮 · 工位 IU · 2026-12-28</p>
+  <p>小贴士：把设备转给左边的人看看，这页对他们来说可能更好读。</p>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 笔画演示 ---------- */
+  var canvas = document.getElementById('strokeCanvas');
+  var ctx = canvas.getContext('2d');
+  var cap = document.getElementById('strokeCap');
+  var dpr = window.devicePixelRatio || 1;
+  var W = 720, H = 130;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.scale(dpr, dpr);
+  var animId = null;
+
+  function basePoints(){
+    var pts = [];
+    for (var x = 30; x <= W - 30; x += 4){
+      var t = (x - 30) / (W - 60);
+      var y = H/2 + Math.sin(t * Math.PI * 2.2) * 26;
+      pts.push({x:x, y:y});
+    }
+    return pts;
+  }
+  function jitter(pts, amp){
+    return pts.map(function(p, i){
+      var n = Math.sin(i * 12.9898) * 43758.5453;
+      var r1 = n - Math.floor(n);
+      var n2 = Math.sin(i * 78.233) * 12543.853;
+      var r2 = n2 - Math.floor(n2);
+      return {x: p.x + (r1 - .5) * amp * .6, y: p.y + (r2 - .5) * amp * 2};
+    });
+  }
+  function drawStroke(pts, color, width){
+    ctx.clearRect(0,0,W,H);
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.stroke();
+    // 笔尖
+    var tip = pts[pts.length - 1];
+    ctx.beginPath();
+    ctx.arc(tip.x, tip.y, width * .9, 0, Math.PI * 2);
+    ctx.fillStyle = color; ctx.fill();
+  }
+  function animate(mode){
+    if (animId) cancelAnimationFrame(animId);
+    var target = basePoints();
+    if (mode === 'left') target = jitter(target, 9);
+    var color = mode === 'left' ? '#41618f' : '#2b2620';
+    var start = null, dur = 1400;
+    function frame(ts){
+      if (!start) start = ts;
+      var t = Math.min(1, (ts - start) / dur);
+      var ease = 1 - Math.pow(1 - t, 3);
+      var n = Math.max(2, Math.floor(target.length * ease));
+      ctx.clearRect(0,0,W,H);
+      ctx.beginPath();
+      ctx.moveTo(target[0].x, target[0].y);
+      for (var i = 1; i < n; i++) ctx.lineTo(target[i].x, target[i].y);
+      ctx.strokeStyle = color; ctx.lineWidth = mode === 'left' ? 3 : 3.5;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.stroke();
+      var tip = target[n-1];
+      ctx.beginPath(); ctx.arc(tip.x, tip.y, 3.4, 0, Math.PI*2);
+      ctx.fillStyle = color; ctx.fill();
+      if (t < 1){ animId = requestAnimationFrame(frame); }
+      else {
+        cap.textContent = mode === 'right'
+          ? '流畅、果断——这是顺用手画出来的样子。'
+          : '颤抖、迟疑、力不从心——一位右利者被强行换手时的字。直到 20 世纪中叶，全世界的老师还在这样要求左利的孩子。';
+      }
+    }
+    animId = requestAnimationFrame(frame);
+  }
+  document.getElementById('btnRight').addEventListener('click', function(){ animate('right'); });
+  document.getElementById('btnLeft').addEventListener('click', function(){ animate('left'); });
+
+  /* ---------- 测验 ---------- */
+  var answers = {};
+  var qRoot = document.getElementById('quiz');
+  qRoot.addEventListener('click', function(e){
+    var btn = e.target.closest('button[data-v]');
+    if (!btn) return;
+    var q = btn.closest('.q');
+    var qi = q.getAttribute('data-q');
+    answers[qi] = btn.getAttribute('data-v');
+    q.querySelectorAll('button').forEach(function(b){ b.className = ''; });
+    btn.className = btn.getAttribute('data-v') === 'R' ? 'sel-r'
+                  : btn.getAttribute('data-v') === 'L' ? 'sel-l' : 'sel-u';
+    if (Object.keys(answers).length === 6) showResult();
+  });
+  function showResult(){
+    var r = 0, l = 0, u = 0;
+    Object.keys(answers).forEach(function(k){
+      var v = answers[k];
+      if (v === 'R') r++; else if (v === 'L') l++; else u++;
+    });
+    var box = document.getElementById('quizResult');
+    var html;
+    if (l >= 4 && r <= 1){
+      html = '<b>左利主导。</b>恭喜，你属于那大约 10%。这一页从排版到剪刀都是按右手设计的，而你一路读完了它——这本身就是一次微小的适应练习。';
+    } else if (r >= 4 && l <= 1){
+      html = '<b>右利主导。</b>你用的是人群的「出厂设置」。但请记住：默认，不等于天生正确——它只是大多数。';
+    } else if (u >= 3){
+      html = '<b>「不确定」有点多。</b>也许你的手还没想清楚，也许你答得太随意。下次扔纸团的时候认真一点。';
+    } else {
+      html = '<b>左右开弓。</b>两只手交替上班（mixed-handed）也是常见状态，谁也不比谁更「顺」。不用改，也不用换。';
+    }
+    box.innerHTML = html;
+    box.classList.add('show');
+  }
+
+  /* ---------- 翻卡 ---------- */
+  document.querySelectorAll('.flip').forEach(function(card){
+    function toggle(){
+      card.classList.toggle('flipped');
+      card.setAttribute('aria-pressed', card.classList.contains('flipped') ? 'true' : 'false');
+    }
+    card.addEventListener('click', toggle);
+    card.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(); }
+    });
+  });
+
+  /* ---------- 镜书 ---------- */
+  var mInput = document.getElementById('mirrorInput');
+  var mStage = document.getElementById('mirrorStage');
+  var mMirrored = true;
+  function renderMirror(){
+    mStage.textContent = mInput.value || '（输入点什么）';
+    mStage.classList.toggle('mirrored', mMirrored);
+  }
+  mInput.addEventListener('input', renderMirror);
+  document.getElementById('btnToggleMirror').addEventListener('click', function(){
+    mMirrored = !mMirrored; renderMirror();
+  });
+  renderMirror();
+
+  /* ---------- 滚动浮现 ---------- */
+  var revealEls = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    }, {threshold:.12});
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add('in'); });
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>折当 · 当铺与当票，柜台上的暗语人间</title>
+<meta name="description" content="当铺是中国最老的民间当行，当票是它写给当客的单方情书，也是密码信。一页可开当票、可折当、可破译暗语的当铺小站。">
+<style>
+  :root{
+    --paper:#f3e9d2;
+    --paper-2:#ecdfbf;
+    --paper-3:#e6d6b0;
+    --ink:#2a241c;
+    --ink-2:#5b4f3d;
+    --ink-3:#8a7c64;
+    --red:#9b3226;
+    --red-2:#b8452f;
+    --red-3:#7c251b;
+    --gold:#b0842f;
+    --wood:#43301f;
+    --wood-2:#5a4028;
+    --line:#c9b78d;
+    --serif:"Songti SC","STSong","SimSun","Noto Serif CJK SC","Source Han Serif SC",serif;
+    --kai:"KaiTi","STKaiti","Kaiti SC","AR PL UKai CN","Songti SC",serif;
+    --shadow:0 2px 0 rgba(42,36,28,.12), 0 10px 28px rgba(42,36,28,.14);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    font-family:var(--serif);
+    color:var(--ink);
+    line-height:1.85;
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(176,132,47,.10), transparent 60%),
+      radial-gradient(900px 500px at -10% 30%, rgba(155,50,38,.06), transparent 55%),
+      repeating-linear-gradient(0deg, rgba(120,100,60,.03) 0 2px, transparent 2px 4px),
+      var(--paper);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+  a{color:var(--red-2);text-decoration:none;border-bottom:1px dotted var(--red-2)}
+  a:hover{color:var(--red-3)}
+  h1,h2,h3{font-family:var(--kai);font-weight:700;line-height:1.3}
+  .kicker{font-size:.82rem;letter-spacing:.32em;color:var(--ink-3);text-transform:uppercase}
+  .seal-mark{display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;border:2px solid var(--red);color:var(--red);border-radius:4px;font-family:var(--kai);transform:rotate(-6deg)}
+
+  /* ----------  masthead  ---------- */
+  header.mast{position:relative;padding:54px 0 30px;overflow:hidden}
+  .mast-grid{display:grid;grid-template-columns:auto 1fr;gap:34px;align-items:start}
+  .vertical-title{
+    writing-mode:vertical-rl;
+    font-family:var(--kai);
+    font-size:clamp(64px,11vw,116px);
+    letter-spacing:.14em;
+    color:var(--ink);
+    text-shadow:2px 2px 0 rgba(155,50,38,.14);
+    border-right:3px double var(--red);
+    padding-right:18px;
+    margin:0;
+    user-select:none;
+  }
+  .mast-copy{padding-top:8px}
+  .mast-copy .sub{font-family:var(--kai);font-size:clamp(19px,2.6vw,26px);color:var(--red-3);margin:.2em 0 .6em}
+  .mast-copy .lede{max-width:46em;color:var(--ink-2);font-size:1.02rem}
+  .mast-copy .lede b{color:var(--ink)}
+  .mast-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .tag{font-size:.78rem;padding:3px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink-2);background:rgba(255,255,255,.35)}
+  .woodbar{height:16px;margin:8px 0 0;border-radius:3px;
+    background:
+      repeating-linear-gradient(90deg, rgba(0,0,0,.16) 0 2px, transparent 2px 9px),
+      linear-gradient(180deg,var(--wood-2),var(--wood));
+    box-shadow:inset 0 2px 3px rgba(255,255,255,.12), inset 0 -3px 6px rgba(0,0,0,.4), 0 3px 8px rgba(42,36,28,.25);
+  }
+
+  /* ----------  sections  ---------- */
+  section{padding:46px 0 8px}
+  .sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}
+  .sec-no{font-family:var(--kai);color:var(--red);font-size:1.05rem;border:1.5px solid var(--red);border-radius:50%;width:2em;height:2em;display:inline-flex;align-items:center;justify-content:center;flex:none}
+  .sec-head h2{font-size:clamp(24px,3.4vw,32px);margin:0}
+  .sec-head .en{font-size:.8rem;letter-spacing:.2em;color:var(--ink-3)}
+  .sec-sub{color:var(--ink-2);max-width:52em;margin:.3em 0 1.4em}
+  .rule{height:1px;background:linear-gradient(90deg,var(--red),transparent);margin:10px 0 22px;opacity:.5}
+
+  /* ----------  柜台 / 当票生成器  ---------- */
+  .desk{display:grid;grid-template-columns:340px 1fr;gap:26px;align-items:start}
+  .panel{background:rgba(255,252,244,.6);border:1px solid var(--line);border-radius:8px;padding:20px 20px 22px;box-shadow:var(--shadow)}
+  .panel h3{margin:0 0 12px;font-size:1.12rem;color:var(--red-3)}
+  .field{margin-bottom:13px}
+  .field label{display:block;font-size:.85rem;color:var(--ink-2);margin-bottom:5px;letter-spacing:.06em}
+  .field input,.field select{
+    width:100%;padding:8px 10px;font-family:var(--serif);font-size:.95rem;color:var(--ink);
+    background:#fffdf6;border:1px solid var(--line);border-radius:5px;outline:none;
+  }
+  .field input:focus,.field select:focus{border-color:var(--red-2);box-shadow:0 0 0 3px rgba(155,50,38,.12)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .toggle{display:flex;align-items:center;gap:9px;font-size:.9rem;color:var(--ink-2);margin:4px 0 14px;cursor:pointer}
+  .toggle input{width:18px;height:18px;accent-color:var(--red)}
+  .btns{display:flex;flex-wrap:wrap;gap:9px;margin-top:6px}
+  button{
+    font-family:var(--kai);font-size:.98rem;cursor:pointer;border-radius:6px;padding:8px 16px;
+    border:1.5px solid var(--red);background:var(--red);color:#fff7ea;letter-spacing:.08em;
+    transition:transform .08s ease, filter .15s ease;
+  }
+  button:hover{filter:brightness(1.08)}
+  button:active{transform:translateY(1px)}
+  button.ghost{background:transparent;color:var(--red-3)}
+  button.ink{background:var(--ink);border-color:var(--ink)}
+  button.gold{background:var(--gold);border-color:var(--gold);color:#2a241c}
+
+  /* 当票 */
+  .ticket-stage{position:relative}
+  .ticket{
+    position:relative;background:
+      radial-gradient(120% 90% at 20% 0%, rgba(255,255,255,.5), transparent 50%),
+      repeating-linear-gradient(0deg, rgba(120,95,50,.035) 0 2px, transparent 2px 4px),
+      #f7edcf;
+    border:2px solid var(--red-3);border-radius:6px;padding:22px 22px 18px;
+    box-shadow:var(--shadow);min-height:430px;
+  }
+  .ticket::before{content:"";position:absolute;inset:7px;border:1px solid rgba(155,50,38,.5);border-radius:4px;pointer-events:none}
+  .ticket.code{font-family:var(--kai);letter-spacing:.04em}
+  .ticket.code .t-val{transform:skewX(-3deg)}
+  .t-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:2px solid var(--red-3);padding-bottom:12px;margin-bottom:14px}
+  .t-dang{font-family:var(--kai);font-size:54px;line-height:1;color:var(--red-3);text-shadow:2px 2px 0 rgba(155,50,38,.12)}
+  .t-name{flex:1;text-align:center}
+  .t-name .zi{font-family:var(--kai);font-size:30px;letter-spacing:.5em;text-indent:.5em;color:var(--ink)}
+  .t-name .hao{font-size:.8rem;color:var(--ink-3);letter-spacing:.14em;margin-top:4px}
+  .t-zi{writing-mode:vertical-rl;font-family:var(--kai);font-size:15px;color:var(--red-3);border:1px solid var(--red-3);padding:6px 3px;border-radius:3px}
+  .t-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px 22px}
+  .t-cell{border-bottom:1px dashed var(--line);padding:5px 2px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+  .t-cell .k{font-size:.8rem;color:var(--ink-3);letter-spacing:.1em;white-space:nowrap}
+  .t-cell .v{font-family:var(--kai);font-size:1.02rem;color:var(--ink);text-align:right}
+  .t-cell.wide{grid-column:1 / -1}
+  .t-foot{margin-top:16px;padding-top:10px;border-top:2px solid var(--red-3);display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+  .t-foot .note{font-size:.76rem;color:var(--ink-3);line-height:1.6;max-width:60%}
+  .t-seal{width:74px;height:74px;border:3px solid var(--red-2);border-radius:8px;color:var(--red-2);
+    display:flex;align-items:center;justify-content:center;font-family:var(--kai);font-size:22px;line-height:1.1;text-align:center;
+    transform:rotate(-9deg);opacity:.9;flex:none;box-shadow:inset 0 0 0 1px rgba(184,69,47,.4)}
+  .t-stamp{position:absolute;right:26px;top:44%;font-family:var(--kai);font-size:30px;color:var(--red-2);
+    border:3px double var(--red-2);border-radius:8px;padding:4px 14px;transform:rotate(-14deg);opacity:0;pointer-events:none;background:rgba(247,237,207,.6)}
+  .t-stamp.show{opacity:.92;animation:thud .4s ease}
+  .t-stamp.red{color:var(--red-3);border-color:var(--red-3)}
+  @keyframes thud{0%{transform:rotate(-14deg) scale(1.7);opacity:0}55%{opacity:1}100%{transform:rotate(-14deg) scale(1);opacity:.92}}
+  .t-hint{font-size:.8rem;color:var(--ink-3);margin-top:12px;text-align:center}
+
+  /* ----------  折当表  ---------- */
+  .zhe{display:grid;grid-template-columns:1fr 320px;gap:26px;align-items:start}
+  .cats{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:18px}
+  .cat{font-family:var(--kai);font-size:.95rem;padding:7px 14px;border:1.5px solid var(--line);border-radius:999px;background:rgba(255,255,255,.4);cursor:pointer;color:var(--ink-2);transition:.15s}
+  .cat:hover{border-color:var(--red-2);color:var(--red-3)}
+  .cat.on{background:var(--red);border-color:var(--red);color:#fff7ea}
+  .slider-box{background:rgba(255,252,244,.6);border:1px solid var(--line);border-radius:8px;padding:18px 20px}
+  .slider-box label{font-size:.85rem;color:var(--ink-2)}
+  input[type=range]{width:100%;accent-color:var(--red)}
+  .readout{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;text-align:center}
+  .readout .r{background:#fffdf6;border:1px solid var(--line);border-radius:6px;padding:10px 6px}
+  .readout .r .n{font-family:var(--kai);font-size:1.35rem;color:var(--red-3)}
+  .readout .r .l{font-size:.72rem;color:var(--ink-3);letter-spacing:.1em}
+  .chaofeng{margin-top:16px;font-family:var(--kai);font-size:1.05rem;color:var(--ink);background:rgba(176,132,47,.12);border-left:3px solid var(--gold);padding:10px 14px;border-radius:0 6px 6px 0}
+  table.zhetable{width:100%;border-collapse:collapse;margin-top:6px;font-size:.92rem}
+  table.zhetable th,table.zhetable td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left}
+  table.zhetable th{font-family:var(--kai);color:var(--red-3);font-weight:700;letter-spacing:.06em}
+  table.zhetable td.num{font-family:var(--kai);color:var(--ink)}
+  .bar{height:8px;background:var(--paper-3);border-radius:99px;overflow:hidden;min-width:80px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--red-2))}
+
+  /* ----------  规矩（账本行） ---------- */
+  .ledger{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:rgba(255,252,244,.55)}
+  .ledger .lrow{display:grid;grid-template-columns:150px 1fr;border-bottom:1px solid var(--line)}
+  .ledger .lrow:last-child{border-bottom:none}
+  .ledger .term{font-family:var(--kai);font-size:1.08rem;color:var(--red-3);padding:14px 16px;background:rgba(176,132,47,.1);border-right:1px solid var(--line)}
+  .ledger .term small{display:block;font-family:var(--serif);font-size:.72rem;color:var(--ink-3);letter-spacing:.1em;margin-top:2px}
+  .ledger .desc{padding:14px 18px;color:var(--ink-2)}
+  .ledger .desc b{color:var(--ink)}
+
+  /* ----------  暗语  ---------- */
+  .anyu{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}
+  .four{counter-reset:f;display:grid;gap:12px}
+  .four .f{position:relative;padding:12px 14px 12px 52px;background:rgba(255,252,244,.6);border:1px solid var(--line);border-radius:7px}
+  .four .f::before{counter-increment:f;content:counter(f,cjk-ideographic);position:absolute;left:14px;top:12px;font-family:var(--kai);font-size:1.3rem;color:var(--red)}
+  .four .f b{color:var(--ink)}
+  .decode{background:#2a241c;color:#e9dcc0;border-radius:8px;padding:20px 22px;box-shadow:var(--shadow)}
+  .decode h3{color:#f0d9a8;margin:0 0 12px}
+  .decode table{width:100%;border-collapse:collapse;font-size:.95rem}
+  .decode th,.decode td{border-bottom:1px solid rgba(233,220,192,.18);padding:8px 6px;text-align:left}
+  .decode th{color:#c9a35a;font-family:var(--kai);letter-spacing:.08em}
+  .decode .piao{font-family:var(--kai);font-size:1.15rem;color:#f3e2b8}
+  .decode .note{font-size:.78rem;color:#a99878;margin-top:12px;line-height:1.7}
+
+  /* ----------  当铺一天（柜台暗场） ---------- */
+  .dark{background:
+      repeating-linear-gradient(90deg, rgba(0,0,0,.14) 0 2px, transparent 2px 10px),
+      linear-gradient(180deg,#3a2a1b,#2c1f13);
+    color:#e8d9b8;border-radius:10px;padding:30px 26px;margin-top:8px;box-shadow:inset 0 2px 0 rgba(255,255,255,.06), var(--shadow)}
+  .dark .sec-head h2{color:#f0dcae}
+  .dark .sec-sub{color:#c9b58c}
+  .day{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:8px}
+  .step{background:rgba(0,0,0,.22);border:1px solid rgba(233,217,184,.16);border-radius:8px;padding:16px 14px;position:relative}
+  .step .t{font-family:var(--kai);font-size:1.05rem;color:#f0d9a8;margin-bottom:6px}
+  .step .h{font-size:.74rem;letter-spacing:.18em;color:#b09a6c;margin-bottom:8px}
+  .step p{font-size:.88rem;color:#d8c69e;margin:0;line-height:1.7}
+  .step .num{position:absolute;top:-12px;right:10px;font-family:var(--kai);font-size:2rem;color:rgba(240,217,174,.18)}
+
+  /* ----------  行当小像  ---------- */
+  .people{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
+  .person{background:rgba(255,252,244,.6);border:1px solid var(--line);border-radius:8px;padding:18px 16px;transition:transform .15s ease, box-shadow .15s ease}
+  .person:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+  .person .face{font-family:var(--kai);font-size:1.25rem;color:var(--red-3);margin-bottom:2px}
+  .person .role{font-size:.74rem;letter-spacing:.16em;color:var(--ink-3);margin-bottom:10px}
+  .person p{font-size:.9rem;color:var(--ink-2);margin:0 0 10px}
+  .person .quote{font-family:var(--kai);font-size:.95rem;color:var(--ink);border-top:1px dashed var(--line);padding-top:9px}
+  .person .quote::before{content:"「"}.person .quote::after{content:"」"}
+
+  /* ----------  两段 / 身世  ---------- */
+  .twoface{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0 18px}
+  .face-card{border-radius:8px;padding:18px 20px;border:1px solid var(--line)}
+  .face-card.good{background:rgba(176,132,47,.12)}
+  .face-card.bad{background:rgba(155,50,38,.08)}
+  .face-card h4{margin:0 0 8px;font-family:var(--kai);font-size:1.1rem}
+  .face-card.good h4{color:var(--gold)}
+  .face-card.bad h4{color:var(--red-3)}
+  .face-card p{margin:0;font-size:.92rem;color:var(--ink-2)}
+  .journey{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 18px;font-family:var(--kai)}
+  .journey .jnode{background:#fffdf6;border:1.5px solid var(--red-2);color:var(--red-3);border-radius:6px;padding:7px 13px;font-size:.95rem}
+  .journey .jarrow{color:var(--ink-3)}
+  .journey .jnode.alt{background:var(--red);color:#fff7ea;border-color:var(--red)}
+
+  /* ----------  晚景  ---------- */
+  .after{columns:2;column-gap:34px}
+  .after p{margin:0 0 1em;break-inside:avoid}
+  .pull{font-family:var(--kai);font-size:clamp(20px,3vw,28px);color:var(--red-3);text-align:center;margin:30px 0 6px;line-height:1.6}
+  .pull small{display:block;font-family:var(--serif);font-size:.8rem;color:var(--ink-3);letter-spacing:.2em;margin-top:8px}
+
+  footer{margin-top:50px;padding:26px 0 40px;border-top:1px solid var(--line);color:var(--ink-3);font-size:.84rem}
+  footer .fine{max-width:60em}
+  footer .sign{margin-top:10px;font-family:var(--kai);color:var(--ink-2)}
+
+  @media (max-width:860px){
+    .mast-grid{grid-template-columns:1fr;gap:16px}
+    .vertical-title{writing-mode:horizontal-tb;border-right:none;border-bottom:3px double var(--red);padding:0 0 8px;font-size:clamp(48px,14vw,72px)}
+    .desk,.zhe,.anyu{grid-template-columns:1fr}
+    .day{grid-template-columns:1fr 1fr}
+    .after{columns:1}
+    .t-grid{grid-template-columns:1fr}
+    .ledger .lrow{grid-template-columns:110px 1fr}
+  }
+  @media (max-width:520px){
+    .day{grid-template-columns:1fr}
+    .row2{grid-template-columns:1fr}
+    .readout{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header class="mast">
+  <div class="wrap">
+    <div class="mast-grid">
+      <h1 class="vertical-title">折当</h1>
+      <div class="mast-copy">
+        <div class="kicker">网页工厂 · 工位 MQ · 主题自选</div>
+        <div class="sub">当铺与当票，柜台上的暗语人间</div>
+        <p class="lede">
+          把一件舍不得的东西放在柜台上，换一张纸；那张纸，是它还在人间的凭据。
+          <b>当铺</b>是中国最古老的民间当行，根扎在六朝寺庙的「质库」里；
+          <b>当票</b>是它写给当客的单方情书——也是一封故意让人看不懂的密码信。
+          这一页不讲故事编年，只做三件事：<b>开一张当票、折一次当、破译一次暗语</b>。
+        </p>
+        <div class="mast-tags">
+          <span class="tag">民间金融</span><span class="tag">票据文化</span><span class="tag">市井行当</span>
+          <span class="tag">防伪与暗语</span><span class="tag">可交互票样</span>
+        </div>
+      </div>
+    </div>
+    <div class="woodbar" aria-hidden="true"></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ① 柜上 · 当票生成器 -->
+  <section id="desk">
+    <div class="sec-head">
+      <span class="sec-no">壹</span>
+      <h2>柜上 · 开一张当票</h2>
+      <span class="en">THE COUNTER</span>
+    </div>
+    <p class="sec-sub">在柜台上放下一件东西，朝奉估个价，写票先生落笔，盖印，画押。票上的字，旧时故意写得让人仿不了、改不了。试试你自己开一张。</p>
+    <div class="rule"></div>
+
+    <div class="desk">
+      <div class="panel">
+        <h3>当物登记簿</h3>
+        <div class="field">
+          <label for="cat">当物类别</label>
+          <select id="cat"></select>
+        </div>
+        <div class="field">
+          <label for="item">当物名目</label>
+          <input id="item" type="text" placeholder="如：狐皮筒子一件 / 《文选》一部" value="狐皮筒子一件">
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="worth">估值（银元）</label>
+            <input id="worth" type="number" min="1" max="99999" value="200">
+          </div>
+          <div class="field">
+            <label for="term">期限</label>
+            <select id="term">
+              <option value="3">三个月</option>
+              <option value="6" selected>六个月</option>
+              <option value="9">九个月</option>
+              <option value="12">一年</option>
+              <option value="18">十八个月</option>
+            </select>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="rate">月息</label>
+            <select id="rate">
+              <option value="0.02">二分</option>
+              <option value="0.03" selected>三分</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="shop">字号</label>
+            <select id="shop">
+              <option>义当</option><option>长顺当</option><option>公济当</option>
+              <option>万聚当</option><option>泰丰当</option><option>济众当</option>
+            </select>
+          </div>
+        </div>
+        <label class="toggle"><input id="codeOn" type="checkbox"> 用暗语写票（大写数字 · 草率体）</label>
+        <div class="btns">
+          <button id="issue">开票</button>
+          <button id="stampBtn" class="gold">盖印</button>
+          <button id="redeemBtn" class="ghost">赎当</button>
+          <button id="deadBtn" class="ink">死当</button>
+          <button id="resetBtn" class="ghost">重置</button>
+        </div>
+      </div>
+
+      <div class="ticket-stage">
+        <div class="ticket" id="ticket" aria-live="polite"></div>
+        <div class="t-hint">※ 票样为示意，字号、朝奉、编号皆随机生成；折当成数与利息为演示惯例，非真实票据。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ② 折当表 -->
+  <section id="zhe">
+    <div class="sec-head">
+      <span class="sec-no">贰</span>
+      <h2>折当 · 一件东西值几成</h2>
+      <span class="en">THE DISCOUNT</span>
+    </div>
+    <p class="sec-sub">当铺收当，先估「估值」，再打一个折，叫<b>折当</b>。成色看物、看色、看新旧，各地各行不一。点一点类别，拖一拖成色，看看朝奉怎么开口。</p>
+    <div class="rule"></div>
+
+    <div class="cats" id="catBtns"></div>
+
+    <div class="zhe">
+      <div>
+        <table class="zhetable" id="zheTable">
+          <thead><tr><th>当物</th><th>基准折当</th><th></th><th>朝奉行话（演示）</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="slider-box">
+        <label for="condition">成色：<span id="condVal">十成</span></label>
+        <input id="condition" type="range" min="50" max="100" value="100" step="5">
+        <div class="readout">
+          <div class="r"><div class="n" id="rRate">—</div><div class="l">实际折当</div></div>
+          <div class="r"><div class="n" id="rPay">—</div><div class="l">当银（元）</div></div>
+          <div class="r"><div class="n" id="rKeep">—</div><div class="l">当客吃亏</div></div>
+        </div>
+        <div class="chaofeng" id="cfLine">朝奉把物翻来覆去看了看，还没开口。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ 一票的规矩 -->
+  <section id="rules">
+    <div class="sec-head">
+      <span class="sec-no">叁</span>
+      <h2>一票的规矩</h2>
+      <span class="en">THE RULES</span>
+    </div>
+    <p class="sec-sub">当票不是一张收据那么简单，它是一份单方契约：物押在柜上，钱凭票取，过期不候。旧时的规矩，都写在这张纸上。</p>
+    <div class="rule"></div>
+
+    <div class="ledger">
+      <div class="lrow"><div class="term">活当<small>LIVING PAWN</small></div><div class="desc">按期付利赎回，物归原主。当客还指着它过日子，当铺也指着它吃利息——<b>两全</b>。</div></div>
+      <div class="lrow"><div class="term">死当<small>DEAD PAWN</small></div><div class="desc">过期不赎，或当客明示不赎，物即「死」在柜上，转手发卖。有的当铺 grace 几日，多的就再没有下文。</div></div>
+      <div class="lrow"><div class="term">典<small>MORTGAGE</small></div><div class="desc">期限更长、当价更高的「大当」。典与当同源而异流：典重在本钱，当重在周转。</div></div>
+      <div class="lrow"><div class="term">期限<small>TERM</small></div><div class="desc">各地不一，常见六个月至一年余，也有十八个月的长当。票上写明，到期为界。</div></div>
+      <div class="lrow"><div class="term">利息<small>INTEREST</small></div><div class="desc">旧时月利常在二分三分上下，外加当费、鞋袜钱等名目。息重，是当铺被骂为「高利」的根子。</div></div>
+      <div class="lrow"><div class="term">认票不认人<small>BEARER</small></div><div class="desc">凭票取物，不问来路——所以票面要防伪，画押要对笔迹，编号要能对存根。</div></div>
+      <div class="lrow"><div class="term">存根与挂失<small>STUB</small></div><div class="desc">当票皆有存根，骑缝对号。票丢了，凭存根与印信还能挂失；票被人仿了，一対存根就穿帮。</div></div>
+    </div>
+  </section>
+
+  <!-- ④ 暗语 -->
+  <section id="anyu">
+    <div class="sec-head">
+      <span class="sec-no">肆</span>
+      <h2>当票上的字，为什么要写得看不懂</h2>
+      <span class="en">THE CODE</span>
+    </div>
+    <p class="sec-sub">当票是「凭票不凭人」的凭证，也是欠债与物权的凭据。怕涂改、怕仿冒、怕打官司时赖账，于是票面成了一套密码。识票的人一眼明白，不识的人一头雾水。</p>
+    <div class="rule"></div>
+
+    <div class="anyu">
+      <div class="four">
+        <div class="f"><b>大写数字。</b>壹贰叁肆伍陆柒捌玖拾佰仟，笔画繁，难涂改。这是旧时票据的通例，当票尤甚。</div>
+        <div class="f"><b>草书连笔。</b>朝奉与写票先生一手快字，连笔带草，外行看了像画符，内行照着念却字字分明。</div>
+        <div class="f"><b>行业隐语与俗体字。</b>物名、银两、期限各有行里叫法，加上俗体、简笔、反写，仿冒者无从下笔。</div>
+        <div class="f"><b>编号 · 骑缝 · 存根。</b>票有编号， root 与存根骑缝对号；取物时对笔迹、对编号、对印信，三合为一才放行。</div>
+      </div>
+      <div class="decode">
+        <h3>破译演示 · 票面 ↔ 今读</h3>
+        <table>
+          <thead><tr><th>票面（示意）</th><th>今读</th></tr></thead>
+          <tbody>
+            <tr><td class="piao">參月</td><td>三个月</td></tr>
+            <tr><td class="piao">貳分利</td><td>月利二分</td></tr>
+            <tr><td class="piao">当银陸拾陸元</td><td>当银六十六元</td></tr>
+            <tr><td class="piao">狐皮筒子壹件</td><td>狐皮筒子一件</td></tr>
+            <tr><td class="piao">过期作死当</td><td>过期不赎，物作死当发卖</td></tr>
+          </tbody>
+        </table>
+        <p class="note">※ 上表为演示用法，帮助体会「票面为何难读」，并非标准暗语对照表。旧时当票的隐语因行因地而异，并无一部公订的辞书；本页「暗语写票」开关亦为示意。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑤ 当铺一天 -->
+  <section id="day">
+    <div class="dark">
+      <div class="sec-head">
+        <span class="sec-no" style="border-color:#c9a35a;color:#c9a35a">伍</span>
+        <h2>当铺一天</h2>
+        <span class="en" style="color:#b09a6c">A DAY AT THE PAWNSHOP</span>
+      </div>
+      <p class="sec-sub">不当讲编年，只讲柜台。从卸排板到死当发卖，一天五步，步步骤数都是别人的生活。</p>
+      <div class="day">
+        <div class="step"><span class="num">一</span><div class="h">拂晓</div><div class="t">开门板</div><p>卸排板，升柜台，点灯，开簿。账房先对一遍昨夜的存根，才敢开门迎客。</p></div>
+        <div class="step"><span class="num">二</span><div class="h">上午</div><div class="t">过物</div><p>当客把物放上柜台，朝奉拿在手里翻、掂、对着光看。一句「当是不当」，定生死。</p></div>
+        <div class="step"><span class="num">三</span><div class="h">中午</div><div class="t">写票</div><p>写票先生落笔，大写数字，草率体，盖红印。当客画押，一票两讫，根留存根。</p></div>
+        <div class="step"><span class="num">四</span><div class="h">日落</div><div class="t">盘点</div><p>核对票根，当物入库。当货房里挂满别人的大衣、首饰、书和器，一盏灯照不到头。</p></div>
+        <div class="step"><span class="num">五</span><div class="h">月底</div><div class="t">死当发卖</div><p>过期不赎的，贴上「死当」，转手发卖。有的货转个身，又被当了出去。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑥ 柜台上的人 -->
+  <section id="people">
+    <div class="sec-head">
+      <span class="sec-no">陆</span>
+      <h2>柜台上的人</h2>
+      <span class="en">THE PEOPLE</span>
+    </div>
+    <p class="sec-sub">当铺是「九流」之外的活路。柜台里外，各有一张脸、一句口头禅。朝奉那四个字，是旧时最伤人也最救人的话。</p>
+    <div class="rule"></div>
+
+    <div class="people">
+      <div class="person"><div class="face">掌柜</div><div class="role">拿总的人</div><p>一人之下万人之上，说话算数，赔赚都扛。见惯当客的眼泪，脸上却总有一点笑。</p><div class="quote">这单，我做主。</div></div>
+      <div class="person"><div class="face">朝奉</div><div class="role">估价一口</div><p>当铺的眼睛。拿货在手，翻来覆去，口里念着行话，心里打着折。一句定当价。</p><div class="quote">当是不当。</div></div>
+      <div class="person"><div class="face">写票先生</div><div class="role">票面即防伪</div><p>一手好字，草快而清楚。他写的票，别人仿不来——仿得了字，仿不了那口气。</p><div class="quote">票写好了，画押。</div></div>
+      <div class="person"><div class="face">管账</div><div class="role">算盘珠里过一天</div><p>利钱、当费、存根、死当账，一笔不落。算盘一响，人心里的账也响。</p><div class="quote">账上要清。</div></div>
+      <div class="person"><div class="face">当客</div><div class="role">柜外的人</div><p>破落户、远行人、手头紧的老实人、赌红了眼的。把舍不得放下来，换几个钱救急。</p><div class="quote">先当着，下月就来赎。</div></div>
+    </div>
+  </section>
+
+  <!-- ⑦ 当物的身世 -->
+  <section id="story">
+    <div class="sec-head">
+      <span class="sec-no">柒</span>
+      <h2>一件当物的身世</h2>
+      <span class="en">THE OBJECT'S LIFE</span>
+    </div>
+    <p class="sec-sub">一件东西被当出去，就走上了一条自己的路。这条路有多短，看当客的运气；有多长，看当铺的耐心。</p>
+    <div class="rule"></div>
+
+    <div class="journey">
+      <span class="jnode">柜台</span><span class="jarrow">→</span>
+      <span class="jnode">票根</span><span class="jarrow">→</span>
+      <span class="jnode">当货房</span><span class="jarrow">→</span>
+      <span class="jnode alt">赎回归</span>
+      <span class="jarrow">/</span>
+      <span class="jnode alt">死当发卖</span>
+      <span class="jarrow">/</span>
+      <span class="jnode alt">再当出去</span>
+    </div>
+
+    <div class="twoface">
+      <div class="face-card good">
+        <h4>一面：穷人的银行</h4>
+        <p>短期周转、救急不救穷。远行的人当一件皮衣换盘缠，手头紧的人当一块表渡个月。当铺是旧时平民最易触到的「金融机构」，门槛低，不讲出身，只讲物。</p>
+      </div>
+      <div class="face-card bad">
+        <h4>一面：高利贷</h4>
+        <p>息重、当折低，往往越当越穷。当客指着下月赎，当铺指着利息活；一旦断供，物死当，人也就再难翻身。当铺的两副面孔，从来是一副。</p>
+      </div>
+    </div>
+
+    <p>当物里也藏着时代：读书人当书换米，妇道人家当首饰应急，手艺人当工具等活。书进了当货房，也许下个月又被另一个读书人当回去——一张票，牵起两户人家的运道。而<b>当票本身</b>，后来成了收藏行里的一门：与钱票、粮票、股票放在一起，纸还黄着，故事已经凉透了。</p>
+  </section>
+
+  <!-- ⑧ 晚景与来生 -->
+  <section id="after">
+    <div class="sec-head">
+      <span class="sec-no">捌</span>
+      <h2>当铺的晚景与来生</h2>
+      <span class="en">DUSK & AFTERLIFE</span>
+    </div>
+    <div class="rule"></div>
+    <div class="after">
+      <p>近代银行开了门，当铺的生意被分走大半；兵荒马乱里，当货房也几度易主。到了今天，旧式当铺多已歇业，只留下几处老建筑，做了城市的记忆。</p>
+      <p>可「当」没有死。今天的典当行仍在，民品典当、房产典当、绝当品拍卖，做着的还是同一件事：<b>把舍不得的东西押一押，换一段喘息</b>。只是柜台换了玻璃，朝奉换了西装，当票换了机打。</p>
+      <p>当票则彻底活进了收藏里。票友们的抽屉里，压着前清的当票、民国的当票，纸脆了，字还认得。每一张都是一户人家的某一个月——那个月他们把生活折了当。</p>
+      <p>「当」字也进了方言：当掉、当卖、打当。一个字里，有救助，也有盘剥；有体面，也有狼狈。柜台散了，票还在。</p>
+    </div>
+    <div class="pull">一张当票，半部人间。<small>—— 柜上语</small></div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="fine">本页为文学性演示：当票为示意票样，字号、朝奉、编号、折当成数、利息与「暗语」皆为示例，非真实票据，亦非标准暗语对照。历史叙述取常见常识，细节因时因地而异。</p>
+    <p class="sign">网页工厂 · 工位 MQ · 当铺与当票 · 2026</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var $=function(s){return document.querySelector(s);};
+
+  /* ---- 数据 ---- */
+  var CATS=[
+    {k:"首饰珠宝", base:0.35, talk:"成色不错，就是时兴的过去了。"},
+    {k:"皮草衣料", base:0.28, talk:"毛口还亮，天暖了就不值钱了。"},
+    {k:"钟表眼镜", base:0.22, talk:"机子是好机子，就是少了表主的缘分。"},
+    {k:"铜器锡器", base:0.16, talk:"黄铜的，压手；擦亮了能多当半成。"},
+    {k:"书籍字画", base:0.12, talk:"书嘛，教化人，换不了几斗米。"},
+    {k:"杂项什物", base:0.18, talk:"这东西，也就你舍得。"}
+  ];
+  var XING=["周","胡","沈","苏","钱","孙","李","王","赵","杨"];
+  var CN=["零","壹","贰","叁","肆","伍","陆","柒","捌","玖"];
+  var UNIT=["","拾","佰","仟"];
+
+  /* ---- 工具 ---- */
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  function num2cn(n){
+    n=Math.round(n);
+    if(n<0)return"负"+num2cn(-n);
+    if(n===0)return"零";
+    if(n>=10000){var w=Math.floor(n/10000),r=n%10000;return num2cn(w)+"万"+(r?num2cn(r):"");}
+    var s=String(n),out="",len=s.length;
+    for(var i=0;i<len;i++){
+      var d=+s[i],pos=len-1-i;
+      if(d===0){if(!out.endsWith("零"))out+="零";}
+      else{out+=CN[d]+UNIT[pos];}
+    }
+    out=out.replace(/零+$/,"").replace(/零+/g,"零");
+    if(out.startsWith("一拾"))out=out.slice(1);
+    return out||"零";
+  }
+  function money(x){return (Math.round(x*100)/100).toFixed(2);}
+  function todayCN(){
+    var d=new Date();
+    return d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日";
+  }
+  function serial(){var s="";for(var i=0;i<6;i++)s+=Math.floor(Math.random()*10);return s;}
+
+  /* ---- 当票生成器 ---- */
+  var state={cat:CATS[1],code:false,stamp:false,dead:false,redeem:false};
+
+  function fillCatSelect(){
+    var sel=$("#cat");
+    CATS.forEach(function(c,i){var o=document.createElement("option");o.value=i;o.textContent=c.k;sel.appendChild(o);});
+    sel.value=1;
+  }
+  function currentCat(){return CATS[+$("#cat").value];}
+
+  function buildTicket(){
+    var cat=currentCat();
+    var item=$("#item").value.trim()||"（未填名目）";
+    var worth=+$("#worth").value||0;
+    var term=+$("#term").value;
+    var rate=+$("#rate").value;
+    var shop=$("#shop").value;
+    var code=$("#codeOn").checked;
+    state.code=code;
+
+    var pay=Math.round(worth*cat.base);          // 当银
+    var interest=Math.round(pay*rate*term*100)/100; // 利银
+    var owe=Math.round((pay+interest)*100)/100;  // 应赎
+    var cf=XING[Math.floor(Math.random()*XING.length)]+"朝奉";
+    var no=serial();
+
+    function vv(x){return code?num2cn(x):x;}
+    var t=$("#ticket");
+    t.className="ticket"+(code?" code":"");
+    var termCN=code?num2cn(term)+"个月":$("#term").selectedOptions[0].textContent;
+    var rateText=$("#rate").selectedOptions[0].textContent; // 二分 / 三分
+    var rateCN=code?rateText.replace("二","贰").replace("三","叁"):rateText;
+
+    var html=
+      '<div class="t-top">'+
+        '<div class="t-dang">当</div>'+
+        '<div class="t-name"><div class="zi">'+esc(shop)+'当票</div><div class="hao">票字第 '+ (code?no.split("").map(num2cn).join("") : no) +' 号</div></div>'+
+        '<div class="t-zi">凭票取物</div>'+
+      '</div>'+
+      '<div class="t-grid">'+
+        '<div class="t-cell wide"><span class="k">当 物</span><span class="v t-val">'+esc(item)+'</span></div>'+
+        '<div class="t-cell"><span class="k">估 值</span><span class="v t-val">银元 '+worth+'</span></div>'+
+        '<div class="t-cell"><span class="k">折 当</span><span class="v t-val">'+Math.round(cat.base*100)+'%</span></div>'+
+        '<div class="t-cell"><span class="k">当 银</span><span class="v t-val">'+vv(pay)+' 元</span></div>'+
+        '<div class="t-cell"><span class="k">期 限</span><span class="v t-val">'+termCN+'</span></div>'+
+        '<div class="t-cell"><span class="k">月 息</span><span class="v t-val">'+rateCN+'</span></div>'+
+        '<div class="t-cell"><span class="k">利 银</span><span class="v t-val">'+vv(interest)+' 元</span></div>'+
+        '<div class="t-cell wide"><span class="k">临期应赎</span><span class="v t-val">'+vv(owe)+' 元（当银并利，票上不抹零）</span></div>'+
+        '<div class="t-cell"><span class="k">日 期</span><span class="v t-val">'+todayCN()+'</span></div>'+
+        '<div class="t-cell"><span class="k">朝 奉</span><span class="v t-val">'+cf+'</span></div>'+
+      '</div>'+
+      '<div class="t-foot">'+
+        '<div class="note">右联存根，骑缝对号。过期不赎，物作死当发卖；票遗失，凭存根印信挂失。此票为示意票样。</div>'+
+        '<div class="t-seal">'+cf.charAt(0)+'<br>朝奉<br>之印</div>'+
+      '</div>'+
+      '<div class="t-stamp" id="tStamp"></div>';
+    t.innerHTML=html;
+
+    if(state.dead)showStamp("死 当","red");
+    else if(state.redeem)showStamp("照验取回","");
+    else if(state.stamp)showStamp("当场两讫","");
+  }
+
+  function showStamp(text,cls){
+    var el=$("#tStamp");if(!el)return;
+    el.textContent=text;
+    el.className="t-stamp show"+(cls?" "+cls:"");
+    // 重触发
+    el.style.animation="none";void el.offsetWidth;el.style.animation="";
+  }
+
+  /* ---- 折当表 ---- */
+  var zheCat=CATS[1];
+  function renderCatBtns(){
+    var box=$("#catBtns");box.innerHTML="";
+    CATS.forEach(function(c){
+      var b=document.createElement("span");
+      b.className="cat"+(c===zheCat?" on":"");
+      b.textContent=c.k;
+      b.onclick=function(){zheCat=c;renderCatBtns();updateZhe();};
+      box.appendChild(b);
+    });
+  }
+  function renderZheTable(){
+    var tb=$("#zheTable tbody");tb.innerHTML="";
+    CATS.forEach(function(c){
+      var tr=document.createElement("tr");
+      tr.innerHTML='<td>'+c.k+'</td><td class="num">'+Math.round(c.base*100)+'%</td>'+
+        '<td><div class="bar"><i style="width:'+(c.base/0.4*100)+'%"></i></div></td>'+
+        '<td style="color:var(--ink-3);font-size:.86rem">'+c.talk+'</td>';
+      tb.appendChild(tr);
+    });
+  }
+  var COND=["","五成","五成半","六成","六成半","七成","七成半","八成","八成半","九成","九成半","十成"];
+  function updateZhe(){
+    var cond=+$("#condition").value;
+    $("#condVal").textContent=COND[(cond-50)/5]||cond+"%";
+    var factor=0.7+(cond-50)/50*0.3; // 50→0.7, 100→1.0
+    var rate=zheCat.base*factor;
+    var worth=+($("#worth").value)||200;
+    var pay=Math.round(worth*rate);
+    $("#rRate").textContent=Math.round(rate*100)+"%";
+    $("#rPay").textContent=pay;
+    $("#rKeep").textContent=(worth-pay);
+    $("#cfLine").textContent="朝奉："+zheCat.talk;
+  }
+
+  /* ---- 事件 ---- */
+  function bind(){
+    $("#issue").onclick=function(){state.stamp=false;state.dead=false;state.redeem=false;buildTicket();};
+    $("#stampBtn").onclick=function(){state.stamp=true;state.dead=false;state.redeem=false;buildTicket();};
+    $("#redeemBtn").onclick=function(){state.redeem=true;state.dead=false;state.stamp=false;buildTicket();};
+    $("#deadBtn").onclick=function(){state.dead=true;state.redeem=false;state.stamp=false;buildTicket();};
+    $("#resetBtn").onclick=function(){
+      $("#cat").value=1;$("#item").value="狐皮筒子一件";$("#worth").value=200;
+      $("#term").value=6;$("#rate").value=0.03;$("#shop").value="义当";$("#codeOn").checked=false;
+      state.stamp=false;state.dead=false;state.redeem=false;buildTicket();
+    };
+    ["cat","item","worth","term","rate","shop","codeOn"].forEach(function(id){
+      var el=$("#"+id);
+      el.onchange=el.oninput=function(){buildTicket();};
+    });
+    $("#condition").oninput=updateZhe;
+    $("#worth").oninput=updateZhe;
+  }
+
+  /* ---- init ---- */
+  fillCatSelect();
+  renderCatBtns();
+  renderZheTable();
+  buildTicket();
+  updateZhe();
+  bind();
+})();
+</script>
+</body>
+</html>

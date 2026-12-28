@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="炼金术：一个持续两千年的错误。从炼丹炉火到拉瓦锡天平，从佐西摩斯的异象到牛顿的秘密实验室。页面颜色随滚动流经黑化、白化、黄化、红化四幕。">
+<title>炼金术：一个持续两千年的错误（从炼丹到化学）</title>
+<style>
+/* ============ 基础 ============ */
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  --bg:#0b0906; --fg:#e8dcc3; --accent:#c9a15a; --muted:#a2937a;
+  --card:#15100a; --line:#352a1c; --glow:rgba(201,161,90,.22);
+  background:var(--bg); color:var(--fg);
+  font-family:"Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun",serif;
+  line-height:1.95; font-size:17px;
+  transition:background-color 1.1s ease,color 1.1s ease;
+  overflow-x:hidden;
+}
+/* 四幕配色：随滚动切换 */
+body[data-stage="1"]{--bg:#120f0a;--fg:#e3d6bc;--accent:#b98d4f;--muted:#9c8c72;--card:#1a140c;--line:#3a2e1d;--glow:rgba(185,141,79,.22)}
+body[data-stage="2"]{--bg:#eceae2;--fg:#26251d;--accent:#5c6a76;--muted:#6e6d62;--card:#f5f3ec;--line:#c8c4b4;--glow:rgba(92,106,118,.22)}
+body[data-stage="3"]{--bg:#f2e6c2;--fg:#40330e;--accent:#9c7418;--muted:#877a4e;--card:#f9f0d5;--line:#dac88e;--glow:rgba(156,116,24,.26)}
+body[data-stage="4"]{--bg:#270a0a;--fg:#f2d8c2;--accent:#e0602c;--muted:#bd8a70;--card:#341009;--line:#58241b;--glow:rgba(224,96,44,.28)}
+body[data-stage="5"]{--bg:#100e0b;--fg:#dcd1bb;--accent:#b09468;--muted:#8e8370;--card:#181410;--line:#31291b;--glow:rgba(176,148,104,.2)}
+
+/* 颗粒质感 */
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:99;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* 顶部进度线 */
+#progress{position:fixed;top:0;left:0;height:2px;width:100%;background:var(--accent);transform-origin:0 50%;transform:scaleX(0);z-index:100;transition:background-color 1.1s ease}
+
+/* ============ 侧边导航 ============ */
+.rail{position:fixed;right:26px;top:50%;transform:translateY(-50%);z-index:10;display:flex;flex-direction:column;gap:20px}
+.rail a{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--muted);font-size:12px;letter-spacing:.4em;opacity:.65;transition:opacity .4s,color .4s}
+.rail a .dot{width:7px;height:7px;border-radius:50%;border:1px solid var(--muted);background:transparent;transition:all .4s;flex:none}
+.rail a:hover{opacity:1}
+.rail a.on{opacity:1;color:var(--accent)}
+.rail a.on .dot{background:var(--accent);border-color:var(--accent);box-shadow:0 0 10px var(--glow);transform:scale(1.25)}
+
+/* ============ 版式 ============ */
+main{position:relative;z-index:1}
+section{padding:19vh 26px;max-width:780px;margin:0 auto}
+.wide{max-width:980px}
+
+.kicker{font-size:12px;letter-spacing:.55em;color:var(--accent);text-transform:uppercase;margin-bottom:22px}
+h1{font-size:clamp(3rem,9vw,5.6rem);font-weight:600;letter-spacing:.12em;line-height:1.15}
+h1 .sub{display:block;font-size:clamp(1.1rem,3vw,1.6rem);letter-spacing:.5em;color:var(--muted);margin-top:18px;font-weight:400}
+h2{font-size:clamp(2rem,6vw,3.2rem);font-weight:600;letter-spacing:.1em;line-height:1.25;margin-bottom:6px}
+h2 .latin{display:block;font-size:.42em;letter-spacing:.45em;color:var(--muted);font-weight:400;margin-top:10px}
+h3{font-size:1.25rem;letter-spacing:.14em;margin:3em 0 .8em;color:var(--accent);font-weight:600}
+p{margin:1.15em 0;text-align:justify}
+.lede{font-size:1.18em;color:var(--fg)}
+strong{color:var(--accent);font-weight:600}
+em{font-style:normal;border-bottom:1px dotted var(--muted)}
+
+/* 幕首 */
+.act-head{margin-bottom:4.5em;padding-bottom:2.2em;border-bottom:1px solid var(--line);position:relative}
+.act-head::after{content:"";position:absolute;left:0;bottom:-1px;width:72px;height:3px;background:var(--accent)}
+.act-no{font-size:13px;letter-spacing:.6em;color:var(--muted);margin-bottom:14px}
+
+/* 首字下沉 */
+.prose>p:first-of-type::first-letter{
+  float:left;font-size:3.3em;line-height:.95;padding:.06em .14em 0 0;color:var(--accent);font-weight:600;
+}
+
+/* 引用 */
+blockquote{
+  margin:2.6em 0;padding:1.4em 1.8em;border-left:3px solid var(--accent);
+  background:var(--card);border-radius:0 10px 10px 0;font-size:1.08em;
+  transition:background-color 1.1s ease;
+}
+blockquote .src{display:block;margin-top:.9em;font-size:.82em;color:var(--muted);letter-spacing:.12em}
+blockquote.big{font-size:1.3em;line-height:1.8;border-left-width:4px}
+
+/* 卡片 */
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.6em 1.8em;margin:2.2em 0;transition:background-color 1.1s ease,border-color .5s,transform .35s}
+.card h4{font-size:1rem;letter-spacing:.22em;color:var(--accent);margin-bottom:.7em;font-weight:600}
+.card p{margin:.5em 0;font-size:.95em}
+.card:hover{transform:translateY(-3px)}
+
+/* 三元素卡 */
+.tria{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:2.4em 0}
+.tria .card{text-align:center;margin:0;padding:1.8em 1em}
+.tria .glyph{margin-bottom:.5em;color:var(--accent)}
+.tria .glyph svg{display:inline-block;vertical-align:middle}
+.tria .name{font-size:1.15em;letter-spacing:.3em;font-weight:600}
+.tria .role{font-size:.82em;color:var(--muted);margin-top:.6em;letter-spacing:.1em}
+
+/* 词族表 */
+.words{margin:2.2em 0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.words .row{display:grid;grid-template-columns:150px 1fr;gap:14px;padding:1em 1.5em;border-bottom:1px solid var(--line);align-items:baseline;transition:background-color .3s}
+.words .row:last-child{border-bottom:none}
+.words .row:hover{background:var(--glow)}
+.words .ar{font-size:1.05em;color:var(--accent);letter-spacing:.06em}
+.words .ar small{display:block;font-size:.78em;color:var(--muted);letter-spacing:.15em;margin-top:2px}
+.words .zh{font-size:.95em}
+
+/* 图 */
+figure{margin:3em 0;text-align:center}
+figure svg{max-width:100%;height:auto}
+figcaption{font-size:.82em;color:var(--muted);margin-top:1.1em;letter-spacing:.14em}
+.spin{transform-box:fill-box;transform-origin:center;animation:spin 70s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.march{stroke-dasharray:6 7;animation:march 2.6s linear infinite}
+@keyframes march{to{stroke-dashoffset:-26}}
+.bub{animation:rise 3.2s ease-in infinite}
+.bub.b2{animation-delay:1.1s}.bub.b3{animation-delay:2.2s}
+@keyframes rise{0%{transform:translateY(0);opacity:0}18%{opacity:.9}100%{transform:translateY(-34px);opacity:0}}
+.flame{transform-box:fill-box;transform-origin:50% 100%;animation:flick 1.6s ease-in-out infinite}
+@keyframes flick{0%,100%{transform:scaleY(1);opacity:.9}50%{transform:scaleY(.82) scaleX(1.06);opacity:.65}}
+.pulse{animation:pulse 3.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+
+/* 时间轴 */
+.timeline{display:flex;flex-wrap:wrap;gap:0;margin:2.6em 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.timeline .ev{flex:1 1 130px;padding:1.2em 1em;position:relative}
+.timeline .ev::before{content:"";position:absolute;top:-5px;left:1em;width:9px;height:9px;border-radius:50%;background:var(--accent)}
+.timeline .yr{font-size:1.05em;color:var(--accent);font-weight:600;letter-spacing:.05em}
+.timeline .ev p{font-size:.82em;color:var(--muted);margin:.4em 0 0;line-height:1.6}
+
+/* 延伸阅读 */
+.refs{list-style:none;margin:1.4em 0}
+.refs li{padding:.65em 0 .65em 1.6em;position:relative;border-bottom:1px dashed var(--line);font-size:.95em}
+.refs li::before{content:"§";position:absolute;left:.2em;color:var(--accent)}
+.refs li:last-child{border-bottom:none}
+
+/* 尾声 */
+.coda{text-align:center;padding:6vh 0 2vh}
+.coda .line{font-size:clamp(1.25rem,3.4vw,1.8rem);line-height:2.1;letter-spacing:.08em}
+.coda .line b{color:var(--accent);font-weight:600}
+.mark{display:inline-block;margin-top:3em;color:var(--muted);font-size:1.6em;letter-spacing:.5em}
+
+/* 首屏 */
+#prologue{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;max-width:860px}
+#prologue .emblem{margin-bottom:8vh}
+#prologue .lead{max-width:620px;margin:5vh auto 0;color:var(--muted);font-size:1.02em}
+#prologue .hint{margin-top:7vh;font-size:.85em;letter-spacing:.45em;color:var(--muted);animation:pulse 2.8s ease-in-out infinite}
+#prologue .hint .arr{display:block;margin-top:.6em;font-size:1.4em}
+
+footer{padding:5vh 26px 9vh;text-align:center;color:var(--muted);font-size:.82em;letter-spacing:.2em}
+footer a{color:var(--accent);text-decoration:none}
+
+/* ============ 响应式 ============ */
+@media (max-width:820px){
+  .rail{right:10px;gap:14px}
+  .rail a span.txt{display:none}
+  .rail a.on span.txt{display:inline}
+  .tria{grid-template-columns:1fr}
+  .words .row{grid-template-columns:1fr}
+  section{padding:14vh 22px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body data-stage="0">
+
+<div id="progress" aria-hidden="true"></div>
+
+<nav class="rail" aria-label="章节导航">
+  <a href="#prologue" data-for="0"><span class="dot"></span><span class="txt">序幕</span></a>
+  <a href="#nigredo" data-for="1"><span class="dot"></span><span class="txt">黑化</span></a>
+  <a href="#albedo" data-for="2"><span class="dot"></span><span class="txt">白化</span></a>
+  <a href="#citrinitas" data-for="3"><span class="dot"></span><span class="txt">黄化</span></a>
+  <a href="#rubedo" data-for="4"><span class="dot"></span><span class="txt">红化</span></a>
+  <a href="#colophon" data-for="5"><span class="dot"></span><span class="txt">跋</span></a>
+</nav>
+
+<main>
+
+<!-- ================= 序幕 ================= -->
+<section id="prologue" data-stage="0">
+  <div class="emblem" aria-hidden="true">
+    <svg width="150" height="150" viewBox="0 0 200 200" fill="none">
+      <circle class="spin" cx="100" cy="100" r="88" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="4 10" opacity=".8"/>
+      <circle cx="100" cy="100" r="70" stroke="var(--line)" stroke-width="1"/>
+      <path d="M100 34 L158 148 L42 148 Z" stroke="var(--accent)" stroke-width="1.6" fill="none" opacity=".9"/>
+      <path d="M100 148 L52 58 L148 58 Z" stroke="var(--muted)" stroke-width="1" fill="none" opacity=".55"/>
+      <circle class="pulse" cx="100" cy="106" r="6" fill="var(--accent)"/>
+      <circle cx="100" cy="34" r="3" fill="var(--muted)"/>
+      <circle cx="158" cy="148" r="3" fill="var(--muted)"/>
+      <circle cx="42" cy="148" r="3" fill="var(--muted)"/>
+    </svg>
+  </div>
+  <p class="kicker">一部可以滚动的历史</p>
+  <h1>炼金术<span class="sub">一个持续两千年的错误</span></h1>
+  <p class="lead">从葛洪的丹炉到拉瓦锡的天平，从佐西摩斯的异象到牛顿的秘密实验室——人类想把铅变成金，却把错误变成了化学。本页颜色将随你的滚动，流经炼金工坊的四个阶段：<strong>黑化、白化、黄化、红化</strong>。</p>
+  <p class="hint">向下滚动，进入第一幕<span class="arr">↓</span></p>
+</section>
+
+<!-- ================= 第一幕 · 黑化 ================= -->
+<section id="nigredo" data-stage="1">
+  <header class="act-head">
+    <div class="act-no">第一幕</div>
+    <h2>黑化<span class="latin">NIGREDO · 最暗处，是最短的路</span></h2>
+  </header>
+  <div class="prose">
+    <p>炼金术士的手册把第一幕叫作 nigredo——黑化：原料必须在火里腐烂、瓦解、变黑，像种子烂在土里。老手册说得含混，但炼金史翻开第一页就知道：他们从一开始就把<strong>最暗的矿石</strong>，当成了通往不朽的最短路程。</p>
+
+    <p>英语里的炼金术叫 <em>alchemy</em>，经拉丁文 alchymia，来自阿拉伯语 al-kīmiyā'。这个词从哪儿来？一说是希腊语 chemeia（熔铸金属之术）；另一种流行的说法，说它来自埃及的古名 Kemet——"黑土地"，尼罗河淤肥的颜色，与丹炉烟炱的颜色，冥冥中是同一种黑。在东亚，同样的执念有不同的名字：<strong>外丹</strong>。炉鼎、火候、铅汞、还丹——两套语系，同一个梦。</p>
+
+    <p>公元四世纪初，葛洪在《抱朴子·内篇·金丹》里记下了一句化学史后来会反复引用的话：<strong>「凡草木烧之即烬，而丹砂烧之成水银，积变又还成丹砂。」</strong>草木一烧就成灰，丹砂（硫化汞）烧出来却是会流动的水银；水银再与硫化合，又变回红色的丹砂。葛洪不懂氧化还原，但他记录下了一个<strong>可控制、可重复</strong>的化学变化——在天平诞生之前一千多年。炼丹还没成为化学，但化学的方法论已经在了：动手，记录，重复。</p>
+
+    <figure aria-hidden="true">
+      <svg width="340" height="190" viewBox="0 0 340 190" fill="none">
+        <path class="march" d="M96 62 C 150 22, 210 26, 252 62" stroke="var(--accent)" stroke-width="1.6"/>
+        <path d="M252 62 l-12 -3 m12 3 l-4 -11" stroke="var(--accent)" stroke-width="1.6" fill="none"/>
+        <path class="march" d="M244 130 C 190 168, 130 166, 90 130" stroke="var(--muted)" stroke-width="1.6"/>
+        <path d="M90 130 l12 3 m-12 -3 l4 11" stroke="var(--muted)" stroke-width="1.6" fill="none"/>
+        <circle cx="70" cy="96" r="34" stroke="var(--line)" stroke-width="1.2"/>
+        <circle cx="270" cy="96" r="34" stroke="var(--line)" stroke-width="1.2"/>
+        <text x="70" y="92" text-anchor="middle" fill="var(--fg)" font-size="15" font-family="inherit">丹砂</text>
+        <text x="70" y="110" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="inherit">HgS · 红</text>
+        <text x="270" y="92" text-anchor="middle" fill="var(--fg)" font-size="15" font-family="inherit">水银</text>
+        <text x="270" y="110" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="inherit">Hg · 银</text>
+        <text x="170" y="100" text-anchor="middle" fill="var(--accent)" font-size="12.5" letter-spacing="3" font-family="inherit">烧之 / 积变</text>
+      </svg>
+      <figcaption>葛洪记录的可逆转化：丹砂 ⇌ 水银。人类第一次把"变化"关进了可以重复的容器。</figcaption>
+    </figure>
+
+    <p>问题是，丹鼎的目的从来不是化学。服丹，是为了<strong>不死</strong>。丹砂被当成"守住颜色"的仙药，炉火炼的不是金属，是肉身。结果炼出的水银与铅、砷，是慢性的毒。唐代中后期，至少四位皇帝——宪宗、穆宗、武宗、宣宗——直接死于"药发"；宗室、公主、宰相、诗人里服丹送命的，更是不绝于史册。炉火求的是长生，收走的却是人命。唐人自己也开始醒悟，可炉边的火，始终没有熄。</p>
+
+    <p>把目光从长安移开。地中海另一端，炼金术走着另一条路：罗马时期的埃及，工匠已在纸草上记录熔金、染色与"制造黄金"的配方；希腊化的世界把这门手艺叫 chemeia。约公元三世纪末，Panopolis（阿赫米姆）的<strong>佐西摩斯</strong>在书里记下了自己的异象：被献祭、被肢解、在火中重生——炼金文献最早的"心灵证词"。而传说中的亚历山大人<strong>玛丽亚（Maria the Jewess）</strong>发明了间接加热的水浴——今天西点房里那锅"班·玛丽"（bain-marie），仍以她的名字命名。东方的炉子为皇帝炼仙药，西方的炉子为哲人炼金属。两条河，一个源头：<strong>人类不肯接受金属只是金属。</strong></p>
+
+    <div class="card">
+      <h4>当时的病历</h4>
+      <p>外丹的核心原料是硫化汞（丹砂），加热即得游离水银；再配铅、砷、雄黄，"久服成仙"。唐代方士的进献名单里，"神丹""仙药"年年有；史书里服丹而死的皇子、公主、将相，也年年有增。求不死而速死——这是炼金术留给世界的第一份黑色幽默，也是它最诚实的开场：<strong>黑化，从认清代价开始。</strong></p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 第二幕 · 白化 ================= -->
+<section id="albedo" data-stage="2">
+  <header class="act-head">
+    <div class="act-no">第二幕</div>
+    <h2>白化<span class="latin">ALBEDO · 沙漠的火，被词语渡海而来</span></h2>
+  </header>
+  <div class="prose">
+    <p>第二幕叫 albedo——白化：洗去黑色，金属显出本色。而历史上，是<strong>沙漠里的炉火</strong>最先把炼金术洗白——也是阿拉伯语，把这份白渡海交给了欧洲。</p>
+
+    <p>公元八世纪，库法。以<strong>贾比尔·伊本·哈扬</strong>（Jabir ibn Hayyan）为署名的一大批著作流传开来。在他们笔下，金属是活的：在大地子宫里受孕、生长、也会生病。病了的金属可以治好，不是金的，可以变成金。这套"硫—汞理论"作为化学是错的——金属并不真的由硫和汞构成——但它做对了一件大事：把炼金术从玄想的技艺，变成了<strong>干预的技艺</strong>。既然自然能改造金属，实验室就能加速自然。既然能加速，就能<strong>称量</strong>、<strong>重复</strong>、<strong>比较</strong>。</p>
+
+    <p>医生拉齐（Rhazes）在同一世纪的文献里分类记录了大量物质与装置，强调观察与实验。炼金工坊的工具箱在这个时代配齐了：蒸馏器、水浴、砂浴、升华——以及一系列后来统治化学台的<strong>词</strong>。看这张清单：</p>
+
+    <div class="words" role="table" aria-label="来自阿拉伯语的化学词族">
+      <div class="row"><div class="ar">al-kīmiyā'<small>炼金术</small></div><div class="zh">→ 拉丁 alchymia → 英语 chemistry。<strong>"化学"这个词本身，就是这段历史的化石。</strong></div></div>
+      <div class="row"><div class="ar">al-anbīq<small>蒸馏器</small></div><div class="zh">← 希腊 ambix（杯）。→ 英语 alembic。世上所有蒸馏装置的祖先，名字里带着"杯"。</div></div>
+      <div class="row"><div class="ar">al-kuḥl<small>细粉</small></div><div class="zh">本义是最细的粉（古人的眼线粉），后引申为"物的精华"。→ 英语 alcohol（酒精）。从化妆品到溶剂，一个词的流放史。</div></div>
+      <div class="row"><div class="ar">al-qaly<small>植物灰</small></div><div class="zh">→ 英语 alkali（碱）。烧草木灰得到的东西，至今还在滴定管里。</div></div>
+    </div>
+
+    <figure aria-hidden="true">
+      <svg width="300" height="230" viewBox="0 0 260 200" fill="none">
+        <!-- 火焰 -->
+        <g class="flame">
+          <path d="M80 196 C 66 178, 70 164, 80 152 C 84 162, 92 160, 90 148 C 100 160, 100 180, 88 194 Z" fill="var(--accent)" opacity=".8"/>
+        </g>
+        <!-- 烧瓶 -->
+        <path d="M70 52 L70 92 A 38 38 0 1 0 94 92 L94 52 Z" stroke="var(--fg)" stroke-width="2" fill="none"/>
+        <line x1="64" y1="52" x2="100" y2="52" stroke="var(--fg)" stroke-width="2"/>
+        <!-- 支管 -->
+        <path d="M94 60 C 150 58, 176 84, 184 118" stroke="var(--fg)" stroke-width="2" fill="none"/>
+        <!-- 接收瓶 -->
+        <circle cx="192" cy="146" r="26" stroke="var(--fg)" stroke-width="2" fill="none"/>
+        <path d="M184 124 L184 118 L196 118 L196 124" stroke="var(--fg)" stroke-width="2" fill="none"/>
+        <!-- 液面与气泡 -->
+        <path d="M52 128 A 38 38 0 0 0 112 128" stroke="var(--accent)" stroke-width="2" opacity=".65"/>
+        <circle class="bub" cx="72" cy="126" r="3.4" fill="var(--accent)"/>
+        <circle class="bub b2" cx="86" cy="132" r="2.6" fill="var(--accent)"/>
+        <circle class="bub b3" cx="78" cy="138" r="2" fill="var(--accent)"/>
+        <!-- 凝出的酒 -->
+        <path d="M176 152 A 26 26 0 0 0 208 152" stroke="var(--accent)" stroke-width="2" opacity=".65"/>
+        <text x="130" y="30" text-anchor="middle" fill="var(--muted)" font-size="11" letter-spacing="4" font-family="inherit">al-anbīq · 蒸馏器</text>
+      </svg>
+      <figcaption>蒸馏：火在下方，精华沿支管爬升，在接收瓶里冷凝。al-anbīq——一切 alembic 的祖先。</figcaption>
+    </figure>
+
+    <p>十二世纪，伊比利亚半岛与西西里，一群翻译家夜以继日：阿拉伯语的炼金、医学与哲学著作被成批译成拉丁文。欧洲猛然发现，沙漠里的炉火一夜之间成了自家事务。大学里的自然哲学与工匠的炉火在这里相遇——后来的科学革命，需要的正是这场相遇。</p>
+
+    <p>白化不是变成黄金，是变成<strong>方法</strong>。贾比尔们不知道金属不是什么"硫汞化合物"，但他们不知道的事，恰好说明他们做对的事有多重要：<strong>实验是一种可以继承的传统。</strong></p>
+  </div>
+</section>
+
+<!-- ================= 第三幕 · 黄化 ================= -->
+<section id="citrinitas" data-stage="3">
+  <header class="act-head">
+    <div class="act-no">第三幕</div>
+    <h2>黄化<span class="latin">CITRINITAS · 黄金的执念，与第一批科学家</span></h2>
+  </header>
+  <div class="prose">
+    <p>第三幕叫 citrinitas——黄化。黄金是不变者的颜色，也是执念的颜色。炼金术越接近黄金，就越同时养出两种人：<strong>骗子，和最早的科学家。</strong>而这两人，往往共用同一张工作台。</p>
+
+    <p>一切执念都有一部"宪法"。炼金术的宪法是一块传说中的<em>翡翠石版</em>（Tabula Smaragdina），托名赫尔墨斯·崔斯墨吉斯托斯，全文不过数语，最著名的一句是：</p>
+
+    <blockquote class="big">「下者如上，上者如下，<br>以成单一之物的一切奇迹。」<span class="src">——《翡翠石版》（Tabula Smaragdina），托名赫尔墨斯·崔斯墨吉斯托斯，"如上如下"（as above, so below）之格言出处</span></blockquote>
+
+    <p>宏观与微观对应，炼金属与炼灵魂是同一件事。于是贤者之石（Philosopher's Stone）不再只是"造金机"，而是"救赎机"：点石成金的同一次操作，也医治灵魂。这个双重结构让炼金术在骗子手里是话术，在认真的人手里是纲领——<strong>它同时是化学的序曲和骗术的许可证。</strong></p>
+
+    <h3>骗子的黄金年代</h3>
+    <p>有梦的地方，就有靠梦吃饭的人。乔叟在《坎特伯雷故事集》里写了一个<em>Canon's Yeoman's Tale</em>：老炼金士自己穷得叮当响，还在用"马上就能点金"的空头承诺骗钱。本·琼森的喜剧《炼金士》（1610）里，骗子在伦敦宅院里当众表演"点化"，观众在台下看着人类历史上最大的一场泡泡吹大。欧洲宫廷里挤满"点金师"，中国宫廷亦不例外——明世宗朱厚熜退居西苑二十余年不上朝，一心斋醮祈年、方士进药；嘉靖朝进"仙药"的名单，与唐代一样热闹。</p>
+
+    <h3>错误的第一桶金</h3>
+    <p>但荒诞剧的幕后，还有另一本账。为了那块石头，炼金术士们蒸馏出了酒精，制备出矿物酸——硫酸当年叫"绿矾油"（oil of vitriol），硝酸、盐酸、王水，一样样从强热矿物里出来；他们提炼染料、合金、盐类。今天化学课本里的几乎每一次"发现"，当时都先是一次"失败的执念"。</p>
+
+    <p>最富传奇色彩的收获在 <strong>1669 年的汉堡</strong>。炼金士<em>亨尼希·布兰特</em>（Hennig Brand）把自己关进地窖，煮了几大锅尿液——他相信"生命的精华"藏在最肮脏的液体里。煮干、炭化、再蒸馏，凝出来的不是黄金，而是一种蜡状的白色物质，在暗处泛着幽绿的冷光，遇空气即燃。他给它取名 <em>phosphorus</em>——"持光者"。这是人类最早以年份、地点与人名记录在案的"实验发现"之一：<strong>他想取出神的灵魂，取出的是一种元素。</strong></p>
+
+    <div class="card">
+      <h4>磷：错误的标准像</h4>
+      <p>布兰德的磷后来救过无数火柴与灯塔（以及无数战争），而他自己穷困潦倒，把秘方廉价卖出，晚景凄凉。这是炼金术的标准叙事结构：<strong>目标落空，遗产满仓。</strong>接下来的两百年，这个结构会反复上演，直到它上演出整个近代化学。</p>
+    </div>
+
+    <h3>怀疑论的一边</h3>
+    <p>1661 年，波义耳出版《怀疑派化学家》，宣布：四元素说站不住，硫—汞—盐三元素说也站不住。元素应该由实验定义——<strong>"不再由其他物质构成的物质。"</strong>怀疑论在这里给化学定了规矩。但讽刺的是，波义耳本人对点金之梦也没放下：他与神秘笔名的"埃雷乌斯·菲拉莱斯"（实为化学家乔治·斯塔基）往来密切，通信内容几乎全是贤者之石。十七世纪就是这样：<strong>一面怀疑，一面痴迷；两者共用一盏灯。</strong></p>
+
+    <h3>秘密的那一位</h3>
+    <p>最让人意外的名字是艾萨克·牛顿。那个为整个宇宙立法的人，留下的炼金手稿<strong>上百万字</strong>；他秘密经营实验室，抄写、注释、给炼金符号编索引，把亚里士多德主义和赫尔墨斯主义搅进自己的自然哲学。一九三〇年代，凯恩斯收购并整理了一批牛顿未刊手稿，读完后下了那句著名的判词：</p>
+
+    <blockquote>「牛顿不是理性时代的第一人。<br>他是最后一位魔法师。」<span class="src">——凯恩斯，《牛顿其人》，读牛顿炼金稿后感</span></blockquote>
+
+    <p>而在中国，外丹的故事也在黄化一幕里走到尽头。宋以后，<strong>内丹</strong>渐起：鼎炉不再是身外的铅汞，而是自身——"炼精化气，炼气化神，炼神还虚"。外金炼不成，人开始炼自己。炼金术最后没有离开"转化"这个母题，它只是把作坊搬进了身体。</p>
+
+    <div class="tria" aria-label="帕拉塞尔苏斯的三元素">
+      <div class="card"><div class="glyph" aria-hidden="true"><svg viewBox="0 0 44 44" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 5 L36 27 L8 27 Z"/><line x1="22" y1="27" x2="22" y2="39"/><line x1="15" y1="33" x2="29" y2="33"/></svg></div><div class="name">硫</div><div class="role">SULPHUR · 可燃性 · 灵魂</div></div>
+      <div class="card"><div class="glyph" aria-hidden="true"><svg viewBox="0 0 44 44" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="22" cy="23" r="8"/><path d="M14 11 Q22 3 30 11"/><line x1="22" y1="31" x2="22" y2="40"/><line x1="16" y1="35.5" x2="28" y2="35.5"/></svg></div><div class="name">汞</div><div class="role">MERCURY · 流动性 · 精神</div></div>
+      <div class="card"><div class="glyph" aria-hidden="true"><svg viewBox="0 0 44 44" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="22" cy="22" r="10"/><line x1="12" y1="22" x2="32" y2="22"/></svg></div><div class="name">盐</div><div class="role">SALT · 固化性 · 身体</div></div>
+    </div>
+    <p style="font-size:.88em;color:var(--muted)">帕拉塞尔苏斯（1493–1541）的"三元素说"：硫=灵魂，汞=精神，盐=身体。作为化学它是错的，作为隐喻它活了四百年——至今每个化学史家讲"元素"这个词的迁移，都绕不开它。</p>
+  </div>
+</section>
+
+<!-- ================= 第四幕 · 红化 ================= -->
+<section id="rubedo" data-stage="4">
+  <header class="act-head">
+    <div class="act-no">第四幕</div>
+    <h2>红化<span class="latin">RUBEDO · 梦破产了，实验室留下了</span></h2>
+  </header>
+  <div class="prose">
+    <p>第四幕叫 rubedo——红化，旧传统的最后一幕：石头炼成了，灵魂得赎，黄金出世。但历史给出的红化不是梦想的完成，而是<strong>梦想的破产，与破产的升华</strong>。</p>
+
+    <p>1789 年，拉瓦锡出版《化学基础论》。他把一切都放上天平：反应物与生成物，一克一克地称。燃烧不是"燃素"的逸出，是与氧化合；质量在封闭系统里既不被创造，也不被消灭。书末那张元素表还有错——他甚至把"光"也列了进去——但方法是对的：<strong>元素不再是灵魂阶段的象征，而是实验上最简单的出发点。</strong>炼金术在学会放下黄金的那一刻，成了化学。化学（chemistry）这个词还在，词根里的 al- 是阿拉伯文留给它的化石。</p>
+
+    <p>但梦不肯就此退场。1980 年，在伯克利实验室，核化学家<em>格伦·西博格</em>（Glenn Seaborg）用粒子加速器把碳核、氖核以极高能量撞向铋靶——真的打出了<strong>几千个金原子</strong>。从 83 号元素铋到 79 号元素金，是整整四个质子的距离；人类用对撞机跨了过去。成本据估算高到荒诞，是金子市价的亿万倍。这个实验至今被反复引用，用来证明：炼金士们并非全错——<strong>他们只是缺少工具。</strong>路一直都在，只是要等物理学先走到那里。</p>
+
+    <div class="card">
+      <h4>红化的余晖</h4>
+      <p>炉火没有熄灭，它换了场所。荣格用黑化、白化、黄化、红化四阶段来解释心理转化：与阴影相遇、清洗无意识、点亮自性——炼金工坊成了心灵分析的隐喻仓库。而今天，每当有人说"化学"，仍然是在念出那个古老错误的名字。一个错误能统治语言两千年，本身就是一种胜利。</p>
+    </div>
+
+    <p>回头望这两千年：埃及的熔金匠、葛洪的丹炉、库法的蒸馏器、坎特伯雷朝圣路上的骗子、汉堡地窖里的尿、牛顿深夜的灯火、伯克利的加速器——他们想要的是黄金，得到的却是<strong>物质观</strong>：世界由可称量、可组合、可转化的物质构成。这个观念，后来长出了化肥、药物、半导体与所有现代事物。</p>
+
+    <div class="coda">
+      <p class="line">他们想把铅变成金，<br>结果把<b>错误</b>变成了<b>科学</b>。</p>
+      <p class="line" style="font-size:.85em;color:var(--muted);margin-top:1.6em">炉火熄了，天平还在。<br>石头没有找到，实验室找到了。</p>
+      <span class="mark" aria-hidden="true">✦ ✦ ✦</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 跋 ================= -->
+<section id="colophon" class="wide" data-stage="5">
+  <header class="act-head">
+    <div class="act-no">跋</div>
+    <h2 style="font-size:clamp(1.5rem,4vw,2.1rem)">时间轴与延伸阅读<span class="latin">TIMELINE · FURTHER READING</span></h2>
+  </header>
+
+  <div class="timeline" aria-label="炼金术时间轴">
+    <div class="ev"><div class="yr">约 300</div><p>佐西摩斯记异象；玛丽亚传统活跃于亚历山大</p></div>
+    <div class="ev"><div class="yr">4 世纪初</div><p>葛洪《抱朴子》录丹砂可逆转化</p></div>
+    <div class="ev"><div class="yr">8 世纪</div><p>库法：贾比尔文集与硫汞说</p></div>
+    <div class="ev"><div class="yr">12 世纪</div><p>阿拉伯文典籍成批译入拉丁文</p></div>
+    <div class="ev"><div class="yr">1661</div><p>波义耳《怀疑派化学家》</p></div>
+    <div class="ev"><div class="yr">1669</div><p>布兰特在汉堡制得磷</p></div>
+    <div class="ev"><div class="yr">1789</div><p>拉瓦锡《化学基础论》</p></div>
+    <div class="ev"><div class="yr">1980</div><p>西博格在伯克利把铋变成几千个金原子</p></div>
+  </div>
+
+  <h3>延伸阅读</h3>
+  <ul class="refs">
+    <li>葛洪《抱朴子内篇·金丹》——外丹时代的原始档案，也是最早的化学观察记录之一。</li>
+    <li>孙思邈《千金要方》——唐代方士与丹药社会的侧影；孙氏本人对丹药利弊有清醒论述。</li>
+    <li>乔叟《坎特伯雷故事集》之《教士的侍从的故事》（The Canon's Yeoman's Tale）——中世纪炼金骗术的最佳小说。</li>
+    <li>本·琼森《炼金士》（1610）——骗子们的室内喜剧，舞台上的贤者之石。</li>
+    <li>凯恩斯《牛顿其人》（Newton, the Man）——"最后一位魔法师"判词的出处。</li>
+    <li>荣格《心理学与炼金术》——四阶段作为心灵转化的隐喻。</li>
+    <li>Betty Jo Teeter Dobbs, <em>The Janus Faces of Genius</em>——牛顿两面神：炼金术与牛顿思想的现代研究。</li>
+    <li>William R. Newman, <em>Atoms and Alchemy: Chymistry and the Experimental Origins of the Scientific Revolution</em>——近代早期化学与炼金术关系的严肃学术。</li>
+  </ul>
+
+  <p style="font-size:.88em;color:var(--muted);margin-top:2.5em">本页为单文件 HTML，无外部依赖。页面背景色随滚动在五个色阶间流转，对应序幕与黑化、白化、黄化、红化四幕；右侧圆点为章节导航。引文为通行中译或本文试译，史实细节以所引文献为准。</p>
+
+  <footer>网页工厂 · 工位 MW · 2026-12-28<br><a href="#prologue">↑ 回到炉边</a></footer>
+</section>
+
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var body=document.body;
+  var sections=document.querySelectorAll("[data-stage]");
+  var railLinks=document.querySelectorAll(".rail a");
+
+  function setStage(id){
+    if(body.dataset.stage!==id){
+      body.dataset.stage=id;
+      for(var i=0;i<railLinks.length;i++){
+        var on=railLinks[i].getAttribute("data-for")===id;
+        railLinks[i].classList.toggle("on",on);
+      }
+    }
+  }
+
+  if("IntersectionObserver" in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){ setStage(e.target.getAttribute("data-stage")); }
+      });
+    },{rootMargin:"-42% 0px -42% 0px",threshold:0});
+    for(var i=0;i<sections.length;i++){ io.observe(sections[i]); }
+  }
+  setStage("0");
+
+  /* 顶部进度线 */
+  var bar=document.getElementById("progress");
+  var ticking=false;
+  function onScroll(){
+    if(ticking) return;
+    ticking=true;
+    window.requestAnimationFrame(function(){
+      var h=document.documentElement;
+      var max=h.scrollHeight-h.clientHeight;
+      var p=max>0?h.scrollTop/max:0;
+      bar.style.transform="scaleX("+p+")";
+      ticking=false;
+    });
+  }
+  window.addEventListener("scroll",onScroll,{passive:true});
+  onScroll();
+
+  /* 导航点击（平滑滚动由 CSS 处理，reduced-motion 下自动关闭） */
+  for(var j=0;j<railLinks.length;j++){
+    railLinks[j].addEventListener("click",function(ev){
+      var href=this.getAttribute("href");
+      var target=document.querySelector(href);
+      if(target){
+        ev.preventDefault();
+        target.scrollIntoView({behavior:"smooth",block:"start"});
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

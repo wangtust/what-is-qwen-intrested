@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>陀螺：让一根轴站住</title>
+<meta name="description" content="一只陀螺为什么不倒：角动量、进动、章动与睡眠陀螺判据；从新石器的陶陀螺、傅科的陀螺仪、陀螺罗经、惯性导航，到手机里的 MEMS，以及一颗以两万五千七百年进动的行星。">
+<style>
+  :root{
+    --bg:#0a0c10;
+    --bg2:#0e1218;
+    --panel:rgba(255,255,255,.028);
+    --panel2:rgba(255,255,255,.05);
+    --line:rgba(214,178,110,.16);
+    --line2:rgba(255,255,255,.09);
+    --ink:#e9e6df;
+    --ink2:#b9bcc2;
+    --ink3:#7d838c;
+    --brass:#d9a441;
+    --brass2:#f0c877;
+    --steel:#7fb2c4;
+    --rust:#cf6a45;
+    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,sans-serif;
+    --serif:"Songti SC","STSong","SimSun","Noto Serif SC",Georgia,serif;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono","Roboto Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:var(--serif);font-size:17px;line-height:1.95;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(1100px 700px at 78% -8%, rgba(217,164,65,.10), transparent 62%),
+      radial-gradient(900px 620px at 8% 108%, rgba(127,178,196,.07), transparent 60%),
+      linear-gradient(180deg,#0a0c10 0%,#0b0e13 40%,#090b0f 100%);
+  }
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.5;
+    background-image:radial-gradient(rgba(255,255,255,.045) .5px, transparent .6px);
+    background-size:3px 3px;mix-blend-mode:overlay;
+  }
+  main{position:relative;z-index:2}
+  a{color:var(--brass);text-decoration:none}
+  a:hover{color:var(--brass2)}
+
+  /* ---------- 左侧轨道 ---------- */
+  .rail{
+    position:fixed;left:0;top:0;bottom:0;width:64px;z-index:20;
+    display:none;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    border-right:1px solid var(--line2);
+    background:linear-gradient(180deg,rgba(10,12,16,.0),rgba(10,12,16,.55));
+    backdrop-filter:blur(2px);
+  }
+  @media(min-width:1180px){.rail{display:flex}}
+  .rail a{
+    writing-mode:vertical-rl;font-family:var(--sans);font-size:12px;letter-spacing:.24em;
+    color:var(--ink3);padding:11px 0;transition:color .3s,transform .3s;
+  }
+  .rail a:hover{color:var(--ink2)}
+  .rail a.on{color:var(--brass)}
+  .rail a.on::before{
+    content:"";position:absolute;left:14px;width:5px;height:5px;border-radius:50%;
+    background:var(--brass);transform:translateX(-50%);margin-top:2px;
+  }
+  .rail .dot{width:1px;height:16px;background:var(--line2)}
+
+  /* ---------- 版心 ---------- */
+  .wrap{max-width:1180px;margin:0 auto;padding:0 26px}
+  @media(min-width:1180px){.wrap{margin-left:calc(64px + (100% - 64px - 1180px)/2);margin-right:auto}}
+
+  /* ---------- 页眉 ---------- */
+  .topbar{
+    position:fixed;top:0;left:0;right:0;z-index:30;height:44px;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 18px;font-family:var(--mono);font-size:11px;letter-spacing:.16em;
+    color:var(--ink3);border-bottom:1px solid transparent;transition:.4s;
+    background:linear-gradient(180deg,rgba(10,12,16,.92),rgba(10,12,16,0));
+  }
+  .topbar.solid{border-bottom-color:var(--line2);background:rgba(10,12,16,.86);backdrop-filter:blur(9px)}
+  .topbar b{color:var(--brass);font-weight:500}
+  .topbar .live{display:flex;align-items:center;gap:8px}
+  .topbar .live i{width:6px;height:6px;border-radius:50%;background:var(--rust);font-style:normal;
+    box-shadow:0 0 0 0 rgba(207,106,69,.6);animation:pulse 2.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(207,106,69,.5)}70%{box-shadow:0 0 0 9px rgba(207,106,69,0)}100%{box-shadow:0 0 0 0 rgba(207,106,69,0)}}
+
+  /* ---------- 首屏 ---------- */
+  .hero{min-height:100svh;display:flex;align-items:center;padding:88px 0 40px}
+  .hero .grid{display:grid;grid-template-columns:1fr;gap:34px;width:100%}
+  @media(min-width:900px){.hero .grid{grid-template-columns:minmax(300px,.86fr) 1.14fr;gap:46px;align-items:center}}
+  .eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.3em;color:var(--brass);
+    text-transform:uppercase;margin:0 0 20px;display:flex;align-items:center;gap:12px}
+  .eyebrow::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+  h1.title{
+    font-family:var(--sans);font-weight:800;letter-spacing:.06em;
+    font-size:clamp(62px,11vw,132px);line-height:.94;margin:0 0 6px;
+    background:linear-gradient(170deg,#fff 8%,#e8d3a4 46%,#a97f34 96%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .subtitle{font-family:var(--sans);font-weight:300;font-size:clamp(17px,2.3vw,23px);
+    letter-spacing:.42em;color:var(--ink2);margin:0 0 26px;padding-left:.42em}
+  .lede{font-size:17.5px;color:var(--ink2);max-width:34em;margin:0 0 26px}
+  .lede strong{color:var(--ink);font-weight:400;border-bottom:1px solid var(--line)}
+  .heronote{font-family:var(--mono);font-size:11.5px;color:var(--ink3);letter-spacing:.06em;line-height:2}
+  .heronote span{color:var(--steel)}
+
+  /* 舞台 */
+  .stage{position:relative}
+  .stagebox{
+    position:relative;border:1px solid var(--line);background:
+      radial-gradient(120% 90% at 50% 8%, rgba(217,164,65,.07), transparent 58%),
+      linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.008));
+    border-radius:2px;overflow:hidden;
+  }
+  .stagebox canvas{display:block;width:100%;height:clamp(330px,54vh,560px)}
+  .corner{position:absolute;width:13px;height:13px;border:1px solid var(--brass);opacity:.75}
+  .corner.tl{top:7px;left:7px;border-right:0;border-bottom:0}
+  .corner.tr{top:7px;right:7px;border-left:0;border-bottom:0}
+  .corner.bl{bottom:7px;left:7px;border-right:0;border-top:0}
+  .corner.br{bottom:7px;right:7px;border-left:0;border-top:0}
+  .stagetag{
+    position:absolute;top:10px;left:50%;transform:translateX(-50%);
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.28em;color:var(--ink3);
+    background:rgba(10,12,16,.5);padding:3px 12px;border:1px solid var(--line2);border-radius:20px;
+  }
+  .controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+  .btn{
+    font-family:var(--sans);font-size:13px;letter-spacing:.12em;color:var(--ink);
+    background:var(--panel);border:1px solid var(--line2);border-radius:2px;
+    padding:8px 15px;cursor:pointer;transition:.22s;
+  }
+  .btn:hover{background:var(--panel2);border-color:var(--brass);color:var(--brass2)}
+  .btn.pri{background:linear-gradient(180deg,rgba(217,164,65,.20),rgba(217,164,65,.07));border-color:rgba(217,164,65,.5);color:var(--brass2)}
+  .btn.pri:hover{background:linear-gradient(180deg,rgba(217,164,65,.32),rgba(217,164,65,.13))}
+  .btn.on{background:rgba(127,178,196,.18);border-color:var(--steel);color:#bfe0ec}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+
+  .sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px 20px;margin-top:16px}
+  .sl label{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;
+    letter-spacing:.1em;color:var(--ink3);margin-bottom:5px}
+  .sl label b{color:var(--brass);font-weight:500}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:2px;background:var(--line2);outline:none;border-radius:2px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;
+    background:var(--brass);cursor:pointer;border:2px solid #0a0c10;box-shadow:0 0 0 1px var(--brass)}
+  input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--brass);
+    cursor:pointer;border:2px solid #0a0c10;box-shadow:0 0 0 1px var(--brass)}
+
+  .telem{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:1px;
+    margin-top:18px;background:var(--line2);border:1px solid var(--line2)}
+  .telem div{background:#0b0e13;padding:10px 12px}
+  .telem .k{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--ink3);display:block;margin-bottom:3px}
+  .telem .v{font-family:var(--mono);font-size:19px;color:var(--brass2);line-height:1.2;font-variant-numeric:tabular-nums}
+  .telem .v small{font-size:10px;color:var(--ink3);letter-spacing:.1em;margin-left:3px}
+  .telem .v.warn{color:var(--rust)}
+  .telem .v.ok{color:#8fd3a6}
+
+  /* ---------- 章节 ---------- */
+  section{padding:96px 0 30px;position:relative}
+  .shead{display:flex;align-items:flex-start;gap:22px;margin-bottom:38px}
+  .snum{
+    font-family:var(--sans);font-weight:800;font-size:clamp(46px,7vw,86px);line-height:.8;
+    color:transparent;-webkit-text-stroke:1px rgba(217,164,65,.42);flex:none;letter-spacing:.02em;
+  }
+  .shead h2{font-family:var(--sans);font-weight:700;font-size:clamp(23px,3.4vw,34px);
+    letter-spacing:.06em;margin:0 0 8px;color:var(--ink)}
+  .shead .kick{font-family:var(--mono);font-size:11px;letter-spacing:.26em;color:var(--brass);text-transform:uppercase}
+  .shead p{margin:10px 0 0;color:var(--ink3);font-size:15.5px;max-width:44em}
+  .cols{display:grid;grid-template-columns:1fr;gap:34px}
+  @media(min-width:900px){.cols{grid-template-columns:1.05fr .95fr;gap:52px;align-items:start}}
+  p{margin:0 0 1.25em}
+  p.lead::first-letter{font-size:1em}
+  .drop::first-letter{
+    float:left;font-family:var(--sans);font-weight:800;font-size:3.5em;line-height:.86;
+    padding:.06em .14em 0 0;color:var(--brass);
+  }
+  em{color:var(--brass2);font-style:normal}
+  .q{
+    border-left:2px solid var(--brass);padding:2px 0 2px 18px;margin:1.6em 0;
+    color:var(--ink2);font-size:16.5px;
+  }
+  .note{font-family:var(--mono);font-size:12px;line-height:2;color:var(--ink3);
+    border:1px dashed var(--line2);padding:12px 15px;border-radius:2px;margin:1.4em 0}
+  .note b{color:var(--steel);font-weight:500}
+
+  .fig{border:1px solid var(--line);background:var(--panel);border-radius:2px;padding:16px;position:relative}
+  .fig canvas{display:block;width:100%}
+  #sleepCv{height:225px}
+  #chartCv{height:285px}
+  #skyCv{height:365px}
+  .fig .cap{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--ink3);
+    margin-top:12px;padding-top:10px;border-top:1px solid var(--line2);line-height:1.9}
+  .fig .cap b{color:var(--brass);font-weight:500}
+
+  .deflist{margin:0;display:grid;gap:1px;background:var(--line2);border:1px solid var(--line2)}
+  .deflist .row{background:#0b0e13;padding:15px 18px;display:grid;grid-template-columns:1fr;gap:4px}
+  @media(min-width:700px){.deflist .row{grid-template-columns:190px 1fr;gap:22px;align-items:baseline}}
+  .deflist dt{font-family:var(--sans);font-weight:600;font-size:15px;letter-spacing:.06em;color:var(--ink)}
+  .deflist dt i{display:block;font-family:var(--mono);font-style:normal;font-size:10.5px;
+    letter-spacing:.16em;color:var(--ink3);margin-top:3px;text-transform:uppercase}
+  .deflist dd{margin:0;font-size:15.5px;color:var(--ink2)}
+
+  /* 时间轴 */
+  .tl{position:relative;margin:8px 0 0;padding-left:26px}
+  .tl::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:1px;
+    background:linear-gradient(180deg,transparent,var(--line) 8%,var(--line) 92%,transparent)}
+  .ev{position:relative;padding:0 0 30px}
+  .ev::before{content:"";position:absolute;left:-26px;top:9px;width:11px;height:11px;border-radius:50%;
+    border:1px solid var(--brass);background:#0a0c10;transform:translateX(0)}
+  .ev::after{content:"";position:absolute;left:-22px;top:13px;width:3px;height:3px;border-radius:50%;
+    background:var(--brass);opacity:.9}
+  .ev .yr{font-family:var(--mono);font-size:12px;letter-spacing:.16em;color:var(--brass);display:block;margin-bottom:4px}
+  .ev h3{font-family:var(--sans);font-weight:600;font-size:17px;margin:0 0 6px;letter-spacing:.04em}
+  .ev p{margin:0;font-size:15.5px;color:var(--ink2)}
+  .ev .tag{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.14em;
+    color:var(--ink3);border:1px solid var(--line2);padding:1px 7px;border-radius:20px;margin-left:8px;vertical-align:2px}
+
+  /* 卡片 */
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(238px,1fr));gap:14px;margin-top:6px}
+  .card{border:1px solid var(--line2);background:var(--panel);border-radius:2px;padding:20px 20px 22px;
+    transition:.3s;position:relative;overflow:hidden}
+  .card::before{content:"";position:absolute;left:0;top:0;width:100%;height:1px;
+    background:linear-gradient(90deg,var(--brass),transparent);opacity:.5;transform:scaleX(0);transform-origin:left;transition:.5s}
+  .card:hover{background:var(--panel2);border-color:var(--line);transform:translateY(-2px)}
+  .card:hover::before{transform:scaleX(1)}
+  .card .ic{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--brass);margin-bottom:10px;display:block}
+  .card h3{font-family:var(--sans);font-weight:600;font-size:16.5px;margin:0 0 8px;letter-spacing:.04em}
+  .card p{margin:0;font-size:14.8px;color:var(--ink2);line-height:1.9}
+
+  /* 岁差 */
+  .precip{display:grid;grid-template-columns:1fr;gap:26px}
+  @media(min-width:880px){.precip{grid-template-columns:1.02fr .98fr;gap:44px;align-items:center}}
+  .yearbig{font-family:var(--mono);font-size:clamp(38px,6vw,60px);color:var(--brass2);
+    font-variant-numeric:tabular-nums;line-height:1;letter-spacing:.02em}
+  .yearbig small{font-size:14px;color:var(--ink3);letter-spacing:.2em;margin-left:10px}
+  .nearest{font-family:var(--sans);font-size:16px;color:var(--ink);margin:14px 0 4px;letter-spacing:.04em}
+  .nearest b{color:var(--brass)}
+  .nearsub{font-family:var(--mono);font-size:12px;color:var(--ink3);letter-spacing:.06em}
+
+  /* 万花筒式分隔 */
+  .gimbal{display:flex;justify-content:center;padding:52px 0 8px;opacity:.65}
+  .gimbal svg{width:74px;height:74px}
+  .g1{animation:spin 17s linear infinite;transform-origin:50% 50%}
+  .g2{animation:spin 11s linear infinite reverse;transform-origin:50% 50%}
+  .g3{animation:spin 26s linear infinite;transform-origin:50% 50%}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  footer{border-top:1px solid var(--line2);margin-top:70px;padding:40px 0 60px;
+    font-family:var(--mono);font-size:11.5px;color:var(--ink3);letter-spacing:.08em;line-height:2.1}
+  footer .fl{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-between;align-items:flex-start}
+  footer b{color:var(--brass);font-weight:500}
+
+  .reveal{opacity:0;transform:translateY(20px);transition:opacity .8s cubic-bezier(.2,.7,.3,1),transform .8s cubic-bezier(.2,.7,.3,1)}
+  .reveal.in{opacity:1;transform:none}
+  @media(prefers-reduced-motion:reduce){
+    .reveal{opacity:1;transform:none;transition:none}
+    .g1,.g2,.g3{animation:none}
+    html{scroll-behavior:auto}
+  }
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+
+<div class="topbar" id="topbar">
+  <span>网页工厂 · 工位 <b>JK</b></span>
+  <span class="live"><i></i><span id="tbLive">自转 — rpm</span></span>
+</div>
+
+<nav class="rail" id="rail">
+  <a href="#hero" data-t="hero">序 · 台面</a><span class="dot"></span>
+  <a href="#s1" data-t="s1">壹 · 不倒</a><span class="dot"></span>
+  <a href="#s2" data-t="s2">贰 · 会倒</a><span class="dot"></span>
+  <a href="#s3" data-t="s3">叁 · 传记</a><span class="dot"></span>
+  <a href="#s4" data-t="s4">肆 · 行星</a><span class="dot"></span>
+  <a href="#s5" data-t="s5">伍 · 旋转</a><span class="dot"></span>
+  <a href="#s6" data-t="s6">尾 · 辞典</a>
+</nav>
+
+<main>
+
+<!-- ================= 序 ================= -->
+<header class="hero" id="hero">
+  <div class="wrap">
+    <div class="grid">
+      <div>
+        <p class="eyebrow">玩具 · 力学 · 仪器 · 一颗行星</p>
+        <h1 class="title">陀螺</h1>
+        <p class="subtitle">让一根轴站住</p>
+        <p class="lede">
+          一只陀螺之所以不倒，<strong>不是因为平衡，而是因为运动</strong>。
+          它把「倒下」这件事，整个交给了进动：重力矩不让轴低头，只让轴 sideways 地绕圈——
+          于是它站住了，站得越转越稳，直到摩擦把角动量抽干。
+        </p>
+        <p class="heronote">
+          下面这台陀螺不是动画，是<span>算出来的</span>：理想对称重陀螺的欧拉方程，<br>
+          四阶龙格–库塔积分，摩擦与阻尼实时作用。<br>
+          你可以抽它、放它、看它怎么倒。
+        </p>
+      </div>
+
+      <div class="stage">
+        <div class="stagebox">
+          <span class="corner tl"></span><span class="corner tr"></span>
+          <span class="corner bl"></span><span class="corner br"></span>
+          <span class="stagetag">台面 · 实时积分</span>
+          <canvas id="stage" aria-label="陀螺实时模拟"></canvas>
+        </div>
+
+        <div class="controls">
+          <button class="btn pri" id="bDrop">随手一放</button>
+          <button class="btn" id="bSteady">稳放</button>
+          <button class="btn" id="bWhip">抽一鞭</button>
+          <button class="btn" id="bReset">重置</button>
+          <button class="btn" id="bSlow">慢放 ×0.25</button>
+        </div>
+
+        <div class="sliders">
+          <div class="sl">
+            <label>初始自转 ω₀ <b><span id="vW">42</span> rad/s</b></label>
+            <input type="range" id="sW" min="12" max="86" step="1" value="42">
+          </div>
+          <div class="sl">
+            <label>释放倾角 θ₀ <b><span id="vT">11</span>°</b></label>
+            <input type="range" id="sT" min="1" max="26" step="0.5" value="11">
+          </div>
+          <div class="sl">
+            <label>台面摩擦 <b><span id="vF">1.0</span>×</b></label>
+            <input type="range" id="sF" min="0.2" max="3" step="0.1" value="1">
+          </div>
+        </div>
+
+        <div class="telem">
+          <div><span class="k">自转</span><span class="v" id="tRpm">0<small>rpm</small></span></div>
+          <div><span class="k">进动</span><span class="v" id="tPrec">0<small>°/s</small></span></div>
+          <div><span class="k">倾角 θ</span><span class="v" id="tTh">0<small>°</small></span></div>
+          <div><span class="k">章动幅度</span><span class="v" id="tNut">0<small>°</small></span></div>
+          <div><span class="k">状态</span><span class="v ok" id="tState" style="font-size:15px">待放</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ================= 壹 ================= -->
+<section id="s1">
+  <div class="wrap">
+    <div class="shead reveal">
+      <div class="snum">壹</div>
+      <div>
+        <span class="kick">Why it stands</span>
+        <h2>它为什么不倒</h2>
+        <p>角动量不是一句「转得快」，它是一个<strong style="color:var(--ink2);font-weight:400">有指向的矢量</strong>。改变它需要力矩，而力矩只会让它在垂直方向上偏转——不会让它低头。</p>
+      </div>
+    </div>
+
+    <div class="cols">
+      <div class="reveal">
+        <p class="drop">把陀螺立起来松手，你预期看到它歪下去。实际看到的却是：轴没有倒，而是绕着竖直方向画出一个圆锥，慢慢地、不停地转。这个现象叫<em>进动</em>（precession）。</p>
+
+        <p>道理在于角动量 <em>L = Iω</em> 的方向沿着自转轴。重力对支点产生一个力矩 τ，方向水平、垂直于 L。角动量的变化率等于力矩：dL/dt = τ。因为 τ 与 L 垂直，它不改变 L 的长度，只改变它的<strong style="color:var(--ink2);font-weight:400">方向</strong>。轴于是被「推着」水平转圈，而不是被压弯。</p>
+
+        <p>快旋转的陀螺，进动角速度近似为</p>
+
+        <p class="q">Ω ≈ Mgl ⁄ (Iω)</p>
+
+        <p>分母里有 ω。这给出一个反直觉但极重要的结论：<em>转得越快，进动越慢</em>。一只高速陀螺的轴几乎钉在原地，只缓慢地画圈；一只慢陀螺则晃得厉害，倾角一路张开。老手说「快陀螺稳」，稳的就是这个。</p>
+
+        <p>松手那一瞬间的上下点头，叫<em>章动</em>（nutation）——轴在进动圆锥的内外缘之间来回摆动，幅度由释放方式决定。你若让轴以恰好进动所需的角速度释放，章动就消失，轴干净利落地画一个圆，这叫「稳放」。</p>
+
+        <p>还有一条性质叫<em>定轴性</em>：不受外力矩时，自转轴保持方向不变。陀螺仪的全部工程价值，都建立在这一条上。</p>
+      </div>
+
+      <div class="reveal">
+        <div class="fig">
+          <canvas id="sleepCv" height="270" aria-label="睡眠陀螺判据演示"></canvas>
+          <div class="sl" style="margin-top:14px">
+            <label>拖动改变自转 ω <b><span id="vSw">30</span> rad/s</b></label>
+            <input type="range" id="sSleep" min="4" max="44" step="0.5" value="30">
+          </div>
+          <div class="cap">
+            <b>睡眠陀螺判据</b>：竖直姿态是稳定解，当且仅当 ω² &gt; 4MglI₁ ⁄ I₃²。
+            取 Mgl/I₁ = 20、I₃/I₁ = 0.5，临界转速约 <b>17.9 rad/s（≈171 rpm）</b>。
+            低于它，章动不再被压住，振幅逐次放大，轴开始往外翻。
+          </div>
+        </div>
+        <div class="note" style="margin-top:16px">
+          <b>页面上的三个按钮对应三种释放条件</b><br>
+          随手一放：φ̇₀ = 0，章动最明显。<br>
+          稳放：φ̇₀ 取进动圆解，章动被消去，只剩干净的圆锥。<br>
+          抽一鞭：给 ω₃ 一个冲量，进动随之变慢、变稳。
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="gimbal" aria-hidden="true">
+  <svg viewBox="0 0 100 100" fill="none" stroke="#d9a441" stroke-width="1">
+    <ellipse class="g1" cx="50" cy="50" rx="42" ry="15" opacity=".55"/>
+    <ellipse class="g2" cx="50" cy="50" rx="15" ry="42" opacity=".4"/>
+    <ellipse class="g3" cx="50" cy="50" rx="30" ry="30" opacity=".28"/>
+    <circle cx="50" cy="50" r="3" fill="#d9a441" stroke="none"/>
+  </svg>
+</div>
+
+<!-- ================= 贰 ================= -->
+<section id="s2">
+  <div class="wrap">
+    <div class="shead reveal">
+      <div class="snum">贰</div>
+      <div>
+        <span class="kick">Why it falls</span>
+        <h2>它为什么会倒</h2>
+        <p>每一只陀螺的结局都是倒。区别只在于倒了多久，以及中间那段圆锥画得有多漂亮。</p>
+      </div>
+    </div>
+
+    <div class="cols">
+      <div class="reveal">
+        <p class="drop">台面上的接触点不是理想的。摩擦持续抽走角动量，ω 下降；而 Ω = Mgl⁄(Iω) 的分母在变小，进动于是越来越快。进动一快，章动幅度就被放大，倾角 θ 开始增长。</p>
+
+        <p>θ 一大，重力臂变长，重力矩更大，倾角涨得更快。这是一个<em>正反馈</em>：越慢越晃，越晃越慢。最后轴翻过临界角，陀螺趴下，旋转变成滚动，角动量耗尽在地板上。</p>
+
+        <p>所以一只陀螺的一生可以写成一条曲线：倾角对时间，起初几乎不动，中段缓慢抬头，末段陡直坠地。你在上面那台机器里放的每一只，都会被记下来。</p>
+
+        <p>「抽一鞭」做的事情很朴素：在切向给一个冲量，把 ω₃ 抬回去。角动量重新变大，进动重新变慢，章动被压住，轴又站直了。老手艺里那一鞭的诀窍，从来不是「抽得响」，而是<em>抽在正确的相位上</em>——补进角动量，而不是把它打歪。</p>
+
+        <div class="note">
+          <b>模型说明</b><br>
+          理想对称重陀螺，I₁ = I₂，I₃ 为绕对称轴的转动惯量；重力矩 Mgl 作用在支点上。
+          摩擦取粘性项 −k_f·ω₃ 与库仑项之和，另加微弱章动阻尼。
+          数值解为四阶龙格–库塔，步长 1/240 s。真实陀螺的尖头磨损、台面不平、空气阻力都做了简化。
+        </div>
+      </div>
+
+      <div class="reveal">
+        <div class="fig">
+          <canvas id="chartCv" height="300" aria-label="倾角与转速随时间变化"></canvas>
+          <div class="cap">
+            <b>本次会话记录</b>：实线为倾角 θ（左轴，0–90°），虚线为自转转速（右轴）。
+            放一只陀螺，曲线就会长出来；再放一只，会接着画。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 叁 ================= -->
+<section id="s3">
+  <div class="wrap">
+    <div class="shead reveal">
+      <div class="snum">叁</div>
+      <div>
+        <span class="kick">A short biography</span>
+        <h2>一根轴的传记</h2>
+        <p>从新石器的陶土，到巴黎的实验台，到轮船的罗经舱，到你口袋里那块几毫米的硅。</p>
+      </div>
+    </div>
+
+    <div class="cols">
+      <div class="reveal">
+        <p class="drop">陀螺可能是人类最古老的玩具之一。欧亚大陆许多新石器时代遗址里都出土过陶制、石制的陀螺，形制粗拙，但尖端已经磨好——它需要的几何，和两千年后的陀螺一模一样。</p>
+        <p>它便宜、好做、摔不坏，所以几乎不进文献。但各地都给了它名字，也都给了它玩法：中国北方冬季的冰上陀螺要抽鞭；西南山地的打陀螺比的是持久与撞击；日本叫「独楽」，还演化出比谁扔得远的「独楽投げ」。</p>
+        <p>真正让这只玩具改命的，是十九世纪。人们忽然意识到：如果一根轴能倔强地保持方向，那它就能用来<em>找方向</em>——找地球自转的方向，找真北的方向，找一艘潜艇在水下该往哪儿去的方向。</p>
+      </div>
+
+      <div class="reveal">
+        <div class="tl">
+          <div class="ev"><span class="yr">约公元前 4000 – 前 2000</span><h3>陶与石的第一代</h3><p>欧亚大陆多处新石器时代遗址出土陶陀螺。形状各异，但都是「尖头 + 旋转体」，重心压低，尖端硬化。</p></div>
+          <div class="ev"><span class="yr">1851 · 巴黎</span><h3>傅科摆</h3><p>莱昂·傅科用悬挂的长摆第一次在实验室里让人直接看见地球自转。摆面缓慢旋转，周期随纬度变化。</p></div>
+          <div class="ev"><span class="yr">1852 · 巴黎</span><h3>陀螺仪诞生</h3><p>傅科又做了一台高速旋转、支点万向的转子，用来演示自转，并给它取名 gyroscope——希腊语 gyros（旋转）加 skopein（观察）。同一年，他大约不会想到这个名字会长成整个惯导工业。</p></div>
+          <div class="ev"><span class="yr">1908 年前后</span><h3>陀螺罗经</h3><p>德国的安修茨–肯普夫与美国的斯佩里几乎同时给出实用陀螺罗经。轮船、潜艇从此有了不依赖磁、不受船体钢铁干扰的「真北」。</p></div>
+          <div class="ev"><span class="yr">1940s – 1960s</span><h3>惯性导航平台</h3><p>导弹与飞船把陀螺仪装进稳定平台。定轴性意味着「不用看外面，也知道自己在哪儿、朝哪儿」——这是弹道导弹与航天器制导的地基。</p></div>
+          <div class="ev"><span class="yr">1990</span><h3>天上的陀螺</h3><p>哈勃太空望远镜用反作用轮做姿态控制：不喷气，只靠改变飞轮转速来拧动镜筒。角动量守恒被用在了太空里。</p></div>
+          <div class="ev"><span class="yr">1990s – 2000s</span><h3>硅上的振动陀螺</h3><p>MEMS 工艺把振动梁做到几毫米，靠科里奥利效应测角速度。成本降到几块钱，从此无处不在。</p></div>
+          <div class="ev"><span class="yr">2006</span><h3>挥手成为输入</h3><p>Wii 把体感变成主流交互；此后 MEMS 陀螺仪陆续进入手机、手柄、无人机与XR头显。</p></div>
+          <div class="ev"><span class="yr">2017</span><h3>回到口袋</h3><p>指尖陀螺风靡全球。一只两千多岁的玩具，绕了一圈，又变回了纯粹好玩的东西。</p></div>
+          <div class="ev"><span class="yr">现在</span><h3>每秒上千次</h3><p>你手里这块屏幕里的陀螺仪，正在不停地告诉你：哪边是上。</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 肆 ================= -->
+<section id="s4">
+  <div class="wrap">
+    <div class="shead reveal">
+      <div class="snum">肆</div>
+      <div>
+        <span class="kick">The planet as a top</span>
+        <h2>地球也是一只陀螺</h2>
+        <p>它转得极快，又不是一个正球。日月引力作用在赤道鼓包上，结果不是把它扳倒，而是让它的轴画一个圆锥。</p>
+      </div>
+    </div>
+
+    <div class="cols">
+      <div class="reveal">
+        <p class="drop">地球自转一周不到一天，角动量大得难以想象。它也不是完美的球体——自转把它在赤道上微微甩鼓，赤道半径比极半径大约 21 公里。太阳和月球对这个鼓包施加引力矩，想让地轴的倾角改变。</p>
+        <p>但地球是高速旋转的陀螺。力矩不让它低头，只让它的轴绕着黄道极点缓慢画圈，圆锥半顶角就是黄赤交角 <em>23.44°</em>。转完一圈需要约 <em>25772 年</em>。这就是<em>岁差</em>。</p>
+        <p>岁差最直接的后果是：<strong style="color:var(--ink2);font-weight:400">北极星从来不是固定的</strong>。约公元前第三千纪，最靠近北天极的亮星是天龙座α，中国称之为「右枢」；今天轮到小熊座α，勾陈一；再过约两千年，轮到仙王座γ。所谓「指北的那颗星」，只是轮到了而已。</p>
+        <p>地轴还会更轻微地晃：北极在地面上画一个小圈，周期约 433 天，1891 年由美国天文学家钱德勒发现，叫<em>钱德勒摆动</em>。再加上潮汐摩擦让地球自转长期变慢——平均每世纪日长增加约 1.7 毫秒——我们这颗陀螺，既在进动，也在打摆，还在慢慢减速。</p>
+        <p class="q">一只陀螺把「倒」交给进动；一颗行星把「不变的方向」交给两万五千七百二十八年。</p>
+      </div>
+
+      <div class="reveal">
+        <div class="fig">
+          <canvas id="skyCv" height="380" aria-label="北黄极附近的星图与北天极轨迹"></canvas>
+          <div class="sl" style="margin-top:14px">
+            <label>年份 <b><span id="vYear">2026</span></b></label>
+            <input type="range" id="sYear" min="-12000" max="14000" step="10" value="2026">
+          </div>
+          <div style="display:flex;align-items:baseline;gap:14px;margin-top:12px;flex-wrap:wrap">
+            <span class="yearbig" id="yBig">2026<small>CE</small></span>
+            <span>
+              <span class="nearest" id="nearTxt">最靠近北天极：<b>勾陈一</b></span><br>
+              <span class="nearsub" id="nearSub">角距 0.7°</span>
+            </span>
+          </div>
+          <div class="cap">
+            <b>北黄极中心的极区星图</b>：虚线圆是北天极在岁差中的轨迹（半径 23.44°），
+            实心点是该年份北天极的位置。亮星按 J2000 赤经赤纬投影，只画北黄极 50° 以内者。
+            拖动滑块，看「北极星」换人。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 伍 ================= -->
+<section id="s5">
+  <div class="wrap">
+    <div class="shead reveal">
+      <div class="snum">伍</div>
+      <div>
+        <span class="kick">Spin, everywhere</span>
+        <h2>旋转不止于玩具</h2>
+        <p>只要一个东西转得够快，它的轴就开始替你做事。</p>
+      </div>
+    </div>
+
+    <div class="cards">
+      <div class="card reveal"><span class="ic">BALLISTICS</span><h3>枪管里的来复线</h3><p>膛线让弹头高速自转，靠陀螺定轴性抵抗气流扰动力矩，弹道才平直。没有自转的子弹会翻着跟头飞。</p></div>
+      <div class="card reveal"><span class="ic">MARINE</span><h3>陀螺罗经</h3><p>利用地球自转让陀螺主轴自动进动指向子午面，指示真北。磁罗经会被船体钢铁和磁偏角骗，它不会。</p></div>
+      <div class="card reveal"><span class="ic">NAVIGATION</span><h3>惯性导航</h3><p>陀螺保持平台姿态，加速度计积分出速度与位置。潜艇在水下几个月不浮起，靠的就是这套「不看外面」的本事。</p></div>
+      <div class="card reveal"><span class="ic">SPACECRAFT</span><h3>反作用轮</h3><p>卫星不喷气也能转身：加快飞轮，星体就反向转。哈勃的指向、空间站的姿态，都靠这些安静的轮子。</p></div>
+      <div class="card reveal"><span class="ic">DRONE</span><h3>无人机增稳</h3><p>MEMS 陀螺以kHz级别读出角速度，飞控实时修正四个电机。你以为是它在飞，其实是它在不停地「不倒」。</p></div>
+      <div class="card reveal"><span class="ic">SHIP</span><h3>减摇陀螺</h3><p> yacht 龙骨下装一只高速飞轮，进动产生的力矩恰好抵消横摇。海况再差，甲板上的酒也端得平。</p></div>
+      <div class="card reveal"><span class="ic">CAVEAT</span><h3>自行车呢？</h3><p>车轮确有角动量，但实验表明它不是自稳的唯一原因——滑行的自行车靠前叉拖曳距也能自己站起来。陀螺效应只是参与者之一。</p></div>
+      <div class="card reveal"><span class="ic">PLAY</span><h3>纯粹好玩</h3><p>指尖陀螺、独楽、冰上陀螺。人类发明了很多工具，也始终保留一些什么都不为、只是看着它转的东西。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 尾 ================= -->
+<section id="s6">
+  <div class="wrap">
+    <div class="shead reveal">
+      <div class="snum">尾</div>
+      <div>
+        <span class="kick">Glossary</span>
+        <h2>小辞典</h2>
+        <p>把这一页里出现的词收在一起，方便回查。</p>
+      </div>
+    </div>
+
+    <dl class="deflist reveal">
+      <div class="row"><dt>角动量<i>Angular momentum</i></dt><dd>L = Iω，矢量，方向沿自转轴。守恒定律是本章全部内容的源头：没有外力矩，它的大小和方向都不变。</dd></div>
+      <div class="row"><dt>进动<i>Precession</i></dt><dd>力矩垂直于角动量时，轴绕另一根轴画圆锥。快陀螺的进动角速度 Ω ≈ Mgl⁄(Iω)，与转速成反比。</dd></div>
+      <div class="row"><dt>章动<i>Nutation</i></dt><dd>轴在进动锥内外缘之间的来回摆动，由释放条件决定。稳放可消去章动。</dd></div>
+      <div class="row"><dt>定轴性<i>Rigidity in space</i></dt><dd>自转轴不受力矩时保持方向不变。陀螺仪用于导航的物理基础。</dd></div>
+      <div class="row"><dt>睡眠陀螺<i>Sleeping top</i></dt><dd>竖直姿态成为稳定解的条件：ω² &gt; 4MglI₁⁄I₃²。低于临界转速，陀螺必然醒过来、翻倒。</dd></div>
+      <div class="row"><dt>岁差<i>Axial precession</i></dt><dd>日月引力矩作用于地球赤道鼓包，使地轴绕黄极画锥，周期约 25772 年。北极星因此更替。</dd></div>
+      <div class="row"><dt>钱德勒摆动<i>Chandler wobble</i></dt><dd>地轴相对地壳的微小摆动，周期约 433 天，1891 年由钱德勒发现。需要大气与海洋激发。</dd></div>
+      <div class="row"><dt>反作用轮<i>Reaction wheel</i></dt><dd>靠改变飞轮转速产生反作用力矩来调整航天器姿态，不消耗工质。</dd></div>
+      <div class="row"><dt>MEMS 陀螺仪<i>MEMS gyroscope</i></dt><dd>微机电振动结构，利用科里奥利效应检测角速度。手机、手柄、无人机、汽车安全系统里都有。</dd></div>
+    </dl>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap fl">
+    <span>网页工厂 · 工位 JK · 主题：<b>陀螺：让一根轴站住</b></span>
+    <span>物理模型：理想对称重陀螺 · RK4 · 1/240 s<br>星图：J2000 赤经赤纬 · 北黄极中心投影</span>
+  </div>
+</footer>
+
+</main>
+
+<script>
+(function(){
+'use strict';
+var TAU=Math.PI*2, D2R=Math.PI/180, R2D=180/Math.PI;
+function clamp(v,a,b){return v<a?a:(v>b?b:v);}
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= 画布 ================= */
+function fit(cv){
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  var r=cv.getBoundingClientRect();
+  var w=Math.max(1,Math.round(r.width)), h=Math.max(1,Math.round(r.height));
+  var W=Math.round(w*dpr), H=Math.round(h*dpr);
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+  var ctx=cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx:ctx,w:w,h:h};
+}
+
+/* ================= 陀螺渲染器 ================= */
+var PROF=[[0,0],[0.045,0.12],[0.16,0.60],[0.34,1.0],[0.50,0.95],[0.64,0.72],[0.76,0.38],[0.82,0.28],[0.90,0.235],[0.955,0.30],[1,0.02]];
+function profR(u){
+  u=clamp(u,0,1);
+  for(var i=1;i<PROF.length;i++){
+    if(u<=PROF[i][0]){
+      var a=PROF[i-1],b=PROF[i],t=(u-a[0])/((b[0]-a[0])||1);
+      return a[1]+(b[1]-a[1])*t;
+    }
+  }
+  return 0;
+}
+
+var LIGHT=(function(){var v=[-0.42,-0.66,0.62];var n=Math.hypot(v[0],v[1],v[2]);return [v[0]/n,v[1]/n,v[2]/n];})();
+
+function renderTop(ctx,w,h,st,opt){
+  opt=opt||{};
+  var elev=(opt.elev!==undefined?opt.elev:20)*D2R;
+  var yaw=(opt.yaw!==undefined?opt.yaw:-16)*D2R;
+  var scale=opt.scale||Math.min(h*0.42,w*0.40);
+  var ox=w*0.5, oy=h*0.82;
+  var H=opt.H||1.45, R=opt.R||0.55;
+  var se=Math.sin(elev),ce=Math.cos(elev);
+  var cyw=Math.cos(yaw),syw=Math.sin(yaw);
+
+  function P(x,y,z){
+    var x1=x*cyw-y*syw, y1=x*syw+y*cyw;
+    return [ox+x1*scale, oy-(y1*se+z*ce)*scale, y1*ce-z*se];
+  }
+  function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+  function norm(a){var n=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/n,a[1]/n,a[2]/n];}
+
+  /* --- 地面 --- */
+  ctx.save();
+  var rings=[0.34,0.62,0.90,1.18];
+  ctx.strokeStyle='rgba(255,255,255,.055)';ctx.lineWidth=1;
+  for(var ri=0;ri<rings.length;ri++){
+    ctx.beginPath();
+    for(var k=0;k<=72;k++){
+      var t=k/72*TAU, p=P(rings[ri]*Math.cos(t),rings[ri]*Math.sin(t),0);
+      if(k===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);
+    }
+    ctx.stroke();
+  }
+  ctx.strokeStyle='rgba(255,255,255,.035)';
+  for(var a2=0;a2<12;a2++){
+    var t2=a2/12*TAU;
+    var p0=P(0.30*Math.cos(t2),0.30*Math.sin(t2),0), p1=P(1.18*Math.cos(t2),1.18*Math.sin(t2),0);
+    ctx.beginPath();ctx.moveTo(p0[0],p0[1]);ctx.lineTo(p1[0],p1[1]);ctx.stroke();
+  }
+  ctx.restore();
+
+  /* --- 影 --- */
+  var shP=P(0,0,0);
+  var grad=ctx.createRadialGradient(shP[0],shP[1],1,shP[0],shP[1],R*scale*1.5);
+  grad.addColorStop(0,'rgba(0,0,0,.55)');grad.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=grad;
+  ctx.beginPath();ctx.ellipse(shP[0],shP[1],R*scale*1.5,R*scale*1.5*se*1.1+2,0,0,TAU);ctx.fill();
+
+  /* --- 轴基 --- */
+  var th=st.th, phi=st.phi;
+  var n=[Math.sin(th)*Math.cos(phi),Math.sin(th)*Math.sin(phi),Math.cos(th)];
+  var ref=[0,0,1];
+  var e1=cross(n,ref);
+  if(Math.hypot(e1[0],e1[1],e1[2])<1e-5) e1=[1,0,0];
+  e1=norm(e1);
+  var e2=norm(cross(n,e1));
+
+  function surf(u,t){
+    var r=R*profR(u);
+    var cxr=Math.cos(t),sxr=Math.sin(t);
+    return [
+      u*H*n[0]+r*(cxr*e1[0]+sxr*e2[0]),
+      u*H*n[1]+r*(cxr*e1[1]+sxr*e2[1]),
+      u*H*n[2]+r*(cxr*e1[2]+sxr*e2[2])
+    ];
+  }
+
+  /* --- 本体四边形 --- */
+  var NU=13, NT=26;
+  var quads=[];
+  for(var iu=0;iu<NU;iu++){
+    var u0=iu/NU, u1=(iu+1)/NU;
+    for(var it=0;it<NT;it++){
+      var t0=it/NT*TAU, t1=(it+1)/NT*TAU;
+      var A=surf(u0,t0),B=surf(u0,t1),C=surf(u1,t1),Dd=surf(u1,t0);
+      var pa=P(A[0],A[1],A[2]),pb=P(B[0],B[1],B[2]),pc=P(C[0],C[1],C[2]),pd=P(Dd[0],Dd[1],Dd[2]);
+      var depth=(pa[2]+pb[2]+pc[2]+pd[2])/4;
+      /* 法向 */
+      var mid=surf((u0+u1)/2,(t0+t1)/2);
+      var tu=[ (Dd[0]-A[0]),(Dd[1]-A[1]),(Dd[2]-A[2]) ];
+      var tt=[ (B[0]-A[0]),(B[1]-A[1]),(B[2]-A[2]) ];
+      var nr=cross(tt,tu);
+      var radv=[mid[0]-( (u0+u1)/2*H*n[0] ),mid[1]-((u0+u1)/2*H*n[1]),mid[2]-((u0+u1)/2*H*n[2])];
+      if(nr[0]*radv[0]+nr[1]*radv[1]+nr[2]*radv[2]<0){nr=[-nr[0],-nr[1],-nr[2]];}
+      nr=norm(nr);
+      var lam=Math.max(0,nr[0]*LIGHT[0]+nr[1]*LIGHT[1]+nr[2]*LIGHT[2]);
+      quads.push({p:[pa,pb,pc,pd],d:depth,l:lam,u:(u0+u1)/2});
+    }
+  }
+  quads.sort(function(a,b){return b.d-a.d;});
+  for(var q=0;q<quads.length;q++){
+    var Q=quads[q];
+    var lum=0.10+0.86*Q.l;
+    var hue=30+Q.u*6;
+    var sat=44-Q.u*8;
+    ctx.fillStyle='hsl('+hue+','+sat+'%,'+(9+lum*46)+'%)';
+    ctx.beginPath();
+    ctx.moveTo(Q.p[0][0],Q.p[0][1]);
+    ctx.lineTo(Q.p[1][0],Q.p[1][1]);
+    ctx.lineTo(Q.p[2][0],Q.p[2][1]);
+    ctx.lineTo(Q.p[3][0],Q.p[3][1]);
+    ctx.closePath();ctx.fill();
+  }
+
+  /* --- 纬线 --- */
+  ctx.strokeStyle='rgba(0,0,0,.30)';ctx.lineWidth=1;
+  var latU=[0.16,0.34,0.50,0.64,0.78];
+  for(var li=0;li<latU.length;li++){
+    ctx.beginPath();
+    for(var k2=0;k2<=48;k2++){
+      var t3=k2/48*TAU, pp=surf(latU[li],t3), pj=P(pp[0],pp[1],pp[2]);
+      if(k2===0)ctx.moveTo(pj[0],pj[1]);else ctx.lineTo(pj[0],pj[1]);
+    }
+    ctx.stroke();
+  }
+
+  /* --- 旋转条纹（画在本体上，随 ψ 转） --- */
+  var psi=st.psi;
+  var NS=6;
+  ctx.lineWidth=Math.max(1.4,R*scale*0.055);
+  for(var s2=0;s2<NS;s2++){
+    var ts=psi+s2/NS*TAU;
+    var uA=0.10,uB=0.70;
+    var A3=surf(uA,ts),B3=surf(uB,ts);
+    var pa3=P(A3[0],A3[1],A3[2]),pb3=P(B3[0],B3[1],B3[2]);
+    /* 只画朝向相机的半边 */
+    var vis=(pa3[2]+pb3[2])/2;
+    var alpha=clamp(0.34-vis*0.5,0.06,0.5);
+    ctx.strokeStyle='rgba(28,16,6,'+alpha.toFixed(3)+')';
+    ctx.beginPath();ctx.moveTo(pa3[0],pa3[1]);ctx.lineTo(pb3[0],pb3[1]);ctx.stroke();
+  }
+
+  /* --- 高速时的虚影环 --- */
+  var om=st.w3||0;
+  if(om>10){
+    ctx.save();
+    ctx.strokeStyle='rgba(240,200,119,'+clamp((om-10)/60,0,0.5).toFixed(3)+')';
+    ctx.lineWidth=1.2;
+    ctx.setLineDash([5,9]);
+    ctx.lineDashOffset=-psi*R*scale*0.9;
+    ctx.beginPath();
+    for(var k3=0;k3<=64;k3++){
+      var t4=k3/64*TAU, pp2=surf(0.50,t4), pj2=P(pp2[0],pp2[1],pp2[2]);
+      if(k3===0)ctx.moveTo(pj2[0],pj2[1]);else ctx.lineTo(pj2[0],pj2[1]);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* --- 轴 --- */
+  var tipA=P(0,0,0);
+  var tipB=P(n[0]*H*1.18,n[1]*H*1.18,n[2]*H*1.18);
+  ctx.strokeStyle='rgba(217,164,65,.55)';ctx.lineWidth=1;
+  ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(tipA[0],tipA[1]);ctx.lineTo(tipB[0],tipB[1]);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='#d9a441';
+  ctx.beginPath();ctx.arc(tipB[0],tipB[1],2.6,0,TAU);ctx.fill();
+
+  /* --- 竖直参考与倾角弧 --- */
+  var vTop=P(0,0,H*1.05);
+  ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=1;ctx.setLineDash([3,5]);
+  ctx.beginPath();ctx.moveTo(tipA[0],tipA[1]);ctx.lineTo(vTop[0],vTop[1]);ctx.stroke();
+  ctx.setLineDash([]);
+  if(th>0.012){
+    var ar=0.42;
+    ctx.strokeStyle='rgba(207,106,69,.75)';ctx.lineWidth=1.4;
+    ctx.beginPath();
+    for(var k4=0;k4<=24;k4++){
+      var f=k4/24, ang=f*th;
+      var d=[Math.sin(ang)*Math.cos(phi),Math.sin(ang)*Math.sin(phi),Math.cos(ang)];
+      var pv=P(d[0]*ar,d[1]*ar,d[2]*ar);
+      if(k4===0)ctx.moveTo(pv[0],pv[1]);else ctx.lineTo(pv[0],pv[1]);
+    }
+    ctx.stroke();
+  }
+
+  /* --- 进动轨迹 --- */
+  if(th>0.02 && opt.trace!==false){
+    var rr=Math.sin(th)*H;
+    ctx.strokeStyle='rgba(127,178,196,.34)';ctx.lineWidth=1;ctx.setLineDash([3,6]);
+    ctx.beginPath();
+    for(var k5=0;k5<=80;k5++){
+      var t5=k5/80*TAU;
+      var pv2=P(rr*Math.cos(t5),rr*Math.sin(t5),0.004);
+      if(k5===0)ctx.moveTo(pv2[0],pv2[1]);else ctx.lineTo(pv2[0],pv2[1]);
+    }
+    ctx.stroke();ctx.setLineDash([]);
+    var mk=P(rr*Math.cos(phi),rr*Math.sin(phi),0.004);
+    ctx.fillStyle='rgba(127,178,196,.9)';
+    ctx.beginPath();ctx.arc(mk[0],mk[1],3,0,TAU);ctx.fill();
+  }
+
+  return P;
+}
+
+/* ================= 主模拟 ================= */
+/* 理想对称重陀螺：I1=I2（横向），I3（绕对称轴）。G = Mgl/I1。
+   摩擦 = 粘性 kf·ω + 库仑 kc + 倾斜附加 ktip·sin²θ·ω（倾倒中耗能剧增）。 */
+var P={G:20,I1:1,I3:0.5,kf:0.006,kc:0.014,cd:0.004,ktip:0.022};
+var S={th:0.16,thd:0,phi:0,psi:0,w3:0,pphi:0,alive:false,fallen:false,t:0};
+var hist=[];          /* {t, th, rpm} */
+var nutWin=[];        /* 章动窗口 */
+var T_G=0;            /* 全局累计自转时间（跨释放连续，供记录图） */
+var slow=false;
+
+function release(steady){
+  var w0=parseFloat($('#sW').value);
+  var t0=parseFloat($('#sT').value)*D2R;
+  S.th=t0;S.thd=0;S.phi=0;S.psi=0;S.w3=w0;S.fallen=false;S.alive=true;S.t=0;
+  if(steady){
+    /* 解 I1 φ̇² cosθ − I3 ω3 φ̇ + Mgl = 0 的慢根 */
+    var c=Math.cos(t0);
+    var disc=P.I3*P.I3*w0*w0-4*P.I1*P.G*c;
+    var phid=0;
+    if(disc>=0 && c>1e-4){
+      phid=(P.I3*w0-Math.sqrt(disc))/(2*P.I1*c);
+    }
+    S.pphi=P.I1*phid*Math.sin(t0)*Math.sin(t0)+P.I3*w0*Math.cos(t0);
+  }else{
+    S.pphi=P.I3*w0*Math.cos(t0);
+  }
+  nutWin.length=0;
+}
+
+function whip(){
+  if(!S.alive)return;
+  S.w3=Math.min(96,S.w3+17);
+}
+
+function deriv(s){
+  var th=s[0],thd=s[1],psi=s[3],w3=s[4];
+  var st=Math.sin(th),ct=Math.cos(th),s2=st*st;
+  var phid=0;
+  if(s2>1e-7) phid=(S.pphi-P.I3*w3*ct)/(P.I1*s2);
+  phid=clamp(phid,-90,90);
+  var thdd=phid*phid*st*ct-(P.I3*w3/P.I1)*phid*st+P.G*st-P.cd*thd;
+  var psid=w3-phid*ct;
+  var sth=Math.sin(th<1.4?th:1.4);
+  var w3d=-(P.kf+P.ktip*sth*sth)*w3-P.kc*(w3>0?1:-1);
+  return [thd,thdd,phid,psid,w3d];
+}
+
+function stepSim(dt){
+  if(!S.alive||S.fallen)return;
+  var s=[S.th,S.thd,S.phi,S.psi,S.w3];
+  var k1=deriv(s);
+  var s2=[s[0]+k1[0]*dt/2,s[1]+k1[1]*dt/2,s[2]+k1[2]*dt/2,s[3]+k1[3]*dt/2,s[4]+k1[4]*dt/2];
+  var k2=deriv(s2);
+  var s3=[s[0]+k2[0]*dt/2,s[1]+k2[1]*dt/2,s[2]+k2[2]*dt/2,s[3]+k2[3]*dt/2,s[4]+k2[4]*dt/2];
+  var k3=deriv(s3);
+  var s4=[s[0]+k3[0]*dt,s[1]+k3[1]*dt,s[2]+k3[2]*dt,s[3]+k3[3]*dt,s[4]+k3[4]*dt];
+  var k4=deriv(s4);
+  for(var i=0;i<5;i++){
+    s[i]+=dt/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]);
+  }
+  S.th=s[0];S.thd=s[1];S.phi=s[2];S.psi=s[3];S.w3=s[4];
+  S.t+=dt;T_G+=dt;
+  if(S.th>1.50){S.th=1.50;S.fallen=true;}
+  if(S.th<0.006){S.th=0.006;S.thd=Math.abs(S.thd)*0.2;}
+  if(S.w3<0.4){S.w3=0;S.alive=false;}
+}
+
+/* 进动角速度（用于遥测） */
+function precessionRate(){
+  if(!S.alive)return 0;
+  var st=Math.sin(S.th);
+  if(st<1e-6)return 0;
+  var phid=(S.pphi-P.I3*S.w3*Math.cos(S.th))/(P.I1*st*st);
+  return clamp(phid,-90,90);
+}
+
+/* ================= 主画布循环 ================= */
+var stageCv=$('#stage');
+var camYaw=-16,camElev=20;
+var last=performance.now(), acc=0;
+function frame(now){
+  var dtReal=Math.min(0.05,(now-last)/1000);last=now;
+  var scaleT=slow?0.25:1;
+  acc+=dtReal*scaleT;
+  var h=1/240;
+  var guard=0;
+  while(acc>=h && guard<40){stepSim(h);acc-=h;guard++;}
+  if(acc>0.2)acc=0;
+
+  var f=fit(stageCv);
+  renderTop(f.ctx,f.w,f.h,{th:S.th,phi:S.phi,psi:S.psi,w3:S.w3},{yaw:camYaw,elev:camElev});
+
+  /* 遥测 */
+  if(S.alive&&!S.fallen){
+    nutWin.push({t:S.t,th:S.th});
+    while(nutWin.length&&S.t-nutWin[0].t>1.6)nutWin.shift();
+  }
+  updateTelem();
+  /* 记录图节流重绘 */
+  if(now-chartT>220){chartT=now;if(hist.length)drawChart();}
+  requestAnimationFrame(frame);
+}
+var chartT=0;
+
+var telemT=0;
+function updateTelem(){
+  var now=performance.now();
+  if(now-telemT<90)return;
+  telemT=now;
+  var rpm=S.w3*60/TAU;
+  var prec=precessionRate()*R2D;
+  var thd=S.th*R2D;
+  var nut=0;
+  if(nutWin.length>2){
+    var mn=1e9,mx=-1e9;
+    for(var i=0;i<nutWin.length;i++){var v=nutWin[i].th*R2D;if(v<mn)mn=v;if(v>mx)mx=v;}
+    nut=(mx-mn)/2;
+  }
+  $('#tRpm').innerHTML=Math.round(rpm)+'<small>rpm</small>';
+  $('#tPrec').innerHTML=prec.toFixed(1)+'<small>°/s</small>';
+  $('#tTh').innerHTML=thd.toFixed(1)+'<small>°</small>';
+  $('#tNut').innerHTML=nut.toFixed(1)+'<small>°</small>';
+  var stEl=$('#tState');
+  var txt,cls;
+  if(!S.alive&&!S.fallen){txt='待放';cls='ok';}
+  else if(S.fallen){txt='已倒';cls='warn';}
+  else if(S.w3<20){txt='临界·将醒';cls='warn';}
+  else if(nut>3){txt='章动中';cls='';}
+  else if(prec>1){txt='进动';cls='';}
+  else{txt='稳';cls='ok';}
+  stEl.textContent=txt;stEl.className='v '+cls;
+  $('#tbLive').textContent='自转 '+Math.round(rpm)+' rpm · θ '+thd.toFixed(1)+'°';
+
+  /* 记录历史 */
+  if(S.alive&&!S.fallen){
+    hist.push({t:T_G,th:S.th*R2D,rpm:rpm});
+    if(hist.length>2400)hist.splice(0,400);
+  }
+}
+
+/* ================= 控件 ================= */
+function bind(id,fn){var el=$(id);if(el)el.addEventListener('input',fn);}
+bind('#sW',function(){$('#vW').textContent=$('#sW').value;});
+bind('#sT',function(){$('#vT').textContent=$('#sT').value;});
+bind('#sF',function(){$('#vF').textContent=(parseFloat($('#sF').value)).toFixed(1);});
+$('#sF').addEventListener('input',function(){
+  var m=parseFloat($('#sF').value);
+  P.kf=0.006*m;P.kc=0.014*m;P.ktip=0.022*m;
+});
+$('#bDrop').addEventListener('click',function(){release(false);});
+$('#bSteady').addEventListener('click',function(){release(true);});
+$('#bWhip').addEventListener('click',whip);
+$('#bReset').addEventListener('click',function(){
+  S.alive=false;S.fallen=false;S.w3=0;S.th=0.16;S.thd=0;S.phi=0;S.psi=0;S.t=0;
+  hist.length=0;nutWin.length=0;T_G=0;drawChart();
+});
+$('#bSlow').addEventListener('click',function(){
+  slow=!slow;this.classList.toggle('on',slow);
+  this.textContent=slow?'慢放 ×0.25 · 开':'慢放 ×0.25';
+});
+
+/* ================= 睡眠陀螺演示 ================= */
+var sleepCv=$('#sleepCv'), sleepSt={th:0.20,phi:0,psi:0,w3:30}, sleepLast=0;
+var WCrit=Math.sqrt(4*P.G*P.I1/(P.I3*P.I3));
+function drawSleep(){
+  var f=fit(sleepCv);
+  var w=f.w,h=f.h;
+  var om=parseFloat($('#sSleep').value);
+  var now=performance.now()/1000;
+  var dt=sleepLast?Math.min(0.05,now-sleepLast):0.016;
+  sleepLast=now;
+  var below=om<WCrit;
+  /* 增量积分，避免拖动滑块时相位跳变 */
+  var precRate=P.G*P.I1/(P.I3*Math.max(om,2));   /* Ω = Mgl/(I₃ω) */
+  sleepSt.phi+=precRate*dt;
+  sleepSt.psi+=om*0.9*dt;
+  sleepSt.w3=om;
+  /* 倾角：低于临界时章动放大 */
+  var prog=clamp((om-4)/(WCrit-4),0,1);          /* 0 最不稳 → 1 很稳 */
+  var amp=below?(0.05+0.30*(1-prog)):0.028;
+  var base=0.10+0.08*(1-prog);
+  sleepSt.th=clamp(base+amp*Math.sin(now*2.4),0.02,1.25);
+  renderTop(f.ctx,w,h,sleepSt,{scale:Math.min(h*0.40,w*0.38),elev:18,yaw:-16,trace:false});
+  /* 临界条 */
+  ctxBar(f.ctx,w,h,om,below);
+}
+function ctxBar(ctx,w,h,om,below){
+  var y=h-8, x0=10, x1=w-10;
+  ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();
+  var frac=clamp((om-4)/(44-4),0,1);
+  var critFrac=clamp((WCrit-4)/(44-4),0,1);
+  /* 危险区 */
+  ctx.strokeStyle='rgba(207,106,69,.5)';
+  ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x0+(x1-x0)*critFrac,y);ctx.stroke();
+  ctx.strokeStyle='rgba(143,211,166,.5)';
+  ctx.beginPath();ctx.moveTo(x0+(x1-x0)*critFrac,y);ctx.lineTo(x1,y);ctx.stroke();
+  /* 游标 */
+  var cx=x0+(x1-x0)*frac;
+  ctx.fillStyle=below?'#cf6a45':'#8fd3a6';
+  ctx.beginPath();ctx.arc(cx,y,4.5,0,TAU);ctx.fill();
+  ctx.font='10px ui-monospace,monospace';
+  ctx.fillStyle='rgba(255,255,255,.4)';
+  ctx.fillText('临界 '+WCrit.toFixed(1),x0+(x1-x0)*critFrac-16,y-8);
+}
+bind('#sSleep',function(){
+  $('#vSw').textContent=parseFloat($('#sSleep').value).toFixed(1);
+});
+
+/* ================= 记录图 ================= */
+var chartCv=$('#chartCv');
+function drawChart(){
+  var f=fit(chartCv),ctx=f.ctx,w=f.w,h=f.h;
+  var padL=34,padR=40,padT=14,padB=24;
+  var iw=w-padL-padR, ih=h-padT-padB;
+  ctx.clearRect(0,0,w,h);
+  /* 网格 */
+  ctx.strokeStyle='rgba(255,255,255,.06)';ctx.lineWidth=1;
+  ctx.font='10px ui-monospace,monospace';
+  for(var g=0;g<=4;g++){
+    var y=padT+ih*g/4;
+    ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(w-padR,y);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.32)';
+    ctx.fillText(String(Math.round(90-g*22.5)),4,y+3);
+  }
+  if(hist.length<3){
+    ctx.fillStyle='rgba(255,255,255,.28)';
+    ctx.font='13px "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText('先在上方放一只陀螺，曲线会在这里长出来',w/2,h/2);
+    ctx.textAlign='left';
+    return;
+  }
+  var t0=hist[0].t, t1=hist[hist.length-1].t;
+  if(t1-t0<0.5)t1=t0+0.5;
+  function X(t){return padL+iw*clamp((t-t0)/(t1-t0),0,1);}
+  function Yth(v){return padT+ih*(1-clamp(v/90,0,1));}
+  var maxRpm=1;
+  for(var i=0;i<hist.length;i++)if(hist[i].rpm>maxRpm)maxRpm=hist[i].rpm;
+  function Yr(v){return padT+ih*(1-clamp(v/maxRpm,0,1));}
+
+  /* 倾角 */
+  ctx.strokeStyle='#d9a441';ctx.lineWidth=1.8;ctx.beginPath();
+  for(var i2=0;i2<hist.length;i2++){
+    var x=X(hist[i2].t),y=Yth(hist[i2].th);
+    if(i2===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+  /* 倾角填充 */
+  ctx.lineTo(X(t1),padT+ih);ctx.lineTo(X(t0),padT+ih);ctx.closePath();
+  ctx.fillStyle='rgba(217,164,65,.09)';ctx.fill();
+
+  /* 转速 */
+  ctx.strokeStyle='rgba(127,178,196,.85)';ctx.lineWidth=1.3;ctx.setLineDash([4,4]);ctx.beginPath();
+  for(var i3=0;i3<hist.length;i3++){
+    var x2=X(hist[i3].t),y2=Yr(hist[i3].rpm);
+    if(i3===0)ctx.moveTo(x2,y2);else ctx.lineTo(x2,y2);
+  }
+  ctx.stroke();ctx.setLineDash([]);
+
+  /* 轴标注 */
+  ctx.fillStyle='rgba(255,255,255,.32)';
+  ctx.fillText('0°',4,padT+ih+3);
+  ctx.textAlign='right';
+  ctx.fillText(Math.round(maxRpm)+' rpm',w-4,padT+10);
+  ctx.textAlign='left';
+  ctx.fillStyle='rgba(255,255,255,.28)';
+  ctx.fillText('t = '+t0.toFixed(1)+' → '+t1.toFixed(1)+' s',padL,h-7);
+}
+
+/* ================= 岁差星图 ================= */
+var skyCv=$('#skyCv');
+/* 北黄极基（赤道坐标 → 笛卡尔） */
+var eps=23.4393*D2R;
+var neq=[0,0,1];
+var nE=(function(){
+  var ae=270*D2R, de=90*D2R-eps;
+  return [Math.cos(de)*Math.cos(ae),Math.cos(de)*Math.sin(ae),Math.sin(de)];
+})();
+var E1=(function(){var v=[-1,0,0];return v;})();
+var E2=(function(){
+  /* E2 = nE × E1 */
+  var a=nE,b=E1;
+  return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+})();
+function eqToVec(raDeg,decDeg){
+  var ra=raDeg*D2R,de=decDeg*D2R;
+  return [Math.cos(de)*Math.cos(ra),Math.cos(de)*Math.sin(ra),Math.sin(de)];
+}
+function toPolar(v){
+  var x=v[0]*E1[0]+v[1]*E1[1]+v[2]*E1[2];
+  var y=v[0]*E2[0]+v[1]*E2[1]+v[2]*E2[2];
+  var z=v[0]*nE[0]+v[1]*nE[1]+v[2]*nE[2];
+  var rho=Math.acos(clamp(z,-1,1))*R2D;
+  var ang=Math.atan2(y,x);
+  return {rho:rho,ang:ang};
+}
+var STARS=[
+  {n:'勾陈一',e:'Polaris α UMi',ra:34.95,dec:89.264,m:2.0},
+  {n:'北极二',e:'Kochab β UMi',ra:222.68,dec:74.155,m:2.1},
+  {n:'北极三',e:'Pherkad γ UMi',ra:230.18,dec:71.834,m:3.0},
+  {n:'右枢',e:'Thuban α Dra',ra:211.10,dec:64.375,m:3.6},
+  {n:'仙王座γ',e:'Errai γ Cep',ra:356.30,dec:77.62,m:3.2},
+  {n:'织女一',e:'Vega α Lyr',ra:279.23,dec:38.78,m:0.0},
+  {n:'天津四',e:'Deneb α Cyg',ra:310.36,dec:45.28,m:1.3},
+  {n:'天枢',e:'Dubhe α UMa',ra:165.93,dec:61.75,m:1.8},
+  {n:'天璇',e:'Merak β UMa',ra:165.46,dec:56.38,m:2.4}
+];
+STARS.forEach(function(s){var p=toPolar(eqToVec(s.ra,s.dec));s.rho=p.rho;s.ang=p.ang;});
+
+function ncpVec(year){
+  /* 北天极：半径 eps，绕北黄极 nE 画圆。J2000 时方位角 -90°，随时间减小（岁差）。
+     该相位/方向经数值验证：右枢≈前2830、勾陈一≈2105、仙王座γ≈4125、织女一≈13790 最靠近北天极。 */
+  var ang=(-90-360*(year-2000)/25772)*D2R;
+  var c=Math.cos(eps),s=Math.sin(eps);
+  var ca=Math.cos(ang),sa=Math.sin(ang);
+  return [
+    c*nE[0]+s*(ca*E1[0]+sa*E2[0]),
+    c*nE[1]+s*(ca*E1[1]+sa*E2[1]),
+    c*nE[2]+s*(ca*E1[2]+sa*E2[2])
+  ];
+}
+function angBetween(a,b){
+  var d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  return Math.acos(clamp(d,-1,1))*R2D;
+}
+function drawSky(){
+  var f=fit(skyCv),ctx=f.ctx,w=f.w,h=f.h;
+  var cx=w/2, cy=h/2;
+  var maxRho=50;
+  var scale=Math.min(w,h)*0.44/maxRho;
+  ctx.clearRect(0,0,w,h);
+
+  /* 背景微点 */
+  ctx.fillStyle='rgba(255,255,255,.05)';
+  for(var i=0;i<70;i++){
+    var rx=((i*97.13)%1)*w, ry=((i*61.7)%1)*h;
+    ctx.fillRect(rx,ry,1,1);
+  }
+
+  /* 岁差圆 */
+  var rc=eps*R2D*scale;
+  ctx.strokeStyle='rgba(217,164,65,.5)';ctx.lineWidth=1;ctx.setLineDash([4,5]);
+  ctx.beginPath();ctx.arc(cx,cy,rc,0,TAU);ctx.stroke();ctx.setLineDash([]);
+  ctx.font='10px ui-monospace,monospace';
+  ctx.fillStyle='rgba(217,164,65,.65)';
+  ctx.fillText('北天极轨迹 23.44°',cx+rc*0.5,cy-rc*0.72);
+
+  /* 50° 边界 */
+  ctx.strokeStyle='rgba(255,255,255,.07)';
+  ctx.beginPath();ctx.arc(cx,cy,maxRho*scale,0,TAU);ctx.stroke();
+
+  /* 星 */
+  for(var s2=0;s2<STARS.length;s2++){
+    var st=STARS[s2];
+    var x=cx+Math.cos(st.ang)*st.rho*scale;
+    var y=cy-Math.sin(st.ang)*st.rho*scale;
+    var rr=clamp(3.6-st.m*0.75,1.2,3.8);
+    ctx.fillStyle='rgba(233,230,223,.9)';
+    ctx.beginPath();ctx.arc(x,y,rr,0,TAU);ctx.fill();
+    ctx.strokeStyle='rgba(233,230,223,.25)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(x,y,rr+3,0,TAU);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.62)';
+    ctx.font='11px "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+    var lx=x+8, ly=y-6;
+    if(lx>w-64)lx=x-8-ctx.measureText(st.n).width;
+    ctx.fillText(st.n,lx,ly);
+  }
+
+  /* 北黄极 */
+  ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(cx-6,cy);ctx.lineTo(cx+6,cy);ctx.moveTo(cx,cy-6);ctx.lineTo(cx,cy+6);ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.45)';
+  ctx.font='10px ui-monospace,monospace';
+  ctx.fillText('北黄极',cx+9,cy+13);
+
+  /* 当前北天极 */
+  var year=parseInt($('#sYear').value,10);
+  var nv=ncpVec(year);
+  var npl=toPolar(nv);
+  var px=cx+Math.cos(npl.ang)*npl.rho*scale;
+  var py=cy-Math.sin(npl.ang)*npl.rho*scale;
+  ctx.strokeStyle='rgba(207,106,69,.55)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(px,py);ctx.stroke();
+  ctx.fillStyle='#cf6a45';
+  ctx.beginPath();ctx.arc(px,py,5,0,TAU);ctx.fill();
+  ctx.strokeStyle='rgba(207,106,69,.35)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.arc(px,py,10,0,TAU);ctx.stroke();
+  ctx.fillStyle='rgba(207,106,69,.9)';
+  ctx.font='10px ui-monospace,monospace';
+  ctx.fillText('北天极',px+13,py+4);
+
+  /* 最近星 */
+  var best=null,bd=1e9;
+  for(var s3=0;s3<STARS.length;s3++){
+    var v=eqToVec(STARS[s3].ra,STARS[s3].dec);
+    var d=angBetween(nv,v);
+    if(d<bd){bd=d;best=STARS[s3];}
+  }
+  $('#nearTxt').innerHTML='最靠近北天极：<b>'+best.n+'</b>';
+  $('#nearSub').textContent='角距 '+bd.toFixed(1)+'°'+(bd>6?'（其实很远，只是「相对最靠近」）':'');
+  $('#yBig').innerHTML=(year<0?('前'+(-year)):String(year))+'<small>'+(year<0?'BCE':'CE')+'</small>';
+}
+bind('#sYear',drawSky);
+
+/* ================= 交互：拖动舞台改视角（仅鼠标/触控笔，触屏让页面滚动） ================= */
+(function(){
+  var dragging=false, lx=0, ly=0, baseYaw=0, baseElev=0;
+  stageCv.style.cursor='grab';
+  stageCv.addEventListener('pointerdown',function(e){
+    if(e.pointerType==='touch')return;
+    dragging=true;lx=e.clientX;ly=e.clientY;baseYaw=camYaw;baseElev=camElev;
+    if(stageCv.setPointerCapture)stageCv.setPointerCapture(e.pointerId);
+    stageCv.style.cursor='grabbing';
+  });
+  stageCv.addEventListener('pointermove',function(e){
+    if(!dragging)return;
+    camYaw=baseYaw+(e.clientX-lx)*0.35;
+    camElev=clamp(baseElev-(e.clientY-ly)*0.25,4,62);
+  });
+  function up(){dragging=false;stageCv.style.cursor='grab';}
+  stageCv.addEventListener('pointerup',up);
+  stageCv.addEventListener('pointercancel',up);
+  stageCv.addEventListener('pointerleave',up);
+})();
+
+/* ================= 滚动 & 揭示 ================= */
+var io=new IntersectionObserver(function(es){
+  es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});
+},{threshold:0.12,rootMargin:'0px 0px -6% 0px'});
+$$('.reveal').forEach(function(el){io.observe(el);});
+
+var railLinks=$$('#rail a');
+var secs=railLinks.map(function(a){return document.getElementById(a.getAttribute('data-t'));});
+function onScroll(){
+  var y=window.scrollY+window.innerHeight*0.34;
+  var cur=0;
+  for(var i=0;i<secs.length;i++){if(secs[i]&&secs[i].offsetTop<=y)cur=i;}
+  railLinks.forEach(function(a,i){a.classList.toggle('on',i===cur);});
+  $('#topbar').classList.toggle('solid',window.scrollY>40);
+}
+window.addEventListener('scroll',onScroll,{passive:true});
+
+/* ================= 启动 ================= */
+function boot(){
+  onScroll();
+  drawChart();
+  drawSky();
+  $('#vSw').textContent=parseFloat($('#sSleep').value).toFixed(1);
+  if(!reduceMotion){
+    setTimeout(function(){release(false);},650);
+  }
+  requestAnimationFrame(frame);
+  setInterval(function(){
+    if(!reduceMotion) drawSleep();
+  },33);
+  if(reduceMotion){drawSleep();}
+}
+window.addEventListener('resize',function(){drawChart();drawSky();drawSleep();});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script>
+</body>
+</html>

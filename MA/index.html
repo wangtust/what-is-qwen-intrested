@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>借风：风车与人类的一千多年 · 网页工厂 MA</title>
+<meta name="description" content="风车谱系田野笔记：从波斯的芦席帆到荷兰的围垦地，再到海上两百米长的叶片——一台把风变成工时的机器。">
+<style>
+  :root{
+    --bg:#eef1ee;
+    --panel:#f8f9f6;
+    --ink:#17262e;
+    --soft:#3c4c55;
+    --muted:#77868e;
+    --teal:#2f6f8f;
+    --teal-deep:#1d4d66;
+    --wheat:#c9973b;
+    --rust:#b5542d;
+    --line:rgba(23,38,46,.14);
+    --sky-top:#12303f;
+    --sky-mid:#41789a;
+    --t:14s;      /* 叶片转动周期，JS 会改 */
+    --tc:110s;    /* 云漂移周期，JS 会改 */
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:16.5px;
+    line-height:1.95;
+    overflow-x:hidden;
+  }
+  h1,h2,h3,.serif{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif}
+  ::selection{background:rgba(47,111,143,.25)}
+  a{color:var(--teal-deep)}
+  img,svg{display:block;max-width:100%}
+
+  /* ---------- 顶部导航 ---------- */
+  .nav{
+    position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:60;
+    display:flex;align-items:center;gap:4px;
+    background:rgba(248,249,246,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    border:1px solid var(--line);border-radius:999px;padding:6px 10px;
+    box-shadow:0 6px 24px rgba(18,48,63,.14);
+    max-width:94vw;overflow-x:auto;scrollbar-width:none;
+  }
+  .nav::-webkit-scrollbar{display:none}
+  .nav a{
+    text-decoration:none;color:var(--soft);font-size:13.5px;letter-spacing:.08em;
+    padding:4px 11px;border-radius:999px;white-space:nowrap;transition:background .25s,color .25s;
+  }
+  .nav a:hover{background:rgba(47,111,143,.12);color:var(--teal-deep)}
+  .nav .vane{flex:none;margin-right:4px}
+
+  /* ---------- 英雄区：黄昏的风车田 ---------- */
+  .hero{
+    position:relative;min-height:100svh;overflow:hidden;
+    background:linear-gradient(180deg,var(--sky-top) 0%,var(--sky-mid) 52%,#c98a52 80%,#e8b06a 92%,#f2c98a 100%);
+    --t:14s;--tc:110s;
+  }
+  .sun{
+    position:absolute;left:50%;bottom:6%;width:340px;height:340px;transform:translateX(-50%);
+    background:radial-gradient(circle,rgba(255,214,140,.9) 0%,rgba(255,190,110,.35) 38%,rgba(255,190,110) 0 100%);
+    border-radius:50%;filter:blur(2px);pointer-events:none;
+  }
+  .cloud{
+    position:absolute;left:-300px;height:26px;border-radius:999px;
+    background:rgba(255,236,214,.4);filter:blur(3px);pointer-events:none;
+    animation:drift var(--cdur,110s) linear infinite;
+  }
+  .cloud::before,.cloud::after{
+    content:"";position:absolute;background:inherit;border-radius:50%;
+  }
+  .cloud::before{width:44px;height:44px;top:-20px;left:18px}
+  .cloud::after{width:30px;height:30px;top:-13px;left:56px}
+  @keyframes drift{from{transform:translateX(0)}to{transform:translateX(calc(100vw + 620px))}}
+  .bird{position:absolute;pointer-events:none;opacity:.75}
+  .streak{
+    position:absolute;left:-40%;width:34%;height:2px;border-radius:2px;pointer-events:none;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);
+    opacity:0;transform:skewY(-4deg);
+  }
+  .hero.gusting .streak{animation:sweep 1.1s ease-in forwards}
+  .hero.gusting .streak.s2{animation-delay:.12s}
+  .hero.gusting .streak.s3{animation-delay:.24s}
+  @keyframes sweep{0%{opacity:0;transform:translateX(0) skewY(-4deg)}12%{opacity:.9}100%{opacity:0;transform:translateX(420%) skewY(-4deg)}}
+
+  .hero-inner{
+    position:relative;z-index:5;max-width:1080px;margin:0 auto;
+    padding:110px 26px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:28px;flex-wrap:wrap;
+  }
+  .kicker{
+    display:inline-flex;align-items:center;gap:10px;
+    color:#ffe9c4;font-size:13.5px;letter-spacing:.42em;text-transform:uppercase;
+  }
+  .kicker::before{content:"";width:34px;height:1px;background:rgba(255,233,196,.7)}
+  .hero h1{
+    margin-top:14px;color:#fff7ea;font-size:clamp(64px,11vw,128px);line-height:1.04;
+    letter-spacing:.06em;font-weight:900;text-shadow:0 4px 30px rgba(10,25,35,.45);
+  }
+  .hero .sub{
+    margin-top:16px;max-width:560px;color:#ffe9c9;font-size:17px;line-height:2;
+    text-shadow:0 2px 14px rgba(10,25,35,.5);
+  }
+  .hero .hint{margin-top:22px;color:rgba(255,240,214,.85);font-size:13.5px;letter-spacing:.14em}
+
+  /* 风力控制台 */
+  .console{
+    flex:none;width:270px;background:rgba(10,26,36,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    border:1px solid rgba(255,236,214,.28);border-radius:14px;padding:18px 20px 16px;color:#ffefd2;
+  }
+  .console .ct{font-size:13px;letter-spacing:.3em;color:#ffd9a0;margin-bottom:10px}
+  .console .readout{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+  .console .bft{font-family:"Noto Serif SC",serif;font-size:40px;font-weight:900;line-height:1;color:#fff}
+  .console .blabel{font-size:14.5px;color:#ffe3b3}
+  .console input[type=range]{
+    width:100%;margin:10px 0 4px;accent-color:#e8b06a;cursor:pointer;height:22px;
+  }
+  .console .scale{display:flex;justify-content:space-between;font-size:11px;color:rgba(255,235,205,.65);letter-spacing:.05em}
+  .console .note{margin-top:10px;font-size:12.5px;line-height:1.7;color:rgba(255,238,210,.85);min-height:2.4em}
+
+  .scene{position:absolute;left:0;right:0;bottom:0;width:100%;height:auto;z-index:2;pointer-events:none}
+  .mill-body,.mill-cap,.mill-door,.ground{fill:#0d1c25}
+  .mill-hub{fill:#0d1c25;stroke:#e8b06a;stroke-width:2}
+  .bl-stock{stroke:#0d1c25;stroke-width:5;stroke-linecap:round}
+  .bl-sail{fill:rgba(13,28,37,.28);stroke:#0d1c25;stroke-width:3.4}
+  .bl-bar{stroke:#0d1c25;stroke-width:1.8}
+  .rotor{transform-box:fill-box;transform-origin:center;animation:spin var(--t) linear infinite}
+  .rB{animation-duration:calc(var(--t)*1.35);animation-delay:-3s}
+  .rC{animation-duration:calc(var(--t)*1.8);animation-delay:-6s}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .hero.still .rotor,.hero.still .cloud{animation-play-state:paused}
+  .hero.gusting .rotor{animation-duration:1.15s !important}
+
+  /* ---------- 通用版式 ---------- */
+  .wrap{max-width:920px;margin:0 auto;padding:0 26px}
+  section.block{padding:88px 0 30px}
+  .overline{
+    display:flex;align-items:center;gap:12px;color:var(--teal);
+    font-size:13px;letter-spacing:.4em;margin-bottom:10px;
+  }
+  .overline::after{content:"";flex:1;height:1px;background:var(--line)}
+  h2{font-size:clamp(30px,4.6vw,44px);line-height:1.3;font-weight:900;letter-spacing:.02em}
+  h2 .en{display:block;font-size:13px;letter-spacing:.34em;color:var(--muted);font-weight:400;margin-top:8px;font-family:"Noto Sans SC",sans-serif}
+  .lede{margin-top:22px;font-size:17.5px;color:var(--soft)}
+  .lede strong{color:var(--ink)}
+  p{margin-top:16px}
+  .aside-note{
+    margin-top:26px;border-left:3px solid var(--wheat);background:rgba(201,151,59,.09);
+    padding:14px 18px;border-radius:0 10px 10px 0;font-size:15px;color:var(--soft);
+  }
+
+  /* 滚动浮现 */
+  .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  /* 风的分隔线 */
+  .windline{display:block;width:100%;height:46px;color:var(--teal);opacity:.5}
+
+  /* ---------- 时间线 ---------- */
+  .timeline{position:relative;margin-top:52px;padding-left:34px}
+  .timeline::before{
+    content:"";position:absolute;left:9px;top:6px;bottom:6px;width:2px;
+    background:repeating-linear-gradient(180deg,var(--teal) 0 10px,transparent 10px 18px);opacity:.5;
+  }
+  .tl-item{position:relative;padding:0 0 46px}
+  .tl-item:last-child{padding-bottom:8px}
+  .tl-dot{
+    position:absolute;left:-33px;top:8px;width:16px;height:16px;border-radius:50%;
+    background:var(--bg);border:3px solid var(--teal);
+  }
+  .tl-item.hot .tl-dot{border-color:var(--rust);background:var(--rust)}
+  .tl-year{
+    font-family:"Noto Serif SC",serif;font-weight:900;font-size:26px;color:var(--teal-deep);line-height:1.2;
+  }
+  .tl-place{font-size:13px;letter-spacing:.22em;color:var(--muted);margin-top:2px}
+  .tl-item h3{font-size:21px;margin-top:10px}
+  .tl-item p{margin-top:8px;color:var(--soft);font-size:15.8px;max-width:640px}
+  .chips{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    font-size:12.5px;letter-spacing:.08em;color:var(--teal-deep);
+    border:1px solid rgba(47,111,143,.4);border-radius:999px;padding:2px 12px;background:rgba(47,111,143,.07);
+  }
+
+  /* ---------- 五种叶子 ---------- */
+  .leafgrid{margin-top:48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
+  .leaf{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+    transition:transform .3s ease,box-shadow .3s ease;
+  }
+  .leaf:hover{transform:translateY(-5px);box-shadow:0 14px 34px rgba(18,48,63,.14)}
+  .leaf .fig{
+    height:170px;display:flex;align-items:flex-end;justify-content:center;
+    background:linear-gradient(180deg,#dce8ec 0%,#eef1ee 100%);border-bottom:1px solid var(--line);
+    padding-bottom:0;
+  }
+  .leaf .fig svg{height:150px;width:auto;color:var(--teal-deep)}
+  .leaf .bd{padding:18px 20px 20px}
+  .leaf .era{font-size:12px;letter-spacing:.24em;color:var(--rust)}
+  .leaf h3{font-size:19.5px;margin-top:4px}
+  .leaf p{font-size:14.6px;color:var(--soft);margin-top:8px;line-height:1.85}
+  .leaf .use{margin-top:12px;display:flex;gap:6px;flex-wrap:wrap}
+  .leaf .use span{
+    font-size:11.5px;letter-spacing:.1em;color:var(--muted);
+    border:1px dashed rgba(23,38,46,.3);border-radius:4px;padding:1px 8px;
+  }
+  .sil{fill:currentColor}
+  .sil-line{fill:none;stroke:currentColor;stroke-linecap:round}
+
+  /* ---------- 原理 ---------- */
+  .phys{margin-top:48px;display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  @media (max-width:760px){.phys{grid-template-columns:1fr}}
+  .pcard{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px 26px;
+  }
+  .pcard h3{font-size:19px;display:flex;align-items:center;gap:10px}
+  .pcard h3 .no{
+    flex:none;width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff;
+    font-size:14px;display:flex;align-items:center;justify-content:center;font-family:"Noto Sans SC",sans-serif;
+  }
+  .pcard p{font-size:15px;color:var(--soft)}
+  .figrow{margin-top:18px;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}
+  .figrow .figbox{
+    flex:1;min-width:180px;background:#fff;border:1px solid var(--line);border-radius:10px;
+    padding:12px;text-align:center;
+  }
+  .figbox .cap{font-size:12.5px;color:var(--muted);margin-top:6px;letter-spacing:.06em}
+  .betz{
+    margin-top:22px;background:linear-gradient(135deg,var(--teal-deep),var(--teal));
+    color:#eaf4f8;border-radius:16px;padding:30px 32px;display:flex;gap:28px;align-items:center;flex-wrap:wrap;
+  }
+  .betz .big{font-family:"Noto Serif SC",serif;font-size:clamp(52px,8vw,84px);font-weight:900;line-height:1;color:#ffd9a0}
+  .betz .tx{flex:1;min-width:240px;font-size:15.5px;line-height:2}
+  .betz .tx b{color:#fff}
+  .gearfig{margin-top:18px;display:flex;justify-content:center}
+  .gear{transform-box:fill-box;transform-origin:center;animation:spin 7s linear infinite}
+  .gear.small{animation-duration:4.4s;animation-direction:reverse}
+  .gear-teeth{fill:none;stroke:currentColor;stroke-width:13;stroke-dasharray:10 7.5}
+  .gear-ring{fill:none;stroke:currentColor;stroke-width:5}
+  .gear-hub{fill:currentColor}
+  .gear-spoke{stroke:currentColor;stroke-width:4}
+
+  /* ---------- 荷兰 ---------- */
+  .polder-stage{
+    margin-top:44px;background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:26px 26px 22px;
+  }
+  .polder-stage svg{width:100%;height:auto}
+  .p-cap{
+    margin-top:14;text-align:center;font-size:15.5px;color:var(--soft);min-height:2.2em;
+    transition:opacity .3s;
+  }
+  .p-btnrow{margin-top:14px;text-align:center}
+  .p-btn{
+    font:inherit;font-size:15px;letter-spacing:.12em;cursor:pointer;
+    background:var(--teal-deep);color:#fff;border:none;border-radius:999px;padding:10px 30px;
+    transition:transform .2s,background .2s;
+  }
+  .p-btn:hover{background:var(--teal);transform:translateY(-2px)}
+  .p-btn:active{transform:translateY(0)}
+  .soil{fill:#cdbb96}
+  .soil-deep{fill:#b9a67f}
+  .water{fill:rgba(64,132,168,.75)}
+  .water-line{stroke:#3d7ea6;stroke-width:2.5;fill:none}
+  .ptable-g{transition:transform 1.1s cubic-bezier(.4,.1,.2,1)}
+  .crop{stroke:#5a7d3a;stroke-width:2.4;stroke-linecap:round;opacity:0;transition:opacity .8s}
+  .crop.on{opacity:1}
+  .plabel{font-size:12px;fill:var(--muted);letter-spacing:.2em}
+  .flowpath{fill:none;stroke:var(--rust);stroke-width:2.4;stroke-dasharray:7 7;animation:flow 1.6s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-14}}
+
+  /* ---------- 侧记 ---------- */
+  .notes{margin-top:48px;display:grid;gap:18px}
+  .note-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px 28px;
+    border-left:4px solid var(--teal);
+  }
+  .note-card:nth-child(2){border-left-color:var(--wheat)}
+  .note-card:nth-child(3){border-left-color:var(--rust)}
+  .note-card h3{font-size:19px}
+  .note-card .src{font-size:12.5px;letter-spacing:.2em;color:var(--muted);margin-top:2px}
+  .note-card p{font-size:15.2px;color:var(--soft)}
+
+  /* ---------- 数字 ---------- */
+  .stats{margin-top:48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+  .stat{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 22px 18px;
+    position:relative;overflow:hidden;
+  }
+  .stat::after{
+    content:"";position:absolute;right:-18px;top:-18px;width:64px;height:64px;border-radius:50%;
+    background:rgba(47,111,143,.08);
+  }
+  .stat .n{font-family:"Noto Serif SC",serif;font-size:34px;font-weight:900;color:var(--teal-deep);line-height:1.15}
+  .stat .n small{font-size:17px;color:var(--rust)}
+  .stat .d{margin-top:8px;font-size:13.8px;color:var(--soft);line-height:1.75}
+
+  /* ---------- 结语 & 页脚 ---------- */
+  .closing{padding:100px 0 70px;text-align:center}
+  .closing .line{
+    font-family:"Noto Serif SC",serif;font-size:clamp(20px,3.4vw,30px);line-height:2.1;color:var(--ink);
+    max-width:640px;margin:0 auto;
+  }
+  .closing .line em{font-style:normal;color:var(--teal-deep);border-bottom:3px solid rgba(201,151,59,.6)}
+  footer{
+    border-top:1px solid var(--line);padding:34px 26px 46px;text-align:center;
+    color:var(--muted);font-size:13px;line-height:2.1;
+  }
+  footer .mark{letter-spacing:.3em;color:var(--soft)}
+
+  @media (max-width:720px){
+    .hero-inner{padding-top:96px}
+    .console{width:100%}
+    section.block{padding-top:66px}
+    body{font-size:15.8px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+    html{scroll-behavior:auto}
+    .reveal{opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- 导航 -->
+<nav class="nav" aria-label="页面目录">
+  <svg class="vane" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+    <path d="M10 1 L12 8 L19 10 L12 12 L10 19 L8 12 L1 10 L8 8 Z" fill="#2f6f8f"/>
+  </svg>
+  <a href="#xu">序</a>
+  <a href="#fengji">风迹</a>
+  <a href="#yezi">叶子</a>
+  <a href="#yuanli">原理</a>
+  <a href="#helan">荷兰</a>
+  <a href="#gushi">故事</a>
+  <a href="#shuzi">数字</a>
+</nav>
+
+<!-- ============ 英雄区 ============ -->
+<header class="hero" id="xu">
+  <div class="sun" aria-hidden="true"></div>
+
+  <div class="cloud" style="top:16%;width:190px;--cdur:calc(var(--tc)*1.0);animation-delay:-30s" aria-hidden="true"></div>
+  <div class="cloud" style="top:30%;width:130px;--cdur:calc(var(--tc)*1.4);animation-delay:-80s" aria-hidden="true"></div>
+  <div class="cloud" style="top:9%;width:240px;--cdur:calc(var(--tc)*0.8);animation-delay:-55s" aria-hidden="true"></div>
+
+  <svg class="bird" style="left:22%;top:20%" width="46" height="16" viewBox="0 0 46 16" aria-hidden="true">
+    <path d="M2 10 Q8 3 14 9 Q20 3 26 9" fill="none" stroke="#0d1c25" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M30 6 Q34 2 38 6 Q42 2 45 5" fill="none" stroke="#0d1c25" stroke-width="1.8" stroke-linecap="round" opacity=".7"/>
+  </svg>
+
+  <div class="streak s1" style="top:34%" aria-hidden="true"></div>
+  <div class="streak s2" style="top:48%" aria-hidden="true"></div>
+  <div class="streak s3" style="top:62%" aria-hidden="true"></div>
+
+  <div class="hero-inner">
+    <div>
+      <span class="kicker">网页工厂 · 工位 MA · 田野笔记</span>
+      <h1>借风</h1>
+      <p class="sub">风是间歇的、看不见的、没有形状的能量。人类花了很久才学会两件事：等风，和借风。<br>这一页讲风车——那台把一阵风变成一份工的机器，和它走过的一千多年。</p>
+      <p class="hint">▸ 拖动风力滑杆，或点一下天空，起一阵风</p>
+    </div>
+
+    <div class="console" role="group" aria-label="风力控制台">
+      <div class="ct">风力控制台</div>
+      <div class="readout">
+        <span class="bft" id="bftNum">4</span>
+        <span class="blabel" id="bftName">级 · 和风</span>
+      </div>
+      <input type="range" id="wind" min="0" max="12" step="1" value="4" aria-label="风力等级">
+      <div class="scale"><span>0 静</span><span>6 强风</span><span>12 飓风</span></div>
+      <div class="note" id="windNote">叶片开始稳定地转，磨盘吃饱了饭。</div>
+    </div>
+  </div>
+
+  <!-- 风车田剪影 -->
+  <svg class="scene" viewBox="0 0 1200 470" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <g id="blade">
+        <line class="bl-stock" x1="0" y1="6" x2="0" y2="-120"/>
+        <rect class="bl-sail" x="-14" y="-114" width="28" height="88" rx="2"/>
+        <line class="bl-bar" x1="-14" y1="-94" x2="14" y2="-94"/>
+        <line class="bl-bar" x1="-14" y1="-74" x2="14" y2="-74"/>
+        <line class="bl-bar" x1="-14" y1="-54" x2="14" y2="-54"/>
+        <line class="bl-bar" x1="0" y1="-114" x2="0" y2="-26"/>
+      </g>
+    </defs>
+
+    <!-- 远处风车（小） -->
+    <g transform="translate(985,332) scale(0.5)">
+      <polygon class="mill-body" points="-36,152 36,152 22,12 -22,12"/>
+      <path class="mill-cap" d="M -26 14 Q 0 -16 26 14 Z"/>
+      <g class="rotor rC">
+        <use href="#blade"/><use href="#blade" transform="rotate(90)"/>
+        <use href="#blade" transform="rotate(180)"/><use href="#blade" transform="rotate(270)"/>
+      </g>
+      <circle class="mill-hub" r="7"/>
+    </g>
+
+    <!-- 中景风车 -->
+    <g transform="translate(640,296) scale(0.8)">
+      <polygon class="mill-body" points="-36,152 36,152 22,12 -22,12"/>
+      <path class="mill-cap" d="M -26 14 Q 0 -16 26 14 Z"/>
+      <rect class="mill-door" x="-9" y="118" width="18" height="34" rx="2"/>
+      <g class="rotor rB">
+        <use href="#blade"/><use href="#blade" transform="rotate(90)"/>
+        <use href="#blade" transform="rotate(180)"/><use href="#blade" transform="rotate(270)"/>
+      </g>
+      <circle class="mill-hub" r="7"/>
+    </g>
+
+    <!-- 主风车（大） -->
+    <g transform="translate(838,246) scale(1.12)">
+      <polygon class="mill-body" points="-36,152 36,152 22,12 -22,12"/>
+      <path class="mill-cap" d="M -26 14 Q 0 -16 26 14 Z"/>
+      <rect class="mill-door" x="-9" y="118" width="18" height="34" rx="2"/>
+      <rect class="mill-body" x="-16" y="60" width="12" height="14" rx="2"/>
+      <g class="rotor">
+        <use href="#blade"/><use href="#blade" transform="rotate(90)"/>
+        <use href="#blade" transform="rotate(180)"/><use href="#blade" transform="rotate(270)"/>
+      </g>
+      <circle class="mill-hub" r="7"/>
+    </g>
+
+    <!-- 地面 -->
+    <path class="ground" d="M0 470 L0 430 Q 180 408 380 424 Q 560 438 760 420 Q 960 404 1200 428 L1200 470 Z"/>
+  </svg>
+</header>
+
+<main>
+
+<!-- ============ 序 ============ -->
+<section class="block" id="xu-text">
+  <div class="wrap">
+    <div class="overline">序 · PROLOGUE</div>
+    <h2>风有两种结局<span class="en">TWO FATES OF THE WIND</span></h2>
+    <p class="lede">一阵风吹过来，大多数结局是吹完就算。但在人类这里出现过第三种结局：<strong>被留下来，变成一份工</strong>——磨成一斗面、抽干一格田、点亮一盏灯。</p>
+    <p>风车是少数能把「自然原动力」大规模变成日常工作的机器。在蒸汽机登上历史舞台之前，全世界能自动干活的装置屈指可数：肌肉（人和畜生）、水流、风。水车受河道限制，风车却几乎无处不在——有人的地方就会有风，有风的地方就可能有它。</p>
+    <p>它不烧燃料、不冒烟、不用人看守（后来的事）。它的全部构造，说到底是三件事：<strong>怎么接住风，怎么把力传进去，怎么把力用起来。</strong>这一页就按这三件事讲。</p>
+    <div class="aside-note">先说一个容易认错的亲戚：公元 1 世纪，亚历山大的希罗造过「汽转球」——蒸汽从弯管反冲，球就转。它烧的不是风，是火，但「让流体推动轮子」这个念头从它开始。八个世纪后，波斯的工匠把同一个念头交给了风。</div>
+  </div>
+</section>
+
+<svg class="windline" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0 30 C 200 6, 340 44, 560 24 S 940 4, 1200 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 9" stroke-linecap="round"/>
+  <path d="M1188 20 L1200 26 L1187 31" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+</svg>
+
+<!-- ============ 风迹（时间线） ============ -->
+<section class="block" id="fengji">
+  <div class="wrap">
+    <div class="overline">风迹 · TIMELINE</div>
+    <h2>一千三百年的路线图<span class="en">A THOUSAND-THREE-HUNDRED-YEAR ROUTE</span></h2>
+    <p class="lede">风车不是一个人发明的，也不在一个地方发明。它更像一颗种子，在不同的大陆上被反复捡起、改写、传播。</p>
+
+    <div class="timeline">
+      <div class="tl-item reveal">
+        <span class="tl-dot"></span>
+        <div class="tl-year">约公元 9 世纪</div>
+        <div class="tl-place">波斯 · 锡斯坦（今伊朗、阿富汗一带）</div>
+        <h3>第一台真的靠风干活的机器</h3>
+        <p>锡斯坦以持续的大风闻名，当地有「百日风」的说法。就在这里，出现了垂直轴风车：竖直的轴，顶上一圈芦席做的帆，风一吹，整圈帆像旋转门一样转，带动磨盘，或者提水。它效率不算高，但结构简单、皮实，能在方向稳定的强风里连转几个月。</p>
+        <div class="chips"><span class="chip">垂直轴</span><span class="chip">芦席帆</span><span class="chip">磨面 · 提水</span></div>
+      </div>
+
+      <div class="tl-item reveal">
+        <span class="tl-dot"></span>
+        <div class="tl-year">12 世纪末</div>
+        <div class="tl-place">英格兰 · 法兰西 · 低地国家</div>
+        <h3>把磨坊横过来</h3>
+        <p>水平轴风车登场：风车不再是「站着的」，而是「躺着的」——风轮竖在面前，轴是横的。最早的书面记载出现在 1180 年代。欧洲最早的类型是柱式风车：整个房身骑在一根粗立柱上，用一根长推杆把房子整体转向迎风面。简单、便宜，统治了田野几百年。</p>
+        <div class="chips"><span class="chip">水平轴</span><span class="chip">柱式风车</span><span class="chip">1180年代</span></div>
+      </div>
+
+      <div class="tl-item hot reveal">
+        <span class="tl-dot"></span>
+        <div class="tl-year">17 世纪</div>
+        <div class="tl-place">荷兰 · 黄金时代</div>
+        <h3>风车的世纪</h3>
+        <p>据估计，当时的荷兰有八九千座风车，密度举世无两。它们不只是磨面：风车像接力赛一样，把低地里的水一级一级抽进河道，围海造田；还锯木、榨油、研磨颜料、造纸、缩毛。风车成了荷兰的风景，也是荷兰的骨骼。</p>
+        <div class="chips"><span class="chip">polder 围垦</span><span class="chip">八九千座</span><span class="chip">国家骨骼</span></div>
+      </div>
+
+      <div class="tl-item reveal">
+        <span class="tl-dot"></span>
+        <div class="tl-year">19 世纪</div>
+        <div class="tl-place">美国 · 大平原</div>
+        <h3>农场上的抽水工</h3>
+        <p>1854 年，丹尼尔·哈雷代（Daniel Halladay）造出带自调节阀的风车：风太大时，叶片会自动偏出风向，不用人看守。细长的多叶片、高转速，专门给偏远农场抽地下水。电还没铺到平原，成千上万座风车就是牧场的脉搏。</p>
+        <div class="chips"><span class="chip">自调节阀</span><span class="chip">多叶片</span><span class="chip">提水</span></div>
+      </div>
+
+      <div class="tl-item reveal">
+        <span class="tl-dot"></span>
+        <div class="tl-year">20 世纪中叶</div>
+        <div class="tl-place">谢幕与重生</div>
+        <h3>石油时代，风车退役</h3>
+        <p>汽油和电网让风车从田野消失。但 1941 年，佛蒙特州的山坡上立起一台 1.25 兆瓦的风机——第一台大型现代风机；1977 年，丹麦建成 Gedser 风机：200 千瓦、三叶片、上风向。今天几乎所有风力发电机，都是它的后代。</p>
+        <div class="chips"><span class="chip">1941 · 佛蒙特</span><span class="chip">1977 · Gedser</span><span class="chip">三叶片</span></div>
+      </div>
+
+      <div class="tl-item hot reveal">
+        <span class="tl-dot"></span>
+        <div class="tl-year">今天</div>
+        <div class="tl-place">风田 · 海上与高原</div>
+        <h3>换了一种叶子</h3>
+        <p>海上风机的单机容量已超过 15 兆瓦，叶片扫过的直径超过两百米；全球风电装机在 2020 年代中期突破 1 太瓦。风车没有消失——它只是从芦席换成了碳纤维，从磨面换成了充电。</p>
+        <div class="chips"><span class="chip">&gt;15 兆瓦</span><span class="chip">&gt;1 太瓦</span><span class="chip">碳纤维</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<svg class="windline" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0 18 C 260 44, 420 4, 640 26 S 1000 42, 1200 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 9" stroke-linecap="round"/>
+  <path d="M1187 11 L1200 16 L1188 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+</svg>
+
+<!-- ============ 五种叶子 ============ -->
+<section class="block" id="yezi">
+  <div class="wrap">
+    <div class="overline">叶子 · THE BLADES</div>
+    <h2>五种叶子：风车的谱系<span class="en">FIVE FAMILIES OF MILLS</span></h2>
+    <p class="lede">一千三百年里，风车换过五种「叶子」。每一种都不是审美的选择，而是<strong>风、材料、用途</strong>三者讨价还价的结果。</p>
+
+    <div class="leafgrid">
+      <article class="leaf reveal">
+        <div class="fig">
+          <svg viewBox="0 0 120 150" aria-label="垂直轴风车剪影">
+            <line class="sil-line" x1="60" y1="26" x2="60" y2="122" stroke-width="5"/>
+            <line class="sil-line" x1="24" y1="30" x2="96" y2="30" stroke-width="4"/>
+            <rect class="sil" x="27" y="33" width="12" height="40" rx="2"/>
+            <rect class="sil" x="45" y="33" width="12" height="40" rx="2" opacity=".8"/>
+            <rect class="sil" x="63" y="33" width="12" height="40" rx="2" opacity=".8"/>
+            <rect class="sil" x="81" y="33" width="12" height="40" rx="2"/>
+            <path class="sil-line" d="M30 18 Q 60 6 90 18" stroke-width="2.4"/>
+            <path class="sil-line" d="M86 14 L91 19 L84 22" stroke-width="2.4"/>
+            <rect class="sil" x="46" y="122" width="28" height="20" rx="3"/>
+            <line class="sil-line" x1="20" y1="142" x2="100" y2="142" stroke-width="3"/>
+          </svg>
+        </div>
+        <div class="bd">
+          <div class="era">波斯 · 约 9 世纪</div>
+          <h3>垂直轴风车</h3>
+          <p>立着的轴，围着一圈帆。风从哪个方向来都一样转——根本不用对风。效率低，但结构简单，适合又稳又急的风。</p>
+          <div class="use"><span>磨面</span><span>提水</span><span>不用对风</span></div>
+        </div>
+      </article>
+
+      <article class="leaf reveal">
+        <div class="fig">
+          <svg viewBox="0 0 120 150" aria-label="柱式风车剪影">
+            <rect class="sil" x="34" y="66" width="52" height="52" rx="3"/>
+            <polygon class="sil" points="30,66 60,42 90,66"/>
+            <g transform="translate(92,72)">
+              <line class="sil-line" x1="0" y1="-16" x2="0" y2="16" stroke-width="3"/>
+              <line class="sil-line" x1="-16" y1="0" x2="16" y2="0" stroke-width="3"/>
+              <circle class="sil" r="4"/>
+            </g>
+            <rect class="sil" x="55" y="118" width="10" height="24"/>
+            <line class="sil-line" x1="20" y1="142" x2="100" y2="142" stroke-width="3"/>
+            <line class="sil-line" x1="34" y1="92" x2="12" y2="104" stroke-width="3"/>
+          </svg>
+        </div>
+        <div class="bd">
+          <div class="era">欧洲 · 12—17 世纪</div>
+          <h3>柱式风车</h3>
+          <p>整个房身骑在一根立柱上，屋顶就是脸。转向靠人把房子整体推过去；后来才有了自动的尾扇。最古老的欧洲风车。</p>
+          <div class="use"><span>磨面</span><span>整体转向</span></div>
+        </div>
+      </article>
+
+      <article class="leaf reveal">
+        <div class="fig">
+          <svg viewBox="0 0 120 150" aria-label="塔式风车剪影">
+            <polygon class="sil" points="38,142 82,142 70,58 50,58"/>
+            <path class="sil" d="M46 60 Q 60 40 74 60 Z"/>
+            <g transform="translate(60,50)">
+              <line class="sil-line" x1="0" y1="-22" x2="0" y2="22" stroke-width="3.4"/>
+              <line class="sil-line" x1="-22" y1="0" x2="22" y2="0" stroke-width="3.4"/>
+              <line class="sil-line" x1="-15" y1="-15" x2="15" y2="15" stroke-width="2.6"/>
+              <line class="sil-line" x1="15" y1="-15" x2="-15" y2="15" stroke-width="2.6"/>
+              <circle class="sil" r="4.4"/>
+            </g>
+            <rect class="sil" x="54" y="118" width="12" height="24" rx="2"/>
+            <line class="sil-line" x1="18" y1="142" x2="102" y2="142" stroke-width="3"/>
+          </svg>
+        </div>
+        <div class="bd">
+          <div class="era">欧洲 · 16 世纪起</div>
+          <h3>塔式风车</h3>
+          <p>砖石砌成塔，只把顶上的「帽子」转向迎风。房子不动，风车能造得更高，装下更多磨石，也更能抗风。</p>
+          <div class="use"><span>磨面</span><span>锯木</span><span>量产</span></div>
+        </div>
+      </article>
+
+      <article class="leaf reveal">
+        <div class="fig">
+          <svg viewBox="0 0 120 150" aria-label="美式多翼风车剪影">
+            <line class="sil-line" x1="46" y1="142" x2="56" y2="52" stroke-width="3"/>
+            <line class="sil-line" x1="74" y1="142" x2="64" y2="52" stroke-width="3"/>
+            <line class="sil-line" x1="49" y1="112" x2="71" y2="112" stroke-width="2.4"/>
+            <line class="sil-line" x1="52" y1="84" x2="68" y2="84" stroke-width="2.4"/>
+            <line class="sil-line" x1="55" y1="66" x2="65" y2="66" stroke-width="2.4"/>
+            <g transform="translate(60,46)">
+              <g id="fan">
+                <line class="sil-line" x1="0" y1="0" x2="0" y2="-30" stroke-width="2.6"/>
+              </g>
+              <use href="#fan" transform="rotate(30)"/><use href="#fan" transform="rotate(60)"/>
+              <use href="#fan" transform="rotate(90)"/><use href="#fan" transform="rotate(120)"/>
+              <use href="#fan" transform="rotate(150)"/><use href="#fan" transform="rotate(180)"/>
+              <use href="#fan" transform="rotate(210)"/><use href="#fan" transform="rotate(240)"/>
+              <use href="#fan" transform="rotate(270)"/><use href="#fan" transform="rotate(300)"/>
+              <use href="#fan" transform="rotate(330)"/>
+              <circle class="sil" r="5"/>
+            </g>
+            <polygon class="sil" points="66,44 98,36 98,54"/>
+            <line class="sil-line" x1="16" y1="142" x2="104" y2="142" stroke-width="3"/>
+          </svg>
+        </div>
+        <div class="bd">
+          <div class="era">美国 · 19 世纪</div>
+          <h3>美式多翼风车</h3>
+          <p>几十片细叶片组成的「风扇」，转速极高，配自调节阀，忘关也不至于散架。专为干旱平原抽地下水而生。</p>
+          <div class="use"><span>提水</span><span>无人看守</span></div>
+        </div>
+      </article>
+
+      <article class="leaf reveal">
+        <div class="fig">
+          <svg viewBox="0 0 120 150" aria-label="现代三叶片风机剪影">
+            <polygon class="sil" points="56,142 64,142 61.5,56 58.5,56"/>
+            <g transform="translate(60,52)">
+              <path class="sil" d="M0 0 L-3.6 -7 Q -1.4 -46 2.6 -44 L 2.2 -6 Z"/>
+              <path class="sil" transform="rotate(120)" d="M0 0 L-3.6 -7 Q -1.4 -46 2.6 -44 L 2.2 -6 Z"/>
+              <path class="sil" transform="rotate(240)" d="M0 0 L-3.6 -7 Q -1.4 -46 2.6 -44 L 2.2 -6 Z"/>
+              <ellipse class="sil" cx="2" cy="0" rx="7" ry="4.6"/>
+              <circle class="sil" r="3"/>
+            </g>
+            <line class="sil-line" x1="20" y1="142" x2="100" y2="142" stroke-width="3"/>
+          </svg>
+        </div>
+        <div class="bd">
+          <div class="era">1977 — 今</div>
+          <h3>现代三叶片风机</h3>
+          <p>水平轴、上风向、三片碳纤维叶片，顶着一台齿轮箱和发电机。效率最高的叶子，也是风车一千三百年里第一次「不磨任何东西」——只发电。</p>
+          <div class="use"><span>发电</span><span>并网</span><span>海上</span></div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<svg class="windline" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0 32 C 220 8, 400 42, 620 20 S 980 6, 1200 30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 9" stroke-linecap="round"/>
+  <path d="M1188 24 L1200 30 L1187 35" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+</svg>
+
+<!-- ============ 原理 ============ -->
+<section class="block" id="yuanli">
+  <div class="wrap">
+    <div class="overline">原理 · HOW IT WORKS</div>
+    <h2>风怎么变成功<span class="en">FROM PUSH TO TORQUE</span></h2>
+    <p class="lede">拆开一台风车，事情只有三件：<strong>叶子怎么受力、力怎么传进去、能量最多能拿到几成。</strong></p>
+
+    <div class="phys">
+      <div class="pcard reveal">
+        <h3><span class="no">1</span>推，还是拉？</h3>
+        <p>早期的帆车靠风「推」帆——风打在帆面上，把帆往前顶，这叫<strong>阻力</strong>。现代叶片反过来：截面像机翼，风掠过曲面时两侧产生压力差，像一只手「拉」着叶片转，这叫<strong>升力</strong>。阻力的上限低；升力能让叶尖跑得比风还快——所以今天的风机都是升力型。</p>
+        <div class="figrow">
+          <div class="figbox">
+            <svg viewBox="0 0 150 84" width="150" aria-label="阻力型示意">
+              <rect x="66" y="14" width="10" height="56" rx="2" fill="#2f6f8f"/>
+              <g stroke="#b5542d" stroke-width="2.6" stroke-linecap="round">
+                <line x1="14" y1="26" x2="52" y2="26"/><line x1="14" y1="42" x2="52" y2="42"/><line x1="14" y1="58" x2="52" y2="58"/>
+              </g>
+              <g fill="#b5542d">
+                <polygon points="52,26 44,22 44,30"/><polygon points="52,42 44,38 44,46"/><polygon points="52,58 44,54 44,62"/>
+              </g>
+              <text x="75" y="80" font-size="10" fill="#77868e">风顶住帆 → 阻力</text>
+            </svg>
+            <div class="cap">阻力型 · 老式帆车</div>
+          </div>
+          <div class="figbox">
+            <svg viewBox="0 0 150 84" width="150" aria-label="升力型示意">
+              <path d="M18 52 Q 60 18 128 34 Q 84 58 18 52 Z" fill="#2f6f8f"/>
+              <path d="M14 30 Q 66 8 132 24" fill="none" stroke="#b5542d" stroke-width="2.2" stroke-dasharray="5 5"/>
+              <path d="M20 66 Q 70 78 128 58" fill="none" stroke="#b5542d" stroke-width="2.2" stroke-dasharray="5 5"/>
+              <g stroke="#c9973b" stroke-width="3" stroke-linecap="round">
+                <line x1="70" y1="46" x2="70" y2="20"/>
+              </g>
+              <polygon points="70,14 64,24 76,24" fill="#c9973b"/>
+              <text x="75" y="80" font-size="10" fill="#77868e">曲面起压差 → 升力</text>
+            </svg>
+            <div class="cap">升力型 · 现代叶片</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pcard reveal">
+        <h3><span class="no">2</span>木头的齿轮箱</h3>
+        <p>风车主轴上装着一个大木齿轮（制动轮），咬合竖轴上的小齿轮（立轮），把横转变成竖转，再经磨石螺母带动磨盘。风车没有电，整套「变速箱」全是木头和铁——磨坊主还得随时调节两片磨石之间的间隙，差之毫厘，面就焦了。</p>
+        <div class="gearfig">
+          <svg viewBox="0 0 230 120" width="230" style="color:#1d4d66" aria-label="齿轮传动示意">
+            <g class="gear">
+              <circle class="gear-teeth" cx="62" cy="60" r="42"/>
+              <circle class="gear-ring" cx="62" cy="60" r="30"/>
+              <line class="gear-spoke" x1="62" y1="30" x2="62" y2="90"/>
+              <line class="gear-spoke" x1="32" y1="60" x2="92" y2="60"/>
+              <circle class="gear-hub" cx="62" cy="60" r="7"/>
+            </g>
+            <g class="gear small">
+              <circle class="gear-teeth" cx="146" cy="60" r="26" stroke-width="10"/>
+              <circle class="gear-ring" cx="146" cy="60" r="16"/>
+              <line class="gear-spoke" x1="146" y1="44" x2="146" y2="76"/>
+              <circle class="gear-hub" cx="146" cy="60" r="5"/>
+            </g>
+            <line class="sil-line" x1="176" y1="60" x2="216" y2="60" stroke-width="4" stroke="#b5542d"/>
+            <text x="180" y="48" font-size="10" fill="#77868e">去磨盘</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="betz reveal">
+      <div class="big">59.3%</div>
+      <div class="tx">
+        <b>贝茨极限。</b>1919 年，德国物理学家阿尔伯特·贝茨证明：风经过风轮时，能量不可能被全部取走——空气得带着剩余的速度离开，否则后面的风就挤不进来了。理论上限是 59.3%（也就是 16/27）。现实中的风机能拿到三成半到四成半，已经相当不错。换句话说：<strong>风车从来不是贪婪的机器，它只是懂得节制。</strong>
+      </div>
+    </div>
+
+    <div class="aside-note reveal">
+      <strong>为什么偏偏是三片？</strong>两片会晃（需要配重，还会产生视觉上的「频闪」）；四片以上更重、更贵、阻力更大。三片是刚度、成本和效率的甜点位——一百多年前 Gedser 定型，今天海上最大的风机还是三片。
+    </div>
+  </div>
+</section>
+
+<svg class="windline" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0 14 C 240 40, 460 6, 680 28 S 1020 40, 1200 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 9" stroke-linecap="round"/>
+  <path d="M1188 12 L1200 18 L1187 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+</svg>
+
+<!-- ============ 荷兰 ============ -->
+<section class="block" id="helan">
+  <div class="wrap">
+    <div class="overline">荷兰 · THE LOW LANDS</div>
+    <h2>与海争地：水位线之上<span class="en">REWATERING THE POLDER</span></h2>
+    <p class="lede">荷兰的一半故事是水的故事。国土有一大片低于海平面，莱茵河与默兹河年年泛滥。中世纪起，人们筑坝围出「围垦地」（polder），然后面对一个问题：<strong>围出来的地比海平面还低，水往哪里去？</strong></p>
+    <p>答案是一串风车。风车把围垦地里的水抽进河道，河道再抽向更高的河——一级不够就两级，两级不够就三级，像接力。Kinderdijk 的 19 座风车就是这样的接力站，建于 18 世纪，1997 年列入世界遗产。</p>
+    <p>荷兰的土壤，有一部分是被风车「垫」出来的。风车不只是排水：锯木厂的风车把原木剖成木板，颜料风车把矿石磨成粉，造纸风车把破布捣成浆——在蒸汽机之前，风车就是荷兰的通用动力。</p>
+
+    <div class="polder-stage reveal">
+      <svg viewBox="0 0 640 300" aria-label="围垦抽水演示">
+        <!-- 土壤 -->
+        <rect class="soil" x="0" y="160" width="640" height="140"/>
+        <rect class="soil-deep" x="0" y="252" width="640" height="48"/>
+        <!-- 河道（左，水位高） -->
+        <rect class="water" x="26" y="128" width="150" height="104" rx="4"/>
+        <path class="water-line" d="M26 128 Q 60 124 100 128 T 176 128"/>
+        <text class="plabel" x="60" y="120">河道 · 水位高</text>
+        <!-- 堤岸 -->
+        <path class="soil" d="M176 160 Q 196 128 216 160 Z"/>
+        <!-- 围垦地水面（可动） -->
+        <g class="ptable-g" id="ptable">
+          <rect class="water" x="250" y="172" width="366" height="120" rx="3"/>
+          <path class="water-line" d="M250 172 Q 300 168 350 172 T 450 172 T 550 172 T 616 172"/>
+        </g>
+        <text class="plabel" id="pLabel" x="420" y="152">围垦地 · 水位待抽</text>
+        <!-- 庄稼（最后出现） -->
+        <g id="crops">
+          <line class="crop" x1="290" y1="160" x2="290" y2="146"/>
+          <line class="crop" x1="330" y1="160" x2="330" y2="144"/>
+          <line class="crop" x1="370" y1="160" x2="370" y2="147"/>
+          <line class="crop" x1="410" y1="160" x2="410" y2="143"/>
+          <line class="crop" x1="450" y1="160" x2="450" y2="146"/>
+          <line class="crop" x1="490" y1="160" x2="490" y2="144"/>
+          <line class="crop" x1="530" y1="160" x2="530" y2="147"/>
+          <line class="crop" x1="570" y1="160" x2="570" y2="143"/>
+        </g>
+        <!-- 风车（中） -->
+        <g transform="translate(212,150) scale(0.62)">
+          <polygon class="mill-body" points="-30,16 30,16 20,-96 -20,-96"/>
+          <path class="mill-cap" d="M -22 -94 Q 0 -118 22 -94 Z"/>
+          <g transform="translate(0,-100)">
+            <g class="rotor" style="--t:9s">
+              <use href="#blade" transform="scale(0.5)"/>
+              <use href="#blade" transform="rotate(90) scale(0.5)"/>
+              <use href="#blade" transform="rotate(180) scale(0.5)"/>
+              <use href="#blade" transform="rotate(270) scale(0.5)"/>
+            </g>
+          </g>
+          <circle class="mill-hub" cx="0" cy="-100" r="6"/>
+        </g>
+        <!-- 抽水路径箭头 -->
+        <path class="flowpath" d="M420 168 C 360 120 300 96 240 108 C 200 116 180 122 160 126"/>
+        <polygon points="160,126 172,120 170,132" fill="#b5542d"/>
+        <text class="plabel" x="300" y="88" fill="#b5542d">抽出去 →</text>
+      </svg>
+      <div class="p-cap" id="pCap">围垦第一年：地里的水几乎要漫上地面。点下面的按钮，让风车开工。</div>
+      <div class="p-btnrow">
+        <button class="p-btn" id="pBtn" type="button">抽水 →</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<svg class="windline" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0 26 C 220 4, 420 44, 640 22 S 1000 8, 1200 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 9" stroke-linecap="round"/>
+  <path d="M1188 22 L1200 28 L1187 33" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+</svg>
+
+<!-- ============ 故事 ============ -->
+<section class="block" id="gushi">
+  <div class="wrap">
+    <div class="overline">故事 · SIDELIGHTS</div>
+    <h2>风车进了故事<span class="en">THREE SIDELIGHTS</span></h2>
+    <p class="lede">一台机器待久了，会漏进别的地方：漏进小说，漏进方言，漏进孩子的玩具。</p>
+
+    <div class="notes">
+      <div class="note-card reveal">
+        <h3>堂吉诃德的巨人</h3>
+        <div class="src">塞万提斯 · 1605</div>
+        <p>骑士把原野上的风车当成巨人，挺矛冲了上去。今天英语里 <span class="serif">tilt at windmills</span> 的意思，是挑战看似庞然大物的对手。但换个角度想：骑士挑战的其实是一台借风的机器——人类最早的「能源设备」之一，被一个从没仔细看它工作的骑士，当成了怪物。风车在故事里第一次「出名」，靠的是一场误会。</p>
+      </div>
+
+      <div class="note-card reveal">
+        <h3>「人造风」的车</h3>
+        <div class="src">中国北方方言</div>
+        <p>在北方不少地方的方言里，「风车」也指扬谷机：摇动手柄，扇叶造出一股人造风，把瘪谷和糠吹走，饱满的谷子落进筐里。它借的不是自然的风，是人造的「风」。同一个词，接住了两种借风的方式——一种等风来，一种自己造风。机器的名字没变，原理悄悄换了。</p>
+      </div>
+
+      <div class="note-card reveal">
+        <h3>公园里的纸风车</h3>
+        <div class="src">谱系里最轻的后代</div>
+        <p>几块钱一个的纸风车，是风车谱系里最轻的后代：同样一片斜面受力，同样把直线运动变成旋转，同样对风「来者不拒」。孩子手里那一阵风，和北海边上那一阵，是同一阵。一千三百年后，风车最小的形态，仍然在做它最初做的事。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<svg class="windline" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0 20 C 260 42, 440 6, 660 26 S 1010 40, 1200 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 9" stroke-linecap="round"/>
+  <path d="M1187 9 L1200 14 L1188 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+</svg>
+
+<!-- ============ 数字 ============ -->
+<section class="block" id="shuzi">
+  <div class="wrap">
+    <div class="overline">数字 · BY THE NUMBERS</div>
+    <h2>数字速览<span class="en">SIX NUMBERS</span></h2>
+    <div class="stats">
+      <div class="stat reveal"><div class="n">59.3<small>%</small></div><div class="d">贝茨极限：风能可被提取的理论上限（16/27）。</div></div>
+      <div class="stat reveal"><div class="n">约9世纪</div><div class="d">第一台风车出现在波斯：垂直轴、芦席帆。</div></div>
+      <div class="stat reveal"><div class="n">1.25<small>兆瓦</small></div><div class="d">1941 年，美国佛蒙特：第一台大型现代风机。</div></div>
+      <div class="stat reveal"><div class="n">200<small>千瓦</small></div><div class="d">1977 年，丹麦 Gedser：三叶片、上风向，现代风机的蓝本。</div></div>
+      <div class="stat reveal"><div class="n">&gt;15<small>兆瓦</small></div><div class="d">今天海上风机的单机容量，叶片扫过直径超两百米。</div></div>
+      <div class="stat reveal"><div class="n">0</div><div class="d">风车烧掉的燃料。它一生只花一样东西：风。</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 结语 ============ -->
+<section class="closing">
+  <div class="wrap">
+    <p class="line">风停了，风车就停；风来了，它就转。<br>
+    一千三百年来，人类换掉了它的叶子、它的材料、它磨的东西，<br>
+    却没换掉它的本事：<br>
+    把一阵看不见的风，<em>留下一份看得见的工</em>。</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="mark">借风 · THE WINDMILL</div>
+  <div>网页工厂 · 工位 MA · 2026-12-28 · 主题：风车：把风变成工时的机器</div>
+  <div>数字均为公开资料的约数，细节可再查证。风车插图与动画为本页手绘示意。</div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var hero = document.querySelector('.hero');
+  var slider = document.getElementById('wind');
+  var bftNum = document.getElementById('bftNum');
+  var bftName = document.getElementById('bftName');
+  var windNote = document.getElementById('windNote');
+
+  var NAMES = ['静风','软风','轻风','微风','和风','清劲风','强风','疾风','大风','烈风','狂风','暴风','飓风'];
+  var NOTES = [
+    '无风。风车停下来了——它从不硬转，耐心等风。',
+    '叶片勉强挪动。老磨坊主说：这风只够喝口茶。',
+    '风开始认识这台机器了。',
+    '叶片稳定地转起来，磨盘可以开工了。',
+    '好风。帆索嗡嗡作响，正是干活的时候。',
+    '风够劲了。注意：叶片转速已经超过风本身。',
+    '强风。自调节阀开始工作，风车自己给自己刹车。',
+    '疾风。放线的人该收紧缆绳了。',
+    '大风。海上开始起浪，风田里的叶片在加速。',
+    '烈风。此时风车最忙——它也最小心。',
+    '狂风。老水手说：这风连磨坊主都劝不动。',
+    '暴风。风车早就把自己锁死了，没必要跟风赌气。',
+    '飓风。真正的风车此刻应该折叠、收翼、回家。'
+  ];
+
+  function applyWind(v){
+    v = parseInt(v,10);
+    bftNum.textContent = v;
+    bftName.textContent = '级 · ' + NAMES[v];
+    windNote.textContent = NOTES[v];
+    if(v === 0){
+      hero.classList.add('still');
+      return;
+    }
+    hero.classList.remove('still');
+    var t = Math.max(2.2, 30 - v*2.3);      // 叶片周期（秒）
+    hero.style.setProperty('--t', t.toFixed(2)+'s');
+    hero.style.setProperty('--tc', (t*8).toFixed(2)+'s');
+  }
+  slider.addEventListener('input', function(){ applyWind(slider.value); });
+  applyWind(slider.value);
+
+  /* 点天空起一阵风 */
+  var gustTimer = null;
+  hero.addEventListener('click', function(e){
+    if(e.target.closest('.console') || e.target.closest('a')) return;
+    hero.classList.remove('gusting');
+    void hero.offsetWidth; /* 重启动画 */
+    hero.classList.add('gusting');
+    clearTimeout(gustTimer);
+    gustTimer = setTimeout(function(){ hero.classList.remove('gusting'); }, 1400);
+  });
+
+  /* 围垦抽水演示 */
+  var pBtn = document.getElementById('pBtn');
+  var pCap = document.getElementById('pCap');
+  var ptable = document.getElementById('ptable');
+  var pLabel = document.getElementById('pLabel');
+  var crops = document.querySelectorAll('#crops .crop');
+  var stage = 0;
+  var CAPS = [
+    '围垦第一年：地里的水几乎要漫上地面。点下面的按钮，让风车开工。',
+    '第一座风车开工：水位降了一截，土开始变硬。',
+    '风车接力：水被一级一级抽进河道，还不够，再来。',
+    '水位落定——围垦地成了农田。可以种草种麦了。'
+  ];
+  var OFFSETS = [0, 26, 52, 78];
+  var LABELS = ['围垦地 · 水位待抽','围垦地 · 水位下降中','围垦地 · 水位下降中','围垦地 · 已排水'];
+  pBtn.addEventListener('click', function(){
+    stage = (stage + 1) % 4;
+    ptable.style.transform = 'translateY(' + OFFSETS[stage] + 'px)';
+    for(var i=0;i<crops.length;i++){ crops[i].classList.toggle('on', stage===3); }
+    pCap.textContent = CAPS[stage];
+    pLabel.textContent = LABELS[stage];
+    pBtn.textContent = (stage===3) ? '重来一次' : '抽水 →';
+  });
+
+  /* 滚动浮现 */
+  var revealEls = document.querySelectorAll('.reveal');
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    },{threshold:0.12});
+    revealEls.forEach(function(el){ io.observe(el); });
+  }else{
+    revealEls.forEach(function(el){ el.classList.add('in'); });
+  }
+})();
+</script>
+</body>
+</html>

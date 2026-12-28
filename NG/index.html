@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>七巧板 · 拆自一块正方形的无穷拼图</title>
+<meta name="description" content="一块正方形，裁作七块；七块板，拼出万千世界。七巧板的形制、数学、千年流变与全球旅程。">
+<style>
+  :root{
+    --paper:#F7F1E4;
+    --paper-2:#F0E7D6;
+    --ink:#2A241D;
+    --ink-soft:#6A5F50;
+    --line:#DCD0BA;
+    --c1:#C24A32; /* 朱 */
+    --c2:#31688C; /* 青 */
+    --c3:#55854E; /* 绿 */
+    --c4:#D9A22B; /* 黄 */
+    --c5:#7A5B9C; /* 紫 */
+    --c6:#2F8683; /* 碧 */
+    --c7:#C96A8B; /* 胭脂 */
+    --serif:"Noto Serif SC","Source Han Serif SC","Source Han Serif CN","Songti SC","STSong","SimSun",serif;
+    --sans:"Noto Sans SC","Source Han Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:17px;
+    line-height:1.95;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  /* subtle paper vignette */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(217,162,43,.07), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgba(49,104,140,.06), transparent 60%);
+  }
+  main{position:relative;z-index:1;}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 24px;}
+  .narrow{max-width:720px;}
+
+  /* ---------- nav ---------- */
+  nav{
+    position:fixed;top:0;left:0;right:0;z-index:50;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 28px;
+    background:linear-gradient(to bottom, rgba(247,241,228,.92), rgba(247,241,228,.75));
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid rgba(220,208,186,.6);
+  }
+  .nav-logo{font-family:var(--serif);font-weight:700;font-size:19px;letter-spacing:.14em;color:var(--ink);text-decoration:none;}
+  .nav-logo em{font-style:normal;color:var(--c1);}
+  .nav-links{display:flex;gap:22px;}
+  .nav-links a{color:var(--ink-soft);text-decoration:none;font-size:14.5px;letter-spacing:.08em;transition:color .25s;}
+  .nav-links a:hover{color:var(--c1);}
+  @media(max-width:640px){.nav-links{display:none;}}
+
+  /* ---------- hero ---------- */
+  .hero{
+    min-height:100vh;display:flex;align-items:center;
+    padding:110px 24px 60px;
+  }
+  .hero-inner{
+    max-width:1060px;margin:0 auto;width:100%;
+    display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;
+  }
+  .eyebrow{
+    font-size:13.5px;letter-spacing:.42em;color:var(--ink-soft);
+    text-transform:uppercase;margin-bottom:22px;
+  }
+  .hero h1{
+    font-family:var(--serif);font-weight:900;
+    font-size:clamp(64px,11vw,124px);
+    line-height:1.04;letter-spacing:.06em;
+    margin-bottom:18px;
+  }
+  .hero h1 .dot{color:var(--c1);}
+  .tagline{
+    font-family:var(--serif);font-size:clamp(19px,2.6vw,25px);
+    color:var(--ink);margin-bottom:14px;letter-spacing:.05em;
+  }
+  .hero-sub{color:var(--ink-soft);font-size:16.5px;max-width:30em;margin-bottom:34px;}
+  .scroll-hint{
+    color:var(--ink-soft);text-decoration:none;font-size:14.5px;letter-spacing:.1em;
+    border-bottom:1px solid var(--line);padding-bottom:3px;transition:color .25s,border-color .25s;
+  }
+  .scroll-hint:hover{color:var(--c1);border-color:var(--c1);}
+  .hero-visual{display:flex;justify-content:center;}
+  .hero-card{
+    background:var(--paper-2);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:26px;
+    box-shadow:0 24px 60px -30px rgba(42,36,29,.35);
+    transform:rotate(-1.2deg);
+    transition:transform .6s cubic-bezier(.2,.7,.2,1);
+  }
+  .hero-card:hover{transform:rotate(0deg) translateY(-4px);}
+  #heroSvg{display:block;width:min(74vw,380px);height:auto;}
+  .hero-tan{opacity:0;transition:opacity .9s ease;transition-delay:calc(var(--i)*95ms);}
+  .hero.loaded .hero-tan{opacity:1;}
+  @media(max-width:880px){
+    .hero-inner{grid-template-columns:1fr;gap:36px;text-align:center;}
+    .hero-sub{margin-left:auto;margin-right:auto;}
+    .hero-visual{order:-1;}
+  }
+
+  /* ---------- sections ---------- */
+  section{padding:88px 0;}
+  .sec-head{display:flex;align-items:baseline;gap:18px;margin-bottom:14px;}
+  .sec-no{
+    font-family:var(--serif);font-size:15px;color:var(--paper);
+    background:var(--ink);border-radius:3px;padding:3px 10px;letter-spacing:.2em;
+  }
+  .sec-head h2{
+    font-family:var(--serif);font-weight:800;
+    font-size:clamp(30px,4.6vw,42px);letter-spacing:.08em;
+  }
+  .sec-kicker{color:var(--ink-soft);font-size:15.5px;letter-spacing:.16em;margin-bottom:34px;}
+  .lede-text{font-size:clamp(18px,2.4vw,21px);line-height:2.1;}
+  .lede-text strong{color:var(--c1);font-weight:700;}
+  .lede-text .en{font-family:var(--serif);letter-spacing:.06em;}
+
+  /* reveal on scroll */
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1);}
+  .reveal.visible{opacity:1;transform:none;}
+
+  /* ---------- pieces catalog ---------- */
+  .pieces-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px;margin-top:8px;}
+  .piece-card{
+    background:var(--paper-2);border:1px solid var(--line);border-radius:6px;
+    padding:22px 20px 20px;transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s;
+    position:relative;overflow:hidden;
+  }
+  .piece-card:hover{transform:translateY(-6px);box-shadow:0 18px 40px -22px rgba(42,36,29,.4);}
+  .piece-card::after{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--pc,var(--c1));
+  }
+  .piece-fig{height:86px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;}
+  .piece-fig svg{max-height:86px;max-width:100%;}
+  .piece-name{font-family:var(--serif);font-weight:800;font-size:21px;letter-spacing:.1em;margin-bottom:2px;}
+  .piece-count{font-size:13px;color:var(--ink-soft);letter-spacing:.12em;margin-bottom:10px;}
+  .piece-area{
+    display:inline-block;font-family:var(--serif);font-size:15px;
+    border:1px solid var(--line);background:var(--paper);
+    padding:2px 10px;border-radius:99px;margin-bottom:10px;
+  }
+  .piece-desc{font-size:14.5px;color:var(--ink-soft);line-height:1.8;}
+  .geo-note{
+    margin-top:26px;padding:18px 22px;border-left:3px solid var(--c4);
+    background:rgba(217,162,43,.08);border-radius:0 6px 6px 0;
+    font-size:15.5px;color:var(--ink-soft);
+  }
+  .geo-note b{color:var(--ink);}
+  .ratio{font-family:var(--serif);letter-spacing:.08em;}
+
+  /* ---------- sandbox ---------- */
+  .sandbox-shell{
+    background:var(--paper-2);border:1px solid var(--line);border-radius:8px;
+    padding:18px;box-shadow:0 24px 60px -34px rgba(42,36,29,.4);
+  }
+  #sbSvg{display:block;width:100%;height:auto;touch-action:none;cursor:grab;border-radius:6px;background:
+    repeating-linear-gradient(0deg, transparent 0 39px, rgba(42,36,29,.035) 39px 40px),
+    repeating-linear-gradient(90deg, transparent 0 39px, rgba(42,36,29,.035) 39px 40px),
+    #FBF7EC;
+  }
+  #sbSvg:active{cursor:grabbing;}
+  .target{fill:none;stroke:var(--ink-soft);stroke-width:1.6;stroke-dasharray:7 7;opacity:.5;}
+  .tan{cursor:grab;}
+  .tan polygon{stroke:#FBF7EC;stroke-width:1.4;stroke-linejoin:round;transition:filter .2s;}
+  .tan:hover polygon{filter:brightness(1.06);}
+  .tan.active polygon{stroke:var(--ink);stroke-width:2;}
+  .sb-toolbar{
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;
+    margin-top:16px;
+  }
+  .btn{
+    font-family:var(--sans);font-size:14.5px;letter-spacing:.06em;
+    color:var(--ink);background:var(--paper);border:1px solid var(--line);
+    padding:9px 16px;border-radius:6px;cursor:pointer;
+    transition:all .22s;
+  }
+  .btn:hover{border-color:var(--ink);transform:translateY(-1px);}
+  .btn:active{transform:translateY(0);}
+  .btn.primary{background:var(--c1);border-color:var(--c1);color:#FBF3E4;}
+  .btn.primary:hover{background:#A93C26;border-color:#A93C26;}
+  .btn.ghost{color:var(--ink-soft);}
+  .sb-hint{margin-top:14px;text-align:center;color:var(--ink-soft);font-size:14px;letter-spacing:.05em;}
+  .sb-hint kbd{
+    font-family:var(--sans);background:var(--paper);border:1px solid var(--line);
+    border-bottom-width:2px;border-radius:4px;padding:1px 7px;font-size:12.5px;
+  }
+
+  /* ---------- timeline ---------- */
+  .timeline{position:relative;margin-top:10px;padding-left:26px;}
+  .timeline::before{
+    content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;
+    background:linear-gradient(var(--line), var(--line));
+  }
+  .tl-item{position:relative;padding:0 0 34px 22px;}
+  .tl-item:last-child{padding-bottom:0;}
+  .tl-item::before{
+    content:"";position:absolute;left:-26px;top:8px;width:16px;height:16px;
+    background:var(--paper);border:3px solid var(--tc,var(--c1));border-radius:3px;
+    transform:rotate(45deg);
+  }
+  .tl-era{font-family:var(--serif);font-weight:800;font-size:19px;letter-spacing:.06em;margin-bottom:2px;}
+  .tl-when{font-size:13px;color:var(--ink-soft);letter-spacing:.14em;margin-bottom:8px;}
+  .tl-body{color:var(--ink-soft);font-size:15.5px;max-width:44em;}
+  .tl-body b{color:var(--ink);}
+
+  /* ---------- math ---------- */
+  .math-grid{display:grid;grid-template-columns:minmax(240px,340px) 1fr;gap:44px;align-items:start;margin-top:8px;}
+  .math-fig{background:var(--paper-2);border:1px solid var(--line);border-radius:8px;padding:20px;}
+  #mathSvg{display:block;width:100%;height:auto;}
+  .frac-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line);}
+  .frac-row:last-of-type{border-bottom:none;}
+  .frac-swatch{width:16px;height:16px;border-radius:3px;flex:none;}
+  .frac-label{flex:1;font-size:15.5px;}
+  .frac-label small{display:block;color:var(--ink-soft);font-size:13px;}
+  .frac-val{font-family:var(--serif);font-size:19px;font-weight:700;}
+  .callout{
+    margin-top:30px;padding:20px 24px;border-radius:8px;
+    background:linear-gradient(135deg, rgba(122,91,156,.1), rgba(47,134,131,.08));
+    border:1px solid var(--line);
+  }
+  .callout h4{font-family:var(--serif);font-size:18px;margin-bottom:8px;letter-spacing:.06em;}
+  .callout p{font-size:15.5px;color:var(--ink-soft);}
+  .callout p b{color:var(--ink);}
+
+  /* ---------- journey / modern ---------- */
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:44px;margin-top:8px;}
+  .prose p{margin-bottom:1.1em;color:var(--ink-soft);}
+  .prose p b{color:var(--ink);}
+  .prose p strong{color:var(--c1);}
+  .stat-strip{display:flex;gap:14px;flex-wrap:wrap;margin-top:26px;}
+  .stat{
+    flex:1;min-width:130px;background:var(--paper-2);border:1px solid var(--line);
+    border-radius:6px;padding:16px 18px;text-align:center;
+  }
+  .stat .n{font-family:var(--serif);font-size:30px;font-weight:900;color:var(--c1);line-height:1.2;}
+  .stat .l{font-size:13px;color:var(--ink-soft);letter-spacing:.08em;margin-top:4px;}
+  @media(max-width:820px){.two-col,.math-grid{grid-template-columns:1fr;}}
+
+  /* ---------- closing ---------- */
+  .closing{
+    text-align:center;padding:120px 24px 130px;position:relative;
+  }
+  .closing .big{
+    font-family:var(--serif);font-weight:900;
+    font-size:clamp(26px,4.4vw,44px);line-height:1.7;letter-spacing:.06em;
+    max-width:22em;margin:0 auto 26px;
+  }
+  .closing .big em{font-style:normal;color:var(--c1);}
+  .closing .small{color:var(--ink-soft);font-size:16px;max-width:34em;margin:0 auto;}
+  .closing-tans{display:flex;justify-content:center;gap:10px;margin-bottom:40px;}
+  .closing-tans svg{width:34px;height:34px;opacity:.9;}
+
+  footer{
+    border-top:1px solid var(--line);
+    padding:34px 24px 44px;text-align:center;
+    color:var(--ink-soft);font-size:13.5px;letter-spacing:.06em;line-height:2;
+  }
+  footer .sep{margin:0 10px;opacity:.5;}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="#top">七<em>·</em>巧<em>·</em>板</a>
+  <div class="nav-links">
+    <a href="#pieces">七块板</a>
+    <a href="#play">拼一拼</a>
+    <a href="#history">流变</a>
+    <a href="#math">算法</a>
+    <a href="#journey">环球</a>
+  </div>
+</nav>
+
+<main id="top">
+
+  <!-- ============ HERO ============ -->
+  <header class="hero" id="hero">
+    <div class="hero-inner">
+      <div class="hero-text">
+        <p class="eyebrow">中式智力游戏 · TANGRAM</p>
+        <h1>七巧板<span class="dot">。</span></h1>
+        <p class="tagline">拆自一块正方形的无穷拼图</p>
+        <p class="hero-sub">一块正方形，裁作七块；七块板，拼出万千世界。它是中式智力游戏的巅峰，也是少数风靡全球的中国发明。</p>
+        <a class="scroll-hint" href="#lede">往下，看它如何拆、如何合 ↓</a>
+      </div>
+      <div class="hero-visual">
+        <div class="hero-card">
+          <svg id="heroSvg" viewBox="-0.3 -0.3 4.6 4.6" role="img" aria-label="七巧板拼成的正方形"></svg>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============ LEDE ============ -->
+  <section id="lede">
+    <div class="wrap narrow reveal">
+      <div class="sec-head"><span class="sec-no">引</span><h2>一方天地</h2></div>
+      <p class="lede-text">
+        一块正方形，裁成七块——两块大三角形、一块中三角形、两块小三角形、一块正方形、一块平行四边形。
+        就是这七块板，能拼出飞禽、走兽、亭台、人物，几乎任何你想得到的轮廓。
+        它叫<strong>七巧板</strong>；西方人叫它 <span class="en">Tangram</span>——
+        是从中国传向世界、并至今活着的少数几个游戏之一。
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ PIECES ============ -->
+  <section id="pieces">
+    <div class="wrap reveal">
+      <div class="sec-head"><span class="sec-no">一</span><h2>七块板</h2></div>
+      <p class="sec-kicker">各有其名 · 各有其分</p>
+      <p class="lede-text narrow" style="margin-bottom:36px;">
+        七块板，五大类。它们的边长暗藏 <span class="ratio">1 : √2 : 2</span> 的比例；
+        五个三角形，全是<strong>等腰直角</strong>。面积之和，恰好等于原正方形。
+      </p>
+      <div class="pieces-grid" id="piecesGrid"><!-- JS 生成 --></div>
+      <div class="geo-note reveal">
+        <b>为什么是这七块？</b> 因为一刀一刀都顺着 45° 与直角落下：小板的直角边为 1，中板为 √2，大板为 2；
+        方板的边恰等于小板的直角边，斜板的两边则是 1 与 √2。所有边不是水平垂直、就是四十五度——
+        所以它们彼此严丝合缝，既能还原正方形，也能奔向任何轮廓。
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SANDBOX ============ -->
+  <section id="play">
+    <div class="wrap reveal">
+      <div class="sec-head"><span class="sec-no">二</span><h2>拼一拼</h2></div>
+      <p class="sec-kicker">轮到你了</p>
+      <div class="sandbox-shell">
+        <svg id="sbSvg" viewBox="0 0 800 560" role="application" aria-label="七巧板互动拼板"></svg>
+        <div class="sb-toolbar">
+          <button class="btn" id="btnRotL" title="逆时针旋转所选板">↶ 左转</button>
+          <button class="btn" id="btnRotR" title="顺时针旋转所选板">右转 ↷</button>
+          <button class="btn" id="btnFlip" title="翻面（斜板效果最明显）">⇋ 翻面</button>
+          <button class="btn primary" id="btnSolve">⧉ 拼成正方形</button>
+          <button class="btn ghost" id="btnReset">↺ 打散重置</button>
+        </div>
+        <p class="sb-hint">
+          <kbd>拖动</kbd> 移动 · <kbd>双击</kbd> 旋转 45° · 点选一块板后用按钮旋转 / 翻面 · 虚线框是它的“家”
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HISTORY ============ -->
+  <section id="history">
+    <div class="wrap narrow reveal">
+      <div class="sec-head"><span class="sec-no">三</span><h2>千年流变</h2></div>
+      <p class="sec-kicker">从可拼的几案，到可拼的天下</p>
+      <div class="timeline">
+        <div class="tl-item" style="--tc:var(--c2);">
+          <div class="tl-era">宋 · 燕几图</div>
+          <div class="tl-when">960 — 1279</div>
+          <p class="tl-body">宴饮的几案被画成可以拼合的几何图样——长短方圆的桌子，依人数与座次重新组合。<b>“七巧”的 idea ，从这里发芽。</b>（其书久佚，后世多托名前贤。）</p>
+        </div>
+        <div class="tl-item" style="--tc:var(--c3);">
+          <div class="tl-era">明 · 蝶几图</div>
+          <div class="tl-when">1368 — 1644</div>
+          <p class="tl-body">几案改作三角形，拼合愈发灵活多变。家具的排列组合，越来越像一场纸上的游戏。</p>
+        </div>
+        <div class="tl-item" style="--tc:var(--c1);">
+          <div class="tl-era">清 · 七巧板定型</div>
+          <div class="tl-when">1644 — 1912</div>
+          <p class="tl-body">七块板最终成型，由案头清玩变成<b>家家会的智戏</b>。图谱迭出，仕女拼、文人拼、匠人拼，“拼七巧”成了风雅之事，也成了民间数学启蒙。</p>
+        </div>
+        <div class="tl-item" style="--tc:var(--c5);">
+          <div class="tl-era">19 世纪初 · 西传</div>
+          <div class="tl-when">≈ 1800 — 1820s</div>
+          <p class="tl-body">板片漂洋过海，英文名 <b>Tangram</b>。它先在英国、法国上流社会的沙龙里走红，随后风靡欧美，成为维多利亚时代茶几上的“东方智力玩具”。</p>
+        </div>
+        <div class="tl-item" style="--tc:var(--c6);">
+          <div class="tl-era">现当代 · 一直活着</div>
+          <div class="tl-when">20 — 21 世纪</div>
+          <p class="tl-body">从玩具到教具、从游戏到设计。它进了课堂、进了博物馆、进了设计史，也进了每一个 puzzles 网站。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MATH ============ -->
+  <section id="math">
+    <div class="wrap reveal">
+      <div class="sec-head"><span class="sec-no">四</span><h2>数字与几何</h2></div>
+      <p class="sec-kicker">七块板的“分”与“合”</p>
+      <div class="math-grid">
+        <div class="math-fig">
+          <svg id="mathSvg" viewBox="-0.25 -0.25 4.5 4.5" role="img" aria-label="七巧板面积比例图"></svg>
+        </div>
+        <div>
+          <div id="fracList"><!-- JS 生成 --></div>
+          <div class="callout">
+            <h4>唯一会“左右为难”的板</h4>
+            <p>七块板里，只有<b>平行四边形</b>左右不对称。拼某些图形时，斜板朝左还是朝右，竟会得到两个不同的结果——这是七巧板最反直觉、也最迷人的一处。</p>
+          </div>
+          <div class="callout" style="margin-top:16px;">
+            <h4>能拼出多少图形？</h4>
+            <p>没人说得清。已收录成谱的拼法<b>以千计</b>：人物、禽鸟、走兽、建筑，乃至文字。从更深处看，它是“分割拼合”游戏的一员——一块图形剪开再拼回另一种图形；而数学早已证明，只要面积相等，任何两个多边形都能这样互相拼合。七巧板，是这条大道理的一次俏皮演示。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ JOURNEY ============ -->
+  <section id="journey">
+    <div class="wrap reveal">
+      <div class="sec-head"><span class="sec-no">五</span><h2>从此岸到彼岸</h2></div>
+      <p class="sec-kicker">一块木板的中国与世界</p>
+      <div class="two-col">
+        <div class="prose">
+          <p><b>它叫 Tangram，可这个名字的来历，至今没有定论。</b>有人说它来自南方口岸的旧称，有人说它是一次以讹传讹的误写。名字模糊，来路却清晰：19 世纪初，它随东方的器物一起西行，在维多利亚时代的客厅里迅速走红。</p>
+          <p>彼拼图热盛行，七巧板被写进休闲手册、印在期刊上，成为“东方式智慧”的代言。它不像有些玩具昙花一现——<strong>它活了下来</strong>，而且换了好几个身份继续活。</p>
+        </div>
+        <div class="prose">
+          <p>今天，七巧板散落在各处：数学课上，它是<b>空间观念</b>的教具；设计圈里，它是几何构成的母题；游戏网站里，它是常驻关卡；也有人用它做装置、做纹样、做团队破冰。</p>
+          <p>同一种游戏，在不同文明里被反复发明、反复重新命名。七巧板是其中幸运的一个——它没有停在博物馆里，而是停在每一个人的手边。</p>
+          <div class="stat-strip">
+            <div class="stat"><div class="n">7</div><div class="l">块板</div></div>
+            <div class="stat"><div class="n">1</div><div class="l">块正方形</div></div>
+            <div class="stat"><div class="n">1000+</div><div class="l">谱载拼法</div></div>
+            <div class="stat"><div class="n">200+</div><div class="l">年风靡全球</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CLOSING ============ -->
+  <section class="closing">
+    <div class="closing-tans" id="closingTans"></div>
+    <p class="big reveal">一块正方形，拆开来是七块；<br>合拢时，却是<em>万千世界</em>。</p>
+    <p class="small reveal">七巧板悄悄说了一个道理：限制，从来不是创造的对立面——恰恰是创造开始的地方。</p>
+  </section>
+
+  <footer>
+    <div>网页工厂 · 工位 NG <span class="sep">|</span> 2026 年 12 月</div>
+    <div>主题：七巧板（Tangram）· 拆自一块正方形的无穷拼图</div>
+    <div style="opacity:.75;">本页方形拼法经脚本验证：两大板（各 1/4）＋ 一中板（1/8）＋ 两小板（各 1/16）＋ 一方板（1/8）＋ 一斜板（1/8），恰成一方。</div>
+  </footer>
+
+</main>
+
+<script>
+/* =========================================================
+   七巧板 · 数据与交互
+   方形拼法（side-4 坐标系，已验证无重叠、全覆盖）：
+   ========================================================= */
+const TILING = [
+  { id:'L1', type:'large',  hex:'#C24A32', pts:[[0,0],[4,0],[2,2]] },
+  { id:'L2', type:'large',  hex:'#31688C', pts:[[0,0],[2,2],[0,4]] },
+  { id:'M',  type:'medium', hex:'#D9A22B', pts:[[4,4],[4,2],[2,4]] },
+  { id:'P',  type:'para',   hex:'#55854E', pts:[[4,0],[4,2],[3,3],[3,1]] },
+  { id:'Q',  type:'square', hex:'#7A5B9C', pts:[[2,2],[3,3],[2,4],[1,3]] },
+  { id:'S1', type:'small',  hex:'#2F8683', pts:[[3,1],[3,3],[2,2]] },
+  { id:'S2', type:'small',  hex:'#C96A8B', pts:[[0,4],[1,3],[2,4]] },
+];
+
+const PIECE_META = {
+  large: { name:'大板', en:'Large',  count:'× 2', area:'各占 1/4', desc:'两块最大的等腰直角三角形，是轮廓的“肩膀”与“背影”。' },
+  medium:{ name:'中板', en:'Medium', count:'× 1', area:'占 1/8',   desc:'边长是大板的 1/√2，恰好站稳中间，常作身干。' },
+  small: { name:'小板', en:'Small',  count:'× 2', area:'各占 1/16',desc:'最小最灵，出头与翅翼，多赖此二块。' },
+  square:{ name:'方板', en:'Square', count:'× 1', area:'占 1/8',   desc:'唯一的正方形，不斜不倚，是七块里的“定盘星”。' },
+  para:  { name:'斜板', en:'Parallelogram', count:'× 1', area:'占 1/8', desc:'唯一的平行四边形，也是唯一“翻面就成另一块”的板。' },
+};
+
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent){
+  const n = document.createElementNS(NS, tag);
+  for(const k in attrs) n.setAttribute(k, attrs[k]);
+  if(parent) parent.appendChild(n);
+  return n;
+}
+function centroid(pts){
+  let x=0,y=0; pts.forEach(p=>{x+=p[0];y+=p[1];});
+  return [x/pts.length, y/pts.length];
+}
+
+/* ---------- 通用：把一组点渲染成适配 viewBox 的 SVG ---------- */
+function fitSvg(pts, pad){
+  pad = pad==null?0.18:pad;
+  const xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]);
+  const minX=Math.min(...xs), minY=Math.min(...ys);
+  const w=Math.max(...xs)-minX, h=Math.max(...ys)-minY;
+  return { minX, minY, w, h, pad, viewBox:`${minX-pad} ${minY-pad} ${w+2*pad} ${h+2*pad}` };
+}
+
+/* ---------- HERO ---------- */
+function buildHero(){
+  const svg=document.getElementById('heroSvg');
+  TILING.forEach((p,i)=>{
+    const g=el('g',{class:'hero-tan'},svg);
+    g.style.setProperty('--i', i);
+    el('polygon',{points:p.pts.map(q=>q.join(',')).join(' '), fill:p.hex,
+      stroke:'#F0E7D6','stroke-width':0.045,'stroke-linejoin':'round'},g);
+  });
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    document.getElementById('hero').classList.add('loaded');
+  }));
+}
+
+/* ---------- 七块板卡片 ---------- */
+const TYPE_SHAPE = {
+  large:  [[0,0],[2,0],[0,2]],
+  medium: [[0,0],[Math.SQRT2,0],[0,Math.SQRT2]],
+  small:  [[0,0],[1,0],[0,1]],
+  square: [[0,0],[1,0],[1,1],[0,1]],
+  para:   [[0,0],[1,0],[2,1],[1,1]],
+};
+const TYPE_COLOR = { large:'#C24A32', medium:'#D9A22B', small:'#2F8683', square:'#7A5B9C', para:'#55854E' };
+
+function buildPieces(){
+  const grid=document.getElementById('piecesGrid');
+  ['large','medium','small','square','para'].forEach(t=>{
+    const meta=PIECE_META[t];
+    const card=document.createElement('div');
+    card.className='piece-card reveal';
+    card.style.setProperty('--pc', TYPE_COLOR[t]);
+    const pts=TYPE_SHAPE[t];
+    const f=fitSvg(pts,0.22);
+    const svg=document.createElementNS(NS,'svg');
+    svg.setAttribute('viewBox',f.viewBox);
+    el('polygon',{points:pts.map(q=>q.join(',')).join(' '), fill:TYPE_COLOR[t],
+      stroke:'#F0E7D6','stroke-width':0.05,'stroke-linejoin':'round'},svg);
+    card.innerHTML=`
+      <div class="piece-fig"></div>
+      <div class="piece-name">${meta.name}</div>
+      <div class="piece-count">${meta.en} · ${meta.count}</div>
+      <div class="piece-area">${meta.area}</div>
+      <div class="piece-desc">${meta.desc}</div>`;
+    card.querySelector('.piece-fig').appendChild(svg);
+    grid.appendChild(card);
+  });
+}
+
+/* ---------- 数学面积图 ---------- */
+function buildMath(){
+  const svg=document.getElementById('mathSvg');
+  TILING.forEach(p=>{
+    el('polygon',{points:p.pts.map(q=>q.join(',')).join(' '), fill:p.hex,
+      stroke:'#F0E7D6','stroke-width':0.045,'stroke-linejoin':'round'},svg);
+  });
+  // 面积标注
+  const label={L1:'1/4',L2:'1/4',M:'1/8',P:'1/8',Q:'1/8',S1:'1/16',S2:'1/16'};
+  TILING.forEach(p=>{
+    const [cx,cy]=centroid(p.pts);
+    const t=el('text',{x:cx,y:cy+0.1,'text-anchor':'middle','font-size':0.3,
+      'font-family':'Georgia, serif','font-weight':'700',fill:'#FFFFFF',
+      stroke:'rgba(42,36,29,.5)','stroke-width':0.02,'stroke-linejoin':'round',
+      'paint-order':'stroke'},svg);
+    t.textContent=label[p.id];
+  });
+  // 图例
+  const list=document.getElementById('fracList');
+  const rows=[
+    {c:'#C24A32',n:'大板 × 2',s:'等腰直角三角形',v:'1/4'},
+    {c:'#D9A22B',n:'中板 × 1',s:'等腰直角三角形',v:'1/8'},
+    {c:'#2F8683',n:'小板 × 2',s:'等腰直角三角形',v:'1/16'},
+    {c:'#7A5B9C',n:'方板 × 1',s:'正方形',v:'1/8'},
+    {c:'#55854E',n:'斜板 × 1',s:'平行四边形',v:'1/8'},
+  ];
+  list.innerHTML=rows.map(r=>`
+    <div class="frac-row">
+      <span class="frac-swatch" style="background:${r.c};"></span>
+      <span class="frac-label">${r.n}<small>${r.s}</small></span>
+      <span class="frac-val">${r.v}</span>
+    </div>`).join('') +
+    `<div class="frac-row" style="border-top:2px solid var(--ink);margin-top:6px;">
+      <span class="frac-label" style="font-weight:700;">合计</span>
+      <span class="frac-val">1</span>
+    </div>`;
+}
+
+/* ---------- 结语小装饰 ---------- */
+function buildClosing(){
+  const box=document.getElementById('closingTans');
+  const cols=['#C24A32','#31688C','#55854E','#D9A22B','#7A5B9C','#2F8683','#C96A8B'];
+  cols.forEach((c,i)=>{
+    const svg=document.createElementNS(NS,'svg');
+    svg.setAttribute('viewBox','0 0 1 1');
+    // 用不同的小三角/方块做节奏
+    const shapes=[[[0,0],[1,0],[0,1]],[[0,1],[1,1],[1,0]],[[0,0],[1,0],[1,1],[0,1]]];
+    el('polygon',{points:shapes[i%3].map(q=>q.join(',')).join(' '),fill:c},svg);
+    box.appendChild(svg);
+  });
+}
+
+/* ---------- SANDBOX ---------- */
+const SB={K:55, OX:290, OY:130};
+const SCATTER={
+  L1:[130,150,15], L2:[670,150,-25], M:[140,460,40], P:[660,460,-20],
+  Q:[400,505,0], S1:[85,320,-40], S2:[715,320,55],
+};
+let pieces=[], active=null, drag=null, animId=null;
+
+function svgPoint(svg,e){
+  const pt=svg.createSVGPoint();
+  pt.x=e.clientX; pt.y=e.clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+function render(p){
+  p.g.setAttribute('transform',`translate(${p.x} ${p.y}) rotate(${p.rot})`);
+  p.poly.setAttribute('points', p.localPx.map(([x,y])=>`${p.flipped?-x:x},${y}`).join(' '));
+}
+function setActive(p){
+  pieces.forEach(q=>q.g.classList.toggle('active',q===p));
+  active=p;
+}
+function buildSandbox(){
+  const svg=document.getElementById('sbSvg');
+  // 目标正方形（虚线）
+  el('rect',{class:'target',x:SB.OX,y:SB.OY,width:4*SB.K,height:4*SB.K,rx:2},svg);
+  const gAll=el('g',{},svg);
+  pieces=TILING.map(p=>{
+    const [cx,cy]=centroid(p.pts);
+    const localPx=p.pts.map(([x,y])=>[(x-cx)*SB.K,(y-cy)*SB.K]);
+    const homeX=SB.OX+cx*SB.K, homeY=SB.OY+cy*SB.K;
+    const g=el('g',{class:'tan'},gAll);
+    g.dataset.id=p.id;
+    const poly=el('polygon',{fill:p.hex},g);
+    const st=Object.assign({},p,{cx,cy,localPx,homeX,homeY,g,poly,x:0,y:0,rot:0,flipped:false});
+    const s=SCATTER[p.id];
+    st.x=s[0]; st.y=s[1]; st.rot=s[2];
+    render(st);
+    return st;
+  });
+
+  // 交互：拖动
+  svg.addEventListener('pointerdown',e=>{
+    const g=e.target.closest('.tan');
+    if(!g) return;
+    const p=pieces.find(q=>q.id===g.dataset.id);
+    setActive(p);
+    const pt=svgPoint(svg,e);
+    drag={p,dx:p.x-pt.x,dy:p.y-pt.y};
+    gAll.appendChild(g); // 置顶
+    try{svg.setPointerCapture(e.pointerId);}catch(_){}
+    e.preventDefault();
+  });
+  svg.addEventListener('pointermove',e=>{
+    if(!drag) return;
+    const pt=svgPoint(svg,e);
+    drag.p.x=pt.x+drag.dx;
+    drag.p.y=pt.y+drag.dy;
+    render(drag.p);
+    e.preventDefault();
+  });
+  const endDrag=()=>{drag=null;};
+  svg.addEventListener('pointerup',endDrag);
+  svg.addEventListener('pointercancel',endDrag);
+  // 双击旋转
+  svg.addEventListener('dblclick',e=>{
+    const g=e.target.closest('.tan');
+    if(!g) return;
+    const p=pieces.find(q=>q.id===g.dataset.id);
+    stopAnim();
+    p.rot=(p.rot+45)%360;
+    render(p);
+    e.preventDefault();
+  });
+
+  // 工具栏
+  document.getElementById('btnRotL').onclick=()=>{if(active){stopAnim();active.rot=(active.rot-45+360)%360;render(active);}};
+  document.getElementById('btnRotR').onclick=()=>{if(active){stopAnim();active.rot=(active.rot+45)%360;render(active);}};
+  document.getElementById('btnFlip').onclick=()=>{if(active){stopAnim();active.flipped=!active.flipped;render(active);}};
+  document.getElementById('btnSolve').onclick=solve;
+  document.getElementById('btnReset').onclick=reset;
+
+  // 键盘（R 旋转 / F 翻面）
+  window.addEventListener('keydown',e=>{
+    if(!active) return;
+    if(e.key==='r'||e.key==='R'){stopAnim();active.rot=(active.rot+45)%360;render(active);}
+    if(e.key==='f'||e.key==='F'){stopAnim();active.flipped=!active.flipped;render(active);}
+  });
+}
+
+function stopAnim(){ if(animId){cancelAnimationFrame(animId);animId=null;} }
+
+function animateTo(targets,dur){
+  dur=dur||850;
+  stopAnim();
+  const start=performance.now();
+  targets.forEach(t=>{
+    t.fromX=t.p.x; t.fromY=t.p.y; t.fromR=t.p.rot;
+    const cur=((t.p.rot%360)+360)%360;
+    const delta=((t.toR-cur+540)%360)-180; // 最短角路径
+    t.toRfinal=t.p.rot+delta;
+  });
+  function frame(now){
+    let u=Math.min(1,(now-start)/dur);
+    const e=u<0.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2; // easeInOutCubic
+    targets.forEach(t=>{
+      t.p.x=t.fromX+(t.toX-t.fromX)*e;
+      t.p.y=t.fromY+(t.toY-t.fromY)*e;
+      t.p.rot=t.fromR+(t.toRfinal-t.fromR)*e;
+      render(t.p);
+    });
+    if(u<1){animId=requestAnimationFrame(frame);}else{animId=null;}
+  }
+  animId=requestAnimationFrame(frame);
+}
+
+function solve(){
+  pieces.forEach(p=>{p.flipped=false;render(p);});
+  animateTo(pieces.map(p=>({p,toX:p.homeX,toY:p.homeY,toR:0})));
+}
+function reset(){
+  pieces.forEach(p=>{p.flipped=false;});
+  const targets=pieces.map(p=>{const s=SCATTER[p.id];return {p,toX:s[0],toY:s[1],toR:s[2]};});
+  animateTo(targets,600);
+}
+
+/* ---------- 滚动显现 ---------- */
+function initReveal(){
+  const io=new IntersectionObserver(es=>{
+    es.forEach(en=>{ if(en.isIntersecting){en.target.classList.add('visible');io.unobserve(en.target);} });
+  },{threshold:0.12});
+  document.querySelectorAll('.reveal').forEach(n=>io.observe(n));
+}
+
+/* ---------- 启动 ---------- */
+document.addEventListener('DOMContentLoaded',()=>{
+  buildHero();
+  buildPieces();
+  buildMath();
+  buildClosing();
+  buildSandbox();
+  initReveal();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>澡堂是社会的缩影 · 人类沐浴文化史</title>
+<meta name="description" content="从摩亨佐达罗大浴池到你家38℃的淋浴：一部关于水、身体与共同体的沐浴文化史。">
+<style>
+  :root{
+    --ink:#0b141d;
+    --panel:#101d29;
+    --text:#e9e2d3;
+    --muted:#93a1ab;
+    --soft:#c8c2b4;
+    --amber:#e8b26a;
+    --teal:#5fb3b3;
+    --line:rgba(233,226,211,.12);
+    --tc:#ff9f43; /* 水温色，由滑块驱动 */
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--ink);
+    color:var(--text);
+    font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    line-height:1.9;
+    overflow-x:hidden;
+  }
+  h1,h2,h3,.serif{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif}
+  ::selection{background:rgba(232,178,106,.35)}
+
+  /* ---------- 顶部水位进度条 ---------- */
+  .progress{
+    position:fixed;top:0;left:0;height:3px;width:0;
+    background:linear-gradient(90deg,var(--teal),var(--tc));
+    z-index:60;transition:width .1s linear;
+  }
+
+  /* ---------- 开场：暖帘 ---------- */
+  .noren{
+    position:fixed;inset:0;z-index:50;display:flex;cursor:pointer;
+  }
+  .noren .panel{
+    flex:1;position:relative;
+    background:
+      repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 2px,transparent 2px 30px),
+      linear-gradient(180deg,#182a3c 0%,#101d2b 100%);
+    transition:transform .95s cubic-bezier(.72,0,.28,1);
+    border-bottom:4px solid rgba(232,178,106,.5);
+  }
+  .noren .panel.left{transform-origin:left center}
+  .noren .panel.right{transform-origin:right center}
+  .noren.open .panel.left{transform:translateX(-101%)}
+  .noren.open .panel.right{transform:translateX(101%)}
+  .noren-mark{
+    position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);
+    width:5.2em;font-size:clamp(3rem,9vw,5.5rem);
+    color:#f4e8d2;border:.06em solid rgba(244,232,210,.7);border-radius:.12em;
+    text-align:center;padding:.18em 0;
+    font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    letter-spacing:.1em;z-index:2;
+    transition:opacity .5s ease,transform .5s ease;
+  }
+  .noren.open .noren-mark{opacity:0;transform:translate(-50%,-50%) scale(1.5)}
+  .noren-hint{
+    position:absolute;bottom:7vh;left:0;right:0;text-align:center;
+    color:var(--muted);letter-spacing:.5em;font-size:.85rem;z-index:2;
+    animation:hintPulse 2.2s ease-in-out infinite;
+  }
+  @keyframes hintPulse{0%,100%{opacity:.45}50%{opacity:1}}
+  .noren.open{pointer-events:none}
+
+  /* ---------- 首屏 ---------- */
+  .hero{
+    min-height:100vh;position:relative;overflow:hidden;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:24px;
+    background:
+      radial-gradient(1100px 560px at 50% 118%,rgba(232,178,106,.20),transparent 62%),
+      radial-gradient(820px 480px at 88% -12%,rgba(95,179,179,.14),transparent 60%),
+      var(--ink);
+  }
+  .steam{position:absolute;inset:0;pointer-events:none}
+  .steam i{
+    position:absolute;bottom:-140px;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,255,255,.09),transparent 70%);
+    filter:blur(16px);
+    animation:rise linear infinite;
+  }
+  .steam i:nth-child(1){left:8%;width:180px;height:180px;animation-duration:13s;animation-delay:0s}
+  .steam i:nth-child(2){left:24%;width:120px;height:120px;animation-duration:10s;animation-delay:2.4s}
+  .steam i:nth-child(3){left:42%;width:220px;height:200px;animation-duration:16s;animation-delay:1.2s}
+  .steam i:nth-child(4){left:58%;width:140px;height:140px;animation-duration:11s;animation-delay:4s}
+  .steam i:nth-child(5){left:73%;width:190px;height:170px;animation-duration:14s;animation-delay:.6s}
+  .steam i:nth-child(6){left:88%;width:130px;height:130px;animation-duration:9.5s;animation-delay:3.2s}
+  .steam i:nth-child(7){left:33%;width:160px;height:150px;animation-duration:12.5s;animation-delay:5.5s}
+  @keyframes rise{
+    0%{transform:translateY(0) translateX(0) scale(1);opacity:0}
+    12%{opacity:.8}
+    100%{transform:translateY(-115vh) translateX(40px) scale(1.6);opacity:0}
+  }
+  .hero .kicker{
+    color:var(--amber);letter-spacing:.55em;font-size:.85rem;margin-bottom:26px;
+    text-indent:.55em;
+  }
+  .hero h1{
+    font-size:clamp(2.4rem,7.2vw,4.8rem);
+    letter-spacing:.14em;text-indent:.14em;font-weight:700;
+    text-shadow:0 4px 40px rgba(0,0,0,.5);
+  }
+  .hero .sub{
+    margin-top:26px;color:var(--soft);max-width:34em;font-size:1.02rem;
+  }
+  .hero .seal{
+    display:inline-block;margin-top:34px;
+    background:#a83226;color:#f7ead8;
+    padding:.3em .42em;font-size:1.05rem;border-radius:5px;
+    transform:rotate(6deg);letter-spacing:.15em;
+    font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    box-shadow:0 6px 18px rgba(168,50,38,.4);
+  }
+  .hero .scroll-hint{
+    position:absolute;bottom:30px;left:0;right:0;text-align:center;
+    color:var(--muted);font-size:.85rem;letter-spacing:.3em;
+  }
+  .hero .scroll-hint span{display:inline-block;animation:bob 1.8s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
+
+  /* ---------- 通用版块 ---------- */
+  section{position:relative;max-width:1080px;margin:0 auto;padding:100px 24px}
+  .sec-mark{
+    position:absolute;top:70px;right:-6px;z-index:0;
+    writing-mode:vertical-rl;user-select:none;pointer-events:none;
+    font-size:clamp(6rem,15vw,11.5rem);line-height:1;
+    color:rgba(233,226,211,.05);
+    font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  }
+  .sec-body{position:relative;z-index:1}
+  .sec-label{color:var(--amber);letter-spacing:.4em;font-size:.82rem}
+  section h2{
+    font-size:clamp(1.7rem,4vw,2.5rem);margin:.45em 0 .55em;letter-spacing:.06em;
+  }
+  section h2::after{
+    content:"";display:block;width:52px;height:3px;margin-top:14px;
+    background:linear-gradient(90deg,var(--amber),transparent);border-radius:2px;
+  }
+  .lead{color:var(--muted);max-width:46em}
+  .lead strong{color:var(--soft);font-weight:600}
+
+  /* ---------- 01 缘起 ---------- */
+  .why{margin-top:52px;display:flex;flex-direction:column;gap:26px}
+  .why-item{
+    display:grid;grid-template-columns:96px 1fr;gap:20px;align-items:start;
+    padding:26px 28px;border:1px solid var(--line);border-radius:16px;
+    background:rgba(255,255,255,.025);
+    transition:transform .35s ease,border-color .35s ease;
+  }
+  .why-item:hover{transform:translateY(-3px);border-color:rgba(232,178,106,.45)}
+  .why-num{
+    font-size:2.6rem;line-height:1;color:transparent;
+    -webkit-text-stroke:1px rgba(232,178,106,.75);
+    font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  }
+  .why-item h3{font-size:1.18rem;margin-bottom:.35em;letter-spacing:.08em}
+  .why-item p{color:var(--soft);font-size:.96rem}
+
+  /* ---------- 02 清洁纪年（时间轴） ---------- */
+  .tl{position:relative;margin-top:64px}
+  .tl::before{
+    content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;
+    background:linear-gradient(180deg,transparent,var(--line) 6%,var(--line) 94%,transparent);
+  }
+  .tl-item{
+    display:grid;grid-template-columns:1fr 64px 1fr;margin-bottom:44px;
+  }
+  .tl-dot{
+    grid-column:2;justify-self:center;align-self:start;margin-top:26px;
+    width:13px;height:13px;border-radius:50%;
+    background:var(--ink);border:2px solid var(--amber);
+    box-shadow:0 0 0 5px rgba(232,178,106,.12);
+    position:relative;z-index:2;
+  }
+  .tl-card{
+    background:rgba(255,255,255,.03);border:1px solid var(--line);
+    border-radius:14px;padding:22px 26px;
+    transition:transform .35s ease,border-color .35s ease;
+  }
+  .tl-card:hover{transform:translateY(-3px);border-color:rgba(95,179,179,.5)}
+  .tl-item:nth-child(odd) .tl-card{grid-column:1;text-align:right}
+  .tl-item:nth-child(even) .tl-card{grid-column:3}
+  .tl-era{color:var(--teal);font-size:.78rem;letter-spacing:.18em}
+  .tl-card h3{font-size:1.12rem;margin:.35em 0 .4em;letter-spacing:.04em}
+  .tl-card p{color:var(--soft);font-size:.93rem}
+
+  /* ---------- 03 名汤列国 ---------- */
+  .baths{margin-top:56px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px}
+  .bath-card{
+    border:1px solid var(--line);border-radius:16px;overflow:hidden;
+    background:rgba(255,255,255,.025);
+    transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease;
+  }
+  .bath-card:hover{transform:translateY(-5px);border-color:rgba(232,178,106,.5);box-shadow:0 16px 40px rgba(0,0,0,.35)}
+  .bath-art{
+    height:148px;position:relative;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .bath-art::after{
+    content:"";position:absolute;inset:0;
+    background:radial-gradient(circle at 78% 22%,rgba(255,255,255,.18),transparent 42%);
+  }
+  .bath-art .glyph{
+    font-size:4.6rem;color:rgba(255,255,255,.92);
+    font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    text-shadow:0 4px 22px rgba(0,0,0,.35);position:relative;z-index:1;
+  }
+  .art-spring{background:linear-gradient(150deg,#2b6f77,#173a4d)}
+  .art-chess{background:linear-gradient(150deg,#7a5a2e,#3c2c17)}
+  .art-fuji{background:linear-gradient(150deg,#3f6ea5,#1c2f4d)}
+  .art-steam{background:linear-gradient(150deg,#8a4a3a,#40201c)}
+  .art-smoke{background:linear-gradient(150deg,#57534e,#241f1c)}
+  .art-water{background:linear-gradient(150deg,#2f7d5e,#14352a)}
+  .bath-body{padding:20px 22px 24px}
+  .bath-title{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .bath-title h3{font-size:1.14rem;letter-spacing:.05em}
+  .bath-loc{color:var(--amber);font-size:.78rem;letter-spacing:.12em;white-space:nowrap}
+  .bath-body p{color:var(--soft);font-size:.92rem;margin-top:.55em}
+  .bath-fact{
+    margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);
+    color:var(--muted);font-size:.83rem;
+  }
+  .bath-fact b{color:var(--teal);font-weight:600}
+
+  /* ---------- 04 澡堂奇闻（翻转卡） ---------- */
+  .quirks{margin-top:56px;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px}
+  .flip{
+    perspective:1100px;height:236px;cursor:pointer;
+    background:none;border:none;padding:0;font:inherit;color:inherit;text-align:left;width:100%;
+  }
+  .flip-inner{
+    position:relative;width:100%;height:100%;
+    transition:transform .7s cubic-bezier(.4,.1,.2,1);
+    transform-style:preserve-3d;
+  }
+  .flip.flipped .flip-inner{transform:rotateY(180deg)}
+  .face{
+    position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    border:1px solid var(--line);border-radius:14px;padding:20px 22px;
+    display:flex;flex-direction:column;justify-content:space-between;
+  }
+  .face.front{background:rgba(255,255,255,.03)}
+  .flip:hover .face.front{border-color:rgba(232,178,106,.5)}
+  .face.front .q-no{color:var(--amber);font-size:.78rem;letter-spacing:.25em}
+  .face.front .q-text{font-size:1.02rem;line-height:1.75;font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif}
+  .face.front .q-hint{color:var(--muted);font-size:.75rem;letter-spacing:.2em}
+  .face.back{
+    transform:rotateY(180deg);
+    background:linear-gradient(160deg,rgba(232,178,106,.10),rgba(95,179,179,.06)),var(--panel);
+  }
+  .face.back .a-label{color:var(--teal);font-size:.75rem;letter-spacing:.25em}
+  .face.back .a-text{font-size:.88rem;color:var(--soft);line-height:1.8}
+  .quirks-note{margin-top:26px;color:var(--muted);font-size:.85rem;text-align:center}
+
+  /* ---------- 05 水温对应 ---------- */
+  .temp-wrap{
+    margin-top:56px;display:grid;grid-template-columns:250px 1fr;gap:48px;align-items:center;
+    border:1px solid var(--line);border-radius:22px;padding:44px 44px 40px;
+    background:
+      radial-gradient(600px 300px at 12% 0%,rgba(95,179,179,.08),transparent 60%),
+      rgba(255,255,255,.02);
+  }
+  .tub-zone{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .tub{
+    position:relative;width:200px;height:150px;
+    border:3px solid rgba(233,226,211,.32);border-top-width:5px;
+    border-radius:14px 14px 34px 34px;overflow:hidden;
+    background:rgba(0,0,0,.25);
+  }
+  .tub-water{
+    position:absolute;left:0;right:0;bottom:0;height:58%;
+    background:var(--tc);opacity:.88;
+    transition:height .25s ease,background .25s ease;
+  }
+  .tub-water::before{
+    content:"";position:absolute;left:-62%;top:-24px;width:224%;height:44px;
+    border-radius:42%;background:var(--tc);opacity:.9;
+    animation:tubwave 7s linear infinite;
+  }
+  @keyframes tubwave{to{transform:rotate(360deg)}}
+  .tub-caption{color:var(--muted);font-size:.78rem;text-align:center;line-height:1.7}
+  .temp-display{display:flex;align-items:baseline;gap:8px}
+  #tempNum{
+    font-size:clamp(3.2rem,8vw,4.6rem);font-weight:700;line-height:1;
+    color:var(--tc);font-variant-numeric:tabular-nums;
+    font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    transition:color .25s ease;
+  }
+  .temp-display .unit{color:var(--muted);font-size:1.2rem}
+  #tempZone{color:var(--amber);letter-spacing:.22em;margin:10px 0 8px;font-size:.95rem}
+  #tempNote{color:var(--soft);font-size:.93rem;min-height:5.6em;max-width:38em}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:6px;outline:none;
+    margin-top:22px;cursor:pointer;
+    background:linear-gradient(90deg,#57b0ff,#3fd0d4,#6fe3a1,#ffd166,#ff9f43,#ff6b4a,#ff3b30,#c9184a);
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:24px;height:24px;border-radius:50%;
+    background:#f7f1e3;border:3px solid var(--ink);
+    box-shadow:0 0 0 2px rgba(247,241,227,.6),0 4px 14px rgba(0,0,0,.5);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:20px;height:20px;border-radius:50%;
+    background:#f7f1e3;border:3px solid var(--ink);
+    box-shadow:0 0 0 2px rgba(247,241,227,.6),0 4px 14px rgba(0,0,0,.5);
+  }
+  .temp-scale{
+    display:flex;justify-content:space-between;color:var(--muted);
+    font-size:.75rem;margin-top:10px;letter-spacing:.08em;
+  }
+
+  /* ---------- 06 尾声 ---------- */
+  .finale{padding-bottom:130px}
+  .finale .big-quote{
+    font-size:clamp(1.25rem,3vw,1.7rem);line-height:2.1;max-width:30em;
+    font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    letter-spacing:.04em;
+  }
+  .finale .small{margin-top:34px;color:var(--muted);font-size:.92rem;max-width:34em}
+  .finale .rule{width:52px;height:3px;background:linear-gradient(90deg,var(--teal),transparent);border-radius:2px;margin-top:40px}
+
+  footer{
+    border-top:1px solid var(--line);
+    padding:34px 24px 46px;text-align:center;color:var(--muted);font-size:.8rem;line-height:2.1;
+  }
+  footer b{color:var(--soft);font-weight:600}
+
+  /* ---------- 浮现动画 ---------- */
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .75s ease,transform .75s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width:820px){
+    .tl::before{left:11px}
+    .tl-item{grid-template-columns:34px 1fr;margin-bottom:34px}
+    .tl-dot{grid-column:1;justify-self:start;margin-left:5px}
+    .tl-item:nth-child(odd) .tl-card,.tl-item:nth-child(even) .tl-card{grid-column:2;text-align:left}
+    .temp-wrap{grid-template-columns:1fr;padding:34px 26px;gap:30px}
+    #tempNote{min-height:0}
+    .sec-mark{font-size:5.4rem;top:40px}
+    .why-item{grid-template-columns:64px 1fr;padding:20px}
+    .why-num{font-size:2rem}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .reveal{opacity:1;transform:none}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<!-- 开场暖帘 -->
+<div class="noren" id="noren" aria-label="掀开门帘进入">
+  <div class="panel left"></div>
+  <div class="panel right"></div>
+  <div class="noren-mark">湯</div>
+  <div class="noren-hint">轻 触 掀 帘</div>
+</div>
+<noscript><style>.noren{display:none}</style></noscript>
+
+<!-- ============ 首屏 ============ -->
+<header class="hero">
+  <div class="steam" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="kicker">网页工厂 · KT 工位</div>
+  <h1>澡堂是社会的缩影</h1>
+  <p class="sub">一部关于水、身体与共同体的沐浴文化史——从印度河的大浴池，到你家三十八度的淋浴。</p>
+  <div><span class="seal">入 汤</span></div>
+  <div class="scroll-hint"><span>下 潜 ↓</span></div>
+</header>
+
+<main>
+
+<!-- ============ 01 缘起 ============ -->
+<section id="origin">
+  <div class="sec-mark" aria-hidden="true">源</div>
+  <div class="sec-body">
+    <div class="sec-label reveal">壹 · 缘起</div>
+    <h2 class="reveal">洗澡，从来不是本能</h2>
+    <p class="lead reveal">动物几乎不洗澡。对哺乳动物而言，水更多用来解渴，而不是净身。<strong>「干净」是一套学来的、昂贵的、且不断被重新定义的习惯</strong>——它同时关乎卫生、仪式与人心。人类对洗澡的执着，要等到水被专门搬运、加热、储存之后，才真正开始。</p>
+    <div class="why">
+      <div class="why-item reveal">
+        <div class="why-num">一</div>
+        <div>
+          <h3>洁净：一种被重新发明的概念</h3>
+          <p>近代早期欧洲医学警告：洗澡会张开毛孔，让疫气入体。同一具身体，几百年间在「脏得安全」与「干净致病」之间来回改判。所谓清洁，从来不只是泥土的问题，而是时代对身体的想象。</p>
+        </div>
+      </div>
+      <div class="why-item reveal">
+        <div class="why-num">二</div>
+        <div>
+          <h3>仪式：先洗灵魂，再洗身体</h3>
+          <p>沐浴的最早用户很可能是神与祭司：沐浴焚香以事神明，临盆、守丧、受戒之前都要净水。印度的大壶节至今仍是全球最大的人类集会之一——信徒们相信，恒河的一浴能洗去业障。水，始终是连接人与超越之物的中介。</p>
+        </div>
+      </div>
+      <div class="why-item reveal">
+        <div class="why-num">三</div>
+        <div>
+          <h3>社交：赤诚相见的地方</h3>
+          <p>当洗澡从私事变成公共事业，澡堂就成了城市的心脏：罗马浴场里谈生意，汴京的香水行里听新闻，江户的钱汤里交换八卦，芬兰的桑拿房里做决断。脱去衣服的地方，谎言也最难生存——这就是标题的由来：<strong>澡堂是社会的缩影</strong>。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 清洁纪年 ============ -->
+<section id="flow">
+  <div class="sec-mark" aria-hidden="true">流</div>
+  <div class="sec-body">
+    <div class="sec-label reveal">贰 · 纪年</div>
+    <h2 class="reveal">清洁纪年：一池水的四千年漂流</h2>
+    <p class="lead reveal">把时间轴当作一条水道，顺流而下。每一站，人类都在重新学习如何与水相处。</p>
+
+    <div class="tl">
+      <div class="tl-item reveal">
+        <div class="tl-card">
+          <div class="tl-era">约公元前 2500 年 · 印度河文明</div>
+          <h3>摩亨佐达罗大浴池</h3>
+          <p>砖砌池体以沥青防渗，两侧设台阶入水。考古学家推测它并非用于去污，而是仪式性的净化——人类已知最古老的「公共浴场」，诞生之初服务的可能首先是灵魂。</p>
+        </div>
+        <div class="tl-dot"></div>
+      </div>
+
+      <div class="tl-item reveal">
+        <div class="tl-card">
+          <div class="tl-era">先秦 · 中国</div>
+          <h3>沐发浴身，各司其职</h3>
+          <p>《说文解字》：「沐，濯发也；浴，洒身也。」古人分得很细：洗头发叫沐，洗身体才叫浴。斋戒祭祀之前须沐浴熏身——洗澡从一开始，就是件庄重事。</p>
+        </div>
+        <div class="tl-dot"></div>
+      </div>
+
+      <div class="tl-item reveal">
+        <div class="tl-card">
+          <div class="tl-era">公元前 6 世纪 · 希腊</div>
+          <h3>竞技场的油与刮身板</h3>
+          <p>希腊运动员浑身涂满橄榄油，再用一种叫「刮身板」（strigil）的弧形金属刮板，刮去汗水、灰尘与角质。体育馆同时是洗浴场、运动场，也是哲学课与政客的会所。</p>
+        </div>
+        <div class="tl-dot"></div>
+      </div>
+
+      <div class="tl-item reveal">
+        <div class="tl-card">
+          <div class="tl-era">公元前 1 世纪 — 公元 2 世纪 · 罗马</div>
+          <h3>公共浴场：城中之城</h3>
+          <p>罗马把洗澡做成了超级工程：卡拉卡拉浴场（公元 212 年开工、216 年落成）一次可容纳数千沐浴者，地暖系统从地板下烘暖大厅。图书馆、健身房、花园一应俱全——去浴场，等于过半天城市生活。</p>
+        </div>
+        <div class="tl-dot"></div>
+      </div>
+
+      <div class="tl-item reveal">
+        <div class="tl-card">
+          <div class="tl-era">8 — 13 世纪 · 伊斯兰世界</div>
+          <h3>哈曼浴的接棒</h3>
+          <p>西罗马崩塌后浴场衰败，伊斯兰世界的哈曼（hammam）接过了罗马的衣钵，并加入大理石、冷热厅与星形天窗。从科尔多瓦到伊斯坦布尔，哈曼成为地中海东岸的社交中枢，后来演化出土耳其浴。</p>
+        </div>
+        <div class="tl-dot"></div>
+      </div>
+
+      <div class="tl-item reveal">
+        <div class="tl-card">
+          <div class="tl-era">汉 · 唐 · 中国</div>
+          <h3>五日休与旬假</h3>
+          <p>汉代官员「五日休」：每五天歇一天，沐浴、浣衣、省亲；唐代升级为「旬假」，一月三休。在唐人眼里，洗澡与放假同等要紧——都是对肉身的款待。</p>
+        </div>
+        <div class="tl-dot"></div>
+      </div>
+
+      <div class="tl-item reveal">
+        <div class="tl-card">
+          <div class="tl-era">北宋 · 中国</div>
+          <h3>澡堂的商业化巅峰：香水行</h3>
+          <p>宋代的商业浴室叫「香水行」——《都城纪胜》：「浴堂谓之香水行」；店门口必挂一把水壶作招牌（《能改斋漫录》）。来华的日本僧人成寻留下了汴梁的洗浴流水账：每浴数十钱。澡堂是市井的信息集散地，热气里飘的全是新闻。</p>
+        </div>
+        <div class="tl-dot"></div>
+      </div>
+
+      <div class="tl-item reveal">
+        <div class="tl-card">
+          <div class="tl-era">江户 · 日本</div>
+          <h3>钱汤与裸之交情</h3>
+          <p>日本的「汤屋」可上溯到佛教的施浴「汤浴」，江户时代发展为平民钱汤。规矩是先坐在矮凳上把自己洗净，再入浴缸浸泡。日本人把这种共浴称为「裸の付き合い」——赤诚相见，不分等级。</p>
+        </div>
+        <div class="tl-dot"></div>
+      </div>
+
+      <div class="tl-item reveal">
+        <div class="tl-card">
+          <div class="tl-era">16 — 18 世纪 · 欧洲</div>
+          <h3>从恐水到排队下海</h3>
+          <p>近代早期欧洲医学警告洗澡「打开毛孔、引入疫气」，全身浸泡长期被视为危险。直到 18 世纪中叶，医生理查德·罗素宣扬海水浴的疗效，英国海滨度假地随之兴起；「洁净近乎虔诚」的观念渐渐占了上风。</p>
+        </div>
+        <div class="tl-dot"></div>
+      </div>
+
+      <div class="tl-item reveal">
+        <div class="tl-card">
+          <div class="tl-era">19 世纪 · 工业城市</div>
+          <h3>公共浴池与铸铁浴缸</h3>
+          <p>英国通过浴室立法（1846 年《浴室与洗衣所法》），工业城市里公共浴池林立；铸铁浴缸经流水线进入中产家庭，城市管网把热水送进卫生间。「洗澡」从此由公共事件变成家庭日常。</p>
+        </div>
+        <div class="tl-dot"></div>
+      </div>
+
+      <div class="tl-item reveal">
+        <div class="tl-card">
+          <div class="tl-era">20 世纪 50 年代 — 今</div>
+          <h3>淋浴，与最后的私域</h3>
+          <p>淋浴成为全球标配，浴室成了现代人最后能独处的房间——一部手机、一本书，或者只是发呆。澡堂转型为水疗与「慢生活」的体验场。水，始终是最诚实的陪伴者。</p>
+        </div>
+        <div class="tl-dot"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 名汤列国 ============ -->
+<section id="baths">
+  <div class="sec-mark" aria-hidden="true">湯</div>
+  <div class="sec-body">
+    <div class="sec-label reveal">叁 · 名汤</div>
+    <h2 class="reveal">名汤列国：六扇热气腾腾的门</h2>
+    <p class="lead reveal">好的澡堂各自养出一方性格。挑六扇门，掀开看看。</p>
+
+    <div class="baths">
+      <div class="bath-card reveal">
+        <div class="bath-art art-spring"><span class="glyph">泉</span></div>
+        <div class="bath-body">
+          <div class="bath-title"><h3>罗马浴场</h3><span class="bath-loc">英格兰 · 巴斯</span></div>
+          <p>天然温泉水常年蒸腾，约 46℃，由罗马人的引水与地暖工程托起两千年。绿色池水上飘着雾气，石壁刻着公元 1 世纪的拉丁铭文。</p>
+          <div class="bath-fact"><b>冷知识：</b>泉水昼夜不停地涌出，巴斯城就是围着这口泉长出来的。</div>
+        </div>
+      </div>
+
+      <div class="bath-card reveal">
+        <div class="bath-art art-chess"><span class="glyph">棋</span></div>
+        <div class="bath-body">
+          <div class="bath-title"><h3>塞切尼温泉浴场</h3><span class="bath-loc">匈牙利 · 布达佩斯</span></div>
+          <p>1881 年启用的新巴洛克宫殿，室外温泉池里常年飘着热气。冬日里，大爷们泡在烫水中下国际象棋，棋盘就架在池边石台上。</p>
+          <div class="bath-fact"><b>冷知识：</b>布达佩斯全市有上百口温泉井，整座城市就坐在一块热水毯上。</div>
+        </div>
+      </div>
+
+      <div class="bath-card reveal">
+        <div class="bath-art art-fuji"><span class="glyph">富</span></div>
+        <div class="bath-body">
+          <div class="bath-title"><h3>钱汤</h3><span class="bath-loc">日本 · 街头巷尾</span></div>
+          <p>暖帘一挑，「汤」字灯笼一亮：壁画上是富士山与锦鲤，木桶、矮凳、洗漱台一字排开。先洗净再浸泡，是铁打的规矩。</p>
+          <div class="bath-fact"><b>冷知识：</b>许多钱汤的富士山壁画是昭和时代的「钱汤画」，画师按平米计价。</div>
+        </div>
+      </div>
+
+      <div class="bath-card reveal">
+        <div class="bath-art art-steam"><span class="glyph">汗</span></div>
+        <div class="bath-body">
+          <div class="bath-title"><h3>哈曼浴</h3><span class="bath-loc">土耳其 · 摩洛哥</span></div>
+          <p>大理石热厅里，先用黑橄榄皂蒸透全身，再用一种叫 kessa 的磨砂手套搓下泥垢——据搓澡师傅说，搓完的人能轻二两。一套流程下来，皮肤会呼吸。</p>
+          <div class="bath-fact"><b>冷知识：</b>哈曼的「去污」是社交活动：婚礼前夜，全族一起进浴场。</div>
+        </div>
+      </div>
+
+      <div class="bath-card reveal">
+        <div class="bath-art art-smoke"><span class="glyph">烟</span></div>
+        <div class="bath-body">
+          <div class="bath-title"><h3>萨温浴</h3><span class="bath-loc">芬兰 · 湖畔木屋</span></div>
+          <p>八十到九十度的干热，往滚烫的石头上浇一勺水，蒸汽「嘶」地升起——芬兰语叫 löyly，是桑拿的灵魂。蒸完跳进湖里，或滚进雪地，冰火两重天。</p>
+          <div class="bath-fact"><b>冷知识：</b>芬兰约五百多万人，桑拿房却有三百多万间——差不多两人一间。</div>
+        </div>
+      </div>
+
+      <div class="bath-card reveal">
+        <div class="bath-art art-water"><span class="glyph">水</span></div>
+        <div class="bath-body">
+          <div class="bath-title"><h3>扬州水浴</h3><span class="bath-loc">中国 · 扬州</span></div>
+          <p>「早上皮包水」：先去澡堂泡、擦、修、踩，师傅十八般手艺伺候完毕，再移步茶馆慢悠悠过早茶。水与茶，是扬州闲适生活的一对双胞胎。</p>
+          <div class="bath-fact"><b>冷知识：</b>扬州澡堂的修脚术与搓背功，如今仍被当作城市手艺口口相传。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 04 澡堂奇闻 ============ -->
+<section id="quirks">
+  <div class="sec-mark" aria-hidden="true">奇</div>
+  <div class="sec-body">
+    <div class="sec-label reveal">肆 · 奇闻</div>
+    <h2 class="reveal">澡堂奇闻八则</h2>
+    <p class="lead reveal">正史之外，水边总发生些旁逸斜出的故事。点卡片，翻面看答案。</p>
+
+    <div class="quirks">
+      <button class="flip reveal" type="button" aria-label="翻转查看第一条奇闻答案">
+        <div class="flip-inner">
+          <div class="face front">
+            <div class="q-no">奇闻 · 一</div>
+            <div class="q-text">「太阳王」在位七十二年，他有多爱干净？</div>
+            <div class="q-hint">点 我 翻 面 →</div>
+          </div>
+          <div class="face back">
+            <div class="a-label">答 案</div>
+            <div class="a-text">路易十四极少全身入浴，靠的是香粉、香水与没完没了换洗的亚麻床单撑着体面，连手套都要熏香。他不爱水，但爱「干净的味道」——凡尔赛的空气因此常年紧绷。</div>
+          </div>
+        </div>
+      </button>
+
+      <button class="flip reveal" type="button" aria-label="翻转查看第二条奇闻答案">
+        <div class="flip-inner">
+          <div class="face front">
+            <div class="q-no">奇闻 · 二</div>
+            <div class="q-text">贝多芬最爱的「水疗」方式是什么？</div>
+            <div class="q-hint">点 我 翻 面 →</div>
+          </div>
+          <div class="face back">
+            <div class="a-label">答 案</div>
+            <div class="a-text">浇冷水。作曲写到激动处，他会把一盆盆冷水当着头倒下去降温提神；楼下的邻居常常跟着遭殃，乐谱被滴得到处都是。激情有时候需要一点水力学。</div>
+          </div>
+        </div>
+      </button>
+
+      <button class="flip reveal" type="button" aria-label="翻转查看第三条奇闻答案">
+        <div class="flip-inner">
+          <div class="face front">
+            <div class="q-no">奇闻 · 三</div>
+            <div class="q-text">世界上第一台淋浴，是怎么被想出来的？</div>
+            <div class="q-hint">点 我 翻 面 →</div>
+          </div>
+          <div class="face back">
+            <div class="a-label">答 案</div>
+            <div class="a-text">1767 年，英国人威廉·费瑟姆为「花洒」申请了专利。传说他在乡间散步时被一场大雨淋了个透，灵机一动：为什么不让雨自己落下来？半个世纪后，水管工开始把它装进人家。</div>
+          </div>
+        </div>
+      </button>
+
+      <button class="flip reveal" type="button" aria-label="翻转查看第四条奇闻答案">
+        <div class="flip-inner">
+          <div class="face front">
+            <div class="q-no">奇闻 · 四</div>
+            <div class="q-text">近代早期的欧洲人，为什么怕洗澡？</div>
+            <div class="q-hint">点 我 翻 面 →</div>
+          </div>
+          <div class="face back">
+            <div class="a-label">答 案</div>
+            <div class="a-text">当时的医学相信洗澡会「打开毛孔」，让瘴气与病气趁虚而入；教会内部对肉体之乐也争论不休。于是「擦」代替了「泡」，香水代替了水。直到 18、19 世纪，卫生理论才翻案。</div>
+          </div>
+        </div>
+      </button>
+
+      <button class="flip reveal" type="button" aria-label="翻转查看第五条奇闻答案">
+        <div class="flip-inner">
+          <div class="face front">
+            <div class="q-no">奇闻 · 五</div>
+            <div class="q-text">历史上最「贵」的一批水，用在了哪里？</div>
+            <div class="q-hint">点 我 翻 面 →</div>
+          </div>
+          <div class="face back">
+            <div class="a-label">答 案</div>
+            <div class="a-text">传闻克利奥帕特拉以驴奶沐浴养颜——史料存疑，但「以奶养肤」的幻想人类持续了两千年。古希腊人则更实际：橄榄油擦身、刮身板收工，便宜、有效、还防晒。</div>
+          </div>
+        </div>
+      </button>
+
+      <button class="flip reveal" type="button" aria-label="翻转查看第六条奇闻答案">
+        <div class="flip-inner">
+          <div class="face front">
+            <div class="q-no">奇闻 · 六</div>
+            <div class="q-text">温泉里除了人，还有谁在「服务」？</div>
+            <div class="q-hint">点 我 翻 面 →</div>
+          </div>
+          <div class="face back">
+            <div class="a-label">答 案</div>
+            <div class="a-text">「鱼医生」——淡红墨头鱼（Garra rufa）。它们在水里啄食死皮，这种「鱼疗」在 20 世纪末风靡全球温泉。被鱼围观洗澡，也算一种待遇。</div>
+          </div>
+        </div>
+      </button>
+
+      <button class="flip reveal" type="button" aria-label="翻转查看第七条奇闻答案">
+        <div class="flip-inner">
+          <div class="face front">
+            <div class="q-no">奇闻 · 七</div>
+            <div class="q-text">维多利亚时代的海滨淑女，怎么换泳装？</div>
+            <div class="q-hint">点 我 翻 面 →</div>
+          </div>
+          <div class="face back">
+            <div class="a-label">答 案</div>
+            <div class="a-text">躲进木头的「洗澡机」里——一种带轮子的小木屋，由车夫推进海里，淑女在木屋里更衣下水。连羞怯都被机构化了，这是 18—19 世纪英国海岸线的奇观。</div>
+          </div>
+        </div>
+      </button>
+
+      <button class="flip reveal" type="button" aria-label="翻转查看第八条奇闻答案">
+        <div class="flip-inner">
+          <div class="face front">
+            <div class="q-no">奇闻 · 八</div>
+            <div class="q-text">澡堂子对世界历史最大的贡献，可能是什么？</div>
+            <div class="q-hint">点 我 翻 面 →</div>
+          </div>
+          <div class="face back">
+            <div class="a-label">答 案</div>
+            <div class="a-text">副产品：城市基建。罗马浴场的地暖、公共浴室的管网、近代公寓的热水系统，都是被洗澡的需求倒逼出来的。想让人洗澡，先要给城市修血管。</div>
+          </div>
+        </div>
+      </button>
+    </div>
+    <p class="quirks-note reveal">※ 奇闻依史实轶事整理，传闻处已注明「传闻」「传说」。</p>
+  </div>
+</section>
+
+<!-- ============ 05 水温对应 ============ -->
+<section id="temp">
+  <div class="sec-mark" aria-hidden="true">温</div>
+  <div class="sec-body">
+    <div class="sec-label reveal">伍 · 水温</div>
+    <h2 class="reveal">水温对应表：每一度，都有自己的活法</h2>
+    <p class="lead reveal">拖动滑块，给这一页调个水温。从冬泳的冰窟到沸点，水不会变，变的是泡在水里的人。</p>
+
+    <div class="temp-wrap reveal">
+      <div class="tub-zone">
+        <div class="tub" aria-hidden="true">
+          <div class="tub-water" id="tubWater"></div>
+        </div>
+        <div class="tub-caption">受热的水会微微膨胀——<br>看，水位真的升高了一点。</div>
+      </div>
+      <div>
+        <div class="temp-display">
+          <span id="tempNum">38</span><span class="unit">℃</span>
+        </div>
+        <div id="tempZone">温浴 · 黄金区</div>
+        <p id="tempNote"></p>
+        <input type="range" id="tempSlider" min="5" max="100" step="1" value="38" aria-label="调节水温（5 到 100 摄氏度）">
+        <div class="temp-scale"><span>5℃ 冰窟</span><span>38℃ 入浴</span><span>100℃ 沸腾</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 06 尾声 ============ -->
+<section id="finale" class="finale">
+  <div class="sec-mark" aria-hidden="true">归</div>
+  <div class="sec-body">
+    <div class="sec-label reveal">陆 · 尾声</div>
+    <h2 class="reveal">水始终在那里</h2>
+    <p class="big-quote reveal">从摩亨佐达罗的仪式之池，到你家中 38℃ 的花洒，人类洗去的从来不只是泥垢——还有角色、疲惫与一天的尘埃。澡堂从公共的必需变成了私人的选择，可每当热水浇在肩上，我们仍会想起那个最古老的感受：<br>水，接住了一个人。</p>
+    <p class="small reveal">本页无外部依赖，自给自足，如同一个配好了热水的水箱。建议阅读姿势：泡一缸热水，或洗一次舒服的澡。</p>
+    <div class="rule reveal"></div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <b>KT 工位 · 网页工厂</b> ｜ 2026 年 12 月 28 日<br>
+  沐浴建议：水温 38–40℃，时长 15–20 分钟；浴室门，记得别反锁。<br>
+  主题登记：TOPICS.md · [KT] 澡堂是社会的缩影：人类沐浴文化史
+</footer>
+
+<script>
+(function(){
+  /* ---- 暖帘 ---- */
+  var noren=document.getElementById('noren');
+  function openNoren(){noren.classList.add('open');}
+  noren.addEventListener('click',openNoren);
+  setTimeout(openNoren,1900);
+
+  /* ---- 顶部水位进度条 ---- */
+  var prog=document.getElementById('progress');
+  function onScroll(){
+    var h=document.documentElement;
+    var max=h.scrollHeight-h.clientHeight;
+    prog.style.width=(max>0?(h.scrollTop/max)*100:0)+'%';
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});
+  onScroll();
+
+  /* ---- 浮现动画 ---- */
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}
+    });
+  },{threshold:.12});
+  document.querySelectorAll('.reveal').forEach(function(el){io.observe(el);});
+
+  /* ---- 翻转卡 ---- */
+  document.querySelectorAll('.flip').forEach(function(btn){
+    btn.addEventListener('click',function(){btn.classList.toggle('flipped');});
+  });
+
+  /* ---- 水温滑块 ---- */
+  var STOPS=[
+    [5,  87,176,255],
+    [18, 63,208,212],
+    [28,111,227,161],
+    [34,255,209,102],
+    [38,255,159, 67],
+    [42,255,107, 74],
+    [60,255, 59, 48],
+    [100,201,24, 74]
+  ];
+  var ZONES=[
+    [5,  9,'冰窟 · 冬泳','第一口呼吸会冻结，随后内啡肽接管全场。北欧的「冰洞俱乐部」把冬泳当成信仰——冷水是最诚实的闹钟。'],
+    [10,17,'凉水 · 公开水域','春汛的溪流、秋天的海。英国人全年海里见，说冷水能把人的精神「训」出来；敢下水的人，彼此点头致意。'],
+    [18,25,'凉水 · 山涧','「清风徐来」的微凉界限。希腊人偏爱用凉水冲身——身体先醒过来，再谈温度。'],
+    [26,32,'温水 · 适应区','从凉到热的过渡带。老人与孩子先入温水，让心脏慢慢适应——洗澡这件事，也要循序渐进。'],
+    [33,36,'体温 · 最无感的水温','接近 37℃ 体温，皮肤几乎察觉不到差别。这是「入水而知」的水温，最适合学游泳的人把自己交给水。'],
+    [37,39,'温浴 · 黄金区','洗澡的黄金标准：38–40℃，15–20 分钟。不烫不久，出浴时微汗，身心都松快——人类与热水达成的最佳协议。'],
+    [40,42,'热浴 · 社交温度','家里浴缸与钱汤的常见温度。微烫，适合聊天解乏；只提醒一句：泡久了会头晕，起身要慢。'],
+    [43,47,'温泉极限 · 耐受边缘','45℃ 以上皮肤开始刺痛。温泉之所以能泡，多半靠兑凉水——最舒服的温泉，永远是妥协的产物。'],
+    [48,59,'烫得无法入浴 · 但例外存在','这个水温已无法置身其中，但桑拿石头上浇的水是例外——蒸汽「嘶」地升起，是芬兰语里的 löyly，浴之魂。'],
+    [60,69,'60℃ · 水管的安全线','热水器通常设定在 60℃：这是军团菌失去活性的温度。看不见的水，比感受得到的水更重要。'],
+    [70,79,'温泉蛋区','70℃ 的温泉里泡上十几分钟，一颗温泉蛋就成型了——蛋白初凝、蛋黄仍流。日本温泉街的街头巷尾，到处是卖温泉蛋的摊子。'],
+    [80,99,'桑拿领域 · 干热而非水','桑拿房 80–90℃，但湿度极低，身体才扛得住。热空气沐浴的秘诀：干燥，而不是滚烫。'],
+    [100,100,'沸点 · 暂停服务','100℃：水的沸点。本页不提供此项服务——请调低温度，重新入水。']
+  ];
+  function colorAt(t){
+    for(var i=0;i<STOPS.length-1;i++){
+      var a=STOPS[i],b=STOPS[i+1];
+      if(t>=a[0]&&t<=b[0]){
+        var k=(t-a[0])/(b[0]-a[0]);
+        var r=Math.round(a[1]+(b[1]-a[1])*k);
+        var g=Math.round(a[2]+(b[2]-a[2])*k);
+        var bl=Math.round(a[3]+(b[3]-a[3])*k);
+        return 'rgb('+r+','+g+','+bl+')';
+      }
+    }
+    return 'rgb(201,24,74)';
+  }
+  function zoneAt(t){
+    for(var i=0;i<ZONES.length;i++){
+      if(t>=ZONES[i][0]&&t<=ZONES[i][1])return ZONES[i];
+    }
+    return ZONES[ZONES.length-1];
+  }
+  var slider=document.getElementById('tempSlider');
+  var numEl=document.getElementById('tempNum');
+  var zoneEl=document.getElementById('tempZone');
+  var noteEl=document.getElementById('tempNote');
+  var waterEl=document.getElementById('tubWater');
+  function updateTemp(){
+    var t=parseInt(slider.value,10);
+    var z=zoneAt(t);
+    numEl.textContent=t;
+    zoneEl.textContent=z[2];
+    noteEl.textContent=z[3];
+    document.documentElement.style.setProperty('--tc',colorAt(t));
+    waterEl.style.height=(54+(t-5)/95*10)+'%';
+  }
+  slider.addEventListener('input',updateTemp);
+  updateTemp();
+})();
+</script>
+</body>
+</html>

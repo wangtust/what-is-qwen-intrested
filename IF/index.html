@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="镜前七千年：从一块磨光的黑曜石，到你口袋里那块会发光的黑玻璃。一个关于镜子的交互页面。">
+<title>镜前七千年：从黑曜石到口袋里的黑镜</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='30' y='8' width='40' height='84' rx='20' fill='%23c8a45c'/%3E%3Crect x='38' y='16' width='24' height='68' rx='12' fill='%230c0f16'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#0c0f16;
+    --ink2:#12161f;
+    --panel:#151a24;
+    --paper:#e9e6df;
+    --muted:#98a0ae;
+    --silver:#c9ced8;
+    --gold:#c8a45c;
+    --gold-soft:rgba(200,164,92,.35);
+    --line:rgba(201,206,216,.14);
+    --ok:#7fb98a;
+    --bad:#c96f6f;
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,sans-serif;
+    --mono:"SF Mono","Cascadia Code",Consolas,"Courier New",monospace;
+  }
+  body.bm{
+    --ink:#000104;
+    --ink2:#030509;
+    --panel:#070a12;
+    --paper:#e8edf6;
+    --muted:#8b96ab;
+    --silver:#dde4f0;
+    --gold:#8fb3e8;
+    --gold-soft:rgba(143,179,232,.35);
+    --line:rgba(221,228,240,.12);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--ink);
+    color:var(--paper);
+    font-family:var(--sans);
+    line-height:1.7;
+    overflow-x:hidden;
+    transition:background .5s ease,color .5s ease;
+  }
+  ::selection{background:var(--gold);color:#10131a}
+  a{color:var(--gold)}
+
+  /* ---------- 顶部进度条 & 导航 ---------- */
+  #progress{position:fixed;top:0;left:0;height:2px;width:0;z-index:60;
+    background:linear-gradient(90deg,var(--gold),var(--silver));transition:width .1s linear}
+  header{position:fixed;top:0;left:0;right:0;z-index:50;
+    background:color-mix(in srgb,var(--ink) 72%,transparent);
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line)}
+  @supports not (background:color-mix(in srgb,red,blue)){
+    header{background:rgba(12,15,22,.78)}
+  }
+  .nav{max-width:1060px;margin:0 auto;display:flex;align-items:center;gap:20px;padding:11px 24px}
+  .brand{font-family:var(--serif);letter-spacing:.22em;color:var(--paper);text-decoration:none;font-size:.95rem;white-space:nowrap}
+  .brand b{color:var(--gold);font-weight:600}
+  .nav .links{margin-left:auto;display:none;gap:20px}
+  .nav .links a{color:var(--muted);text-decoration:none;font-size:.85rem;letter-spacing:.18em;transition:color .25s}
+  .nav .links a:hover{color:var(--gold)}
+  @media(min-width:760px){.nav .links{display:flex}}
+  #bmToggle{margin-left:auto;display:flex;align-items:center;gap:8px;cursor:pointer;
+    background:transparent;border:1px solid var(--line);border-radius:999px;
+    color:var(--muted);font-size:.78rem;letter-spacing:.12em;padding:6px 14px;font-family:var(--sans);
+    transition:border-color .3s,color .3s}
+  @media(min-width:760px){#bmToggle{margin-left:8px}}
+  #bmToggle:hover{border-color:var(--gold-soft);color:var(--paper)}
+  #bmToggle .st{display:inline-block;min-width:1.6em;text-align:center;border-radius:999px;
+    background:var(--line);color:var(--paper);padding:1px 6px;font-size:.72rem}
+  #bmToggle[aria-pressed="true"] .st{background:var(--gold);color:#0a0d13}
+
+  /* ---------- 英雄区：磨砂镜面 ---------- */
+  .stage{position:relative;height:100vh;height:100svh;min-height:640px;overflow:hidden;
+    background:radial-gradient(130% 90% at 50% 0%,var(--ink2) 0%,var(--ink) 62%)}
+  .sky{position:absolute;left:0;right:0;top:0;height:50%;
+    display:flex;align-items:center;justify-content:center}
+  .hero-content{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:0 24px}
+  .overline{font-size:.8rem;letter-spacing:.6em;color:var(--muted);margin-bottom:22px;text-indent:.6em}
+  .hero-content h1{font-family:var(--serif);font-weight:600;letter-spacing:.14em;text-indent:.14em;
+    font-size:clamp(2.6rem,8vw,5.6rem);line-height:1.25;
+    text-shadow:0 0 42px rgba(200,164,92,.18)}
+  .hero-content .sub{margin-top:26px;max-width:36em;color:var(--silver);
+    font-size:clamp(.88rem,1.6vw,1.02rem);line-height:2.1}
+  .hint{margin-top:34px;display:inline-flex;align-items:center;gap:10px;
+    font-size:.8rem;color:var(--muted);letter-spacing:.1em;
+    border:1px solid var(--line);border-radius:999px;padding:8px 18px;
+    background:rgba(255,255,255,.03);transition:opacity .8s ease}
+  .hint .dot{width:7px;height:7px;border-radius:50%;background:var(--gold);
+    animation:pulse 1.8s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.25)}}
+  .hint.gone{opacity:0}
+
+  .glass{position:absolute;left:0;right:0;top:50%;bottom:0;overflow:hidden;cursor:crosshair}
+  .refl{position:absolute;inset:0;transform:scaleY(-1);pointer-events:none;
+    display:flex;align-items:center;justify-content:center}
+  .refl.blur{filter:blur(9px) brightness(.72);opacity:.5}
+  .refl.sharp{
+    -webkit-mask-image:radial-gradient(circle 150px at var(--mx,50%) var(--my,300%),#000 0%,#000 42%,transparent 72%);
+    mask-image:radial-gradient(circle 150px at var(--mx,50%) var(--my,300%),#000 0%,#000 42%,transparent 72%);
+  }
+  .mist{position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(233,230,223,.05),rgba(233,230,223,.15))}
+  .mist::before{content:"";position:absolute;inset:0;opacity:.5;mix-blend-mode:soft-light;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E")}
+  .glass::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;pointer-events:none;
+    background:linear-gradient(180deg,transparent,var(--ink))}
+  #sheen{position:absolute;width:260px;height:260px;margin:-130px 0 0 -130px;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,255,255,.15),rgba(255,255,255,0) 62%);
+    pointer-events:none;opacity:0;transition:opacity .5s ease}
+  .mirror-line{position:absolute;top:50%;left:0;right:0;height:1px;z-index:5;pointer-events:none;
+    background:linear-gradient(90deg,transparent,var(--gold-soft) 18%,rgba(255,255,255,.55) 50%,var(--gold-soft) 82%,transparent);
+    box-shadow:0 0 18px rgba(255,255,255,.18)}
+  .scroll-cue{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);z-index:6;
+    color:var(--muted);font-size:.72rem;letter-spacing:.4em;text-indent:.4em;text-decoration:none;
+    opacity:.75;transition:opacity .3s}
+  .scroll-cue:hover{opacity:1;color:var(--gold)}
+
+  /* ---------- 通用版式 ---------- */
+  .wrap{max-width:1060px;margin:0 auto;padding:0 24px}
+  section{padding:96px 0;scroll-margin-top:70px}
+  .kicker{color:var(--gold);letter-spacing:.4em;font-size:.8rem;margin-bottom:16px}
+  h2{font-family:var(--serif);font-weight:600;letter-spacing:.08em;
+    font-size:clamp(1.55rem,3.4vw,2.25rem);margin-bottom:20px}
+  .lede{color:var(--muted);max-width:46em;line-height:2.05;font-size:.98rem}
+  .rv{opacity:0;transform:translateY(20px);transition:opacity .7s ease,transform .7s ease}
+  .rv.in{opacity:1;transform:none}
+
+  /* 序 */
+  .quote{margin:44px 0 0;border-left:2px solid var(--gold);padding:6px 0 6px 26px}
+  .quote p{font-family:var(--serif);font-size:clamp(1.05rem,2.2vw,1.3rem);line-height:2.2;color:var(--paper)}
+  .quote cite{display:block;margin-top:12px;font-style:normal;font-size:.85rem;color:var(--muted);letter-spacing:.1em}
+  .aside-note{margin-top:26px;color:var(--muted);font-size:.9rem;line-height:2;max-width:44em}
+
+  /* 年表 */
+  .tl-strip{display:flex;gap:10px;overflow-x:auto;padding:26px 2px 20px;scroll-snap-type:x proximity}
+  .tl-strip::-webkit-scrollbar{height:6px}
+  .tl-strip::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+  .tl-node{scroll-snap-align:center;flex:0 0 auto;min-width:122px;text-align:left;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:12px 15px;cursor:pointer;color:var(--muted);font-family:var(--sans);
+    transition:border-color .3s,background .3s,transform .3s}
+  .tl-node:hover{transform:translateY(-3px);border-color:var(--gold-soft)}
+  .tl-node .yr{display:block;font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;
+    color:var(--gold);margin-bottom:7px;white-space:nowrap}
+  .tl-node .lb{font-family:var(--serif);font-size:.98rem;color:var(--paper);letter-spacing:.08em}
+  .tl-node.active{border-color:var(--gold);
+    background:linear-gradient(180deg,rgba(200,164,92,.10),var(--panel))}
+  .tl-panel{border:1px solid var(--line);border-radius:14px;background:var(--panel);
+    padding:30px 32px;min-height:210px}
+  .tl-panel h3{font-family:var(--serif);font-size:1.3rem;letter-spacing:.06em;margin-bottom:6px}
+  .tl-meta{color:var(--gold);font-size:.84rem;letter-spacing:.14em;margin-bottom:16px}
+  .tl-panel .txt{line-height:2.1;color:var(--silver);font-size:.96rem;max-width:52em}
+  .tags{margin-top:18px;display:flex;gap:8px;flex-wrap:wrap}
+  .tag{font-size:.74rem;color:var(--muted);border:1px solid var(--line);
+    padding:.3em .9em;border-radius:999px;letter-spacing:.08em}
+  .tl-panel.swap .tl-inner{animation:fadeUp .45s ease}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  /* 镜厅 */
+  .statband{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:38px 0 44px}
+  .stat{border:1px solid var(--line);border-radius:12px;padding:24px 16px;background:var(--panel);text-align:center}
+  .stat .num{font-family:var(--serif);font-size:2.5rem;color:var(--gold);line-height:1.1}
+  .stat .num small{font-size:1rem;color:var(--muted);margin-left:2px}
+  .stat .lab{font-size:.8rem;color:var(--muted);margin-top:8px;line-height:1.7}
+  .prose p{line-height:2.15;color:var(--silver);font-size:.97rem;max-width:52em;margin-bottom:22px}
+  .prose p b{color:var(--paper);font-weight:600}
+  .hall-note{border:1px dashed var(--line);border-radius:12px;padding:18px 24px;
+    color:var(--muted);font-size:.88rem;line-height:2;max-width:52em}
+  .hall-note b{color:var(--gold);font-weight:600}
+
+  /* 三重凝视 */
+  .gaze-item{border:1px solid var(--line);border-radius:12px;margin-bottom:12px;
+    background:var(--panel);overflow:hidden}
+  .gaze-head{width:100%;display:flex;align-items:center;gap:14px;padding:18px 24px;
+    background:none;border:none;color:var(--paper);font-family:var(--serif);
+    font-size:1.05rem;letter-spacing:.06em;cursor:pointer;text-align:left}
+  .gaze-head .idx{font-family:var(--mono);font-size:.78rem;color:var(--gold)}
+  .gaze-head .arrow{margin-left:auto;color:var(--muted);transition:transform .35s ease;font-size:.8rem}
+  .gaze-item.open .arrow{transform:rotate(180deg)}
+  .gaze-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s ease}
+  .gaze-item.open .gaze-body{grid-template-rows:1fr}
+  .gaze-body>div{overflow:hidden}
+  .gaze-body p{padding:2px 24px 22px;line-height:2.1;color:var(--silver);font-size:.95rem;max-width:52em}
+
+  /* 故事明信片 */
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(238px,1fr));gap:18px;margin-top:38px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px 22px;
+    transform:rotate(var(--tilt,0deg));transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease}
+  .card:nth-child(1){--tilt:-1.1deg}
+  .card:nth-child(2){--tilt:.9deg}
+  .card:nth-child(3){--tilt:-.7deg}
+  .card:nth-child(4){--tilt:1.2deg}
+  .card:hover{transform:rotate(0deg) translateY(-6px);border-color:var(--gold-soft);
+    box-shadow:0 14px 34px rgba(0,0,0,.35)}
+  .card .stamp{font-family:var(--mono);font-size:.72rem;color:var(--gold);letter-spacing:.14em;margin-bottom:12px}
+  .card h3{font-family:var(--serif);font-size:1.08rem;letter-spacing:.08em;margin-bottom:10px}
+  .card p{font-size:.89rem;line-height:2;color:var(--muted)}
+
+  /* 间奏：乌尤尼 */
+  .interlude{position:relative;padding:120px 24px;text-align:center;overflow:hidden;
+    background:linear-gradient(180deg,var(--ink) 0%,#131b29 42%,#1b2536 49.9%,
+      rgba(255,255,255,.28) 50%,#141c2b 50.1%,#0e1420 58%,var(--ink) 100%)}
+  .interlude .big{font-family:var(--serif);font-size:clamp(1.15rem,2.6vw,1.6rem);
+    letter-spacing:.1em;line-height:2.1;max-width:38em;margin:0 auto;color:var(--paper)}
+  .interlude .small{margin-top:22px;color:var(--muted);font-size:.9rem;line-height:2;max-width:34em;margin-left:auto;margin-right:auto}
+  .interlude .tagline{margin-bottom:26px;color:var(--gold);letter-spacing:.5em;text-indent:.5em;font-size:.78rem}
+
+  /* 测验 */
+  .q{border:1px solid var(--line);border-radius:12px;background:var(--panel);
+    padding:24px 26px;margin-bottom:14px}
+  .q .qt{font-family:var(--serif);font-size:1rem;line-height:1.9;margin-bottom:16px;letter-spacing:.03em}
+  .opts{display:grid;gap:8px}
+  .opt{text-align:left;padding:11px 15px;border-radius:8px;border:1px solid var(--line);
+    background:rgba(255,255,255,.02);color:var(--silver);cursor:pointer;
+    font-size:.92rem;font-family:var(--sans);transition:border-color .25s,background .25s,color .25s}
+  .opt:hover:not(:disabled){border-color:var(--gold-soft)}
+  .opt.correct{border-color:var(--ok);color:var(--ok);background:rgba(127,185,138,.08)}
+  .opt.wrong{border-color:var(--bad);color:var(--bad);background:rgba(201,111,111,.08)}
+  .opt:disabled{cursor:default}
+  .expl{display:none;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);
+    font-size:.86rem;color:var(--muted);line-height:2}
+  .q.answered .expl{display:block}
+  .q-result{display:none;border:1px solid var(--gold-soft);border-radius:14px;
+    background:linear-gradient(180deg,rgba(200,164,92,.08),var(--panel));
+    padding:34px 30px;text-align:center;margin-top:26px}
+  .q-result.show{display:block;animation:fadeUp .5s ease}
+  .q-result .score{font-family:var(--serif);font-size:2rem;color:var(--gold);margin-bottom:10px}
+  .q-result .verdict{color:var(--silver);line-height:2;max-width:32em;margin:0 auto 20px}
+  #quizRestart{background:transparent;border:1px solid var(--gold-soft);color:var(--gold);
+    border-radius:999px;padding:9px 26px;font-size:.88rem;letter-spacing:.15em;cursor:pointer;
+    font-family:var(--sans);transition:background .3s,color .3s}
+  #quizRestart:hover{background:var(--gold);color:#10131a}
+
+  /* 页脚 */
+  footer{border-top:1px solid var(--line);padding:54px 24px 64px}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;justify-content:space-between}
+  footer p{color:var(--muted);font-size:.83rem;line-height:2;max-width:46em}
+  footer a{color:var(--muted);text-decoration:none;font-size:.83rem;letter-spacing:.15em}
+  footer a:hover{color:var(--gold)}
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .rv{opacity:1 !important;transform:none !important;transition:none !important}
+    .hint .dot{animation:none}
+    .tl-panel.swap .tl-inner{animation:none}
+    *{transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body id="top">
+<div id="progress"></div>
+
+<header>
+  <nav class="nav" aria-label="页面导航">
+    <a class="brand" href="#top">镜前<b>七千年</b></a>
+    <div class="links">
+      <a href="#materials">材料</a>
+      <a href="#hall">镜厅</a>
+      <a href="#gaze">凝视</a>
+      <a href="#stories">故事</a>
+      <a href="#quiz">测验</a>
+    </div>
+    <button id="bmToggle" aria-pressed="false" title="切换黑镜配色（纯黑冷光）">黑镜模式<span class="st">关</span></button>
+  </nav>
+</header>
+
+<main>
+  <!-- 英雄区：一面起雾的镜子 -->
+  <div class="stage" id="stage">
+    <div class="sky">
+      <div class="hero-content" id="sky">
+        <p class="overline">一面镜子 · 七千年</p>
+        <h1>镜前七千年</h1>
+        <p class="sub">从一块磨光的黑曜石，到你口袋里那块会发光的黑玻璃——人类擦拭光的这七千年，也是人类反复打量自己的七千年。</p>
+        <span class="hint" id="hint"><span class="dot"></span>移动鼠标或手指，擦去镜面的雾气</span>
+      </div>
+    </div>
+    <div class="glass" id="glass" aria-hidden="true">
+      <div class="refl blur"></div>
+      <div class="refl sharp"></div>
+      <div class="mist"></div>
+      <div id="sheen"></div>
+    </div>
+    <div class="mirror-line"></div>
+    <a class="scroll-cue" href="#intro">向 下</a>
+  </div>
+
+  <!-- 序 -->
+  <section id="intro">
+    <div class="wrap">
+      <p class="kicker rv">序</p>
+      <h2 class="rv">人，是最爱擦镜子的动物</h2>
+      <p class="lede rv">大约只有人类，会反复擦亮一块平整的表面，然后久久站在它前面。黑曜石、青铜、水银、银、铝——七千年里，这层涂层换了一茬又一茬，目的却始终没变：把光请回来，把自己也请回来。这一页讲的，就是这层涂层的故事，以及它照见过的东西。</p>
+      <div class="quote rv">
+        <p>「以铜为镜，可以正衣冠；以古为镜，可以知兴替；以人为镜，可以明得失。」</p>
+        <cite>—— 唐太宗，据说是在魏征死后说的</cite>
+      </div>
+      <p class="aside-note rv">把镜子用到治理国家的高度，大概也算前无古人。不过这句话里的「铜」，指的是铜镜；而在铜镜之前，中国人照脸用的东西叫「鉴」——一种盛满了水、用来照影的青铜盆。水是最早的镜子，也是最早的涂层。</p>
+    </div>
+  </section>
+
+  <!-- 壹 · 材料谱系 -->
+  <section id="materials">
+    <div class="wrap">
+      <p class="kicker rv">壹 · 材料谱系</p>
+      <h2 class="rv">光的不同宿体</h2>
+      <p class="lede rv">镜子的历史，几乎就是一部涂层史。点下面的年代，看看每一层涂层是怎么磨出来的。</p>
+      <div class="tl-strip" id="tlStrip" role="tablist" aria-label="镜子材料年表"></div>
+      <div class="tl-panel" id="tlPanel" role="tabpanel" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- 贰 · 镜厅 -->
+  <section id="hall">
+    <div class="wrap">
+      <p class="kicker rv">贰 · 镜厅</p>
+      <h2 class="rv">权力学会对着镜子生活</h2>
+      <p class="lede rv">1682 年，太阳王路易十四把宫廷搬进凡尔赛。几年后，镜厅落成：一面之隔是园林，另一面之隔，是三百多面镜子挤出来的另一个法国。</p>
+      <div class="statband rv">
+        <div class="stat"><div class="num"><span data-count="17">0</span><small>扇</small></div><div class="lab">高窗，面朝花园</div></div>
+        <div class="stat"><div class="num"><span data-count="357">0</span><small>面</small></div><div class="lab">镜子（通行说法）</div></div>
+        <div class="stat"><div class="num"><span data-count="73">0</span><small>米</small></div><div class="lab">大厅长度</div></div>
+        <div class="stat"><div class="num"><span data-count="6">0</span><small>年</small></div><div class="lab">建成工期（1678–1684）</div></div>
+        <div class="stat"><div class="num"><span data-count="2">0</span><small>次</small></div><div class="lab">改写欧洲的亮相在此上演</div></div>
+      </div>
+      <div class="prose">
+        <p class="rv">在凡尔赛，<b>「被国王看见」本身就是一种权力货币</b>。宫廷记事里著名的「起床仪式」：王公贵族们起大早等在外间，只为看一眼太阳王如何醒来、如何穿衣。镜子与仪典合谋，把一个人放大成国家的象征——镜面越多，国王的身影被复制得越多，朝臣的目光也就越多。</p>
+        <p class="rv">镜厅也承担过欧洲最沉重的两场亮相。<b>1871 年 1 月 18 日</b>，德意志帝国在镜厅宣告成立；四十八年后的 <b>1919 年 6 月 28 日</b>，《凡尔赛条约》在同一座大厅签字。胜利与惩罚，都在镜子面前上演。镜子什么也不说，只是看着。</p>
+        <p class="rv">今天，镜厅作为凡尔赛宫的一部分对外开放。镜面依旧，光线依旧——只是看它的人，从宫廷换成了世界。</p>
+      </div>
+      <p class="hall-note rv"><b>冷知识：</b>「镜厅」的法文原名 Galerie des Glaces，直译过来是「玻璃的画廊」。在十七世纪，玻璃比黄金还金贵——这个名字，当时算是实至名归。</p>
+    </div>
+  </section>
+
+  <!-- 叁 · 三重凝视 -->
+  <section id="gaze">
+    <div class="wrap">
+      <p class="kicker rv">叁 · 三重凝视</p>
+      <h2 class="rv">神话、心灵与动物，都在镜前停下</h2>
+      <p class="lede rv">同一面镜子，被三种完全不同的眼睛看过。点开看看。</p>
+      <div style="margin-top:34px">
+        <div class="gaze-item rv">
+          <button class="gaze-head" aria-expanded="false"><span class="idx">01</span>那耳喀索斯：神话的警告<span class="arrow">▼</span></button>
+          <div class="gaze-body"><div>
+            <p>希腊传说里有个叫那耳喀索斯的美少年，拒绝了所有靠近他的人——包括仙女Echo。天神让他尝到惩罚的滋味：在泉边，他爱上了一眼水里的倒影，却不知道那是自己。他不吃不喝守在岸边；一离开，倒影就消失。奥维德在《变形记》里把这个故事写成了西方文学的著名母题：凝视自己，究竟是爱，还是被困住？两千年后，「自恋」（narcissism）这个词，就是直接从他的名字里长出来的。</p>
+          </div></div>
+        </div>
+        <div class="gaze-item rv">
+          <button class="gaze-head" aria-expanded="false"><span class="idx">02</span>镜像阶段：心灵的断代史<span class="arrow">▼</span></button>
+          <div class="gaze-body"><div>
+            <p>二十世纪中叶，精神分析学家拉康提出「镜像阶段」：婴儿在大约六到十八个月大时，第一次在镜子里看见一个完整的自己——而在那之前，他对自己的身体只有零碎、失控的印象。镜中那个协调的、完整的形象，成了他终身的「理想自我」。换句话说，人可能从照镜子的那一刻起，就学会了站到外面看自己。这个概念后来溢出心理学，成了哲学、电影理论里人人会引用的词。</p>
+          </div></div>
+        </div>
+        <div class="gaze-item rv">
+          <button class="gaze-head" aria-expanded="false"><span class="idx">03</span>镜中测试：动物认得镜子里的我吗<span class="arrow">▼</span></button>
+          <div class="gaze-body"><div>
+            <p>1970 年，心理学家 Gordon Gallup 设计了「标记测试」：趁黑猩猩不注意，在它脸上涂一种只有镜子里才看得见的颜色，再看它是否会对着镜子去摸自己脸上被标记的地方——能，说明它知道镜中那个是「我」。此后，大型猿类、海豚、大象先后被报道通过测试；2012 年，欧亚喜鹊成为第一个通过的非哺乳动物。当然，这套测试至今有争议：它测到的到底是「自我意识」，还是某种迎合人类视觉的应试能力？镜子面前，人人都是悬案。</p>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 肆 · 故事里的镜子 -->
+  <section id="stories">
+    <div class="wrap">
+      <p class="kicker rv">肆 · 故事里的镜子</p>
+      <h2 class="rv">镜子一开口，故事就开始</h2>
+      <p class="lede rv">镜子在人类故事里很少沉默：它要么说真话，要么照出欲望，要么干脆变成一块会发光的屏幕。</p>
+      <div class="cards">
+        <div class="card rv">
+          <p class="stamp">1812 · 格林童话</p>
+          <h3>魔镜</h3>
+          <p>「魔镜啊魔镜，谁是世界上最美的人？」王后每次都要问。镜子是童话里最古老的神谕：从不说谎，也从不安慰——它只是把事实说出来，而听事实的人，各自心跳。</p>
+        </div>
+        <div class="card rv">
+          <p class="stamp">1997 · 哈利·波特</p>
+          <h3>厄里斯魔镜</h3>
+          <p>把「Erised」倒过来拼，是英文的 desire（渴望）。这面镜子照不出脸，只照出人心底最热的渴望。它被放在危险的房间里，提醒着少年：不要沉溺于幻想，而忘了生活。</p>
+        </div>
+        <div class="card rv">
+          <p class="stamp">1839 · 达盖尔银版法</p>
+          <h3>第一张自拍</h3>
+          <p>美国人罗伯特·科尼利尔斯把相机对准自己，在感光版前站了十几分钟，留下被认为是最早的照片自拍。快两百年后，每个人口袋里的设备一秒就能做到——镜子从墙上走到手里，照的人也越来越多。</p>
+        </div>
+        <div class="card rv">
+          <p class="stamp">2011 · 英剧</p>
+          <h3>黑镜</h3>
+          <p>剧集《Black Mirror》把我们的屏幕叫做「黑镜」：熄屏时，它照出你的脸；点亮时，它照出你想要的一切，也照出你为之付出的代价。后来连技术评论也直接用这个词，形容那些反射人性弱点的发光表面。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 间奏 · 乌尤尼 -->
+  <div class="interlude rv">
+    <p class="tagline">间 奏</p>
+    <p class="big">雨季之后，玻利维亚的乌尤尼盐沼会覆上一层薄水，<br>成为公认「世界最大的一面镜子」——<br>约一万平方公里，天与地的界限消失。</p>
+    <p class="small">人工的镜子越做越小、越做越薄；自然的镜子什么都不做，反而最大、最亮。</p>
+  </div>
+
+  <!-- 伍 · 测验 -->
+  <section id="quiz">
+    <div class="wrap">
+      <p class="kicker rv">伍 · 临别一照</p>
+      <h2 class="rv">走之前，回答五个问题</h2>
+      <p class="lede rv">不计时，不倒扣，答完有评语。</p>
+      <div id="quizBox" style="margin-top:34px"></div>
+      <div class="q-result" id="quizResult">
+        <p class="score" id="quizScore"></p>
+        <p class="verdict" id="quizVerdict"></p>
+        <button id="quizRestart">再照一次</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>网页工厂 · 工位 IF · 2026-12-28<br>
+    本页为单文件 HTML，无外部依赖。史实以通行说法为准；传说与有争议之处，均已在文中标注「传说」「据说」「争议」字样。</p>
+    <a href="#top">回到镜面 ↑</a>
+  </div>
+</footer>
+
+<noscript><style>.rv{opacity:1;transform:none}</style><p style="text-align:center;color:#98a0ae;padding:12px">本页的擦镜效果、年表与测验需要 JavaScript。</p></noscript>
+
+<script>
+(function(){
+  'use strict';
+  var $=function(s,c){return (c||document).querySelector(s);};
+  var $$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s));};
+  var reducedMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- 顶部进度条 ---------- */
+  var progress=$('#progress');
+  function onScroll(){
+    var d=document.documentElement;
+    var max=d.scrollHeight-d.clientHeight;
+    progress.style.width=(max>0?(d.scrollTop/max)*100:0)+'%';
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});
+  onScroll();
+
+  /* ---------- 英雄区：把上半部分复制进「镜面」 ---------- */
+  var sky=$('#sky'),glass=$('#glass'),sheen=$('#sheen'),hint=$('#hint');
+  $$('.refl').forEach(function(r){
+    var c=sky.cloneNode(true);
+    c.removeAttribute('id');
+    var h=$('.hint',c); if(h&&h.parentNode) h.parentNode.removeChild(h);
+    r.appendChild(c);
+  });
+
+  /* ---------- 擦拭交互 ---------- */
+  var userTouched=false,demoRAF=null,demoT0=null;
+  function setMask(x,y){
+    glass.style.setProperty('--mx',x+'px');
+    glass.style.setProperty('--my',y+'px');
+    sheen.style.left=x+'px';
+    sheen.style.top=y+'px';
+  }
+  function demoStep(t){
+    if(userTouched) return;
+    if(demoT0===null) demoT0=t;
+    var w=glass.clientWidth,h=glass.clientHeight;
+    var x=w/2+Math.cos((t-demoT0)/950)*Math.min(230,w*0.32);
+    var y=h/2+Math.sin((t-demoT0)/640)*Math.min(110,h*0.30);
+    setMask(x,y);
+    demoRAF=requestAnimationFrame(demoStep);
+  }
+  if(!reducedMotion){ demoRAF=requestAnimationFrame(demoStep); }
+  function onMove(e){
+    var p=e.touches?e.touches[0]:e;
+    if(!p) return;
+    var r=glass.getBoundingClientRect();
+    var x=Math.max(0,Math.min(r.width,p.clientX-r.left));
+    var y=Math.max(0,Math.min(r.height,p.clientY-r.top));
+    setMask(x,y);
+    sheen.style.opacity='1';
+    if(!userTouched){
+      userTouched=true;
+      if(demoRAF) cancelAnimationFrame(demoRAF);
+      if(hint) hint.classList.add('gone');
+    }
+  }
+  glass.addEventListener('pointermove',onMove);
+  glass.addEventListener('pointerdown',onMove);
+  glass.addEventListener('touchmove',onMove,{passive:true});
+
+  /* ---------- 滚动显现 ---------- */
+  var rvs=$$('.rv');
+  if('IntersectionObserver' in window && !reducedMotion){
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(en){
+        if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);}
+      });
+    },{threshold:.12});
+    rvs.forEach(function(el){io.observe(el);});
+  }else{
+    rvs.forEach(function(el){el.classList.add('in');});
+  }
+
+  /* ---------- 数字滚动 ---------- */
+  function countUp(el){
+    var target=parseInt(el.getAttribute('data-count'),10)||0;
+    if(reducedMotion){el.textContent=target;return;}
+    var dur=1300,t0=null;
+    function f(t){
+      if(t0===null)t0=t;
+      var p=Math.min(1,(t-t0)/dur);
+      var e=1-Math.pow(1-p,3);
+      el.textContent=Math.round(target*e);
+      if(p<1)requestAnimationFrame(f);
+    }
+    requestAnimationFrame(f);
+  }
+  var nums=$$('.stat .num span[data-count]');
+  if('IntersectionObserver' in window){
+    var io2=new IntersectionObserver(function(es){
+      es.forEach(function(en){
+        if(en.isIntersecting){countUp(en.target);io2.unobserve(en.target);}
+      });
+    },{threshold:.4});
+    nums.forEach(function(el){io2.observe(el);});
+  }else{
+    nums.forEach(countUp);
+  }
+
+  /* ---------- 年表 ---------- */
+  var ERAS=[
+    {yr:'约前6000',lb:'黑曜石',place:'安纳托利亚 · 恰塔霍裕克',title:'火山玻璃：最早的镜子不是玻璃',
+     text:'考古发现的最早镜子，是磨光的黑曜石片——火山喷发后冷凝成的天然玻璃。新石器时代的安纳托利亚人把它打磨、抛光，悬挂起来。此时距离真正的人造玻璃出现，还有好几千年。',
+     tags:['黑曜石','新石器时代','土耳其']},
+    {yr:'商周 — 唐',lb:'青铜镜',place:'中国 · 地中海世界',title:'「鉴」原本是一只盆',
+     text:'中国最早用来照面的器物叫「鉴」，本是盛水照影的铜盆；青铜镜普及之后，「镜」字才逐渐取代它。唐镜铸上海兽葡萄纹，是那个时代最时髦的图案。同一时期的地中海世界，磨光青铜手镜也是贵族夫人的标配。',
+     tags:['青铜','鉴','海兽葡萄纹']},
+    {yr:'中世纪晚期',lb:'玻璃镜',place:'欧洲',title:'从账册走进卧房',
+     text:'玻璃镜慢慢出现在欧洲的修道院清单与宫廷账册里。那时的镜面含杂质、发绿、照人也模糊，但它开启了一条新的谱系：镜子此后能有多大、能多亮，取决于玻璃能炼得多纯。',
+     tags:['玻璃','中世纪','欧洲']},
+    {yr:'1291（传说）',lb:'穆拉诺岛',place:'威尼斯共和国',title:'把秘方锁在一座岛上',
+     text:'威尼斯共和国以防火为由，把玻璃制造业集中到穆拉诺岛，此后几个世纪里牢牢垄断欧洲的镜业。传说泄露配方的匠人会遭杀身之祸——传说未必可信，但十六、七世纪的「威尼斯镜」就是硬通货与身份象征，这一点毫无悬念。',
+     tags:['威尼斯','垄断','玻璃岛']},
+    {yr:'15 — 16世纪',lb:'锡汞齐',place:'威尼斯',title:'镜子开始变大',
+     text:'在玻璃上覆一层锡汞齐（锡与水银的合金），镜面第一次做到平整、硕大、明亮。镜子的尺寸从此不再被器物限制——它开始登堂入室，最终长进建筑里。',
+     tags:['锡汞齐','大镜面','工艺']},
+    {yr:'1835',lb:'镀银法',place:'德意志诸邦 · 全世界',title:'镜子走下神坛',
+     text:'化学家尤斯特·冯·李比希的银镜法（通说归于1835年），让镀银玻璃可以批量生产。镜子从此不再是传家宝：中产卧室、理发店、剧院更衣室，处处是镜。照镜子，第一次成了所有人的日常。',
+     tags:['镀银','李比希','量产']},
+    {yr:'20世纪',lb:'真空镀铝',place:'全世界',title:'化学代替了水银',
+     text:'真空镀铝工艺逐渐取代含汞的湿法镀膜：更均匀、更便宜，也更安全。今天你家里那面镜子，造价可能抵不上手机屏幕的零头——镜子彻底变成了背景，像空气一样理所当然。',
+     tags:['真空镀铝','工业化','日常']},
+    {yr:'2007 — 今天',lb:'黑镜',place:'你的口袋',title:'一块点亮的黑玻璃',
+     text:'智能手机是一块会发光的黑镜：熄屏时照见你的脸，点亮时照见整个世界。1839年有人把镜头对准自己，留下被认为最早的照片自拍；近两百年后，自拍成了日常仪式。镜子从墙上走进口袋，从未如此贴身，也从未如此被忽略。',
+     tags:['黑镜','自拍','屏幕']}
+  ];
+  var strip=$('#tlStrip'),panel=$('#tlPanel'),activeEra=0;
+  function renderNodes(){
+    strip.innerHTML='';
+    ERAS.forEach(function(era,i){
+      var b=document.createElement('button');
+      b.className='tl-node'+(i===activeEra?' active':'');
+      b.setAttribute('role','tab');
+      b.setAttribute('aria-selected',i===activeEra?'true':'false');
+      b.innerHTML='<span class="yr">'+era.yr+'</span><span class="lb">'+era.lb+'</span>';
+      b.addEventListener('click',function(){setEra(i);});
+      strip.appendChild(b);
+    });
+  }
+  function renderPanel(){
+    var era=ERAS[activeEra];
+    panel.innerHTML='<div class="tl-inner">'+
+      '<h3>'+era.title+'</h3>'+
+      '<p class="tl-meta">'+era.yr+' · '+era.place+'</p>'+
+      '<p class="txt">'+era.text+'</p>'+
+      '<div class="tags">'+era.tags.map(function(t){return '<span class="tag">'+t+'</span>';}).join('')+'</div>'+
+      '</div>';
+    panel.classList.remove('swap');
+    void panel.offsetWidth;
+    panel.classList.add('swap');
+  }
+  function setEra(i){
+    activeEra=i;
+    renderNodes();renderPanel();
+    var node=strip.children[i];
+    if(node&&node.scrollIntoView) node.scrollIntoView({block:'nearest',inline:'center',behavior:reducedMotion?'auto':'smooth'});
+  }
+  strip.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'){setEra(Math.min(ERAS.length-1,activeEra+1));e.preventDefault();}
+    if(e.key==='ArrowLeft'){setEra(Math.max(0,activeEra-1));e.preventDefault();}
+  });
+  renderNodes();renderPanel();
+
+  /* ---------- 三重凝视折叠 ---------- */
+  $$('.gaze-item').forEach(function(item){
+    var head=$('.gaze-head',item);
+    head.addEventListener('click',function(){
+      var open=item.classList.toggle('open');
+      head.setAttribute('aria-expanded',open?'true':'false');
+    });
+  });
+
+  /* ---------- 测验 ---------- */
+  var QUIZ=[
+    {q:'1. 按目前通行的考古说法，已知最早的镜子是用什么做的？',
+     opts:['铸造的青铜','磨光的黑曜石','吹制的玻璃','打磨的银片'],a:1,
+     expl:'安纳托利亚恰塔霍裕克遗址出土的磨光黑曜石片，年代约在公元前6000年前后，常被称为已知最早的镜子。'},
+    {q:'2. 「以铜为镜，可以正衣冠；以人为镜，可以明得失。」这话是谁说的？',
+     opts:['唐太宗李世民','李白','韩愈','康熙'],a:0,
+     expl:'这是唐太宗在魏征死后说的名言。句中的「铜」指铜镜；而在铜镜之前，中国人照脸用的「鉴」，其实是盛水照影的盆。'},
+    {q:'3. 几个世纪里，欧洲的玻璃镜工艺被集中在一座岛上。它是哪座？',
+     opts:['西西里岛','塞浦路斯','穆拉诺岛','科西嘉岛'],a:2,
+     expl:'威尼斯共和国把玻璃匠集中到穆拉诺岛（一说1291年），既为防火，也为锁住秘方；传说泄密者会遭杀身之祸。'},
+    {q:'4. 1919年结束第一次世界大战的条约，是在哪座宫殿的镜厅里签字的？',
+     opts:['凡尔赛宫','白金汉宫','卢浮宫','美泉宫'],a:0,
+     expl:'凡尔赛镜厅建于1678—1684年。还是在同一座大厅，1871年德意志帝国宣告成立——两个改写欧洲的场合，都安排在镜子面前。'},
+    {q:'5. 1970年，心理学家盖洛普用「标记测试」首先检验的是哪种动物？',
+     opts:['海豚','黑猩猩','喜鹊','大象'],a:1,
+     expl:'盖洛普1970年把标记测试用于黑猩猩；此后大型猿类、海豚、大象先后被报道通过；2012年，欧亚喜鹊成为第一个通过的非哺乳动物。'}
+  ];
+  var quizBox=$('#quizBox'),quizResult=$('#quizResult'),quizScore=$('#quizScore'),quizVerdict=$('#quizVerdict');
+  var answeredCount=0,scoreCount=0;
+  function verdictOf(n){
+    if(n===QUIZ.length) return '一双雪亮的眼睛——七千年的擦拭功夫，没有白费。';
+    if(n>=QUIZ.length-2) return '照得大致清楚。镜面偶尔起雾，擦一擦更好。';
+    return '别担心，连那耳喀索斯也看错过。回上面擦擦镜子，再来一次。';
+  }
+  function renderQuiz(){
+    quizBox.innerHTML='';
+    answeredCount=0;scoreCount=0;
+    quizResult.classList.remove('show');
+    QUIZ.forEach(function(item){
+      var q=document.createElement('div');
+      q.className='q rv in';
+      var qt=document.createElement('p');
+      qt.className='qt';qt.textContent=item.q;
+      q.appendChild(qt);
+      var opts=document.createElement('div');
+      opts.className='opts';
+      item.opts.forEach(function(label,idx){
+        var b=document.createElement('button');
+        b.className='opt';b.type='button';b.textContent=label;
+        b.addEventListener('click',function(){
+          if(q.classList.contains('answered'))return;
+          q.classList.add('answered');
+          answeredCount++;
+          $$('.opt',opts).forEach(function(ob,k){
+            ob.disabled=true;
+            if(k===item.a)ob.classList.add('correct');
+            else if(k===idx)ob.classList.add('wrong');
+          });
+          if(idx===item.a)scoreCount++;
+          if(answeredCount===QUIZ.length){
+            quizScore.textContent=scoreCount+' / '+QUIZ.length;
+            quizVerdict.textContent=verdictOf(scoreCount);
+            quizResult.classList.add('show');
+            quizResult.scrollIntoView({block:'nearest',behavior:reducedMotion?'auto':'smooth'});
+          }
+        });
+        opts.appendChild(b);
+      });
+      q.appendChild(opts);
+      var ex=document.createElement('p');
+      ex.className='expl';ex.textContent='解析：'+item.expl;
+      q.appendChild(ex);
+      quizBox.appendChild(q);
+    });
+  }
+  renderQuiz();
+  $('#quizRestart').addEventListener('click',function(){
+    renderQuiz();
+    quizBox.scrollIntoView({block:'start',behavior:reducedMotion?'auto':'smooth'});
+  });
+
+  /* ---------- 黑镜模式 ---------- */
+  var bmBtn=$('#bmToggle');
+  function setBM(on){
+    document.body.classList.toggle('bm',on);
+    bmBtn.setAttribute('aria-pressed',on?'true':'false');
+    var st=$('.st',bmBtn); if(st) st.textContent=on?'开':'关';
+    try{localStorage.setItem('if-bm',on?'1':'0');}catch(e){}
+  }
+  bmBtn.addEventListener('click',function(){
+    setBM(!document.body.classList.contains('bm'));
+  });
+  try{
+    if(localStorage.getItem('if-bm')==='1') setBM(true);
+  }catch(e){}
+})();
+</script>
+</body>
+</html>

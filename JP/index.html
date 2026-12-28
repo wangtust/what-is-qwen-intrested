@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>迷宫 · 阿里阿德涅的线，与人类四千年的绕路</title>
+<meta name="description" content="一页关于迷宫的文化史：从克里特的米诺陶洛斯、沙特尔教堂的地面、都铎花园的绿篱，到博尔赫斯的分岔小径与吃豆人的走廊——末尾附一座你可以亲自走进去的随机迷宫。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Serif+SC:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --stone:#161a16;          /* 夜色里的迷宫 */
+  --stone-2:#1e241e;
+  --stone-3:#2a322a;
+  --parch:#ece5d2;          /* 羊皮纸 */
+  --parch-2:#e2d9c2;
+  --parch-3:#d8cdb2;
+  --ink:#292419;
+  --ink-soft:#5f5744;
+  --ink-faint:#8a8069;
+  --thread:#b23a2e;         /* 阿里阿德涅的红线 */
+  --thread-hi:#d95c4a;
+  --moss:#66714e;
+  --gold:#a8823c;
+  --line:rgba(41,36,25,.16);
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --latin:"EB Garamond","Noto Serif SC",serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--parch);
+  color:var(--ink);
+  font-family:var(--serif);
+  line-height:2;
+  overflow-x:hidden;
+}
+/* 细颗粒 */
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:2000;opacity:.045;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+::selection{background:var(--thread);color:var(--parch)}
+a{color:var(--thread)}
+
+/* 顶部「线」进度条 */
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--thread),var(--thread-hi));z-index:1500;transition:width .1s linear}
+
+/* ============ 首屏 ============ */
+.hero{
+  position:relative;min-height:100vh;min-height:100svh;
+  background:
+    radial-gradient(120% 90% at 50% 8%, var(--stone-3) 0%, var(--stone-2) 42%, var(--stone) 100%);
+  color:var(--parch);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  overflow:hidden;padding:8vh 20px 10vh;
+}
+.hero-lab{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:.9}
+.hero-lab svg{width:min(88vmin,760px);height:auto;filter:drop-shadow(0 0 24px rgba(178,58,46,.12))}
+.lab-base{fill:none;stroke:#39413a;stroke-width:10;stroke-linecap:square;stroke-linejoin:miter;opacity:.85}
+.lab-thread{fill:none;stroke:var(--thread);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.hero-vignette{position:absolute;inset:0;background:radial-gradient(90% 70% at 50% 46%, transparent 30%, rgba(12,15,12,.55) 100%);pointer-events:none}
+.hero-text{position:relative;z-index:2;text-align:center;max-width:44em}
+.kicker{
+  display:inline-block;font-size:13px;letter-spacing:.55em;text-indent:.55em;
+  color:#b9ae8f;border:1px solid rgba(185,174,143,.35);border-radius:2px;
+  padding:7px 12px 7px 17px;margin-bottom:34px;background:rgba(12,15,12,.35);backdrop-filter:blur(2px);
+}
+.hero h1{
+  font-weight:900;font-size:clamp(64px,16vmin,150px);line-height:1.05;
+  letter-spacing:.12em;text-indent:.12em;
+  text-shadow:0 4px 40px rgba(0,0,0,.6);
+}
+.hero .sub{
+  margin-top:22px;font-size:clamp(15px,2.4vmin,20px);color:#cfc6ab;letter-spacing:.14em;
+  text-shadow:0 2px 18px rgba(0,0,0,.7);
+}
+.hero .sub em{font-family:var(--latin);font-style:italic;color:#e0d6ba}
+.scroll-cue{
+  display:inline-block;margin-top:52px;color:#b9ae8f;text-decoration:none;font-size:14px;letter-spacing:.3em;text-indent:.3em;
+  border-bottom:1px dashed rgba(185,174,143,.4);padding-bottom:6px;animation:bob 2.6s ease-in-out infinite;
+}
+.scroll-cue:hover{color:var(--thread-hi);border-color:var(--thread-hi)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
+@media (prefers-reduced-motion:reduce){.scroll-cue{animation:none}}
+
+/* ============ 正文骨架 ============ */
+main{position:relative}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+.col{max-width:44rem;margin:0 auto}
+
+/* 导言 */
+.intro{padding:110px 0 30px}
+.intro p{font-size:18px;color:var(--ink)}
+.intro p:first-of-type::first-letter{
+  font-weight:900;font-size:3.4em;float:left;line-height:.9;padding:.06em .12em 0 0;color:var(--thread);
+}
+.lede{color:var(--ink-soft);font-size:15.5px;margin-top:26px;border-left:3px solid var(--thread);padding-left:18px}
+
+/* 章节 */
+section.turn{padding:74px 0 10px}
+.turn-head{display:flex;align-items:baseline;gap:18px;margin-bottom:8px}
+.turn-num{
+  font-family:var(--latin);font-weight:600;font-size:15px;color:var(--thread);
+  letter-spacing:.28em;white-space:nowrap;
+}
+.turn-head h2{font-weight:900;font-size:clamp(26px,4.6vw,38px);letter-spacing:.06em}
+.turn-rule{position:relative;height:2px;background:var(--line);margin:18px 0 40px}
+.turn-rule::before{
+  content:"";position:absolute;left:0;top:-4px;width:10px;height:10px;border-radius:50%;
+  background:var(--thread);box-shadow:0 0 0 4px rgba(178,58,46,.15);
+}
+section.turn p{margin-bottom:1.4em;font-size:17px}
+section.turn p:last-child{margin-bottom:0}
+.small{font-size:14.5px;color:var(--ink-soft)}
+.latin{font-family:var(--latin);font-style:italic}
+strong{font-weight:600;color:#171310}
+.mark{background:linear-gradient(transparent 62%, rgba(178,58,46,.22) 62%)}
+
+/* 线头笔记（边注样式） */
+.note{
+  position:relative;margin:34px 0;padding:20px 24px 20px 26px;
+  background:var(--parch-2);border:1px solid var(--line);border-left:4px solid var(--thread);
+  font-size:15px;color:var(--ink-soft);
+}
+.note b{color:var(--ink);font-weight:600}
+.note .tag{
+  position:absolute;top:-12px;left:18px;background:var(--thread);color:var(--parch);
+  font-size:11.5px;letter-spacing:.2em;padding:3px 10px 3px 12px;border-radius:2px;
+}
+
+/* 引文 */
+blockquote.pull{
+  margin:44px auto;max-width:38rem;text-align:center;
+  font-size:clamp(19px,3vw,24px);font-weight:600;line-height:1.9;color:#3a3325;
+  position:relative;padding:0 30px;
+}
+blockquote.pull::before,blockquote.pull::after{
+  content:"";position:absolute;top:50%;width:44px;height:1px;background:var(--thread);opacity:.5;
+}
+blockquote.pull::before{left:-14px}
+blockquote.pull::after{right:-14px}
+blockquote.pull small{display:block;margin-top:12px;font-size:13px;font-weight:400;color:var(--ink-faint);letter-spacing:.18em}
+
+/* 对比图 */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin:44px 0}
+.compare figure{background:var(--parch-2);border:1px solid var(--line);padding:26px 20px 18px;text-align:center}
+.compare svg{width:min(150px,60%);height:auto}
+.compare .cap{margin-top:14px;font-size:14px;color:var(--ink-soft);line-height:1.8}
+.compare .cap b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
+.uni-path{fill:none;stroke:var(--thread);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.maze-wall{fill:none;stroke:#4a4436;stroke-width:3;stroke-linecap:square}
+@media (max-width:640px){.compare{grid-template-columns:1fr}}
+
+/* ============ 可玩的迷宫 ============ */
+.play{padding:90px 0 40px}
+.play-panel{
+  background:linear-gradient(180deg,var(--stone-2),var(--stone));
+  border:1px solid #0c0f0c;border-radius:6px;
+  padding:clamp(20px,4vw,44px);color:var(--parch);
+  box-shadow:0 30px 60px -30px rgba(20,24,20,.6), inset 0 1px 0 rgba(236,229,210,.06);
+}
+.play-head{text-align:center;margin-bottom:8px}
+.play-head .turn-num{color:var(--thread-hi)}
+.play-head h2{font-weight:900;font-size:clamp(24px,4vw,32px);letter-spacing:.08em;margin-top:6px}
+.play-head p{max-width:36rem;margin:16px auto 0;color:#b9ae8f;font-size:15px;line-height:1.9}
+.maze-shell{max-width:640px;margin:30px auto 0;position:relative}
+#maze{
+  display:block;width:100%;height:auto;border-radius:4px;
+  background:#121512;outline:none;touch-action:manipulation;
+  box-shadow:0 0 0 1px rgba(236,229,210,.08), 0 18px 40px -20px rgba(0,0,0,.8);
+}
+#maze:focus-visible{box-shadow:0 0 0 2px var(--thread-hi),0 18px 40px -20px rgba(0,0,0,.8)}
+.maze-hint{text-align:center;margin-top:14px;font-size:13px;color:#8f866c;letter-spacing:.06em}
+.maze-controls{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:22px;flex-wrap:wrap}
+.btn{
+  font-family:var(--serif);font-size:14px;letter-spacing:.12em;cursor:pointer;
+  background:transparent;color:var(--parch);border:1px solid rgba(236,229,210,.3);
+  padding:9px 20px;border-radius:3px;transition:all .2s;
+}
+.btn:hover{border-color:var(--thread-hi);color:var(--thread-hi)}
+.btn.solid{background:var(--thread);border-color:var(--thread);color:#fff}
+.btn.solid:hover{background:var(--thread-hi);border-color:var(--thread-hi);color:#fff}
+.steps{font-family:var(--latin);font-size:14px;color:#b9ae8f;letter-spacing:.1em;min-width:7em;text-align:center}
+/* 方向键盘 */
+.dpad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,46px);gap:7px;justify-content:center;margin:24px auto 0}
+.dpad button{
+  font-size:18px;color:var(--parch);background:var(--stone-3);border:1px solid rgba(236,229,210,.18);
+  border-radius:5px;cursor:pointer;transition:all .15s;line-height:1;
+}
+.dpad button:hover{background:#39423a;border-color:var(--thread-hi)}
+.dpad button:active{transform:scale(.94)}
+.dpad .up{grid-column:2;grid-row:1}
+.dpad .left{grid-column:1;grid-row:2}
+.dpad .down{grid-column:2;grid-row:2}
+.dpad .right{grid-column:3;grid-row:2}
+/* 胜利浮层 */
+.win{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
+  background:rgba(12,15,12,.88);backdrop-filter:blur(3px);border-radius:4px;
+  opacity:0;pointer-events:none;transition:opacity .5s;padding:24px;
+}
+.win.show{opacity:1;pointer-events:auto}
+.win-inner{max-width:26em}
+.win-inner .seal{
+  display:inline-block;font-size:13px;letter-spacing:.4em;text-indent:.4em;color:var(--thread-hi);
+  border:1px solid var(--thread-hi);padding:6px 14px 6px 18px;margin-bottom:20px;transform:rotate(-3deg);
+}
+.win-inner h3{font-size:24px;font-weight:900;letter-spacing:.1em;margin-bottom:14px}
+.win-inner p{font-size:14.5px;color:#cfc6ab;line-height:2;margin-bottom:22px}
+.win-inner .btn{margin:0 6px}
+
+/* ============ 出口 ============ */
+.exit{padding:90px 0 40px}
+.exit p{font-size:17px;margin-bottom:1.4em}
+.exit .final{
+  text-align:center;font-size:clamp(20px,3.4vw,26px);font-weight:900;letter-spacing:.1em;
+  color:var(--thread);margin:52px 0 8px;
+}
+.exit .final-sub{text-align:center;color:var(--ink-faint);font-size:14px;letter-spacing:.2em;margin-bottom:48px}
+.back-top{display:block;text-align:center;margin:0 auto 70px}
+
+footer{
+  border-top:1px solid var(--line);padding:34px 22px 46px;text-align:center;
+  color:var(--ink-faint);font-size:13px;letter-spacing:.12em;line-height:2.1;
+}
+footer .latin{letter-spacing:.2em}
+
+/* 滚动浮现 */
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .8s ease,transform .8s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  .reveal{opacity:1;transform:none;transition:none}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+
+<!-- ================= 首屏 ================= -->
+<header class="hero">
+  <div class="hero-lab" aria-hidden="true">
+    <svg viewBox="6 6 306 262" role="img" aria-label="一座矩形迷宫，红线正沿路径走向中心">
+      <path class="lab-base" d="M16 16 L302 16 L302 258 L16 258 L16 38 L280 38 L280 236 L38 236 L38 60 L258 60 L258 214 L60 214 L60 82 L236 82 L236 192 L82 192 L82 104 L214 104 L214 170 L104 170 L104 126 L192 126 L192 148 L126 148"/>
+      <path class="lab-thread" id="heroThread" d="M16 16 L302 16 L302 258 L16 258 L16 38 L280 38 L280 236 L38 236 L38 60 L258 60 L258 214 L60 214 L60 82 L236 82 L236 192 L82 192 L82 104 L214 104 L214 170 L104 170 L104 126 L192 126 L192 148 L126 148"/>
+    </svg>
+  </div>
+  <div class="hero-vignette" aria-hidden="true"></div>
+  <div class="hero-text">
+    <span class="kicker">从井底到玉米田</span>
+    <h1>迷宫</h1>
+    <p class="sub">阿里阿德涅的线，与人类四千年的绕路<br><em>the thread, the wall, and the long walk</em></p>
+    <a class="scroll-cue" href="#intro">牵好线 · 往下走</a>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+
+  <!-- 导言 -->
+  <section class="intro col reveal" id="intro">
+    <p>每个人多少都走过迷宫：小学门口那张用指甲就能划破的气球迷宫卡，游戏机里吃豆人绕来绕去的走廊，游乐园里修剪得人比高的绿篱，还有小说里那条怎么走也走不出去的长廊。迷宫是人类最古老的游戏之一——它把「迷失」本身，变成了一种娱乐。</p>
+    <p class="lede">这一页是一根线。它从克里特岛的传说出发，经过中世纪教堂的地面、都铎王朝的花园、博尔赫斯的书房，最后走进城市的暗巷与发光的屏幕。人类为什么一而再、再而三地造迷宫？往下看。</p>
+  </section>
+
+  <!-- 第一折 -->
+  <section class="turn col reveal">
+    <div class="turn-head"><span class="turn-num">第一折</span><h2>井底的怪物</h2></div>
+    <div class="turn-rule" aria-hidden="true"></div>
+    <p>传说克里特的米诺斯王惹怒了海神波塞冬，于是他的王后生下一个牛头人身的怪物——<strong>米诺陶洛斯</strong>。怪物被关进一座谁也走不出去的迷宫，雅典每年得进贡七对童男童女。孩子们被领进那座迷宫，就再没有人出来过。</p>
+    <p>相传造迷宫的是工匠<strong>代达罗斯</strong>——也是后来给儿子伊卡洛斯做翅膀的那位。雅典王子忒修斯自愿成为贡品，公主阿里阿德涅爱上了他，塞给他一团线：</p>
+    <blockquote class="pull">「把线头系在门口，一边走一边放。<br>屠了怪物，再顺着线走出来。」<small>—— 阿里阿德涅线团</small></blockquote>
+    <p>忒修斯照做了。线不会告诉他怪物躲在哪一个拐角，它只保证一件事：<strong>无论绕多远，都还回得去。</strong></p>
+    <div class="note">
+      <span class="tag">线头笔记</span>
+      英语里「线索」一词 <b class="latin">clue</b>，本义就是「一团线」——正是阿里阿德涅的线团。后来它才慢慢引申为「引你找到答案的东西」。某种意义上，所有侦探小说，都欠这位公主一根线。
+    </div>
+    <p class="small">某些版本里，忒修斯离开时把阿里阿德涅丢在了纳克索斯岛。线救得了他的命，救不了他的心。</p>
+  </section>
+
+  <!-- 第二折 -->
+  <section class="turn col reveal">
+    <div class="turn-head"><span class="turn-num">第二折</span><h2>地上的迷宫</h2></div>
+    <div class="turn-rule" aria-hidden="true"></div>
+    <p>中文把什么都叫「迷宫」，英文其实分得很清：<strong class="latin">labyrinth</strong> 是一条路走到底的<span class="mark">单行线</span>——没有岔路，没有死胡同；<strong class="latin">maze</strong> 才是到处拐弯、处处碰壁的分支谜题。这个词源也很妙：<span class="latin">maze</span> 和 <span class="latin">amaze</span>（发懵、惊奇）是同根的。</p>
+
+    <div class="compare" aria-hidden="false">
+      <figure>
+        <svg viewBox="0 0 106 106" role="img" aria-label="单行迷宫示意：一条螺旋形的路通向中心">
+          <path class="uni-path" d="M9 9 L86 9 L86 86 L9 86 L9 20 L75 20 L75 75 L20 75 L20 31 L64 31 L64 64 L31 64 L31 42 L53 42 L53 53 L42 53"/>
+        </svg>
+        <figcaption class="cap"><b>单行迷宫 · labyrinth</b>只有一条路，绕来绕去终将抵达中心</figcaption>
+      </figure>
+      <figure>
+        <svg viewBox="0 0 96 80" role="img" aria-label="分支迷宫示意：墙与死胡同">
+          <path class="maze-wall" d="M8 8L24 8M8 8L8 24M24 8L40 8M40 8L56 8M40 8L40 24M56 8L72 8M72 8L88 8M88 8L88 24M8 24L8 40M24 24L24 40M40 24L40 40M56 24L72 24M56 24L56 40M88 24L88 40M8 40L8 56M24 40L40 40M56 40L56 56M72 40L72 56M88 40L88 56M8 56L24 56M8 56L8 72M8 72L24 72M24 56L40 56M24 72L40 72M40 56L56 56M40 72L56 72M56 72L72 72M72 56L72 72M88 56L88 72M72 72L88 72"/>
+        </svg>
+        <figcaption class="cap"><b>分支迷宫 · maze</b>岔路、死胡同，走错就得折返</figcaption>
+      </figure>
+    </div>
+
+    <p>法国沙特尔大教堂的中殿地面上，刻着一座直径近十三米的单行迷宫，约十三世纪初落成。人走进去，只能沿一条路绕来绕去，忽远忽近，最后抵达圆心。它不是用来困住你的，是用来安放你的。</p>
+    <p>中世纪有些人无力远赴耶路撒冷朝圣，便以「膝行迷宫」代替——在石头上一圈一圈走完，当作一次苦修。这个说法流传很广，不过学者们至今争论它是不是迷宫的本意。可以确定的是：在教堂里，迷宫的中心不是怪物，而是<strong>终点与启示</strong>。同一个形状，在克里特是牢笼，在沙特尔是修行。</p>
+    <p class="small">类似的单行几何纹样，在世界许多地方的陶器与岩画上都出现过，含义却各不相同——墙会记得，线不一定。</p>
+  </section>
+
+  <!-- 第三折 -->
+  <section class="turn col reveal">
+    <div class="turn-head"><span class="turn-num">第三折</span><h2>花园里的转弯</h2></div>
+    <div class="turn-rule" aria-hidden="true"></div>
+    <p>把迷宫从石头刻进泥土，是花园时代的生意。都铎与斯图亚特时代的英国庄园里，绿篱剪成一人高的墙，迷宫成了贵族园林里的消遣。在修剪整齐的自然里迷路，本身就是一种权力的展示——<strong>连迷失，都被安排好了。</strong></p>
+    <p>今存最老的树篱迷宫之一，是汉普顿宫那株约 1695 年栽下的英国紫杉。几个世纪过去，它依旧枝繁叶茂，每年把成千上万的人引进去了，绝大多数人走不到中心。</p>
+    <p>后来迷宫下到了田里。美国的玉米地在秋天长成人高的迷宫，收割季全家进去走失半天——迷宫从贵族的游戏变成了农场的娱乐。形式变了，那种「故意让你找不到路」的乐趣，一点没变。</p>
+  </section>
+
+  <!-- 第四折 -->
+  <section class="turn col reveal">
+    <div class="turn-head"><span class="turn-num">第四折</span><h2>分岔的小径</h2></div>
+    <div class="turn-rule" aria-hidden="true"></div>
+    <p>博尔赫斯把迷宫从空间搬进了时间。他的小说《小径分岔的花园》里，一座花园同时通向许多不同的未来——<strong>每一个选择，都分裂出新的路径。</strong>迷宫不再是走不出去的建筑，而成了选择本身的形状。</p>
+    <p>心理学家也许会说，米诺陶洛斯是人心底层的怪物——被压抑的欲望、不敢承认的自己。走迷宫的人以为自己在躲避怪物，其实是在绕着自己的影子打转。这不过是众多读法之一，但很迷人。</p>
+    <p>从忒修斯到博尔赫斯，迷宫慢慢从「困住身体的墙」，变成了「困住心思的结」。我们不再担心有怪物，我们担心的是：没有线。</p>
+  </section>
+
+  <!-- 第五折 -->
+  <section class="turn col reveal">
+    <div class="turn-head"><span class="turn-num">第五折</span><h2>城市与屏幕</h2></div>
+    <div class="turn-rule" aria-hidden="true"></div>
+    <p>前现代的城市大多自己「长」成迷宫：街巷依着地形、产权与习惯蜿蜒生长。里昂至今留着一套叫 <span class="latin">traboules</span> 的穿堂暗巷，当年的丝工靠它们在楼宇之间抄近路；而唐代的长安是另一个极端——棋盘般的街道，一眼望到底。有机城市是迷宫，规划都城的网格，今天的城市是两者杂交。</p>
+    <p>屏幕把迷宫简化成了最纯粹的游戏。1980 年的《吃豆人》：一个圆点在墙与幽灵之间绕圈，吃豆、躲藏、转弯。后来的密室逃脱、roguelike、开放世界，骨子里都还在「墙与路」上做文章。</p>
+    <p>连互联网也被叫作信息的迷宫——链接是数不清的分岔，人一样会迷路。区别只在于：这一次，没有阿里阿德涅。</p>
+  </section>
+
+  <!-- 你来走走 -->
+  <section class="play reveal" id="play">
+    <div class="play-panel">
+      <div class="play-head">
+        <span class="turn-num">最后一折</span>
+        <h2>你来走走</h2>
+        <p>这是一座随机生成的分支迷宫，每次都不一样。点一下迷宫让它获得焦点，用<strong style="color:#e0d6ba">方向键 / WASD</strong> 走（也可以点下方的按钮，或直接点相邻的格子）。红线会记下你走过的路；走到中心就算赢。</p>
+      </div>
+      <div class="maze-shell">
+        <canvas id="maze" tabindex="0" role="application" aria-label="可玩的分支迷宫：用方向键移动，走到中心获胜"></canvas>
+        <div class="win" id="win" role="status" aria-live="polite">
+          <div class="win-inner">
+            <span class="seal">抵 达 中 心</span>
+            <h3>你到了中心</h3>
+            <p>可惜这里没有米诺陶洛斯，只有一行字：<br>阿里阿德涅的线，从来不是为了困住怪物，<br>是为了让人记得回家。</p>
+            <button class="btn solid" id="again">再走一座</button>
+            <button class="btn" id="tostart">回到开头</button>
+          </div>
+        </div>
+      </div>
+      <p class="maze-hint" id="mazeHint">提示：走错了不要紧，红线会陪你折返——这正是「线」的意义。</p>
+      <div class="maze-controls">
+        <span class="steps" id="steps">已走 0 步</span>
+        <button class="btn" id="reset">回到入口</button>
+        <button class="btn" id="newmaze">换一座迷宫</button>
+      </div>
+      <div class="dpad" aria-label="方向控制">
+        <button class="up" data-dir="up" aria-label="向上">↑</button>
+        <button class="left" data-dir="left" aria-label="向左">←</button>
+        <button class="down" data-dir="down" aria-label="向下">↓</button>
+        <button class="right" data-dir="right" aria-label="向右">→</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 出口 -->
+  <section class="exit col reveal">
+    <div class="turn-head"><span class="turn-num">出口</span><h2>两种迷失</h2></div>
+    <div class="turn-rule" aria-hidden="true"></div>
+    <p>单行迷宫和分支迷宫，是两种不同的迷失。走单行迷宫，路不难，难的是耐心——你只能一遍遍地绕，直到心静下来；走分支迷宫，才真正需要线：没有线，你走得越远，离出口越远。</p>
+    <p>人类造迷宫，有时候是为了藏起什么（怪物、秘密、宝藏），有时候是为了考验自己（花园、游戏、修行）。但阿里阿德涅的线提醒了另一件事：<strong>无论路多绕，只要还牵着一根线，就还有回来的可能。</strong></p>
+    <p class="final">愿你走进任何迷宫，都带着线。</p>
+    <p class="final-sub">—— 完 ——</p>
+    <a class="btn back-top" href="#intro">牵好线 · 回到入口</a>
+  </section>
+
+</div><!-- /wrap -->
+</main>
+
+<footer>
+  <div>迷宫与米诺陶 · 从阿里阿德涅的线到玉米田</div>
+  <div class="latin">web factory · station JP · 2026</div>
+  <div>本页所有迷宫都可以当场走入 · 红线为证</div>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- 顶部「线」进度条 ---------- */
+  var progress = document.getElementById('progress');
+  function onScroll(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    var top = window.scrollY || h.scrollTop || document.body.scrollTop;
+    progress.style.width = (max > 0 ? (top / max) * 100 : 0).toFixed(2) + '%';
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+  /* ---------- 滚动浮现 ---------- */
+  var revealEls = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window && !reduced) {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, {threshold:0.1, rootMargin:'0px 0px -40px 0px'});
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add('in'); });
+  }
+
+  /* ---------- 首屏红线动画 ---------- */
+  var thread = document.getElementById('heroThread');
+  if (thread && typeof thread.getTotalLength === 'function') {
+    try {
+      var len = thread.getTotalLength();
+      if (!reduced && len > 0) {
+        thread.style.strokeDasharray = len;
+        thread.style.strokeDashoffset = len;
+        thread.getBoundingClientRect(); /* 强制回流 */
+        thread.style.transition = 'stroke-dashoffset 6.5s ease-in-out .5s';
+        thread.style.strokeDashoffset = '0';
+      }
+    } catch (e) { /* 忽略 */ }
+  }
+
+  /* ================= 可玩迷宫 ================= */
+  var LW = 13, LH = 11;            /* 逻辑格数 */
+  var GW = LW * 2 + 1, GH = LH * 2 + 1; /* 墙格数 */
+  var canvas = document.getElementById('maze');
+  var ctx = canvas.getContext('2d');
+  var winEl = document.getElementById('win');
+  var stepsEl = document.getElementById('steps');
+  var walls, start, goal, path, cur, won, cell, dpr;
+
+  function idx(x, y){ return y * GW + x; }
+  function inB(x, y){ return x >= 0 && x < GW && y >= 0 && y < GH; }
+
+  function generate(){
+    walls = new Uint8Array(GW * GH);
+    for (var i = 0; i < walls.length; i++) walls[i] = 1;
+    var vis = [];
+    for (var y = 0; y < LH; y++){ vis.push([]); for (var x = 0; x < LW; x++) vis[y].push(false); }
+    var midY = Math.floor(LH / 2);
+    var st = [[0, midY]];
+    vis[midY][0] = true;
+    var dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+    while (st.length) {
+      var c = st[st.length - 1], cx = c[0], cy = c[1];
+      var nb = [];
+      for (var d = 0; d < 4; d++) {
+        var dx = dirs[d][0], dy = dirs[d][1];
+        var nx = cx + dx, ny = cy + dy;
+        if (nx >= 0 && nx < LW && ny >= 0 && ny < LH && !vis[ny][nx]) nb.push([nx, ny, dx, dy]);
+      }
+      if (nb.length) {
+        var p = nb[Math.floor(Math.random() * nb.length)];
+        var nx2 = p[0], ny2 = p[1], ddx = p[2], ddy = p[3];
+        vis[ny2][nx2] = true;
+        walls[idx(2*cx + 1 + ddx, 2*cy + 1 + ddy)] = 0; /* 打通中间的墙 */
+        walls[idx(2*nx2 + 1, 2*ny2 + 1)] = 0;           /* 打开房间 */
+        st.push([nx2, ny2]);
+      } else {
+        st.pop();
+      }
+    }
+    start = {x:1, y:2*midY + 1};
+    goal  = {x:2*Math.floor(LW/2) + 1, y:2*midY + 1};
+    walls[idx(start.x, start.y)] = 0;
+    walls[idx(goal.x, goal.y)] = 0;
+    path = [{x:start.x, y:start.y}];
+    cur = {x:start.x, y:start.y};
+    won = false;
+    winEl.classList.remove('show');
+    updateSteps();
+  }
+
+  function updateSteps(){
+    stepsEl.textContent = '已走 ' + (path.length - 1) + ' 步';
+  }
+
+  function layout(){
+    var shell = canvas.parentElement;
+    var w = shell.clientWidth || 320;
+    cell = Math.max(9, Math.floor(Math.min(w, 620) / GW));
+    dpr = window.devicePixelRatio || 1;
+    canvas.width = GW * cell * dpr;
+    canvas.height = GH * cell * dpr;
+    canvas.style.width = (GW * cell) + 'px';
+    canvas.style.height = (GH * cell) + 'px';
+    canvas.style.margin = '0 auto';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+
+  function draw(){
+    var W = GW * cell, H = GH * cell;
+    ctx.fillStyle = '#121512';
+    ctx.fillRect(0, 0, W, H);
+    /* 墙体 */
+    ctx.fillStyle = '#3a423b';
+    for (var y = 0; y < GH; y++) {
+      for (var x = 0; x < GW; x++) {
+        if (walls[idx(x, y)] === 1) ctx.fillRect(x*cell, y*cell, cell, cell);
+      }
+    }
+    /* 中心标记 */
+    var gx = goal.x*cell + cell/2, gy = goal.y*cell + cell/2;
+    ctx.strokeStyle = 'rgba(168,130,60,.95)';
+    ctx.lineWidth = Math.max(1.5, cell*0.09);
+    ctx.beginPath(); ctx.arc(gx, gy, cell*0.42, 0, Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(gx, gy, cell*0.2, 0, Math.PI*2); ctx.stroke();
+    /* 入口标记 */
+    ctx.fillStyle = 'rgba(236,229,210,.55)';
+    ctx.fillRect(start.x*cell + cell*0.32, start.y*cell + cell*0.32, cell*0.36, cell*0.36);
+    /* 阿里阿德涅的线 */
+    if (path.length > 1) {
+      ctx.strokeStyle = '#d95c4a';
+      ctx.lineWidth = Math.max(2.5, cell*0.3);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.shadowColor = 'rgba(217,92,74,.55)'; ctx.shadowBlur = cell*0.4;
+      ctx.beginPath();
+      for (var i = 0; i < path.length; i++) {
+        var px = path[i].x*cell + cell/2, py = path[i].y*cell + cell/2;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+    /* 当前位置 */
+    var cxp = cur.x*cell + cell/2, cyp = cur.y*cell + cell/2;
+    ctx.fillStyle = '#ff6b57';
+    ctx.shadowColor = 'rgba(255,107,87,.9)'; ctx.shadowBlur = cell*0.6;
+    ctx.beginPath(); ctx.arc(cxp, cyp, cell*0.3, 0, Math.PI*2); ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  function tryMove(dx, dy){
+    if (won) return;
+    var cx = cur.x, cy = cur.y;
+    var tx = cx + 2*dx, ty = cy + 2*dy;  /* 目标房间 */
+    var bx = cx + dx,  by = cy + dy;     /* 中间的墙 */
+    if (!inB(tx, ty) || !inB(bx, by)) return;
+    if (walls[idx(bx, by)] === 1) return;
+    if (walls[idx(tx, ty)] === 1) return;
+    var prev = path[path.length - 2];
+    if (prev && prev.x === tx && prev.y === ty) {
+      path.pop();                 /* 折返：收线 */
+    } else {
+      path.push({x:tx, y:ty});    /* 放线 */
+    }
+    cur = {x:tx, y:ty};
+    updateSteps();
+    draw();
+    if (cur.x === goal.x && cur.y === goal.y) {
+      won = true;
+      setTimeout(function(){ winEl.classList.add('show'); }, 280);
+    }
+  }
+
+  function resetPath(){
+    if (won) return;
+    path = [{x:start.x, y:start.y}];
+    cur = {x:start.x, y:start.y};
+    updateSteps();
+    draw();
+  }
+
+  function newMaze(){ generate(); layout(); }
+
+  /* 键盘（需先点一下迷宫获得焦点） */
+  var keyMap = {
+    ArrowUp:[0,-1], ArrowDown:[0,1], ArrowLeft:[-1,0], ArrowRight:[1,0],
+    w:[0,-1], s:[0,1], a:[-1,0], d:[1,0],
+    W:[0,-1], S:[0,1], A:[-1,0], D:[1,0]
+  };
+  canvas.addEventListener('keydown', function(e){
+    var m = keyMap[e.key];
+    if (m) { e.preventDefault(); tryMove(m[0], m[1]); }
+  });
+  canvas.addEventListener('mousedown', function(){ canvas.focus(); });
+
+  /* 点击相邻格子移动 */
+  canvas.addEventListener('click', function(e){
+    if (won) return;
+    var rect = canvas.getBoundingClientRect();
+    var gx = Math.floor((e.clientX - rect.left) / rect.width * GW);
+    var gy = Math.floor((e.clientY - rect.top) / rect.height * GH);
+    var dx = Math.sign(gx - cur.x), dy = Math.sign(gy - cur.y);
+    if (dx !== 0 && dy !== 0) {
+      if (Math.abs(gx - cur.x) >= Math.abs(gy - cur.y)) dy = 0; else dx = 0;
+    }
+    if (dx === 0 && dy === 0) return;
+    tryMove(dx, dy);
+    canvas.focus();
+  });
+
+  /* 方向键盘 */
+  var dirVec = {up:[0,-1], down:[0,1], left:[-1,0], right:[1,0]};
+  var dpadBtns = document.querySelectorAll('.dpad button');
+  for (var b = 0; b < dpadBtns.length; b++) {
+    (function(btn){
+      btn.addEventListener('click', function(){
+        var v = dirVec[btn.getAttribute('data-dir')];
+        if (v) tryMove(v[0], v[1]);
+      });
+    })(dpadBtns[b]);
+  }
+
+  document.getElementById('reset').addEventListener('click', resetPath);
+  document.getElementById('newmaze').addEventListener('click', newMaze);
+  document.getElementById('again').addEventListener('click', newMaze);
+  document.getElementById('tostart').addEventListener('click', function(){
+    winEl.classList.remove('show');
+    var intro = document.getElementById('intro');
+    if (intro) intro.scrollIntoView({behavior: reduced ? 'auto' : 'smooth'});
+  });
+
+  var rT;
+  window.addEventListener('resize', function(){ clearTimeout(rT); rT = setTimeout(layout, 130); });
+
+  generate();
+  layout();
+})();
+</script>
+</body>
+</html>

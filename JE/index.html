@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="六十四格：国际象棋微史——从恰图兰加到 AlphaZero，一张棋盘上的一千多年。可交互残局、词源表、年表与名局。">
+<title>六十四格 · 国际象棋微史</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#f4edde; --paper-2:#efe6d0; --card:#faf4e6;
+  --ink:#2b2117; --ink-soft:#5f4f3b; --line:#d9caab;
+  --sq-l:#f0d9b5; --sq-d:#b58863; --frame:#6d4c2f; --frame-d:#4e3520;
+  --red:#9e2b25; --gold:#c9a227;
+  --dark:#191009; --dark-2:#241a10; --cream:#e9dfc9;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--paper);
+  background-image:radial-gradient(ellipse at 20% 0%, rgba(255,252,240,.7), transparent 55%);
+  color:var(--ink);
+  font-family:Georgia,"Times New Roman","Noto Serif SC","Source Han Serif SC","Songti SC","SimSun",serif;
+  line-height:1.9; font-size:16px;
+}
+.wrap{max-width:1060px;margin:0 auto;padding:0 24px}
+section{scroll-margin-top:80px}
+
+/* ---------- 导航 ---------- */
+.nav{position:sticky;top:0;z-index:50;background:rgba(244,237,222,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.nav::after{content:"";display:block;height:5px;background:repeating-conic-gradient(var(--sq-d) 0 25%, var(--sq-l) 0 50%) 0 0/14px 14px}
+.nav .wrap{display:flex;align-items:center;gap:20px;height:54px;overflow-x:auto;white-space:nowrap}
+.brand{font-weight:700;letter-spacing:.22em;font-size:15px;flex:none}
+.brand .kn{color:var(--red)}
+.nav a.link{font-size:13px;color:var(--ink-soft);text-decoration:none;letter-spacing:.12em;flex:none}
+.nav a.link:hover{color:var(--red)}
+
+/* ---------- 英雄区 ---------- */
+.hero{position:relative;overflow:hidden;padding:64px 0 56px}
+.hero::before{content:"♞";position:absolute;right:-60px;top:-90px;font-size:360px;line-height:1;color:rgba(109,76,47,.08);pointer-events:none}
+.hero::after{content:"♟";position:absolute;left:-30px;bottom:-110px;font-size:280px;line-height:1;color:rgba(158,43,37,.06);pointer-events:none}
+.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:52px;align-items:center;position:relative}
+.kicker{color:var(--red);letter-spacing:.4em;font-size:13px;margin-bottom:18px}
+h1{font-size:clamp(54px,9.5vw,104px);letter-spacing:.16em;font-weight:700;line-height:1.12;margin-bottom:22px}
+.sub{max-width:33em;color:var(--ink-soft);font-size:17px}
+.hero-board{justify-self:center;width:min(100%,430px)}
+.board-wrap{background:linear-gradient(135deg,#7a5230,#54371e);padding:13px;border-radius:8px;box-shadow:0 20px 44px rgba(43,33,23,.28)}
+.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1/1;border-radius:2px;overflow:hidden}
+.sq{position:relative;display:grid;place-items:center;font-size:clamp(22px,4.6vw,38px);cursor:pointer;user-select:none;-webkit-user-select:none}
+.sq.light{background:var(--sq-l)} .sq.dark{background:var(--sq-d)}
+.sq .pw{color:#f8f2e0;text-shadow:0 1px 0 rgba(40,26,12,.75),0 0 3px rgba(0,0,0,.5),0 2px 4px rgba(0,0,0,.3)}
+.sq .pb{color:#241a10;text-shadow:0 1px 1px rgba(255,255,255,.14)}
+.sq.sel{box-shadow:inset 0 0 0 3px var(--red)}
+.sq.hint::after{content:"";position:absolute;inset:0;margin:auto;width:24%;height:24%;border-radius:50%;background:rgba(158,43,37,.5)}
+.sq.mate{animation:mateflash .9s ease 3}
+@keyframes mateflash{50%{box-shadow:inset 0 0 0 4px var(--gold);background:#e6c96b}}
+.puzzle-title{margin-top:16px;font-size:15px;letter-spacing:.14em;color:var(--frame-d);font-weight:700}
+.msg{margin-top:6px;font-size:14px;color:var(--ink-soft);min-height:3.6em}
+.btn{display:inline-block;background:var(--frame);color:#f6eeda;padding:11px 26px;border-radius:6px;text-decoration:none;letter-spacing:.14em;font-size:14px;border:1px solid var(--frame);cursor:pointer;font-family:inherit}
+.btn:hover{background:var(--frame-d)}
+.btn.ghost{background:transparent;color:var(--frame)}
+.btn.ghost:hover{background:rgba(109,76,47,.1)}
+.btn.small{padding:7px 18px;font-size:13px;margin-top:4px}
+
+/* ---------- 数字条 ---------- */
+.stats{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--paper-2)}
+.stats .wrap{display:grid;grid-template-columns:repeat(4,1fr)}
+.stat{padding:30px 18px;text-align:center;border-left:1px dashed var(--line)}
+.stat:first-child{border-left:none}
+.stat b{display:block;font-size:clamp(28px,4vw,44px);letter-spacing:.03em;line-height:1.2}
+.stat span{display:block;font-size:12.5px;color:var(--ink-soft);margin-top:8px;line-height:1.7}
+.stat sup{font-size:.55em}
+
+/* ---------- 章节 ---------- */
+.chapter{padding:76px 0 10px}
+.chapter:last-of-type{padding-bottom:70px}
+.ch-head{display:flex;align-items:center;gap:16px;margin-bottom:28px}
+.ch-num{width:46px;height:46px;flex:none;background:var(--frame);color:#f3e9d2;display:grid;place-items:center;font-size:20px;border-radius:5px}
+.ch-head h2{font-size:clamp(22px,3.4vw,30px);letter-spacing:.14em;font-weight:700}
+.chapter p{max-width:44em;margin-bottom:1.1em}
+.chapter p b{color:var(--frame-d)}
+#origin .lede::first-letter{float:left;font-size:3.3em;line-height:.92;padding:.06em .12em 0 0;color:var(--red);font-weight:700}
+.note{font-size:13.5px;color:var(--ink-soft);border-left:3px solid var(--line);padding-left:14px;margin:18px 0}
+
+/* ---------- 丝路图 ---------- */
+.road{margin:30px 0 8px;display:grid;gap:12px}
+.road-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.node{border:1px solid var(--line);background:var(--card);padding:9px 15px;border-radius:7px;font-size:14px;line-height:1.5}
+.node b{display:block;font-size:14.5px}
+.node small{color:var(--ink-soft);font-size:12px}
+.node.root{background:var(--frame);color:#f3e9d2;border-color:var(--frame)}
+.node.root small{color:#d9c8a8}
+.node.dest{border-color:var(--red);box-shadow:0 0 0 1px rgba(158,43,37,.25)}
+.arr{color:var(--red);font-weight:700;font-size:18px}
+.road-branch{margin-left:34px}
+@media (max-width:640px){.road-branch{margin-left:8px}}
+
+/* ---------- 词源表 ---------- */
+.tbl-scroll{overflow-x:auto;margin:22px 0 8px}
+table.ety{border-collapse:collapse;width:100%;min-width:620px;background:var(--card);border:1px solid var(--line)}
+.ety th{font-size:12.5px;letter-spacing:.18em;color:var(--ink-soft);font-weight:400;text-align:left;padding:12px 14px;border-bottom:2px solid var(--frame)}
+.ety td{padding:12px 14px;border-bottom:1px dashed var(--line);font-size:14.5px;vertical-align:top}
+.ety tr:last-child td{border-bottom:none}
+.ety tr:hover td{background:rgba(181,136,99,.12)}
+.ety .pc{font-weight:700;white-space:nowrap}
+.ety .pc .gl{font-size:20px;margin-right:8px;color:var(--frame-d)}
+
+/* ---------- 大年份 ---------- */
+.year-flex{display:flex;align-items:baseline;gap:26px;flex-wrap:wrap;margin:8px 0 24px}
+.bigyear{font-size:clamp(70px,13vw,128px);line-height:1;color:var(--red);font-weight:700;letter-spacing:.02em}
+.year-cap{font-size:14px;color:var(--ink-soft);letter-spacing:.2em}
+
+/* ---------- 年表 ---------- */
+.tl{border-left:2px solid #c9b48d;margin:26px 0 10px 6px;padding-left:30px;display:grid;gap:16px}
+.tl-item{position:relative}
+.tl-item::before{content:"";position:absolute;left:-37px;top:.62em;width:10px;height:10px;background:var(--red);border-radius:50%;box-shadow:0 0 0 3px var(--paper),0 0 0 4px var(--red)}
+.tl-year{font-weight:700;color:var(--red);margin-right:.7em}
+
+/* ---------- 名局卡 ---------- */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:26px 26px 22px;transition:transform .25s ease,box-shadow .25s ease}
+.card:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(43,33,23,.13)}
+.card .meta{font-size:12.5px;letter-spacing:.2em;color:var(--red);margin-bottom:8px}
+.card h3{font-size:19px;letter-spacing:.08em;margin-bottom:10px}
+.card p{font-size:14.5px;color:var(--ink-soft);margin-bottom:0;max-width:none}
+.card--dark{background:var(--dark-2);border-color:#3d2d1b}
+.card--dark h3{color:var(--cream)}
+.card--dark p{color:#c9bda3}
+.card--dark .meta{color:#d98f3a}
+.card blockquote{margin-top:14px;padding:10px 16px;border-left:3px solid var(--red);font-size:14px;color:#e5d9bf;background:rgba(255,255,255,.04)}
+.card blockquote small{display:block;margin-top:6px;color:#a4937a;font-size:12px}
+
+/* ---------- 深色带（人机时代） ---------- */
+.band-dark{background:var(--dark);color:var(--cream);margin-top:76px;padding:76px 0 66px}
+.band-dark .ch-num{background:var(--red);color:#f6eeda}
+.band-dark p{color:#cfc2a6}
+.band-dark p b{color:var(--cream)}
+.band-dark .note{color:#a4937a;border-left-color:#4a3826}
+
+/* ---------- 规则四题 ---------- */
+.quad{display:grid;grid-template-columns:1fr 1fr;gap:26px 34px;margin-top:26px}
+.quad-item{border-top:3px solid var(--frame);padding-top:16px}
+.quad-item h3{font-size:17px;letter-spacing:.1em;margin-bottom:8px}
+.quad-item h3 .q-no{color:var(--red);margin-right:10px;font-size:14px}
+.quad-item p{font-size:14.5px;color:var(--ink-soft);margin-bottom:0;max-width:none}
+
+/* ---------- 小测 ---------- */
+.quiz-wrap{margin-top:24px;display:grid;gap:18px}
+.q{border:1px solid var(--line);border-radius:9px;padding:22px 24px;background:var(--card)}
+.q h3{font-size:16px;margin-bottom:14px;letter-spacing:.03em}
+.opts{display:grid;gap:9px}
+.opt{text-align:left;padding:10px 15px;border:1px solid var(--line);border-radius:7px;background:#fff9ec;cursor:pointer;font:inherit;font-size:14px;color:var(--ink)}
+.opt:hover:not(:disabled){border-color:var(--frame)}
+.opt:disabled{cursor:default}
+.opt.right{background:#e7efdd;border-color:#4a7a4f}
+.opt.wrong{background:#f4e0dc;border-color:var(--red)}
+.exp{display:none;margin-top:13px;font-size:13.5px;color:var(--ink-soft);border-left:3px solid var(--red);padding-left:13px;line-height:1.8}
+.q.answered .exp{display:block}
+
+/* ---------- 收尾 ---------- */
+.cta{text-align:center;padding:84px 0 90px}
+.cta .closing{font-size:clamp(19px,3vw,26px);letter-spacing:.12em;margin-bottom:34px;line-height:2}
+.cta .closing em{font-style:normal;color:var(--red)}
+.cta-btns{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+
+/* ---------- 页脚 ---------- */
+footer{border-top:1px solid var(--line);padding:34px 0 44px;text-align:center;font-size:12.5px;color:var(--ink-soft);line-height:2}
+footer a{color:var(--frame-d)}
+
+/* ---------- 动效 ---------- */
+.rv{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s ease}
+.rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .rv{opacity:1;transform:none;transition:none}
+  .card{transition:none}
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:900px){
+  .hero-grid{grid-template-columns:1fr;gap:40px}
+  .hero::before{font-size:240px;right:-80px}
+  .stats .wrap{grid-template-columns:1fr 1fr}
+  .stat:nth-child(3){border-left:none}
+  .stat{border-top:1px dashed var(--line)}
+  .stat:nth-child(-n+2){border-top:none}
+}
+@media (max-width:760px){
+  .cards{grid-template-columns:1fr}
+  .quad{grid-template-columns:1fr}
+  .chapter{padding:60px 0 8px}
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <span class="brand"><span class="kn">♞</span> 六十四格</span>
+    <a class="link" href="#origin">起源</a>
+    <a class="link" href="#road">丝路</a>
+    <a class="link" href="#ety">词源</a>
+    <a class="link" href="#q1475">1475</a>
+    <a class="link" href="#timeline">年表</a>
+    <a class="link" href="#games">名局</a>
+    <a class="link" href="#machine">人机</a>
+    <a class="link" href="#rules">答疑</a>
+    <a class="link" href="#quiz">小测</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="kicker">从恒河边到服务器里</p>
+      <h1>六十四格</h1>
+      <p class="sub">国际象棋微史。一张棋盘如何从古印度的军营出发，经波斯商队一路西行，在中世纪欧洲改写规则、杀进咖啡馆与印刷机，最后与超级计算机对弈——以及，为什么今天它仍然值得你坐下来，走一步。</p>
+      <p class="note" style="margin-top:26px">这一页可以玩：本页的棋盘就是一盘真实的残局——白先，一步杀。</p>
+    </div>
+    <div class="hero-board">
+      <div class="board-wrap">
+        <div class="board" id="board" aria-label="国际象棋残局棋盘"></div>
+      </div>
+      <p class="puzzle-title">第一堂课 · 白先，一步杀</p>
+      <p class="msg" id="msg"></p>
+      <button class="btn ghost small" id="reset" type="button">重新摆</button>
+      <noscript><p class="msg">这一课需要启用 JavaScript 才能下棋。</p></noscript>
+    </div>
+  </div>
+</header>
+
+<section class="stats">
+  <div class="wrap">
+    <div class="stat"><b>64</b><span>黑白相间的格子，一个也不少</span></div>
+    <div class="stat"><b>32</b><span>开局时的棋子，双方各十六枚</span></div>
+    <div class="stat"><b>10<sup>120</sup></b><span>香农数：可能棋局之数，远超可观测宇宙的原子（约 10<sup>80</sup>）</span></div>
+    <div class="stat"><b>1475</b><span>规则被改写、王后获得今日法力之年</span></div>
+  </div>
+</section>
+
+<main>
+
+<!-- 壹 · 起源 -->
+<section class="chapter rv" id="origin">
+  <div class="ch-head"><span class="ch-num">壹</span><h2>起源：一场战争的桌面推演</h2></div>
+  <p class="lede">约公元六世纪，印度次大陆笈多王朝治下，有人发明了一种后来传遍全球的游戏。它最早的形态叫「恰图兰加」（caturaṅga，意为“四支”）——四支，正是当时军队的四个兵种。棋盘上的每一枚棋子，都是军营里的一个职务。</p>
+  <p>今天的棋子仍能看到军队的影子：<b>兵</b>是步卒，<b>马</b>是骑兵，<b>象</b>是大象，<b>车</b>是战车；王自不待言，它身旁那位后来变成王后的，最初只是王的<b>顾问</b>。八乘八的棋盘，则像一张划给两军的战场地图。</p>
+  <p>传说它最初是为王室子弟准备的战争演习——不过越往早期追溯，传说与史实越是难分。可以确定的是：它很快跟着商路向外传播，每一个接住它的文明，都按自己的语言给它改了名字。</p>
+</section>
+
+<!-- 贰 · 丝路 -->
+<section class="chapter rv" id="road">
+  <div class="ch-head"><span class="ch-num">贰</span><h2>丝路上的三岔口</h2></div>
+  <p>波斯是第一个大站。七世纪之后，恰图兰加在波斯被改造为「恰兰吉」（shatranj），国王在波斯语里叫 <b>shāh</b>——这个词后来成了英语里「将军」（check）的祖先。商队把它带进阿拉伯世界，也带向东方。</p>
+  <div class="road" aria-label="象棋传播路线示意图">
+    <div class="road-row">
+      <span class="node root"><b>印度 · 恰图兰加</b><small>约6世纪 · 四种兵种</small></span>
+      <span class="arr">→</span>
+      <span class="node"><b>波斯 · 恰兰吉</b><small>7世纪 · shāh 登场</small></span>
+      <span class="arr">→</span>
+      <span class="node"><b>阿拉伯世界</b><small>中世纪学术与市集</small></span>
+      <span class="arr">→</span>
+      <span class="node dest"><b>欧洲 · 国际象棋</b><small>约10世纪起 · 1475年改制定型</small></span>
+    </div>
+    <div class="road-row road-branch">
+      <span class="arr">↘</span>
+      <span class="node"><b>中国 · 象棋</b><small>楚河汉界 · 宋定型</small></span>
+      <span class="arr">→</span>
+      <span class="node"><b>日本 · 将棋</b><small>升变 · 打入</small></span>
+    </div>
+  </div>
+  <p>西行一路，棋经伊斯兰化的西班牙与意大利进入欧洲。中世纪的教会曾对这类游戏侧目——毕竟它占据「闲暇」，还常牵涉赌注——但商人与骑士很快拥抱了它，到十世纪，象棋已在南欧常见。</p>
+  <p>东行的故事分了叉：一路进入中国，演变为<b>象棋</b>——楚河汉界、九宫设防，将与中国官制一一相对；另一路跨海去了日本，成为<b>将棋</b>——棋子可以升变，吃掉的敌子还能重新打入棋盘。这些棋具体如何传播，学界至今有争论；可以肯定的是，它们与国际象棋共享同一颗种子。</p>
+</section>
+
+<!-- 叁 · 词源 -->
+<section class="chapter rv" id="ety">
+  <div class="ch-head"><span class="ch-num">叁</span><h2>一个棋子，四种语言</h2></div>
+  <p>棋的旅程，最好的证据留在棋子的名字里。同一枚棋子进入每种语言都会换新装，但追根溯源，处处是出发地的口音：</p>
+  <div class="tbl-scroll">
+    <table class="ety">
+      <thead><tr><th>棋子</th><th>印度起源（梵语）</th><th>波斯 / 阿拉伯的踪迹</th><th>今日英语</th><th>今日中文</th></tr></thead>
+      <tbody>
+        <tr><td class="pc"><span class="gl">♚</span>王</td><td>rāja（国王）</td><td>shāh（国王）</td><td>king（日耳曼语替换了波斯词）</td><td>王 ／ 帅</td></tr>
+        <tr><td class="pc"><span class="gl">♛</span>后</td><td>maṇtrin（顾问）</td><td>farzin（军师、大臣）</td><td>queen（1475年后才就位）</td><td>后</td></tr>
+        <tr><td class="pc"><span class="gl">♜</span>车</td><td>ratha（战车）</td><td>rukh（战车）</td><td>rook（词源一般认为经波斯语「车」而来；因形似城堡，又名 castle）</td><td>车</td></tr>
+        <tr><td class="pc"><span class="gl">♝</span>象</td><td>gaja（象）</td><td>alfīl（象，阿拉伯语）</td><td>bishop（主教——欧洲换了形象）</td><td>象</td></tr>
+        <tr><td class="pc"><span class="gl">♞</span>马</td><td>aśva（马）</td><td>asp（马）</td><td>knight（骑士）</td><td>马</td></tr>
+        <tr><td class="pc"><span class="gl">♟</span>兵</td><td>padāti（步卒）</td><td>piyāda（步卒）</td><td>pawn</td><td>兵 ／ 卒</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>两个细节格外有意思。其一，欧洲语言把棋子的名字换成了本国词汇，却把波斯的 <b>shāh</b> 留在了「check（将军）」与「checkmate（将死）」里——王可以叫 king，但“被将军”这件事，永远是波斯口音。其二，中文的「车」读 jū 时，保留的正是两千年前那个词的本义：战车。</p>
+</section>
+
+<!-- 肆 · 1475 -->
+<section class="chapter rv" id="q1475">
+  <div class="ch-head"><span class="ch-num">肆</span><h2>王后的狂奔</h2></div>
+  <div class="year-flex"><span class="bigyear">1475</span><span class="year-cap">规则被改写之年 · 伊比利亚与意大利</span></div>
+  <p>此前的棋很慢。王后的前身只是顾问（farzin），斜走一步；象只能跳两格。子力迟滞，对局常常是漫长的磨棋。</p>
+  <p>然后，在十五世纪晚期，规则被整个改写：顾问被破格提拔为<b>王后</b>，获得车与象的合计法力；象被拉长为远程斜线；兵获得第一回合走两格的选项（以及随之而来的「吃过路兵」条款）。棋的节奏一夜之间起飞，时人把这种快节奏的新下法称为<b>「愤怒的棋」</b>。</p>
+  <p>有人说，这场改革呼应了当时欧洲强势王后的崛起——卡斯蒂利亚的伊莎贝拉一世正是其一，棋盘上的王后骤然拥有了横扫千军之权；也有人说，它迎合的只是文艺复兴时代理直气壮的进攻美学。无论动机如何，效果是确定的：此后约一百年，象棋风靡全欧；到 <b>1497 年</b>，西班牙已经出现了印刷出版的棋书。我们今天所下的棋，本质上就是那次「版本更新」的产物——一场十五个世纪前的改动，改出了一门全球运动。</p>
+</section>
+
+<!-- 伍 · 年表 -->
+<section class="chapter rv" id="timeline">
+  <div class="ch-head"><span class="ch-num">伍</span><h2>一千五百年，一条线</h2></div>
+  <div class="tl">
+    <div class="tl-item"><span class="tl-year">约6世纪</span>恰图兰加在印度成形，模拟步、骑、象、车四支军团</div>
+    <div class="tl-item"><span class="tl-year">7世纪</span>波斯恰兰吉；「shāh」随商队进入世界词汇</div>
+    <div class="tl-item"><span class="tl-year">10世纪</span>棋经阿拉伯世界进入欧洲南端</div>
+    <div class="tl-item"><span class="tl-year">约1475</span>西班牙、意大利完成「王后的狂奔」，现代规则成形</div>
+    <div class="tl-item"><span class="tl-year">1497</span>西班牙出现最早的印刷棋书（卢塞纳）</div>
+    <div class="tl-item"><span class="tl-year">1851</span>伦敦世博会期间，「不朽之局」上演</div>
+    <div class="tl-item"><span class="tl-year">1858</span>巴黎，莫菲在歌剧两幕之间赢下「歌剧院之局」</div>
+    <div class="tl-item"><span class="tl-year">1886</span>斯坦尼茨成为首位正式认可的世界冠军</div>
+    <div class="tl-item"><span class="tl-year">1972</span>雷克雅未克，菲舍尔对斯帕斯基的「世纪之战」</div>
+    <div class="tl-item"><span class="tl-year">1996–1997</span>「深蓝」两战卡斯帕罗夫：人类先赢一局，机器随后夺位</div>
+    <div class="tl-item"><span class="tl-year">2017</span>AlphaZero：数天自我对弈，击败最强引擎且保持不败</div>
+    <div class="tl-item"><span class="tl-year">今天</span>最大的棋类平台注册用户已过亿；引擎既是陪练，也是教练</div>
+  </div>
+</section>
+
+<!-- 陆 · 名局 -->
+<section class="chapter rv" id="games">
+  <div class="ch-head"><span class="ch-num">陆</span><h2>四张棋局名片</h2></div>
+  <p>棋史不只是年代，也是几盘被反反复复讲了一百多年的棋。每一盘背后，都是一次与天才、时代或机器的照面。</p>
+  <div class="cards">
+    <article class="card rv">
+      <p class="meta">伦敦 · 1851</p>
+      <h3>不朽之局</h3>
+      <p>德国棋手安德森对阵基泽里茨基。他接连弃掉王后与双车，把重子几乎全部兑换成主动权，最后只留轻子与兵完成将杀。一百七十多年过去，棋迷仍会一盘一盘地复盘它——「不朽」二字，名副其实。</p>
+    </article>
+    <article class="card rv">
+      <p class="meta">巴黎 · 1858</p>
+      <h3>歌剧院之局</h3>
+      <p>美国天才莫菲同时迎战不伦瑞克公爵与伊苏尔伯爵，时间选在歌剧的两幕之间。他以一套优雅的进攻小型对局取胜。这盘棋后来成了「天才在聚光灯外随手一挥」的代名词。</p>
+    </article>
+    <article class="card rv">
+      <p class="meta">雷克雅未克 · 1972</p>
+      <h3>世纪之战</h3>
+      <p>菲舍尔对斯帕斯基。冷战的两台最强引擎在棋盘上相遇，比赛几度搁置、终于成行，几乎牵动整个西方的注意力。菲舍尔以 12.5 : 8.5 胜出；三年后他因故未卫冕，王冠转至卡尔波夫。</p>
+    </article>
+    <article class="card card--dark rv">
+      <p class="meta">纽约 · 1996 – 1997</p>
+      <h3>深蓝降王</h3>
+      <p>1996 年首战，卡斯帕罗夫赢下第一局，让人相信人与机器尚未平起平坐；1997 年再战，IBM 的「深蓝」以 3.5 : 2.5 获胜——这是机器第一次在正式对抗中击败在位世界冠军。</p>
+      <blockquote>「它下棋像人，但它绝不是人——只有魔鬼才能这么下棋。」<small>——卡斯帕罗夫第二局失利后的言论（大意转述）</small></blockquote>
+    </article>
+  </div>
+</section>
+
+<!-- 柒 · 人机（深色带） -->
+<section class="band-dark rv" id="machine">
+  <div class="wrap">
+    <div class="ch-head"><span class="ch-num">柒</span><h2>AlphaZero 与之后</h2></div>
+    <p>2017 年，深度思考（DeepMind）的 <b>AlphaZero</b> 登场。它只知道棋规，靠自我对弈的强化学习摸索，仅训练了数天，就干脆利落地击败了当时最强的引擎 Stockfish，并且在系列测试中<b>未尝一败</b>。</p>
+    <p>比胜负更有意思的是它的棋风：AlphaZero 的着法陌生却又深刻——它把人类棋谱里早已被遗忘的旧思路当作新发现来用，开局常常有棋子停在人类不会放的位置。后人回看，才意识到它重新丈量了人类两千年积累的棋艺。</p>
+    <p>如今，引擎是棋手最随手可得的资源：最强的陪练、最耐心的教练，也是一面衡量「人类纯粹度」的镜子。2019 年底，AlphaZero 自己退役了；但自那以后，棋不再只是人与人的事——它成了人与机器的对话。棋盘还是那六十四格。</p>
+    <p class="note">小提醒：今天的顶级引擎已不再靠蛮力取胜，它们背熟了人类数百年的开局库——机器学会的最后一课，往往是「像人一样下，但比人深二十步」。</p>
+  </div>
+</section>
+
+<!-- 捌 · 答疑 -->
+<section class="chapter rv" id="rules">
+  <div class="ch-head"><span class="ch-num">捌</span><h2>为什么这么下？</h2></div>
+  <p>规则不是天上掉下来的。每一条看似理所当然的走法背后，都有一段可以讲的历史。</p>
+  <div class="quad">
+    <div class="quad-item rv">
+      <h3><span class="q-no">Q1</span>王车易位</h3>
+      <p>这是唯一一次同时移动两枚棋子的走法。一种说法是：王「搬进城堡」躲避边线的危险；客观上，它也让双车在开局就完成协同——和平年代，不忘战争准备。</p>
+    </div>
+    <div class="quad-item rv">
+      <h3><span class="q-no">Q2</span>兵的升变</h3>
+      <p>兵一路走到第八横线，可以换成任何棋子——通常是王后。棋盘上地位最低的角色，可以以最强者的身份收尾。这大概是棋最浪漫的一条规则。</p>
+    </div>
+    <div class="quad-item rv">
+      <h3><span class="q-no">Q3</span>吃过路兵</h3>
+      <p>兵获得「第一回合走两格」的权利后出现了一个漏洞：两兵并排时，一方想借着双倍步从对方的控制线旁溜过去。于是有了「路过顺手吃掉」的条款。规则常常是规则的补丁。</p>
+    </div>
+    <div class="quad-item rv">
+      <h3><span class="q-no">Q4</span>逼和与和棋</h3>
+      <p>「未被将军，却无棋可走」叫什么？历史上的不同规则体系判罚不一：有的算输，有的算和，今天则公认为和棋。棋规不是自然律，是人约——而且人类已经修订了它一千五百多年。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 小测 -->
+<section class="chapter rv" id="quiz">
+  <div class="ch-head"><span class="ch-num" style="background:var(--red)">测</span><h2>三道小题</h2></div>
+  <p>读完这一页，你大概能答对。试试？</p>
+  <div class="quiz-wrap">
+    <div class="q" data-q>
+      <h3>1. 在 1475 年规则改革之前，今天的「王后」前身走多快？</h3>
+      <div class="opts">
+        <button class="opt" type="button">和今天一样，纵横全场</button>
+        <button class="opt" type="button" data-ok="1">只能斜走一步——它是王的顾问</button>
+        <button class="opt" type="button">只能直走，不能斜</button>
+      </div>
+      <p class="exp">对。在恰兰吉里它是「顾问」（farzin），只走一步斜线，负责贴身护王。1475 年它被提拔为王后，获得车与象的合计法力，棋的节奏由此起飞。</p>
+    </div>
+    <div class="q" data-q>
+      <h3>2. 「check（将军）」与「checkmate（将死）」来自哪种语言？</h3>
+      <div class="opts">
+        <button class="opt" type="button">拉丁语</button>
+        <button class="opt" type="button">梵语</button>
+        <button class="opt" type="button" data-ok="1">波斯语</button>
+      </div>
+      <p class="exp">对。两者都出自波斯语：shāh（国王）与 shāh māt（「国王无助」）。棋沿丝路西行，把这两个词留在了英语里——棋子换了名字，警报声没换。</p>
+    </div>
+    <div class="q" data-q>
+      <h3>3. 1997 年，「深蓝」击败的在位世界冠军是谁？</h3>
+      <div class="opts">
+        <button class="opt" type="button" data-ok="1">卡斯帕罗夫</button>
+        <button class="opt" type="button">菲舍尔</button>
+        <button class="opt" type="button">卡尔波夫</button>
+      </div>
+      <p class="exp">对。1996 年首战卡斯帕罗夫曾赢下第一局；1997 年再战，深蓝以 3.5 : 2.5 取胜，成为首次在正式对抗中击败在位世界冠军的机器。菲舍尔其时早已退役，卡尔波夫则是下一个周期的主角。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 收尾 -->
+<section class="cta rv">
+  <div class="wrap">
+    <p class="closing">棋盘只有六十四格，走法却比沙粒还多。<br>棋是旧的，<em>每一步都是新的</em>。</p>
+    <div class="cta-btns">
+      <a class="btn" href="https://lichess.org" target="_blank" rel="noopener">去 Lichess 摆一局 →</a>
+      <a class="btn ghost" href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">回到那盘残局</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    网页工厂 · 工位 JE · 2026-12-28 · 本页主题「六十四格：国际象棋微史」<br>
+    文中年代与数据取常见通说；名人引语为大意转述。残局与词源细节可自行查证。<br>
+    <a href="https://lichess.org" target="_blank" rel="noopener">lichess.org</a>（免费对弈与题库） · <a href="https://zh.wikipedia.org/wiki/%E5%9B%BD%E9%99%85%E8%B1%A1%E6%A3%8B" target="_blank" rel="noopener">国际象棋（维基）</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  /* ---------- 残局：白先一步杀（底线杀） ---------- */
+  var FILES=["a","b","c","d","e","f","g","h"];
+  var GLYPH={K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"};
+  var START={"d1":"wR","g1":"wK","h8":"bK","f7":"bP","g7":"bP","h7":"bP"};
+  var HINTS={};["d2","d3","d4","d5","d6","d7","d8"].forEach(function(k){HINTS[k]=true;});
+  var boardEl=document.getElementById("board");
+  var msgEl=document.getElementById("msg");
+  var pos,sel,solved;
+
+  function reset(){
+    pos={};for(var k in START){pos[k]=START[k];}
+    sel=null;solved=false;
+    render();
+    setMsg("白先，一步杀：点一下 d1 的白车，再点它要去的格子。提示：想想黑王的「底线」。");
+  }
+  function setMsg(t){msgEl.textContent=t;}
+
+  function render(){
+    boardEl.innerHTML="";
+    for(var r=8;r>=1;r--){
+      for(var i=0;i<8;i++){
+        var f=FILES[i],key=f+r;
+        var cell=document.createElement("div");
+        cell.className="sq "+(((i+r)%2===1)?"dark":"light");
+        cell.setAttribute("data-key",key);
+        var p=pos[key];
+        if(p){
+          var s=document.createElement("span");
+          s.className=(p.charAt(0)==="w")?"pw":"pb";
+          s.textContent=GLYPH[p.charAt(1)];
+          cell.appendChild(s);
+        }
+        if(sel===key){cell.classList.add("sel");}
+        if(sel&&HINTS[key]){cell.classList.add("hint");}
+        if(solved&&key==="d8"){cell.classList.add("mate");}
+        boardEl.appendChild(cell);
+      }
+    }
+  }
+
+  boardEl.addEventListener("click",function(e){
+    var cell=e.target.closest(".sq");
+    if(!cell||solved){return;}
+    var key=cell.getAttribute("data-key");
+    if(sel){
+      if(HINTS[key]){
+        var from=sel;sel=null;
+        delete pos[from];pos[key]="wR";
+        if(key==="d8"){
+          solved=true;render();
+          setMsg("将死！车进 d8 —— 底线杀。黑王被自家 f7、g7、h7 三只兵堵在 h8，无处可逃。这是最经典的杀王图案之一。点「重新摆」可以再来一局。");
+        }else{
+          render();
+          setMsg("还没将死。再想想：把车开到第八横线（与黑王同一排）试试？");
+        }
+        return;
+      }
+      if(key==="d1"){sel=null;render();setMsg("白先，一步杀：点一下白车，再点它要去的格子。");return;}
+      sel=null;render();setMsg("这一步动不了车。请点 d1 的白车。");
+      return;
+    }
+    if(key==="d1"){
+      sel="d1";render();
+      setMsg("白车已选中：它沿 d 线直上，可停在 d2 — d8。哪一格能将死？");
+    }else if(pos[key]&&pos[key].charAt(0)==="w"){
+      setMsg("只有 d1 的车能完成这个任务。");
+    }else{
+      setMsg("白先，一步杀：请点 d1 的白车。");
+    }
+  });
+
+  document.getElementById("reset").addEventListener("click",reset);
+  reset();
+
+  /* ---------- 小测 ---------- */
+  var qs=document.querySelectorAll("[data-q]");
+  for(var qi=0;qi<qs.length;qi++){
+    (function(q){
+      var opts=q.querySelectorAll(".opt");
+      for(var oi=0;oi<opts.length;oi++){
+        opts[oi].addEventListener("click",function(){
+          if(q.getAttribute("data-done")){return;}
+          q.setAttribute("data-done","1");
+          q.classList.add("answered");
+          var ok=this.getAttribute("data-ok")==="1";
+          if(ok){this.classList.add("right");}
+          else{
+            this.classList.add("wrong");
+            for(var x=0;x<opts.length;x++){
+              if(opts[x].getAttribute("data-ok")==="1"){opts[x].classList.add("right");}
+            }
+          }
+          for(var y=0;y<opts.length;y++){opts[y].disabled=true;}
+        });
+      }
+    })(qs[qi]);
+  }
+
+  /* ---------- 滚动浮现 ---------- */
+  if("IntersectionObserver" in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){en.target.classList.add("in");io.unobserve(en.target);}
+      });
+    },{threshold:0.1});
+    var rvs=document.querySelectorAll(".rv");
+    for(var ri=0;ri<rvs.length;ri++){io.observe(rvs[ri]);}
+  }else{
+    var rvs2=document.querySelectorAll(".rv");
+    for(var rj=0;rj<rvs2.length;rj++){rvs2[rj].classList.add("in");}
+  }
+})();
+</script>
+</body>
+</html>

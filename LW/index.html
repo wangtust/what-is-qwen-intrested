@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="蛇典：一部人蛇互相误读的微型百科。十五个词条，把蛇的科学、神话、民俗与文字收在一册纸页之间。">
+<title>蛇典：一部人蛇互相误读的微型百科</title>
+<style>
+  :root{
+    --paper:#f3ead6;
+    --paper-deep:#eaddc2;
+    --ink:#2c2620;
+    --ink-soft:#5a5044;
+    --ink-faint:#8a7f6e;
+    --cinnabar:#a03d2e;
+    --cinnabar-deep:#7e2f23;
+    --line:#c9b995;
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:var(--serif);
+    color:var(--ink);
+    line-height:1.9;
+    background:
+      radial-gradient(1200px 600px at 50% -10%, rgba(255,252,240,.7), transparent 60%),
+      radial-gradient(900px 500px at 100% 110%, rgba(160,61,46,.05), transparent 60%),
+      var(--paper);
+    padding:28px 14px 90px;
+  }
+  .page{
+    max-width:860px;
+    margin:0 auto;
+    background:rgba(255,252,242,.35);
+    border:1px solid var(--line);
+    outline:1px solid var(--line);
+    outline-offset:5px;
+    padding:48px 42px 56px;
+    position:relative;
+  }
+  /* ---------- 卷端 ---------- */
+  .masthead{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:18px;
+    border-bottom:3px double var(--line);
+    padding-bottom:26px;
+    margin-bottom:8px;
+  }
+  .mast-kicker{
+    font-size:12px;
+    letter-spacing:.35em;
+    color:var(--ink-faint);
+    margin-bottom:14px;
+  }
+  .mast-title{
+    font-size:clamp(58px,11vw,104px);
+    font-weight:700;
+    letter-spacing:.12em;
+    line-height:1.1;
+  }
+  .mast-title .t-alt{color:var(--cinnabar);}
+  .mast-pinyin{
+    margin-top:6px;
+    font-size:13px;
+    letter-spacing:.5em;
+    color:var(--ink-faint);
+    text-transform:uppercase;
+  }
+  .mast-sub{
+    margin-top:14px;
+    font-size:16px;
+    color:var(--ink-soft);
+    letter-spacing:.08em;
+  }
+  .seal{
+    flex:0 0 auto;
+    width:78px;height:78px;
+    background:var(--cinnabar);
+    color:#f7efe0;
+    border-radius:8px;
+    display:grid;place-items:center;
+    writing-mode:vertical-rl;
+    font-size:26px;font-weight:700;letter-spacing:.18em;
+    transform:rotate(-4deg);
+    box-shadow:inset 0 0 0 2px rgba(247,239,224,.55), 0 2px 8px rgba(126,47,35,.35);
+    user-select:none;
+  }
+  /* ---------- 蛇形饰带 ---------- */
+  .snake-orn{
+    display:block;
+    width:min(340px,72%);
+    margin:14px auto 30px;
+    color:var(--ink-soft);
+    animation:swim 7s ease-in-out infinite;
+  }
+  @keyframes swim{
+    0%,100%{transform:translateX(0);}
+    50%{transform:translateX(9px);}
+  }
+  /* ---------- 章节 ---------- */
+  section{margin-bottom:44px;}
+  h2{
+    font-size:20px;
+    letter-spacing:.3em;
+    color:var(--cinnabar-deep);
+    margin-bottom:18px;
+    display:flex;align-items:center;gap:14px;
+  }
+  h2::after{
+    content:"";
+    flex:1;
+    height:1px;
+    background:linear-gradient(to right,var(--line),transparent);
+  }
+  .preface p{
+    text-indent:2em;
+    margin-bottom:10px;
+    color:var(--ink);
+  }
+  .fanli ol{
+    list-style:none;
+    counter-reset:fl;
+  }
+  .fanli li{
+    counter-increment:fl;
+    padding-left:2.6em;
+    position:relative;
+    margin-bottom:8px;
+    color:var(--ink-soft);
+    font-size:15px;
+  }
+  .fanli li::before{
+    content:counter(fl,cjk-ideographic);
+    position:absolute;left:.2em;top:.1em;
+    color:var(--cinnabar);
+    font-weight:700;
+  }
+  /* ---------- 词条 ---------- */
+  .entry{
+    display:grid;
+    grid-template-columns:128px 1fr;
+    gap:8px 26px;
+    padding:26px 0;
+    border-top:1px dashed var(--line);
+    opacity:0;
+    transform:translateY(14px);
+    transition:opacity .6s ease,transform .6s ease;
+  }
+  .entry.visible{opacity:1;transform:none;}
+  .entry.flash .hw-char{
+    color:var(--cinnabar);
+    text-shadow:0 0 18px rgba(160,61,46,.35);
+  }
+  .hw-char{
+    font-size:60px;
+    line-height:1.15;
+    font-weight:700;
+    transition:color .5s,text-shadow .5s;
+  }
+  .hw-pinyin{
+    display:block;
+    font-size:13px;
+    color:var(--ink-faint);
+    letter-spacing:.12em;
+    margin-top:2px;
+  }
+  .hw-tag{
+    display:inline-block;
+    margin-top:10px;
+    font-size:12px;
+    letter-spacing:.2em;
+    color:var(--cinnabar);
+    border:1px solid var(--cinnabar);
+    border-radius:3px;
+    padding:1px 8px;
+  }
+  .hw-body p{margin-bottom:10px;text-align:justify;}
+  .quote{
+    margin:14px 0;
+    padding:10px 16px;
+    border-left:3px solid var(--cinnabar);
+    background:rgba(160,61,46,.05);
+    color:var(--ink-soft);
+    font-size:15px;
+  }
+  .quote .q-label{
+    color:var(--cinnabar);
+    font-weight:700;
+    margin-right:.6em;
+    letter-spacing:.1em;
+  }
+  .crossref{
+    font-size:13.5px;
+    color:var(--ink-faint);
+  }
+  .crossref a{
+    color:var(--cinnabar);
+    text-decoration:none;
+    border-bottom:1px dotted var(--cinnabar);
+  }
+  .crossref a:hover{color:var(--cinnabar-deep);}
+  /* ---------- 附录 ---------- */
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:14.5px;
+  }
+  th,td{
+    border:1px solid var(--line);
+    padding:8px 12px;
+    text-align:left;
+    vertical-align:top;
+  }
+  th{
+    background:var(--paper-deep);
+    color:var(--ink);
+    letter-spacing:.15em;
+    font-weight:700;
+    white-space:nowrap;
+  }
+  td:first-child{white-space:nowrap;color:var(--cinnabar-deep);font-weight:700;}
+  .table-note{
+    margin-top:10px;
+    font-size:13px;
+    color:var(--ink-faint);
+  }
+  .sources li{
+    margin-left:1.4em;
+    color:var(--ink-soft);
+    font-size:14.5px;
+    margin-bottom:4px;
+  }
+  /* ---------- 页脚 ---------- */
+  footer{
+    border-top:3px double var(--line);
+    padding-top:18px;
+    font-size:13px;
+    color:var(--ink-faint);
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px;
+    letter-spacing:.06em;
+  }
+  /* ---------- 信手翻 ---------- */
+  .rand-btn{
+    position:fixed;
+    right:22px;bottom:22px;
+    width:64px;height:64px;
+    border-radius:50%;
+    border:none;
+    background:var(--cinnabar);
+    color:#f7efe0;
+    font-family:var(--serif);
+    font-size:15px;
+    letter-spacing:.1em;
+    writing-mode:vertical-rl;
+    cursor:pointer;
+    box-shadow:0 4px 14px rgba(126,47,35,.4), inset 0 0 0 2px rgba(247,239,224,.5);
+    transition:transform .2s, background .2s;
+    z-index:10;
+  }
+  .rand-btn:hover{transform:rotate(-6deg) scale(1.06);background:var(--cinnabar-deep);}
+  .rand-btn:active{transform:scale(.96);}
+  /* ---------- 响应式 ---------- */
+  @media (max-width:640px){
+    .page{padding:34px 20px 44px;}
+    .entry{grid-template-columns:1fr;}
+    .hw-char{font-size:46px;}
+    .seal{width:60px;height:60px;font-size:20px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto;}
+    .snake-orn{animation:none;}
+    .entry{opacity:1;transform:none;transition:none;}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ============ 卷端 ============ -->
+  <header class="masthead">
+    <div>
+      <p class="mast-kicker">网页工厂 · 工位 LW · 辞书体</p>
+      <h1 class="mast-title">蛇<span class="t-alt">典</span></h1>
+      <p class="mast-pinyin">shé diǎn</p>
+      <p class="mast-sub">一部人蛇互相误读的微型百科</p>
+    </div>
+    <div class="seal" aria-hidden="true">蛇典</div>
+  </header>
+
+  <svg class="snake-orn" viewBox="0 0 320 40" role="img" aria-label="蛇形饰带" fill="none">
+    <path d="M8 22 C 46 4, 84 40, 122 22 S 198 4, 236 22 S 292 36, 306 25"
+          stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+    <ellipse cx="308" cy="24" rx="6" ry="4" fill="currentColor"/>
+    <circle cx="310" cy="23" r="1" fill="#f3ead6"/>
+    <path d="M314 25 l7 1 m0 0 l4 -3 m-4 3 l4 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+  </svg>
+
+  <!-- ============ 卷首语 ============ -->
+  <section class="preface">
+    <h2>卷首语</h2>
+    <p>在动物之中，蛇大概是被写错得最多的一种。它既是与人尾交缠的创世之神，又是花园里的诱惑者；既是医药的徽记，又是恐怖的同义词；在生肖里被称作「小龙」而收编，又在端午被列于「五毒」而驱逐。人越是谈论蛇，蛇就离真的蛇越远。</p>
+    <p>这本小册子，试着把关于蛇的科学、神话、民俗与文字，一条一条收拢起来，好让翻书的人在合卷之时，先把蛇放下，再看见人——看见人自己的怕、盼、悔与敬。</p>
+    <p>「蛇」字，甲骨文作蜿蜒昂首之形；三千年过去，它依旧盘在人心的深处，不肯松开。</p>
+  </section>
+
+  <!-- ============ 凡例 ============ -->
+  <section class="fanli">
+    <h2>凡例</h2>
+    <ol>
+      <li>本书正文一十五则，依类相从，不以笔画为序；类目标注于词条之下。</li>
+      <li>词条多依名物会通为说；所引之「典按」，皆为本书编者按语，非古人成句。</li>
+      <li>条目间设「参见」，点击可跳转至相应词条。</li>
+      <li>卷末附「蛇语」「毒型简表」「主要引据」三种，以备检查。</li>
+      <li>凡涉蛇伤救治，一切以现代医学为准；本书只讲故事，不作方剂。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 正文 ============ -->
+  <main class="entries">
+
+    <section class="entry" id="e-she">
+      <div class="headword">
+        <span class="hw-char">蛇</span>
+        <span class="hw-pinyin">shé</span>
+        <span class="hw-tag">通论</span>
+      </div>
+      <div class="hw-body">
+        <p>爬行纲有鳞目蛇亚目动物之通称。全球已知三千余种，除两极与少数岛屿外，几于遍走大陆。无足而行，脊椎多至数百，关节灵活，能爬、能缠、能游，亦能自树间滑翔；颌骨大开，可吞下远过于己头之猎物。古人呼之曰「长虫」，生肖中则尊之曰「小龙」。甲骨文「蛇」字，即蛇形之象形；古书之中，「蛇」与「它」本是一字——《说文》所谓「它，虫也」，所畏者原不只是蛇，而是「它」。</p>
+        <blockquote class="quote"><span class="q-label">谚</span>蛇无头而不行，鸟无翅而不飞。</blockquote>
+        <p class="crossref">参见：<a href="#e-tui">蜕</a> · <a href="#e-mang">蟒</a> · <a href="#e-si">巳</a></p>
+      </div>
+    </section>
+
+    <section class="entry" id="e-tui">
+      <div class="headword">
+        <span class="hw-char">蜕</span>
+        <span class="hw-pinyin">tuì</span>
+        <span class="hw-tag">生理</span>
+      </div>
+      <div class="hw-body">
+        <p>蛇一次脱去整层角质，如解一袭衣。蜕前新旧表皮之间生出组织液，眼睛蒙上乳白——民间因此称目力不良之蛇为「蒙眼」——乃于石间、树穴反复摩擦，褪去旧皮，整张而出，鳞丝皆全。蜕之频数，与年齿俱长而俱减；幼蛇蜕频，老蛇蜕疏。所蜕之皮，入药谓之「蛇蜕」，又名「龙衣」，《本草纲目》著其条。民间又传蛇蜕百次而尽去旧毒，故「蜕」字遂用为新生、蜕变之喻。</p>
+        <blockquote class="quote"><span class="q-label">典</span>《本草纲目·鳞部》列「蛇蜕」，一名龙衣。典按：蛇之蜕也，非死而生，非故而是新；人每以蜕况修省，宜矣。</blockquote>
+        <p class="crossref">参见：<a href="#e-she">蛇</a> · <a href="#e-dong">冬</a></p>
+      </div>
+    </section>
+
+    <section class="entry" id="e-du">
+      <div class="headword">
+        <span class="hw-char">毒</span>
+        <span class="hw-pinyin">dú</span>
+        <span class="hw-tag">生理·医方</span>
+      </div>
+      <div class="hw-body">
+        <p>三千余种蛇中，有毒者约六百余种，而于人危险者，仅二百余。蛇毒本质上是改造用的消化毒液蛋白复合体，依作用大别为三：神经毒者，如银环蛇、眼镜蛇，麻痹呼吸之肌；血循毒者，如蝰蛇、竹叶青，毁其血脉组织，痛而且肿；混合毒者，两兼之。俗谓「蛇毒愈甚者，其性愈驯」，不尽然——剧毒性之蛇多避人，伤人者，往往是人去捕杀它。治之要药曰抗蛇毒血清；近代以来，蛇毒更成药物之源，降压药卡托普利之灵，即得助于蝰蛇毒之研究。毒与药，原是一纸之两面。</p>
+        <blockquote class="quote"><span class="q-label">古语</span>蝮蛇螫手，壮士解其腕。</blockquote>
+        <p class="crossref">参见：<a href="#e-she">蛇</a> · <a href="#e-wudu">五毒</a></p>
+      </div>
+    </section>
+
+    <section class="entry" id="e-ting">
+      <div class="headword">
+        <span class="hw-char">听</span>
+        <span class="hw-pinyin">tīng</span>
+        <span class="hw-tag">生理</span>
+      </div>
+      <div class="hw-body">
+        <p>蛇无外耳，无鼓膜，于空气之声近于失聪。然其下颌骨轻抵地面，大地之振动，经方骨、关节骨传于内耳，故能「听」见人畜之足音。所谓蛇「听琴于地」，乃由此附会而成之谈，不足信——琴不能引蛇，蛇之应者，振动也。蛇更倚者，犁鼻器（雅各布森器）也：吐信相续，收空气化学颗粒于叉舌，纳入上腭两孔，以舌「嗅」味；叉舌能辨左右气味之差，故可循迹而行。下次见蛇吐信，不必以为威吓——它只是在阅读世界。</p>
+        <blockquote class="quote"><span class="q-label">典按</span>蛇之听，在骨而不在耳；蛇之嗅，在舌而不在鼻。人以其静也，遂谓之无知，误矣。</blockquote>
+        <p class="crossref">参见：<a href="#e-jing">惊</a></p>
+      </div>
+    </section>
+
+    <section class="entry" id="e-dong">
+      <div class="headword">
+        <span class="hw-char">冬</span>
+        <span class="hw-pinyin">dōng</span>
+        <span class="hw-tag">物候</span>
+      </div>
+      <div class="hw-body">
+        <p>蛇为变温之物，体温随境而迁。冬日气温降至十度上下，则入蛰，或群聚于土穴石隙，相缠垂首，一穴之中，往往同床。暖冬之日，亦或出而曝背。二十四节气之「惊蛰」（三月五日上下），谓「春雷惊百虫」，蛰蛇亦于斯而醒；俗于惊蛰后每诫「蛇出洞」。古人观蛇之蛰而复出，遂于《易》取「龙蛇之蛰」为象：蛰非死也，存身也。</p>
+        <blockquote class="quote"><span class="q-label">典</span>《周易·系辞下》：尺蠖之屈，以求信也；龙蛇之蛰，以存身也。</blockquote>
+        <p class="crossref">参见：<a href="#e-tui">蜕</a> · <a href="#e-si">巳</a></p>
+      </div>
+    </section>
+
+    <section class="entry" id="e-fuxi">
+      <div class="headword">
+        <span class="hw-char">伏羲女娲</span>
+        <span class="hw-pinyin">fú xī nǚ wā</span>
+        <span class="hw-tag">神话</span>
+      </div>
+      <div class="hw-body">
+        <p>汉画像石、壁画之中，伏羲、女娲皆人首蛇身，蛇尾相交，或各持规矩——规者天，矩者地，所以象宇宙之法。吐鲁番阿斯塔那墓所出唐代绢画《伏羲女娲图》，二人蛇身相缠，伏羲举日，女娲举月，周环星宿。他们是华夏神话之创世神与婚姻神，女娲更有炼五色石以补天之分。华夏先民自认蛇身，想见上古蛇图腾之盛；后世龙象渐尊，「人首蛇身」之相渐讳，帝王之「龙颜」，或即古蛇之遗影。</p>
+        <blockquote class="quote"><span class="q-label">典按</span>汉画伏羲女娲，人首蛇身，尾相交缠。或谓蛇乃龙之原型，龙即蛇之升天者——一说也，而可味。</blockquote>
+        <p class="crossref">参见：<a href="#e-she">蛇</a> · <a href="#e-yushe">羽蛇</a> · <a href="#e-si">巳</a></p>
+      </div>
+    </section>
+
+    <section class="entry" id="e-yushe">
+      <div class="headword">
+        <span class="hw-char">羽蛇</span>
+        <span class="hw-pinyin">yǔ shé</span>
+        <span class="hw-tag">神话·遗迹</span>
+      </div>
+      <div class="hw-body">
+        <p>中美洲之羽蛇：玛雅人呼库库尔坎（Kukulcán），阿兹特克人呼奎茨尔科亚特尔（Quetzalcoatl），乃披羽之蛇、晨星（金星）与风三合之神，于神话中主风、主晨星，司文明而反对血食。奇琴伊察之库库尔坎金字塔，当春分、秋分之日，斜光落于北侧阶梯，蛇形栏影之三角光斑，与阶下雕首相续，遂成巨蛇自塔顶蜿蜒而下——「羽蛇下凡」之奇观。此塔建于千载之前，而玛雅人于太阳年之推算，精确若是。</p>
+        <blockquote class="quote"><span class="q-label">典按</span>春分之日，光影为蛇，伏于石级，俄而下行；群仰之，如见神降。此非神话，乃天文也。</blockquote>
+        <p class="crossref">参见：<a href="#e-she">蛇</a> · <a href="#e-fuxi">伏羲女娲</a></p>
+      </div>
+    </section>
+
+    <section class="entry" id="e-baishe">
+      <div class="headword">
+        <span class="hw-char">白蛇</span>
+        <span class="hw-pinyin">bái shé</span>
+        <span class="hw-tag">传说·文学</span>
+      </div>
+      <div class="hw-body">
+        <p>白蛇传者，白蛇修炼成形，化女子白素贞，嫁许仙于西湖；端午现形，昆仑盗草，水漫金山以救夫，终为僧法海镇于雷峰塔下。其故事成型于明冯梦龙《警世通言》卷二十八《白娘子永镇雷峰塔》，清代复演为戏曲、宝卷，遂为中国民间四大传说之一。于此故事中，蛇最得人之心：她向人间，她生子，她敢盗仙草；妖气渐淡，人情日深。蛇之形象，至是而成其最著之翻案——由「它」为人。</p>
+        <blockquote class="quote"><span class="q-label">俚语</span>西湖水干，雷峰塔倒，白蛇出现。</blockquote>
+        <p class="crossref">参见：<a href="#e-tui">蜕</a> · <a href="#e-wudu">五毒</a> · <a href="#e-si">巳</a></p>
+      </div>
+    </section>
+
+    <section class="entry" id="e-yishen">
+      <div class="headword">
+        <span class="hw-char">医神杖</span>
+        <span class="hw-pinyin">yī shén zhàng</span>
+        <span class="hw-tag">器用·符号</span>
+      </div>
+      <div class="hw-body">
+        <p>一蛇缠杖，谓之「阿斯克勒庇俄斯之杖」，古希腊医神之神杖。蛇蜕皮以自新，其毒又为药之所自出，故以医之徽记：医非无毒，乃用毒也。世界卫生组织之徽，即单蛇之杖绕乎地球。世多与赫尔墨斯之「双蛇杖」（商神杖，caduceus）相混——彼二蛇缠杖，兼有双翼，本为商业与使者之杖。十九世纪以降，美国医学误用双蛇杖，积非成是，遂亦为医职之徽；一蛇二蛇之辨，至今聚讼。</p>
+        <blockquote class="quote"><span class="q-label">典按</span>一蛇曰医，二蛇曰贾；形似而实殊，今多混而不分，遂成公案。</blockquote>
+        <p class="crossref">参见：<a href="#e-du">毒</a> · <a href="#e-yidian">伊甸</a></p>
+      </div>
+    </section>
+
+    <section class="entry" id="e-yidian">
+      <div class="headword">
+        <span class="hw-char">伊甸</span>
+        <span class="hw-pinyin">yī diān</span>
+        <span class="hw-tag">神话·经典</span>
+      </div>
+      <div class="hw-body">
+        <p>《创世记》第三章，蛇「比田野一切的活物更狡猾」。它诱夏娃：「你们不一定死；因为神知道，你们吃的日子眼睛就明亮了，如神能知道善恶。」二人食之，其目果然开了。蛇遂受咒：必用肚子行走，终身吃土；又设蛇裔与妇人之裔为仇。后世基督教传统，以蛇为撒但之化身，《启示录》称之「古蛇，又叫魔鬼、撒但」。然自古代诺斯替诸说以迄近世研究，别有一种读法：蛇之劝食，恰使人由无知而有知——蛇为启蒙者，代价是被逐出乐园。此园之蛇，名誉至今未定。</p>
+        <blockquote class="quote"><span class="q-label">典</span>《圣经·创世记》3:14（和合本）：你既做了这事，就必受咒诅，比一切牲畜、田野的兽更为咒诅；你必用肚子行走，终身吃土。</blockquote>
+        <p class="crossref">参见：<a href="#e-meidusha">美杜莎</a> · <a href="#e-yishen">医神杖</a></p>
+      </div>
+    </section>
+
+    <section class="entry" id="e-meidusha">
+      <div class="headword">
+        <span class="hw-char">美杜莎</span>
+        <span class="hw-pinyin">měi dù shā</span>
+        <span class="hw-tag">神话·经典</span>
+      </div>
+      <div class="hw-body">
+        <p>希腊神话中，美杜莎原为绝代之人间美女，发丝为众人所羡。因在雅典娜殿中渎神（一说为波塞冬所污），雅典娜怒而咒之：美发化为蛇群，直视其目者，即化为石。英雄珀尔修斯承雅典娜之教，借明盾之反光，避其直视，以镰断其首；血中跃出有翼之飞马珀伽索斯。雅典娜收蛇发之头，纳于己盾——以可怖者护持。近世以来，美杜莎复为女性之怒与创伤之象征，屡见于精神分析与女性主义之论；她发中之蛇，遂不再只是诅咒，而是呐喊。</p>
+        <blockquote class="quote"><span class="q-label">典按</span>以蛇为发，以怒为冠；可怖如此，亦可哀如此。</blockquote>
+        <p class="crossref">参见：<a href="#e-yidian">伊甸</a> · <a href="#e-jing">惊</a></p>
+      </div>
+    </section>
+
+    <section class="entry" id="e-wudu">
+      <div class="headword">
+        <span class="hw-char">五毒</span>
+        <span class="hw-pinyin">wǔ dú</span>
+        <span class="hw-tag">民俗</span>
+      </div>
+      <div class="hw-body">
+        <p>端午（农历五月五日）之「五毒」，谓蛇、蝎、蜈蚣、蟾蜍、壁虎（或作蜘蛛）。五月称「毒月」，天暑下迫，地湿上腾，蚊蝇滋生，疫疾易行，五毒为当季最毒之物。民间剪五色纸为五毒之形，贴于屏风窗纸，佩香囊，以雄黄涂小儿额，「以毒攻毒」，驱五毒而祈安康。北京亦有「五毒饼」，印五毒于糕上——食五毒，以拒五毒。民俗之于毒，非必除之，乃制伏之：见五毒，即所以镇五毒也。</p>
+        <blockquote class="quote"><span class="q-label">典按</span>五毒之中，蛇为之长。端午在夏初，蛇始出而虫未盛，故以蛇入「毒」，以蛇镇毒——以毒攻毒，古之智也。</blockquote>
+        <p class="crossref">参见：<a href="#e-du">毒</a> · <a href="#e-si">巳</a> · <a href="#e-baishe">白蛇</a></p>
+      </div>
+    </section>
+
+    <section class="entry" id="e-jing">
+      <div class="headword">
+        <span class="hw-char">惊</span>
+        <span class="hw-pinyin">jīng</span>
+        <span class="hw-tag">民俗·心理</span>
+      </div>
+      <div class="hw-body">
+        <p>惧蛇（ophidiophobia）为人最常见之恐惧之一。实验显示，数月之婴即能辨蛇之图像与花，注视尤久——似此恐惧，或在演化遗存：先民之中，能一眼识蛇者，多得以全生。然人亦每枉蛇：乡间多有「不打家蛇」之俗，蛇入宅以为财至，或曰祖先所化，必恭送之，不得捶杀。「惊蛰」之字，亦此「惊」也：春雷非惊蛇，蛇自惊于雷；惊之来者，自古而然，不只蛇也。</p>
+        <blockquote class="quote"><span class="q-label">典按</span>人所惊者蛇，蛇之所惊，亦人也。两相惊耳，而独罪于蛇，平？</blockquote>
+        <p class="crossref">参见：<a href="#e-ting">听</a> · <a href="#e-wudu">五毒</a></p>
+      </div>
+    </section>
+
+    <section class="entry" id="e-mang">
+      <div class="headword">
+        <span class="hw-char">蟒</span>
+        <span class="hw-pinyin">mǎng</span>
+        <span class="hw-tag">生理·神话</span>
+      </div>
+      <div class="hw-body">
+        <p>蟒与蚺，蛇之至大者也：网纹蟒身长可及七八米，绿水蚺重逾二百公斤。无毒，以全身缠缚猎物——猎物一呼，蟒缠益紧一分，分钟之间，血脉止息。缠绕非为虐，乃为吞之预备。人之于巨蛇，敬畏写诸万邦之神话：北欧神话之尘世巨蟒耶梦加得，围绕人间，自衔其尾；希伯来圣经之利维坦，亦海蛇之象；中国「巴蛇食象」，同类之夸饰也。巨蛇者，人对未知之放大：水愈深，愈远于人，蛇愈神。</p>
+        <blockquote class="quote"><span class="q-label">典</span>《山海经·海内南经》：巴蛇食象，三岁而出其骨。</blockquote>
+        <p class="crossref">参见：<a href="#e-she">蛇</a> · <a href="#e-dong">冬</a></p>
+      </div>
+    </section>
+
+    <section class="entry" id="e-si">
+      <div class="headword">
+        <span class="hw-char">巳</span>
+        <span class="hw-pinyin">sì</span>
+        <span class="hw-tag">民俗·历法</span>
+      </div>
+      <div class="hw-body">
+        <p>十二地支之第六位曰「巳」，属蛇；巳时者，上午九至十一时也，日方升而蛇始动。十二生肖，蛇居龙后而为第六，俗呼「小龙」。民俗家说生肖动物各配一时之活动：鼠咬天开于子，牛辟地于丑，虎生威于寅，兔走月于卯，龙降雨于辰，蛇摆动于巳，马奔于午……蛇继龙而下于地，为生肖中最「接地气」之神物。蛇年出生者，俗谓聪慧而神秘，外柔内刚，动中持重。</p>
+        <blockquote class="quote"><span class="q-label">典按</span>巳为地第六，蛇亦居生肖第六；龙升于天，蛇行于地，一升一降，各得其所。</blockquote>
+        <p class="crossref">参见：<a href="#e-fuxi">伏羲女娲</a> · <a href="#e-wudu">五毒</a> · <a href="#e-baishe">白蛇</a></p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============ 附录一 · 蛇语 ============ -->
+  <section class="appendix" id="ap-sheyu">
+    <h2>附录一 · 蛇语</h2>
+    <table>
+      <thead>
+        <tr><th>成语</th><th>出处</th><th>义</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>画蛇添足</td><td>《战国策·齐策》</td><td>为蛇画足者失酒；喻多此一举，反噬其事。</td></tr>
+        <tr><td>杯弓蛇影</td><td>《晋书·乐广传》</td><td>误映杯弓为蛇；喻疑神疑鬼，自相惊扰。</td></tr>
+        <tr><td>虎头蛇尾</td><td>元人剧曲</td><td>头大如虎，尾细如蛇；喻始锐而终衰。</td></tr>
+        <tr><td>打草惊蛇</td><td>宋人小说</td><td>打草而蛇惊；喻行事不密，反使对方预警。</td></tr>
+        <tr><td>虚与委蛇</td><td>《庄子·应帝王》</td><td>委蛇，读 wēi yí，蛇伸展之貌；喻敷衍应付，假意周旋。</td></tr>
+        <tr><td>巴蛇吞象</td><td>《山海经·海内南经》</td><td>三岁出骨；喻贪得无厌。俗又作「人心不足蛇吞象」。</td></tr>
+        <tr><td>龙蛇飞动</td><td>—</td><td>喻书法笔势盘活泼辣，如龙蛇之飞。</td></tr>
+        <tr><td>强龙不压地头蛇</td><td>—</td><td>喻外来之强者，亦不能胜于当地之势力。</td></tr>
+        <tr><td>蛇鼠一窝</td><td>—</td><td>喻坏人聚合，互为唇齿。</td></tr>
+        <tr><td>一年被蛇咬，十年怕井绳</td><td>—</td><td>喻一次受惊，此后疑神疑鬼。</td></tr>
+      </tbody>
+    </table>
+    <p class="table-note">按：成语言蛇，半为写实，半为想象。今日日常用语中之「蛇」，几无一字不带褒贬——此亦人蛇误读之明效也。</p>
+  </section>
+
+  <!-- ============ 附录二 · 毒型简表 ============ -->
+  <section class="appendix" id="ap-du">
+    <h2>附录二 · 毒型简表</h2>
+    <table>
+      <thead>
+        <tr><th>毒型</th><th>代表蛇</th><th>主要见症</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>神经毒</td><td>银环蛇、海蛇、部分眼镜蛇</td><td>眼睑低垂、视物模糊、呼吸困难，甚则呼吸麻痹。</td></tr>
+        <tr><td>血循毒</td><td>五步蛇、竹叶青、蝮蛇</td><td>剧痛、肿胀、出血、皮下瘀斑，甚则组织坏死。</td></tr>
+        <tr><td>混合毒</td><td>眼镜王蛇、某些蝰蛇</td><td>神经毒与血循毒之症并见。</td></tr>
+      </tbody>
+    </table>
+    <p class="table-note">按：此表仅备常识。若遇蛇伤，速离现场、固定患肢、急送有抗蛇毒血清之医院；勿以嘴吸吮，勿以绳急扎过久。凡例第四条，于兹重申明之。</p>
+  </section>
+
+  <!-- ============ 附录三 · 主要引据 ============ -->
+  <section class="appendix" id="ap-source">
+    <h2>附录三 · 主要引据</h2>
+    <ul class="sources">
+      <li>《山海经》（海内南经等）</li>
+      <li>《周易·系辞下》</li>
+      <li>《庄子·应帝王》</li>
+      <li>《战国策·齐策》</li>
+      <li>《晋书·乐广传》</li>
+      <li>《淮南子》</li>
+      <li>《本草纲目·鳞部》</li>
+      <li>《圣经·创世记》（和合本）</li>
+      <li>冯梦龙《警世通言》卷二十八</li>
+      <li>各地民间谚语、民俗传说</li>
+    </ul>
+    <p class="table-note">按：本书为网页小制，引书或节其意，或存其句；「典按」诸条，皆为编者按语，非古籍原文。</p>
+  </section>
+
+  <!-- ============ 页脚 ============ -->
+  <footer>
+    <span>蛇典 · 工位 LW · 网页工厂</span>
+    <span>岁在丙午，冬十二月 · 单文件 HTML，无外饰</span>
+  </footer>
+
+</div>
+
+<button class="rand-btn" id="randBtn" title="信手翻一页（快捷键 R）" aria-label="随机跳转到一个词条">信手翻</button>
+
+<script>
+(function(){
+  var entries = Array.prototype.slice.call(document.querySelectorAll('.entry'));
+
+  /* 渐显 */
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if(e.isIntersecting){ e.target.classList.add('visible'); io.unobserve(e.target); }
+      });
+    },{threshold:0.08});
+    entries.forEach(function(el){ io.observe(el); });
+  }else{
+    entries.forEach(function(el){ el.classList.add('visible'); });
+  }
+
+  /* 信手翻 */
+  function randEntry(){
+    var el = entries[Math.floor(Math.random()*entries.length)];
+    el.scrollIntoView({behavior:'smooth', block:'center'});
+    el.classList.add('visible','flash');
+    setTimeout(function(){ el.classList.remove('flash'); }, 1200);
+  }
+  document.getElementById('randBtn').addEventListener('click', randEntry);
+  document.addEventListener('keydown', function(ev){
+    if((ev.key==='r'||ev.key==='R') && !ev.metaKey && !ev.ctrlKey && !ev.altKey){
+      var t = ev.target.tagName;
+      if(t!=='INPUT' && t!=='TEXTAREA') randEntry();
+    }
+  });
+})();
+</script>
+</body>
+</html>
