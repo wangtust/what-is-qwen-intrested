@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<!-- 网页工厂 · 工位 RF · 主题：送别——人类如何安葬死者、与记忆相处（死亡与告别文化史） -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="一个关于告别的小网页：从讣告、守灵、安葬到纪念，看不同文化如何送别死者、安置记忆。最后一页，可以写下一句想说的话。">
+<title>送别 · 人类如何安葬死者、与记忆相处</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230f0e0c'/%3E%3Cellipse cx='32' cy='26' rx='9' ry='14' fill='%23d9a441'/%3E%3Cellipse cx='32' cy='28' rx='4.5' ry='8' fill='%23f6e3b8'/%3E%3Crect x='29' y='40' width='6' height='14' rx='2' fill='%23ece5d4'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --paper:#f6f2e7;
+    --paper-deep:#efe9da;
+    --card:#fffdf4;
+    --ink:#211d16;
+    --ink-soft:#6a6152;
+    --ink-faint:#9a9080;
+    --line:#dcd3bf;
+    --amber:#b0762a;
+    --amber-bright:#d9a441;
+    --cover-bg:#0f0e0c;
+    --cover-text:#ece5d4;
+    --cover-soft:#8f8776;
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,"SimSun",serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:var(--serif);
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.95;
+    font-size:17px;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:rgba(217,164,65,.35)}
+
+  /* ---------- 顶部进度条 ---------- */
+  #progress{
+    position:fixed;top:0;left:0;height:3px;width:0;
+    background:linear-gradient(90deg,var(--amber),var(--amber-bright));
+    z-index:60;transition:width .15s linear;
+  }
+
+  /* ---------- 右侧章节圆点 ---------- */
+  #dots{
+    position:fixed;right:1.1rem;top:50%;transform:translateY(-50%);
+    display:flex;flex-direction:column;gap:14px;z-index:50;
+  }
+  #dots a{
+    position:relative;width:9px;height:9px;border-radius:50%;
+    background:var(--ink-faint);opacity:.5;display:block;
+    transition:all .3s;
+  }
+  #dots a:hover{opacity:1}
+  #dots a.on{background:var(--amber);opacity:1;transform:scale(1.35)}
+  #dots a span{
+    position:absolute;right:20px;top:50%;transform:translateY(-50%);
+    white-space:nowrap;font-size:12px;color:var(--ink-soft);
+    background:var(--card);border:1px solid var(--line);
+    padding:2px 10px;border-radius:20px;
+    opacity:0;pointer-events:none;transition:opacity .25s;
+  }
+  #dots a:hover span{opacity:1}
+  @media (max-width:900px){#dots{display:none}}
+
+  /* ---------- 封面 ---------- */
+  .cover{
+    min-height:100svh;background:var(--cover-bg);color:var(--cover-text);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:4rem 1.5rem 3rem;position:relative;overflow:hidden;
+  }
+  .cover::after{ /* 底部一点烛光晕 */
+    content:"";position:absolute;left:50%;bottom:-30vh;transform:translateX(-50%);
+    width:120vmin;height:60vmin;border-radius:50%;
+    background:radial-gradient(closest-side,rgba(217,164,65,.14),transparent 70%);
+    pointer-events:none;
+  }
+  .cover-kicker{
+    font-size:13px;letter-spacing:.5em;color:var(--cover-soft);
+    text-indent:.5em;margin-bottom:2.6rem;
+  }
+  .cover-title{
+    writing-mode:vertical-rl;
+    font-size:clamp(4.2rem,16vmin,8.5rem);
+    font-weight:600;letter-spacing:.35em;text-indent:.35em;
+    line-height:1;margin-bottom:2.2rem;
+    text-shadow:0 0 60px rgba(217,164,65,.25);
+  }
+  .cover-sub{
+    color:var(--cover-soft);font-size:15px;letter-spacing:.28em;text-indent:.28em;
+    margin-bottom:3rem;
+  }
+  /* 蜡烛 */
+  .candle{position:relative;width:60px;height:150px;margin:0 auto 2.6rem}
+  .flame{
+    position:absolute;left:50%;top:6px;transform:translateX(-50%);
+    width:20px;height:34px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;
+    background:radial-gradient(circle at 50% 72%,#fff6dd 0%,#f4c96a 42%,#d98324 78%,rgba(217,131,36,0) 100%);
+    filter:blur(.4px);transform-origin:50% 90%;
+    animation:flick 2.6s ease-in-out infinite;
+  }
+  .flame::after{
+    content:"";position:absolute;left:50%;top:58%;transform:translateX(-50%);
+    width:8px;height:14px;border-radius:50%;
+    background:radial-gradient(circle,#fffdf2 0%,rgba(255,253,242,0) 90%);
+  }
+  .glow{
+    position:absolute;left:50%;top:-14px;transform:translateX(-50%);
+    width:120px;height:120px;border-radius:50%;
+    background:radial-gradient(circle,rgba(217,164,65,.28),transparent 65%);
+    animation:flick 2.6s ease-in-out infinite;
+  }
+  .wick{position:absolute;left:50%;top:36px;transform:translateX(-50%);width:2px;height:8px;background:#3a332a}
+  .wax{
+    position:absolute;left:50%;bottom:0;transform:translateX(-50%);
+    width:26px;height:96px;border-radius:6px 6px 3px 3px;
+    background:linear-gradient(180deg,#f3ead2,#e2d5b4 70%,#cbbd9a);
+    box-shadow:inset -5px 0 8px rgba(0,0,0,.12),inset 4px 0 6px rgba(255,255,255,.5);
+  }
+  .wax::before{ /* 融蜡口 */
+    content:"";position:absolute;left:50%;top:-3px;transform:translateX(-50%);
+    width:26px;height:8px;border-radius:50%;background:#f8f1dd;
+  }
+  @keyframes flick{
+    0%,100%{transform:translateX(-50%) scale(1) rotate(0deg)}
+    24%{transform:translateX(-52%) scale(1.06,0.96) rotate(-2deg)}
+    52%{transform:translateX(-49%) scale(0.95,1.05) rotate(2.4deg)}
+    78%{transform:translateX(-51%) scale(1.03,0.98) rotate(-1.2deg)}
+  }
+  .program{
+    list-style:none;font-size:14px;color:var(--cover-soft);
+    line-height:2.3;margin-bottom:2.8rem;
+  }
+  .program b{color:var(--cover-text);font-weight:500}
+  .cover-note{font-size:13px;color:var(--cover-soft);letter-spacing:.2em}
+  .scroll-hint{
+    position:absolute;bottom:1.4rem;left:50%;transform:translateX(-50%);
+    font-size:12px;color:var(--cover-soft);letter-spacing:.4em;text-indent:.4em;
+    animation:hint 2.4s ease-in-out infinite;
+  }
+  @keyframes hint{0%,100%{opacity:.4;transform:translate(-50%,0)}50%{opacity:1;transform:translate(-50%,6px)}}
+
+  /* ---------- 正文骨架 ---------- */
+  main{position:relative}
+  section.act{
+    max-width:44rem;margin:0 auto;padding:6.5rem 1.6rem 5.5rem;
+    position:relative;scroll-margin-top:2rem;
+  }
+  .wm{ /* 章节水印大字 */
+    position:absolute;right:-1rem;top:2rem;
+    font-size:15rem;line-height:1;color:var(--ink);opacity:.045;
+    pointer-events:none;user-select:none;font-weight:700;
+  }
+  @media (max-width:700px){.wm{font-size:8rem;opacity:.05}}
+  .act-no{
+    font-size:13px;letter-spacing:.45em;color:var(--amber);
+    margin-bottom:.9rem;text-transform:uppercase;
+  }
+  h2{
+    font-size:clamp(1.7rem,4.5vw,2.4rem);font-weight:600;
+    margin-bottom:.4rem;letter-spacing:.06em;
+  }
+  .act-sub{color:var(--ink-soft);font-size:15px;margin-bottom:2.6rem;letter-spacing:.05em}
+  .rule{
+    width:52px;height:2px;background:var(--amber);opacity:.7;
+    margin:1.4rem 0 2.2rem;border:none;
+  }
+  p{margin-bottom:1.25em}
+  .lede{font-size:1.08em}
+  .lede::first-letter{font-size:1em}
+  strong{font-weight:600}
+  em{font-style:normal;color:var(--amber);border-bottom:1px dashed rgba(176,118,42,.5)}
+  .quote{
+    margin:2rem 0;padding:.4rem 0 .4rem 1.4rem;
+    border-left:3px solid var(--amber-bright);
+    color:var(--ink-soft);font-size:.98em;
+  }
+  .quote .src{display:block;margin-top:.5em;font-size:.85em;color:var(--ink-faint)}
+  .verse{
+    margin:2.2rem auto;text-align:center;color:var(--ink-soft);
+    line-height:2.2;font-size:1.02em;
+  }
+  .verse .src{display:block;margin-top:.6em;font-size:.82em;color:var(--ink-faint)}
+  .note{
+    font-size:.88em;color:var(--ink-soft);background:var(--paper-deep);
+    border:1px solid var(--line);border-radius:8px;padding:.9rem 1.2rem;margin:1.6rem 0;
+  }
+
+  /* ---------- 葬法博物馆卡片 ---------- */
+  .methods{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));
+    gap:14px;margin:2.2rem 0;
+  }
+  .method{
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:1.1rem 1.1rem 1.2rem;transition:transform .3s,box-shadow .3s;
+  }
+  .method:hover{transform:translateY(-4px);box-shadow:0 10px 26px rgba(33,29,22,.09)}
+  .glyph{
+    width:2.5rem;height:2.5rem;border-radius:50%;
+    border:1.5px solid var(--amber);color:var(--amber);
+    display:grid;place-items:center;font-size:1.15rem;margin-bottom:.7rem;
+    background:rgba(217,164,65,.07);
+  }
+  .method h3{font-size:1.02rem;font-weight:600;margin-bottom:.35rem;letter-spacing:.04em}
+  .method p{font-size:.86rem;color:var(--ink-soft);line-height:1.8;margin:0}
+
+  /* ---------- 分节小标题 ---------- */
+  h3.sub{
+    font-size:1.15rem;font-weight:600;margin:2.6rem 0 1rem;letter-spacing:.05em;
+    display:flex;align-items:center;gap:.7rem;
+  }
+  h3.sub::before{content:"";width:.55rem;height:.55rem;background:var(--amber);transform:rotate(45deg);flex:none}
+
+  /* ---------- 尾声互动 ---------- */
+  #finale{background:var(--paper-deep);border-top:1px solid var(--line)}
+  .finale-box{max-width:34rem;margin:0 auto;text-align:center}
+  #msg{
+    width:100%;min-height:110px;resize:vertical;
+    font-family:var(--serif);font-size:1.05rem;line-height:1.9;color:var(--ink);
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:1rem 1.2rem;margin:1.4rem 0 1.1rem;outline:none;
+    transition:border-color .3s,box-shadow .3s;
+  }
+  #msg:focus{border-color:var(--amber);box-shadow:0 0 0 3px rgba(217,164,65,.18)}
+  .btn{
+    font-family:var(--serif);font-size:1rem;letter-spacing:.2em;text-indent:.2em;
+    background:var(--ink);color:var(--paper);border:none;border-radius:999px;
+    padding:.75rem 2.4rem;cursor:pointer;transition:all .3s;
+  }
+  .btn:hover{background:var(--amber);color:#fff}
+  .btn:disabled{opacity:.4;cursor:default}
+  .btn.ghost{background:transparent;color:var(--ink-soft);border:1px solid var(--line)}
+  .btn.ghost:hover{border-color:var(--amber);color:var(--amber);background:transparent}
+  #cardWrap{margin-top:2.4rem;min-height:0}
+  .slip{
+    display:inline-block;max-width:100%;
+    background:var(--card);border:1px solid var(--line);border-radius:6px;
+    padding:1.6rem 2rem;position:relative;
+    box-shadow:0 8px 30px rgba(33,29,22,.1);
+    transition:transform 2.2s ease-in,opacity 2.2s ease-in;
+  }
+  .slip::before{
+    content:"寄 语";position:absolute;top:-11px;left:50%;transform:translateX(-50%);
+    font-size:11px;letter-spacing:.5em;text-indent:.5em;color:var(--amber);
+    background:var(--card);padding:0 .8rem;border:1px solid var(--line);border-radius:20px;
+  }
+  .slip .text{font-size:1.08rem;line-height:2;word-break:break-word;text-align:left}
+  .slip .sig{display:block;margin-top:.8rem;text-align:right;font-size:.8rem;color:var(--ink-faint)}
+  .slip.hidden{display:none}
+  .slip.fly{transform:translateY(-120vh) rotate(-5deg);opacity:0}
+  #finalLine{
+    margin-top:2rem;color:var(--ink-soft);font-size:.95rem;letter-spacing:.15em;
+    opacity:0;transition:opacity 1.2s;
+  }
+  #finalLine.show{opacity:1}
+  .hidden{display:none}
+
+  /* ---------- 页脚 ---------- */
+  footer{
+    background:var(--cover-bg);color:var(--cover-soft);
+    padding:3.5rem 1.6rem 3rem;text-align:center;font-size:.85rem;line-height:2.1;
+  }
+  footer .src-list{max-width:38rem;margin:0 auto 1.6rem;text-align:left}
+  footer b{color:var(--cover-text);font-weight:500}
+  footer a{color:var(--amber-bright);text-decoration:none}
+  .colophon{margin-top:1.6rem;letter-spacing:.2em;font-size:.78rem}
+
+  /* ---------- 浮现动画 ---------- */
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+  .reveal.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .reveal{opacity:1;transform:none;transition:none}
+    .flame,.glow,.scroll-hint{animation:none}
+    .slip{transition:none}
+  }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<nav id="dots" aria-label="章节导航">
+  <a href="#cover">封面</a>
+  <a href="#xu">序</a>
+  <a href="#m1">讣告</a>
+  <a href="#m2">守灵</a>
+  <a href="#m3">安葬</a>
+  <a href="#m4">纪念</a>
+  <a href="#m5">归</a>
+  <a href="#finale">寄语</a>
+</nav>
+
+<!-- ================= 封面 ================= -->
+<header class="cover" id="cover">
+  <p class="cover-kicker">网页工厂 · 工位 RF 出品</p>
+  <h1 class="cover-title">送别</h1>
+  <p class="cover-sub">人类如何安葬死者、与记忆相处</p>
+
+  <div class="candle" aria-hidden="true">
+    <div class="glow"></div>
+    <div class="flame"></div>
+    <div class="wick"></div>
+    <div class="wax"></div>
+  </div>
+
+  <ul class="program">
+    <li>序 · 为什么必须告别</li>
+    <li><b>第一幕</b> 讣告 —— 如何告诉别人</li>
+    <li><b>第二幕</b> 守灵 —— 陪最后一段路</li>
+    <li><b>第三幕</b> 安葬 —— 路与地</li>
+    <li><b>第四幕</b> 纪念 —— 漫长的余温</li>
+    <li><b>第五幕</b> 归 —— 向死而生</li>
+    <li>尾声 · 送你一句话</li>
+  </ul>
+
+  <p class="cover-note">请放轻脚步——像走进一场告别式。</p>
+  <div class="scroll-hint">向下滑动</div>
+</header>
+
+<main>
+
+<!-- ================= 序 ================= -->
+<section class="act" id="xu">
+  <div class="wm" aria-hidden="true">始</div>
+  <p class="act-no reveal">序</p>
+  <h2 class="reveal">为什么必须告别</h2>
+  <hr class="rule reveal">
+  <p class="lede reveal">每个文化都为死者举行仪式。但仪式真正安慰的，不是死者，是活人。</p>
+  <p class="reveal">《周易·系辞下》追述过最古老的葬法：「古之葬者，厚衣之以薪，葬之中野，不封不树，丧期无数。后世圣人易之以棺椁。」——把遗体用柴草裹好，放在荒野，不起坟、不种树、没有服丧的期限。后来，「圣人」觉得这样不行，改用了棺椁。一句话里，藏着人类从「处置尸体」到「举行仪式」的漫长转身。</p>
+  <p class="reveal">考古学告诉我们：带有随葬品的有意葬埋，至少十万年前就出现了。人类从最开始，就不肯把死者当成一块普通的木头或石头。随葬的珠饰、撒下的赭石、摆好的姿势，都在说同一句话：<strong>这个人曾经存在，我们记得。</strong></p>
+  <p class="reveal">诞生，在有些文化里有庆典，在有些文化里只是日常；唯独告别，每一种文化都给它排了程序。谁来说、怎么说、怎么葬、怎么想——全人类都在认真回答同一道题。</p>
+  <p class="reveal">这一页不谈死亡本身。它谈的是：人走了之后，人们做了什么。</p>
+</section>
+
+<!-- ================= 第一幕 讣告 ================= -->
+<section class="act" id="m1">
+  <div class="wm" aria-hidden="true">讣</div>
+  <p class="act-no reveal">第一幕</p>
+  <h2 class="reveal">讣告：如何告诉别人</h2>
+  <p class="act-sub reveal">死亡是私事，葬礼是公共安排。第一步，总是让该知道的人知道。</p>
+  <hr class="rule reveal">
+
+  <p class="reveal">「讣」字，本义就是报丧。古代诸侯大夫去世，还要向其他国家「赴告」——《春秋》里频频出现的「赴」字，就是那时的讣告。一千个消息要送出去，每一个都关系体面与礼数。</p>
+  <p class="reveal">今天的讣告，多为一张家属通知：姓名、生卒、生平、治丧安排，有时配一张黑白照片。它往往是一个人在世上留下的最后一份正式文件——字斟句酌，因为家属没有力气修饰，子女往往要写很多稿。</p>
+  <p class="reveal">在很多报纸上，讣告（obituary）甚至是一种小文体：写给死者的一生，像一篇微型传记。人们读别人的告别，也在暗暗学习如何面对自己的。</p>
+  <p class="reveal">数字时代，讣告以光速扩散：朋友圈、邮件列表、社交平台的「蜡烛」表情。有人来不及见最后一面，只能在屏幕上点一盏虚拟的灯。灯不是假的——心意不分新旧。</p>
+  <div class="note reveal">小注：讣告的措辞几乎总是克制而周正。克制的背后是一种朴素的体贴——把悲痛留给家人，把秩序留给来客。</div>
+</section>
+
+<!-- ================= 第二幕 守灵 ================= -->
+<section class="act" id="m2">
+  <div class="wm" aria-hidden="true">灵</div>
+  <p class="act-no reveal">第二幕</p>
+  <h2 class="reveal">守灵：陪最后一段路</h2>
+  <p class="act-sub reveal">在「确认」与「告别」之间，人类发明了很多温柔的程序。</p>
+  <hr class="rule reveal">
+
+  <p class="reveal">古人对最后时刻有一套细致的讲究，每一样都有名字：</p>
+  <p class="reveal"><strong>属纩</strong>（zhǔ kuàng）——在临终者口鼻上放一缕新丝绵，看它微微不动，以确认气息是否尚存。这是世界上最早的、也最温柔的「确认」。</p>
+  <p class="reveal"><strong>复</strong>，即招魂——人刚走，有人拿着死者的衣裳爬上屋顶，朝着天空喊：「归——」仿佛怕他一个人赶路，喊一声，把魂唤回来。</p>
+  <p class="reveal"><strong>寿衣</strong>——许多地方提前备好，俗称「老衣」，生前备死衣，听着忌讳，实则是把大事提前安顿好，活人安心，死者有尊严。</p>
+  <p class="reveal"><strong>停灵</strong>——灵柩置于堂上，亲属轮流守夜，「事死如事生」。守灵很累，但需要这种累：悲伤需要一个可以站着的地方。</p>
+  <p class="reveal">民间还有「烧七」的习俗：每七日祭奠一次，直到「满七」（四十九日）；「头七」相传是逝者回家告别的一夜。各地细节不同，心意相通：<strong>给悲伤排一张日历，让思念有处可去。</strong></p>
+
+  <h3 class="sub reveal">不同土地的守灵</h3>
+  <p class="reveal">爱尔兰的 wake（守灵夜）：人们围坐在逝者身边，讲故事、回忆、甚至说笑——死亡不回避，而是被请到炉火中间，像请一位老人。</p>
+  <p class="reveal">十五世纪的欧洲，印过一本小书叫《死亡术》（Ars Moriendi），教人在临终时「好好死去」：不要绝望，不要争吵，不要贪恋尘世。书里刻着插图：「诱惑的骑士」来劝死者动摇，「好的死亡」在床边安然守护。原来古今中外都明白一个道理：<strong>面对死亡，是需要练习的。</strong></p>
+  <p class="reveal">现代安宁疗护（临终关怀）正是从这种练习里长出来的职业。1967 年，英国医生西西里·桑德斯（Cicely Saunders）在伦敦创办圣克里斯托弗安宁医院，让「如何陪伴将死之人」成为一门学问。今天，许多人在安宁病房里走完最后一程——不是在手术台上被抢救，而是在亲人的声音里，慢慢睡去。</p>
+  <p class="reveal">医学界有句老话：<em>偶尔治愈，常常帮助，总是安慰。</em></p>
+
+  <div class="verse reveal">
+    死去元知万事空，但悲不见九州同。<br>
+    王师北定中原日，家祭无忘告乃翁。
+    <span class="src">陆游《示儿》——临终诗不是绝望，是托付。</span>
+  </div>
+</section>
+
+<!-- ================= 第三幕 安葬 ================= -->
+<section class="act" id="m3">
+  <div class="wm" aria-hidden="true">葬</div>
+  <p class="act-no reveal">第三幕</p>
+  <h2 class="reveal">安葬：路与地</h2>
+  <p class="act-sub reveal">把身体交给大地，是人类最古老也最分裂的决定。</p>
+  <hr class="rule reveal">
+
+  <p class="reveal">出殡往往在清晨。灵车（或起先是人抬的轿、拉的车）离开家，沿途烧纸、撒纸钱，亲友披麻戴孝。路很短，量的是人心：抬棺的人、送行的人、让路的人，共同把一个人从「家里」送往「地里」。</p>
+
+  <h3 class="sub reveal">一座葬法博物馆</h3>
+  <div class="methods">
+    <div class="method reveal"><div class="glyph">土</div><h3>土葬</h3><p>大多数人类最熟悉的形态。从汉代墓冢到乡村林地，「入土为安」是最古老的承诺。</p></div>
+    <div class="method reveal"><div class="glyph">火</div><h3>火葬</h3><p>古已有之，近代在欧洲普及：1878 年英国第一座专用火葬场在沃金（Woking）启用。今日日本火化率超过九成九。</p></div>
+    <div class="method reveal"><div class="glyph">天</div><h3>天葬</h3><p>青藏高原上，遗体施于鹫鹰。在布施的观念里，这是身体最后一次给予。</p></div>
+    <div class="method reveal"><div class="glyph">水</div><h3>水葬</h3><p>沿海与江河的民族早把身体托付给流水。今天中国不少城市举办文明的「骨灰撒海」集体仪式。</p></div>
+    <div class="method reveal"><div class="glyph">悬</div><h3>悬棺</h3><p>古代中国西南民族把棺木置于峭壁之上——越高，越近天，越显孝思。</p></div>
+    <div class="method reveal"><div class="glyph">船</div><h3>船葬</h3><p>维京人用船送国王远航。奥塞贝格船葬（约公元 834 年，1904 年出土）保存了千年前的完整华丽。</p></div>
+    <div class="method reveal"><div class="glyph">陵</div><h3>陵墓</h3><p>金字塔与秦始皇陵——死亡也是工程，是权力留给世界的最后作品。</p></div>
+    <div class="method reveal"><div class="glyph">身</div><h3>木乃伊</h3><p>古埃及以香料与亚麻布保存身体。身体是灵魂的居所：居所完好，人就不算远去。</p></div>
+    <div class="method reveal"><div class="glyph">树</div><h3>树葬</h3><p>现代生态葬：不坟不碑，以树为记。根在土里，叶在天上，忌日变成来看一棵树。</p></div>
+    <div class="method reveal"><div class="glyph">礁</div><h3>珊瑚礁葬</h3><p>美国有公司将骨灰混入人造礁石沉入海底，让墓地长出珊瑚与鱼——把安息处变成庇护所。</p></div>
+    <div class="method reveal"><div class="glyph">星</div><h3>星空葬</h3><p>美国公司 Celestis 自 1997 年起提供此项服务；1998 年，《星际迷航》主创罗登贝瑞的骨灰随航天飞机进入轨道。</p></div>
+    <div class="method reveal"><div class="glyph">田</div><h3>还肥于田</h3><p>2020 年起，美国华盛顿州等地相继立法允许「自然有机还原」：身体归于土壤，成为一棵树的养分。</p></div>
+  </div>
+
+  <h3 class="sub reveal">随葬的物，站立的碑</h3>
+  <p class="reveal">《礼记·檀弓下》说：「明器者，知丧道也，备物而不可用也。」随葬的明器做得齐备，却不实用——因为送的是「想」，不是物。从陶俑、陶屋到纸人纸马，葬俗变了几千年，这条逻辑没变。</p>
+  <p class="reveal">「碑」最初也不是墓碑。最早的碑是葬礼上用的木架，用来下棺、日晷测影；后来才演变成石碑，立在墓前。墓碑，大概是一个人在世上最后的站姿。</p>
+  <p class="reveal">维多利亚时代，阿尔伯特亲王 1861 年去世，维多利亚女王此后一生穿着黑衣。哀悼成了一门产业：丧服、发饰（用亲人头发做成的首饰）、甚至「遗容照」——在没有照片普及的年代，与逝者的合影曾是普通家庭最常见的珍藏。今天看来惊悚，当时却是深情。</p>
+  <div class="quote reveal">
+    「Here lye One whose Name was written in water.」<br>
+    ——长眠于此者，名字写在水上。
+    <span class="src">英国诗人济慈，葬于罗马新教墓地。生前他嫌这墓志不吉，后世却读出了诗人的宿命与谦卑。</span>
+  </div>
+</section>
+
+<!-- ================= 第四幕 纪念 ================= -->
+<section class="act" id="m4">
+  <div class="wm" aria-hidden="true">念</div>
+  <p class="act-no reveal">第四幕</p>
+  <h2 class="reveal">纪念：漫长的余温</h2>
+  <p class="act-sub reveal">葬礼一天就结束了，纪念要用一生、用许多节日来慢慢做。</p>
+  <hr class="rule reveal">
+
+  <h3 class="sub reveal">节日里的逝者</h3>
+  <p class="reveal"><strong>清明</strong>：扫墓、插柳、踏青。2008 年起，清明成为中国法定节假日。中国人把死亡安顿在春天里：坟在山上，路开满野花，祭完先人，一家人可以吃顿青团、去放风筝。哀思与生机同行，这是很东方的处理方式。</p>
+  <p class="reveal"><strong>亡灵节</strong>（墨西哥，11 月 1—2 日）：万寿菊的花瓣铺出引路的路，烤制亡灵面包，摆出糖骷髅与逝者照片。它的核心不是悲伤，而是一句宣告：<em>死亡不是终点，遗忘才是。</em>2008 年，亡灵节被列入联合国教科文组织人类非物质文化遗产名录。</p>
+  <p class="reveal"><strong>盂兰盆会</strong>（日本，Obon）：点燃提灯迎接祖先之魂，再以灯送归。中国的盂兰盆、中元节与日本的 Obon 同源而异流，都在做同一件事：给另一个世界的亲人，发一封有回执的信。</p>
+  <p class="reveal"><strong>烧纸</strong>：焚烧纸钱与纸扎的习俗在唐宋已盛。纸扎一直紧跟时代——纸马纸人变成了纸车、纸手机、纸别墅。有人笑它迷信，有人说它是「寄往来世的信」，邮局在天上。也许两者都对：形式会变，心意不变。</p>
+  <p class="reveal">此外还有<strong>忌日</strong>：头周年、三周年……忌日是私人的日历，只被少数人记得，却比任何公共假期都准时。</p>
+
+  <h3 class="sub reveal">数字时代的纪念</h3>
+  <p class="reveal">社交平台推出了「追悼账号」：亲人走后，页面被设为纪念状态，朋友仍可以在下面留言，像从前在墓前放花。</p>
+  <p class="reveal">2018 年，德国联邦最高法院判决：父母有权登录并管理已故子女的社交账号。法院说，这属于继承权的一部分——<strong>爱不会因死亡而自动终止。</strong></p>
+  <p class="reveal">韩国不少墓园在墓碑上刻二维码：扫码可以看到逝者的照片、声音与生平故事，扫墓变成了一次小型的「重逢发布会」。</p>
+  <p class="reveal">再往前，还有用旧照片与声音合成的 AI「复活」：让逝者「重新说话」。这是安慰，还是打扰？没有人有标准答案。技术让告别变得更难完成了——身体下葬了，数据却没有。</p>
+  <div class="note reveal">也许纪念的本质从来不是留住谁，而是给悲伤一个去处。形式越新，内核越旧：我们只是把「去坟前看看」，换成了别的方式。</div>
+</section>
+
+<!-- ================= 第五幕 归 ================= -->
+<section class="act" id="m5">
+  <div class="wm" aria-hidden="true">归</div>
+  <p class="act-no reveal">第五幕</p>
+  <h2 class="reveal">归：向死而生</h2>
+  <p class="act-sub reveal">谈论死亡的文化，往往最认真地对待生命。</p>
+  <hr class="rule reveal">
+
+  <p class="reveal">罗马人凯旋式上，凯旋的将军身后站着一名奴隶，在他耳边低声提醒：<em>Memento mori</em>——记住，你终有一死。权力再盛，也要有人在他最得意时，说一句最朴素的话。</p>
+  <p class="reveal">十五世纪欧洲瘟疫之后，「死亡之舞」（Danse Macabre）在壁画与木刻上流行：死者牵起教皇、皇帝、商人与乞丐的手，共舞成圈。在死亡面前，一切平等——这不是悲观，是诚实。</p>
+  <p class="reveal">2011 年，伦敦出现了「死亡咖啡馆」（Death Café）：陌生人围坐一桌，喝着茶，公开谈论死亡。创办者乔恩·安德伍德（Jon Underwood）说，规则只有一条：不谈政治，只谈生死。谈论得越多，恐惧就越小。</p>
+  <p class="reveal">瑞典有个词叫 <strong>döstädning</strong>——「死亡整理」：在生前整理好自己的物品，只留下有意义的，不给家人添麻烦。一位瑞典祖母把它写成了书，近年来在世界各地流行。整理物品，其实是整理关系：什么该传下去，什么该放下。</p>
+  <p class="reveal">今天，越来越多人写下生前预嘱，说明自己临终时希望如何被对待；一些地区立法保障病人拒绝过度抢救的权利；有人登记遗体捐献，签下「最后一份礼物」。这些不是晦气，是把「如何告别」的主动权，握回自己手里。</p>
+
+  <div class="quote reveal">
+    慎终追远，民德归厚矣。
+    <span class="src">《论语·学而》——谨慎地料理亲人之终、追念远方祖先，民风就会归于淳厚。</span>
+  </div>
+  <p class="reveal">葬礼的意义，从来不是送别死者，而是安置生者。仪式很长，哀痛很短；所以古人把仪式做得很长，让心有机会慢慢缓过来。等缓过来了，人还要继续做那些只有活着才做的事：吃饭、种树、送孩子上学、把昨天的故事讲给明天听。</p>
+  <p class="reveal"><strong>向死而生</strong>——这四个字，是告别的全部意义。</p>
+</section>
+
+<!-- ================= 尾声 互动 ================= -->
+<section class="act" id="finale">
+  <div class="wm" aria-hidden="true">风</div>
+  <div class="finale-box">
+    <p class="act-no reveal">尾声</p>
+    <h2 class="reveal">送你一句话</h2>
+    <hr class="rule reveal" style="margin-left:auto;margin-right:auto">
+    <p class="reveal">写下一句来不及说的话吧——<br>给离去的人，也给将来的自己。</p>
+
+    <div class="reveal">
+      <textarea id="msg" maxlength="120" placeholder="……"></textarea>
+      <br>
+      <button class="btn" id="fold">折好，放进风里</button>
+    </div>
+
+    <div id="cardWrap" class="hidden">
+      <div class="slip" id="slip">
+        <div class="text" id="slipText"></div>
+        <span class="sig">—— 写于送别的最后一页</span>
+      </div>
+    </div>
+    <p id="finalLine">此句已随风去。它会到达该到的地方。</p>
+    <div style="margin-top:1.6rem">
+      <button class="btn ghost hidden" id="again">再写一句</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ================= 页脚 ================= -->
+<footer>
+  <div class="src-list">
+    <b>本页资料，主要取径：</b><br>
+    经典：《周易·系辞下》《礼记·檀弓》《论语·学而》、古挽歌《薤露》。<br>
+    史事与近闻：1878 年沃金火葬场、1967 年圣克里斯托弗安宁医院、Celestis 星空葬（1997—）、亡灵节申遗（2008）、清明放假（2008）、德国联邦法院数字继承案（2018）、死亡咖啡馆（2011）、瑞典 döstädning 等，均据公开记载。细节以权威资料为准。<br>
+    本页是科普读物，不是礼仪指南；愿它只提供一件事：让你不惧怕好好告别。
+  </div>
+  <div class="colophon">网页工厂 · 工位 RF · 2026-12-28 · 主题已登记于 TOPICS.md</div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* 顶部进度条 */
+  var prog = document.getElementById("progress");
+  function onScroll(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    prog.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + "%";
+  }
+  window.addEventListener("scroll", onScroll, {passive:true});
+  onScroll();
+
+  /* 浮现动画 */
+  var reveals = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window && !reduce){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); }
+      });
+    }, {threshold:.12, rootMargin:"0px 0px -6% 0px"});
+    reveals.forEach(function(el){ io.observe(el); });
+  } else {
+    reveals.forEach(function(el){ el.classList.add("in"); });
+  }
+
+  /* 章节圆点高亮 */
+  var dots = Array.prototype.slice.call(document.querySelectorAll("#dots a"));
+  var secs = dots.map(function(a){ return document.querySelector(a.getAttribute("href")); });
+  function markDot(){
+    var mid = window.innerHeight * 0.45, best = -1;
+    secs.forEach(function(s, i){
+      if (!s) return;
+      var r = s.getBoundingClientRect();
+      if (r.top <= mid && r.bottom >= mid) best = i;
+    });
+    dots.forEach(function(d, i){ d.classList.toggle("on", i === best); });
+  }
+  window.addEventListener("scroll", markDot, {passive:true});
+  markDot();
+
+  /* 尾声互动 */
+  var msg = document.getElementById("msg");
+  var fold = document.getElementById("fold");
+  var cardWrap = document.getElementById("cardWrap");
+  var slip = document.getElementById("slip");
+  var slipText = document.getElementById("slipText");
+  var finalLine = document.getElementById("finalLine");
+  var again = document.getElementById("again");
+  var flying = false;
+
+  fold.addEventListener("click", function(){
+    if (flying) return;
+    var t = msg.value.trim();
+    if (!t){ msg.focus(); return; }
+    flying = true;
+    slipText.textContent = t;
+    fold.disabled = true;
+    msg.disabled = true;
+    cardWrap.classList.remove("hidden");
+    slip.classList.remove("fly");
+
+    var go = function(){
+      slip.classList.add("fly");
+      setTimeout(function(){
+        finalLine.classList.add("show");
+        again.classList.remove("hidden");
+        fold.disabled = false;
+        msg.disabled = false;
+      }, reduce ? 100 : 2300);
+    };
+    if (reduce){ go(); } else { setTimeout(go, 1900); }
+  });
+
+  again.addEventListener("click", function(){
+    again.classList.add("hidden");
+    finalLine.classList.remove("show");
+    cardWrap.classList.add("hidden");
+    slip.classList.remove("fly");
+    msg.value = "";
+    msg.focus();
+    flying = false;
+  });
+})();
+</script>
+</body>
+</html>

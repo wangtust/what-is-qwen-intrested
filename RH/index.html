@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>它们记得你 · 乌鸦，与人类互相打量的聪明邻居</title>
+<meta name="description" content="一份关于乌鸦的观察档案：它们记得每一张脸，会造工具，会在红灯前等坚果，也在一直打量着我们。">
+<style>
+  :root{
+    --bg:#07090e;
+    --panel:rgba(255,255,255,.032);
+    --line:rgba(255,255,255,.09);
+    --ink:#e9e7e2;
+    --dim:#9aa2ae;
+    --faint:#5b6270;
+    --teal:#5eead4;
+    --indigo:#818cf8;
+    --violet:#c084fc;
+    --grad:linear-gradient(120deg,var(--teal),var(--indigo),var(--violet));
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+    --sans:"Noto Sans SC","Source Han Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.95;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(1100px 750px at 72% -12%, rgba(129,140,248,.11), transparent 62%),
+      radial-gradient(900px 700px at 8% 112%, rgba(94,234,212,.07), transparent 60%),
+      radial-gradient(700px 500px at 95% 85%, rgba(192,132,252,.06), transparent 60%);
+  }
+  header,main,footer{position:relative;z-index:1}
+
+  /* ---------- 进度条 ---------- */
+  .progress{
+    position:fixed;top:0;left:0;height:3px;width:0;
+    background:var(--grad);z-index:50;
+    box-shadow:0 0 12px rgba(129,140,248,.6);
+  }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;
+    padding:6rem 1.5rem 4rem;
+    position:relative;
+  }
+  .kicker{
+    font-size:.8rem;letter-spacing:.42em;color:var(--faint);
+    text-transform:uppercase;margin-bottom:1.6rem;
+  }
+  .hero h1{
+    font-family:var(--serif);
+    font-size:clamp(3rem,9vw,5.6rem);
+    font-weight:700;
+    letter-spacing:.06em;
+    line-height:1.15;
+    background:var(--grad);
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;color:transparent;
+    margin-bottom:1.1rem;
+  }
+  .subtitle{
+    font-family:var(--serif);
+    font-size:clamp(1.05rem,2.6vw,1.4rem);
+    color:var(--dim);
+    letter-spacing:.14em;
+    margin-bottom:2.2rem;
+  }
+  .lede{
+    max-width:34em;
+    color:var(--dim);
+    font-size:1.02rem;
+    margin:0 auto 2.6rem;
+  }
+  .lede em{color:var(--ink);font-style:normal}
+
+  .crow-wrap{
+    width:min(300px,64vw);
+    margin:0 auto 2.4rem;
+    filter:drop-shadow(0 18px 40px rgba(0,0,0,.55));
+    animation:hover 6s ease-in-out infinite;
+  }
+  @keyframes hover{
+    0%,100%{transform:translateY(0)}
+    50%{transform:translateY(-9px)}
+  }
+  .crow{width:100%;height:auto;display:block}
+  .lid{transform-box:fill-box;transform-origin:center;transform:scaleY(0)}
+  .crow.blink .lid{transform:scaleY(1)}
+
+  .scroll-hint{
+    color:var(--faint);font-size:.85rem;letter-spacing:.2em;
+    animation:bob 2.2s ease-in-out infinite;
+  }
+  @keyframes bob{0%,100%{transform:translateY(0);opacity:.55}50%{transform:translateY(7px);opacity:1}}
+
+  /* 飞过的乌鸦剪影 */
+  .flyer{
+    position:absolute;color:#1b2030;opacity:.5;pointer-events:none;
+    animation:drift linear infinite;
+  }
+  .flyer svg{display:block}
+  .flyer.f1{top:16%;animation-duration:34s;animation-delay:-6s}
+  .flyer.f2{top:30%;animation-duration:46s;animation-delay:-20s;transform:scale(.7)}
+  .flyer.f3{top:9%;animation-duration:58s;animation-delay:-40s;transform:scale(.5)}
+  @keyframes drift{
+    from{left:-12%}
+    to{left:112%}
+  }
+
+  /* ---------- 正文容器 ---------- */
+  .container{
+    max-width:760px;
+    margin:0 auto;
+    padding:2rem 1.5rem 5rem;
+  }
+
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ---------- 引子 ---------- */
+  .intro{
+    padding:4.5rem 0 1.5rem;
+    text-align:center;
+  }
+  .intro .mark{
+    font-family:var(--serif);font-size:2.2rem;color:var(--faint);
+    display:block;margin-bottom:1rem;
+  }
+  .intro h2{
+    font-family:var(--serif);font-size:1.6rem;letter-spacing:.1em;
+    margin-bottom:1.6rem;color:var(--ink);
+  }
+  .intro p{color:var(--dim);text-align:justify;margin-bottom:1.2rem}
+  .intro p b{color:var(--ink);font-weight:600}
+
+  /* ---------- 档案卡片 ---------- */
+  .dossier{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:2.4rem 2.2rem 2.2rem;
+    margin:3.2rem 0;
+    position:relative;
+    overflow:hidden;
+  }
+  .dossier::after{
+    content:"";position:absolute;top:0;left:0;right:0;height:2px;
+    background:var(--grad);opacity:.65;
+  }
+  .dossier .ghost{
+    position:absolute;right:-.4rem;top:-2.2rem;
+    font-family:var(--serif);font-weight:700;
+    font-size:8rem;line-height:1;
+    color:rgba(255,255,255,.028);
+    pointer-events:none;user-select:none;
+  }
+  .dossier .tag{
+    display:inline-flex;align-items:center;gap:.6em;
+    font-size:.78rem;letter-spacing:.34em;color:var(--faint);
+    margin-bottom:.9rem;
+  }
+  .dossier .tag::before{
+    content:"";width:26px;height:1px;background:var(--grad);
+  }
+  .dossier h2{
+    font-family:var(--serif);
+    font-size:clamp(1.4rem,3.4vw,1.75rem);
+    letter-spacing:.05em;
+    margin-bottom:1.4rem;
+    background:var(--grad);
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;color:transparent;
+  }
+  .dossier p{color:var(--dim);margin-bottom:1.15rem;text-align:justify}
+  .dossier p:last-child{margin-bottom:0}
+  .dossier p b,.dossier li b{color:var(--ink);font-weight:600}
+  .dossier ul{list-style:none;margin:0 0 1.15rem}
+  .dossier li{
+    color:var(--dim);padding-left:1.4em;position:relative;margin-bottom:.7rem;text-align:justify;
+  }
+  .dossier li::before{
+    content:"◆";position:absolute;left:0;top:0;
+    font-size:.6em;color:var(--indigo);line-height:3.1;
+  }
+  .aside{
+    border-left:2px solid var(--indigo);
+    background:rgba(129,140,248,.06);
+    padding:.9rem 1.2rem;
+    border-radius:0 10px 10px 0;
+    color:var(--dim);
+    font-size:.95rem;
+    margin-top:1.4rem;
+  }
+  .aside b{color:var(--ink)}
+
+  /* ---------- 互动游戏 ---------- */
+  .game{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:2.4rem 2.2rem;
+    margin:3.2rem 0;
+    text-align:center;
+    position:relative;overflow:hidden;
+  }
+  .game::after{
+    content:"";position:absolute;top:0;left:0;right:0;height:2px;
+    background:var(--grad);opacity:.65;
+  }
+  .game .tag{
+    display:inline-flex;align-items:center;gap:.6em;
+    font-size:.78rem;letter-spacing:.34em;color:var(--faint);margin-bottom:.9rem;
+  }
+  .game .tag::before{content:"";width:26px;height:1px;background:var(--grad)}
+  .game h2{
+    font-family:var(--serif);font-size:clamp(1.4rem,3.4vw,1.7rem);
+    margin-bottom:.8rem;
+    background:var(--grad);-webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;color:transparent;
+  }
+  .game .desc{color:var(--dim);max-width:32em;margin:0 auto 1.8rem;font-size:.98rem}
+  .masks{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(90px,1fr));
+    gap:.9rem;
+    max-width:560px;margin:0 auto 1.6rem;
+  }
+  .mask{
+    aspect-ratio:10/11;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:rgba(255,255,255,.02);
+    display:flex;align-items:center;justify-content:center;
+    padding:.6rem;
+    position:relative;
+    transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
+  }
+  .mask svg{width:82%;height:auto;display:block}
+  .mask .no{
+    position:absolute;top:.35rem;left:.5rem;
+    font-size:.72rem;color:var(--faint);font-family:var(--serif);
+  }
+  .mask.danger{
+    border-color:rgba(248,113,113,.8);
+    box-shadow:0 0 0 2px rgba(248,113,113,.35),0 0 22px rgba(248,113,113,.35);
+    animation:pulse 1s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 2px rgba(248,113,113,.35),0 0 14px rgba(248,113,113,.3)}50%{box-shadow:0 0 0 3px rgba(248,113,113,.6),0 0 28px rgba(248,113,113,.55)}}
+  .mask .badge{
+    position:absolute;bottom:.4rem;left:50%;transform:translateX(-50%);
+    font-size:.68rem;color:#fca5a5;letter-spacing:.2em;white-space:nowrap;
+  }
+  .mask.hidden-face{cursor:pointer}
+  .mask.hidden-face .qm{
+    font-family:var(--serif);font-size:2.4rem;color:var(--faint);
+  }
+  .mask.hidden-face:hover{transform:translateY(-4px);border-color:var(--indigo)}
+  .mask.hidden-face.picked-right{border-color:rgba(94,234,212,.8);box-shadow:0 0 18px rgba(94,234,212,.35)}
+  .mask.hidden-face.picked-wrong{border-color:rgba(248,113,113,.8);box-shadow:0 0 18px rgba(248,113,113,.35)}
+  .mask.reveal-face svg{opacity:.9}
+
+  .timer{
+    height:4px;max-width:560px;margin:0 auto 1.4rem;border-radius:2px;
+    background:rgba(255,255,255,.07);overflow:hidden;
+  }
+  .timer i{display:block;height:100%;width:100%;background:var(--grad);transform-origin:left;border-radius:2px}
+  .timer.run i{animation:shrink linear forwards}
+  @keyframes shrink{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+
+  .btn{
+    display:inline-block;
+    font-family:var(--sans);
+    background:transparent;
+    color:var(--ink);
+    border:1px solid var(--line);
+    padding:.7rem 2rem;
+    border-radius:999px;
+    font-size:.95rem;letter-spacing:.12em;
+    cursor:pointer;
+    transition:all .25s ease;
+  }
+  .btn:hover{border-color:var(--indigo);box-shadow:0 0 18px rgba(129,140,248,.3);transform:translateY(-2px)}
+  .btn.primary{background:var(--grad);border:none;color:#0a0c11;font-weight:600}
+  .btn.primary:hover{filter:brightness(1.12);box-shadow:0 6px 24px rgba(129,140,248,.4)}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+
+  .feedback{
+    min-height:2.2em;margin:1.2rem 0 .4rem;
+    font-size:1rem;color:var(--dim);
+  }
+  .feedback.good{color:var(--teal)}
+  .feedback.bad{color:#fca5a5}
+  .score{font-size:.85rem;color:var(--faint);letter-spacing:.14em;margin-top:.8rem}
+
+  /* ---------- 尾声 ---------- */
+  .outro{
+    text-align:center;
+    padding:4.5rem 0 2rem;
+  }
+  .outro h2{
+    font-family:var(--serif);font-size:1.7rem;letter-spacing:.12em;
+    margin-bottom:1.8rem;
+    background:var(--grad);-webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;color:transparent;
+  }
+  .outro p{color:var(--dim);max-width:34em;margin:0 auto 1.3rem;text-align:justify}
+  .outro .final{
+    font-family:var(--serif);
+    font-size:1.25rem;
+    color:var(--ink);
+    letter-spacing:.1em;
+    margin-top:2.4rem;
+  }
+
+  /* ---------- 页脚 ---------- */
+  footer{
+    border-top:1px solid var(--line);
+    padding:2.6rem 1.5rem 3.4rem;
+    text-align:center;
+    color:var(--faint);
+    font-size:.85rem;
+  }
+  footer .src{max-width:640px;margin:0 auto 1.2rem;line-height:1.9}
+  footer .src b{color:var(--dim);font-weight:600}
+  footer .cr{letter-spacing:.2em}
+
+  /* ---------- 回到顶部 ---------- */
+  .totop{
+    position:fixed;right:1.4rem;bottom:1.6rem;
+    width:44px;height:44px;border-radius:50%;
+    background:rgba(255,255,255,.05);
+    border:1px solid var(--line);
+    color:var(--dim);font-size:1.1rem;
+    cursor:pointer;opacity:0;pointer-events:none;
+    transition:all .3s ease;z-index:40;
+    backdrop-filter:blur(6px);
+  }
+  .totop.show{opacity:1;pointer-events:auto}
+  .totop:hover{border-color:var(--indigo);color:var(--ink);transform:translateY(-3px)}
+
+  /* 渐变标题的兜底：不支持 background-clip:text 的浏览器仍能看到文字 */
+  @supports not ((-webkit-background-clip:text) or (background-clip:text)){
+    .hero h1,.dossier h2,.game h2,.outro h2{
+      color:#aab6ea;
+      -webkit-text-fill-color:#aab6ea;
+    }
+  }
+
+  @media (max-width:560px){
+    .dossier,.game{padding:1.8rem 1.3rem}
+    .dossier .ghost{font-size:5.5rem}
+    .masks{grid-template-columns:repeat(3,1fr)}
+  }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<!-- ================= HERO ================= -->
+<header class="hero">
+  <div class="flyer f1"><svg width="46" height="20" viewBox="0 0 46 20" fill="currentColor"><path d="M1 14 Q10 2 22 12 Q23 13 23 13 Q23 13 24 12 Q36 2 45 14 Q35 8 24 15 L23 16 L22 15 Q11 8 1 14 Z"/></svg></div>
+  <div class="flyer f2"><svg width="46" height="20" viewBox="0 0 46 20" fill="currentColor"><path d="M1 14 Q10 2 22 12 Q23 13 23 13 Q23 13 24 12 Q36 2 45 14 Q35 8 24 15 L23 16 L22 15 Q11 8 1 14 Z"/></svg></div>
+  <div class="flyer f3"><svg width="46" height="20" viewBox="0 0 46 20" fill="currentColor"><path d="M1 14 Q10 2 22 12 Q23 13 23 13 Q23 13 24 12 Q36 2 45 14 Q35 8 24 15 L23 16 L22 15 Q11 8 1 14 Z"/></svg></div>
+
+  <p class="kicker">网页工厂 · 工位 RH · 观察档案</p>
+  <h1>它们记得你</h1>
+  <p class="subtitle">乌鸦，与人类互相打量的聪明邻居</p>
+
+  <div class="crow-wrap">
+    <!-- 会盯着你看的乌鸦 -->
+    <svg class="crow" id="crow" viewBox="0 0 220 200" xmlns="http://www.w3.org/2000/svg" aria-label="一只盯着你看的乌鸦">
+      <defs>
+        <radialGradient id="headGrad" cx="50%" cy="32%" r="80%">
+          <stop offset="0%" stop-color="#2c3140"/>
+          <stop offset="55%" stop-color="#151823"/>
+          <stop offset="100%" stop-color="#0a0c12"/>
+        </radialGradient>
+        <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#5eead4" stop-opacity=".22"/>
+          <stop offset="50%" stop-color="#818cf8" stop-opacity=".10"/>
+          <stop offset="100%" stop-color="#c084fc" stop-opacity=".20"/>
+        </linearGradient>
+        <radialGradient id="irisG" cx="50%" cy="38%" r="65%">
+          <stop offset="0%" stop-color="#e8edf5"/>
+          <stop offset="65%" stop-color="#b6c0cf"/>
+          <stop offset="100%" stop-color="#79839a"/>
+        </radialGradient>
+        <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#818cf8" stop-opacity=".28"/>
+          <stop offset="55%" stop-color="#5eead4" stop-opacity=".09"/>
+          <stop offset="100%" stop-color="#5eead4" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <!-- 头后微光，让轮廓在暗背景上显形 -->
+      <ellipse cx="110" cy="96" rx="100" ry="90" fill="url(#halo)"/>
+
+      <!-- 头部 -->
+      <path d="M110 24 C64 24 40 58 40 96 C40 136 68 158 110 158 C152 158 180 136 180 96 C180 58 156 24 110 24 Z" fill="url(#headGrad)"/>
+      <path d="M110 24 C64 24 40 58 40 96 C40 136 68 158 110 158 C152 158 180 136 180 96 C180 58 156 24 110 24 Z" fill="url(#sheen)"/>
+
+      <!-- 喙 -->
+      <path d="M96 142 L124 142 L110 188 Z" fill="#1a1d27"/>
+      <path d="M96 142 L124 142 L110 188 Z" fill="url(#sheen)" opacity=".5"/>
+
+      <!-- 眉脊 -->
+      <path d="M56 80 Q78 66 100 76" stroke="#0a0c12" stroke-width="7" fill="none" stroke-linecap="round" opacity=".55"/>
+      <path d="M164 80 Q142 66 120 76" stroke="#0a0c12" stroke-width="7" fill="none" stroke-linecap="round" opacity=".55"/>
+
+      <!-- 左眼 -->
+      <g class="eye">
+        <circle class="iris" cx="82" cy="94" r="17" fill="url(#irisG)"/>
+        <g class="pupilG">
+          <circle cx="82" cy="94" r="7.5" fill="#0a0c12"/>
+          <circle cx="85" cy="90.5" r="2.3" fill="#fff" opacity=".9"/>
+        </g>
+        <ellipse class="lid" cx="82" cy="94" rx="18" ry="18" fill="#151823"/>
+      </g>
+      <!-- 右眼 -->
+      <g class="eye">
+        <circle class="iris" cx="138" cy="94" r="17" fill="url(#irisG)"/>
+        <g class="pupilG">
+          <circle cx="138" cy="94" r="7.5" fill="#0a0c12"/>
+          <circle cx="141" cy="90.5" r="2.3" fill="#fff" opacity=".9"/>
+        </g>
+        <ellipse class="lid" cx="138" cy="94" rx="18" ry="18" fill="#151823"/>
+      </g>
+    </svg>
+  </div>
+
+  <p class="lede">你大概见过它——站在电线上，或者路灯下，<em>歪着头，一动不动地看你</em>。你以为是你打量它。但研究者知道：它也在打量你，而且，它可能已经把你记下来了。</p>
+  <p class="scroll-hint">↓ 往下翻 · 它还在看</p>
+</header>
+
+<main class="container">
+
+  <!-- ================= 引子 ================= -->
+  <section class="intro reveal">
+    <span class="mark">❧</span>
+    <h2>为什么是乌鸦</h2>
+    <p>乌鸦几乎出现在人类生活的每一个角落：城市的垃圾桶旁、乡村的田埂上、古树的枝桠间。它们是最常见的鸟，却常被当成背景——一种灰色的、不起眼的、"会飞背景板"。</p>
+    <p>但近几十年的动物认知研究反复证明：<b>乌鸦是地球上最擅长"观察人类"的动物之一。</b>它们盯着我们看，记住我们的脸，把关于我们的消息告诉同伴，甚至教给孩子。</p>
+    <p>这一页是一份<b>观察档案</b>，记录它们知道的事——以及我们因此该重新学会的事：谦卑地，重新打量这些邻居。</p>
+  </section>
+
+  <!-- ================= 档案 01 ================= -->
+  <section class="dossier reveal" data-n="01">
+    <span class="ghost">01</span>
+    <div class="tag">档案 01 · 面部记忆</div>
+    <h2>一张脸，记很多年</h2>
+    <p>华盛顿大学的动物学家<b>约翰·马兹拉夫（John Marzluff）</b>做过一个著名的实验：他和同事戴着不同图案的面具捕捉美国乌鸦。之后，只要有人戴上那张"做过案"的面具出现，乌鸦就会从四面八方赶来，成群地朝他大声聒噪、俯冲驱赶——而且这种行为能<b>持续好几年</b>。</p>
+    <p>更惊人的是：那些<b>从未被抓过</b>的乌鸦，也学会了躲避这张脸。坏消息在鸦群中传开了，甚至通过叫声，传给了当时并不在场、后来才孵出的年轻乌鸦。一张脸，就这样变成了一则口口相传的"通缉令"。</p>
+    <p>乌鸦也记得善意。常喂它们的人会被认出来，有时还会得到"回礼"——这一点还带着民间色彩，但<b>"认得喂食的人"是确凿的</b>。</p>
+    <div class="aside"><b>所以下次被乌鸦"骂"了，先别气：</b>它可能只是记得你做过什么。或者，它只是替它的同伴记着。</div>
+  </section>
+
+  <!-- ================= 档案 02 ================= -->
+  <section class="dossier reveal" data-n="02">
+    <span class="ghost">02</span>
+    <div class="tag">档案 02 · 工具与计划</div>
+    <h2>会造工具的手</h2>
+    <p>新喀里多尼亚乌鸦是动物界有名的"工匠"。它们会撕下带刺的树叶、折断树枝，做成<b>带倒钩的工具</b>，伸进树干里把蛀虫钓出来。</p>
+    <p>它们还会"用工具换工具"：先用一根短棍，把另一根更能干的长棍"钓"出来，再用长棍干活。实验室里，新喀里多尼亚乌鸦曾把一根直铁丝<b>一步弯成钩子</b>去够食物——没有反复试错，像是"想明白了再动手"。</p>
+    <ul>
+      <li>在"乌鸦喝水"式的容器实验里，它们懂得<b>选对石子、投对顺序</b>，把水位喝上来。</li>
+      <li>它们会为未来打算：把食物藏起来，记住几十个藏点，几天后还找得回来。</li>
+      <li>有"观众"在场时，它们甚至会<b>假装藏得更隐蔽</b>——仿佛知道有人在打主意。</li>
+    </ul>
+    <div class="aside"><b>能工具有多聪明？</b>黑鸢等猛禽会被观察到借风放火驱猎，而鸦类的工具制造，是野外动物中最接近" handmade "的一档。</div>
+  </section>
+
+  <!-- ================= 档案 03 ================= -->
+  <section class="dossier reveal" data-n="03">
+    <span class="ghost">03</span>
+    <div class="tag">档案 03 · 城市生存</div>
+    <h2>红灯前的耐心</h2>
+    <p>日本<b>仙台</b>的研究者观察到，当地的乌鸦会把坚果放在斑马线上，等着汽车碾开硬壳，再下去吃果仁。</p>
+    <p>关键在于<b>时机</b>：乌鸦能分辨红绿灯。它们会在汽车停下、行人可以过马路的间隙下去捡食；灯一变，就从容退回安全地点，毫不慌乱。</p>
+    <p>这是"借助工具"（汽车）＋"读懂规则"（交通灯）＋"等待时机"的组合拳——一种在人类城市里<b>演化出来的新生存术</b>。</p>
+    <div class="aside"><b>城市没有让乌鸦变笨，</b>反而逼出了新的聪明。它们不是"适应"了城市，是在重新驯化城市规则。</div>
+  </section>
+
+  <!-- ================= 档案 04 ================= -->
+  <section class="dossier reveal" data-n="04">
+    <span class="ghost">04</span>
+    <div class="tag">档案 04 · 社会与信息</div>
+    <h2>葬礼、告密与"乌鸦舆论"</h2>
+    <p>乌鸦会围着同伴的尸体聚集、大声鸣叫，俗称<b>"乌鸦葬礼"</b>。这不是人类的哀悼，而是一场<b>"事故调查"</b>：它们要弄清同伴是怎么死的、危险在哪，免得自己步后尘。</p>
+    <p>它们也会集体<b>"围攻"</b>闯进来的猛禽或野猫——一群乌鸦轮流俯冲、辱骂，把入侵者赶走，像一场公开的"批斗"。坏消息传播得很快：没经历过危险的乌鸦，光听同伴的警报声，就学会怕某种东西。</p>
+    <p>到了秋冬，北美的乌鸦会聚成<b>数万只的大群</b>，在城郊的树上集体夜栖（communal roost），一待就是几个星期，夜夜集结、反复迁飞。那场面，像一场巨大的、有组织的集会。</p>
+  </section>
+
+  <!-- ================= 档案 05 ================= -->
+  <section class="dossier reveal" data-n="05">
+    <span class="ghost">05</span>
+    <div class="tag">档案 05 · 大脑</div>
+    <h2>小脑袋，大神经元</h2>
+    <p>乌鸦的脑只有核桃大小，但神经解剖研究发现，鸦科鸟类大脑（端脑）里的<b>神经元密度极高</b>——按单位体积算，数量甚至可以和灵长类媲美。</p>
+    <p>换句话说：<b>它们用小脑袋，装下了不亚于猿猴的"脑容量"。</b></p>
+    <p>2008 年，一只<b>喜鹊</b>（鸦科）通过了"镜像测试"——认得出镜子里的是自己。在此之前，只有黑猩猩、海豚、大象等少数动物做到过。</p>
+    <div class="aside"><b>乌鸦的意义在于：</b>智慧并非哺乳动物的专利。鸟类和哺乳类从不同的祖先出发，各自演化出了高水平的认知——聪明，原来可以殊途同归。</div>
+  </section>
+
+  <!-- ================= 档案 06 ================= -->
+  <section class="dossier reveal" data-n="06">
+    <span class="ghost">06</span>
+    <div class="tag">档案 06 · 文化镜像</div>
+    <h2>人类笔下的乌鸦</h2>
+    <p>乌鸦是人类文化里<b>最矛盾的象征之一</b>——既是凶兆，又是神使。</p>
+    <ul>
+      <li><b>北欧神话</b>：主神奥丁有两只渡鸦——福金（Huginn，"思想"）与穆宁（Munin，"记忆"）。它们绕世界一圈飞回来，把所见所闻讲给奥丁。乌鸦，在这里是思想与记忆的化身。</li>
+      <li><b>日本神话</b>：三足金乌"八咫乌"是太阳的使者，曾在神武东征时引路。</li>
+      <li><b>中国古代</b>："金乌"是太阳的别名；"乌鸦反哺"被视为孝道，"乌鸟私情"是说小乌鸦喂养老乌鸦。但民间又常把乌鸦当作衰败与死亡的预兆，"乌鸦嘴"成了不吉利的代名词。</li>
+      <li><b>《伊索寓言》</b>：有乌鸦往瓶子里扔石子喝水的机智；<b>爱伦·坡</b>的诗里，有一只喊着 "Nevermore" 的渡鸦，成了挥之不去的哀伤。</li>
+      <li><b>伦敦塔</b>里养着渡鸦。传说渡鸦若飞离，白塔与王国将倾塌——所以它们被专人照顾，连翅膀都被剪短，确保飞不走。</li>
+      <li><b>太平洋西北岸原住民</b>的图腾里，渡鸦既是捣蛋鬼，也是文化的窃取者与恩人。</li>
+    </ul>
+    <p>一只鸟，同时是凶兆、神使、孝子、智者与捣蛋鬼——也许正因为乌鸦太聪明、太接近我们，人类才不知该拿它怎么办。</p>
+  </section>
+
+  <!-- ================= 互动游戏 ================= -->
+  <section class="game reveal">
+    <div class="tag">互动 · 换你试试</div>
+    <h2>你能像乌鸦一样，记住那张脸吗？</h2>
+    <p class="desc">乌鸦能记住威胁过它的脸，一记好几年。现在换个角度：你只有一眼的时间，能记住哪张是"危险的脸"吗？记住它，然后它会被藏起来。</p>
+
+    <div class="timer" id="timer"><i></i></div>
+    <div class="masks" id="masks">
+      <div class="mask" style="grid-column:1/-1;aspect-ratio:auto;padding:2rem 1rem;">
+        <p style="color:var(--faint);font-size:.95rem;">点击下方按钮开始 · 共三局，面具一局比一局多</p>
+      </div>
+    </div>
+    <p class="feedback" id="feedback">&nbsp;</p>
+    <button class="btn primary" id="startBtn">开始记忆</button>
+    <p class="score" id="score"></p>
+  </section>
+
+  <!-- ================= 尾声 ================= -->
+  <section class="outro reveal">
+    <h2>下次抬头</h2>
+    <p>乌鸦不会说我们的话，却一直在"听"；看起来冷漠，却一直在"记"。它们和我们共享城市、田野与街道——只是我们用眼睛掠过，它们却用整个注意力在观察。</p>
+    <p>下一次，当你在电线上、在路灯下遇见一只乌鸦，它也正歪着头看你。那可能不是一次偶然的对视，而是一次郑重的打量——它在判断：这个人，值不值得记住。</p>
+    <p class="final">它们记得你。愿是好事。</p>
+  </section>
+
+</main>
+
+<footer>
+  <p class="src">
+    <b>事实依据</b>：本页内容整理自公开的动物认知研究——约翰·马兹拉夫（John Marzluff）团队的乌鸦面部记忆与"危险面具"实验、新喀里多尼亚乌鸦的工具制造研究、日本仙台乌鸦借车碎坚果与红绿灯观察、鸦科神经解剖与喜鹊镜像测试（2008），以及"乌鸦周"越冬群聚记录。个别轶闻（如"回礼"）已在文中标注其不确定性。
+  </p>
+  <p class="cr">网页工厂 · 工位 RH · 乌鸦：与人类互相打量的聪明邻居</p>
+</footer>
+
+<button class="totop" id="totop" aria-label="回到顶部">↑</button>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 阅读进度条 ---------- */
+  var progress = document.getElementById('progress');
+  var totop = document.getElementById('totop');
+  function onScroll(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    var p = max > 0 ? (h.scrollTop / max) : 0;
+    progress.style.width = (p*100) + '%';
+    totop.classList.toggle('show', h.scrollTop > 500);
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+  totop.addEventListener('click', function(){ window.scrollTo({top:0,behavior:'smooth'}); });
+
+  /* ---------- 滚动显现 ---------- */
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  }, {threshold:0.12});
+  document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+
+  /* ---------- 乌鸦眼睛跟踪 ---------- */
+  var crow = document.getElementById('crow');
+  var pupils = Array.prototype.slice.call(crow.querySelectorAll('.pupilG'));
+  var irises = Array.prototype.slice.call(crow.querySelectorAll('.iris'));
+  var mouse = {x:0, y:0, active:false};
+  var R = 7; // 瞳孔最大移动（SVG 单位）
+
+  function moveEyes(){
+    if(!mouse.active) return;
+    pupils.forEach(function(p, i){
+      var r = irises[i].getBoundingClientRect();
+      var cx = r.left + r.width/2, cy = r.top + r.height/2;
+      var dx = mouse.x - cx, dy = mouse.y - cy;
+      var dist = Math.sqrt(dx*dx + dy*dy) || 1;
+      var k = Math.min(1, dist/80);           // 距离越远看得越"满"
+      var ox = (dx/dist) * R * k;
+      var oy = (dy/dist) * R * k;
+      p.setAttribute('transform', 'translate('+ox.toFixed(2)+','+oy.toFixed(2)+')');
+    });
+  }
+  function setMouse(x,y){ mouse.x=x; mouse.y=y; mouse.active=true; requestAnimationFrame(moveEyes); }
+  window.addEventListener('mousemove', function(e){ setMouse(e.clientX, e.clientY); }, {passive:true});
+  window.addEventListener('touchmove', function(e){
+    if(e.touches && e.touches[0]) setMouse(e.touches[0].clientX, e.touches[0].clientY);
+  }, {passive:true});
+
+  /* ---------- 眨眼 ---------- */
+  function blink(){
+    crow.classList.add('blink');
+    setTimeout(function(){ crow.classList.remove('blink'); }, 140);
+    setTimeout(blink, 2200 + Math.random()*3800);
+  }
+  setTimeout(blink, 1800);
+
+  /* ---------- 面具记忆游戏 ---------- */
+  var HUES = [350, 25, 48, 140, 205, 268];
+  var grid = document.getElementById('masks');
+  var feedback = document.getElementById('feedback');
+  var startBtn = document.getElementById('startBtn');
+  var timerBox = document.getElementById('timer');
+  var timerBar = timerBox.querySelector('i');
+  var scoreEl = document.getElementById('score');
+
+  var round = 0, totalRounds = 3, score = 0;
+  var dangerIdx = -1, maskData = [], phase = 'idle';
+
+  function shuffle(a){
+    for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; }
+    return a;
+  }
+
+  function maskSVG(hue, eye, mark){
+    var face  = 'hsl('+hue+' 55% 60%)';
+    var dark  = 'hsl('+hue+' 60% 20%)';
+    var light = 'hsl('+hue+' 70% 84%)';
+    var eyes = [
+      '<circle cx="36" cy="48" r="7" fill="'+dark+'"/><circle cx="64" cy="48" r="7" fill="'+dark+'"/>',
+      '<path d="M27 44 L45 50 L29 55 Z" fill="'+dark+'"/><path d="M73 44 L55 50 L71 55 Z" fill="'+dark+'"/>',
+      '<ellipse cx="36" cy="49" rx="9" ry="6" fill="'+dark+'"/><ellipse cx="64" cy="49" rx="9" ry="6" fill="'+dark+'"/>'
+    ][eye];
+    var marks = [
+      '',
+      '<path d="M36 24 L50 15 L64 24" stroke="'+dark+'" stroke-width="4" fill="none" stroke-linecap="round"/>',
+      '<circle cx="50" cy="20" r="5" fill="'+dark+'"/>',
+      '<path d="M34 22 h32 M38 29 h24" stroke="'+dark+'" stroke-width="3" stroke-linecap="round"/>'
+    ][mark];
+    return '<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">'
+      + '<ellipse cx="50" cy="55" rx="33" ry="38" fill="'+face+'" stroke="'+dark+'" stroke-width="3"/>'
+      + '<ellipse cx="50" cy="30" rx="26" ry="13" fill="'+light+'" opacity="0.35"/>'
+      + marks + eyes
+      + '<path d="M42 66 L58 66 L50 84 Z" fill="'+dark+'"/>'
+      + '</svg>';
+  }
+
+  function render(showDanger){
+    grid.innerHTML = '';
+    maskData.forEach(function(m, i){
+      var card = document.createElement('div');
+      card.className = 'mask' + (showDanger ? ' reveal-face' : ' hidden-face');
+      card.setAttribute('data-i', i);
+      if(showDanger){
+        card.innerHTML = '<span class="no">'+(i+1)+'</span>' + maskSVG(m.hue, m.eye, m.mark)
+          + (i===dangerIdx ? '<span class="badge">危 险</span>' : '');
+        if(i===dangerIdx) card.classList.add('danger');
+      }else{
+        card.innerHTML = '<span class="no">'+(i+1)+'</span><span class="qm">?</span>';
+        card.addEventListener('click', function(){ pick(i, card); });
+      }
+      grid.appendChild(card);
+    });
+  }
+
+  function startRound(){
+    round++;
+    phase = 'show';
+    var n = Math.min(3 + round, 6);            // 第1局4张，第2局5张，第3局6张
+    var hues = shuffle(HUES.slice()).slice(0, n);
+    maskData = hues.map(function(h, i){
+      return { hue:h, eye:i % 3, mark:(i + round) % 4 };
+    });
+    dangerIdx = Math.floor(Math.random() * n);
+
+    var showMs = Math.max(5200 - (round-1)*900, 2600);
+    render(true);
+
+    // 计时条
+    timerBox.classList.remove('run');
+    void timerBox.offsetWidth;                 // 重置动画
+    timerBar.style.animationDuration = showMs + 'ms';
+    timerBox.classList.add('run');
+
+    feedback.className = 'feedback';
+    feedback.innerHTML = '记住那张发红光的脸…… <b>' + (round) + ' / ' + totalRounds + '</b>';
+    startBtn.disabled = true;
+
+    setTimeout(function(){
+      timerBox.classList.remove('run');
+      phase = 'guess';
+      render(false);
+      feedback.className = 'feedback';
+      feedback.innerHTML = '它藏起来了。哪张是刚才那张危险的脸？点出来。';
+    }, showMs);
+  }
+
+  function pick(i, card){
+    if(phase !== 'guess') return;
+    phase = 'done';
+    var correct = (i === dangerIdx);
+    if(correct){ score++; card.classList.add('picked-right'); }
+    else{
+      card.classList.add('picked-wrong');
+      var right = grid.querySelector('[data-i="'+dangerIdx+'"]');
+      if(right) right.classList.add('picked-right');
+    }
+    // 揭晓：显示所有面具并标出危险的那张
+    feedback.className = 'feedback ' + (correct ? 'good' : 'bad');
+    feedback.innerHTML = correct
+      ? '记住了。乌鸦会对你点头。'
+      : '差一点。危险的那张是 ' + (dangerIdx+1) + ' 号。';
+    startBtn.disabled = false;
+    startBtn.textContent = (round >= totalRounds) ? '看看成绩' : '下一局';
+    scoreEl.textContent = '当前答对 ' + score + ' / ' + totalRounds;
+    // 揭晓动画：把问号换回面具
+    setTimeout(function(){ render(true); }, 650);
+  }
+
+  startBtn.addEventListener('click', function(){
+    if(round === 0){ score = 0; scoreEl.textContent=''; startRound(); return; }
+    if(round >= totalRounds){
+      feedback.className = 'feedback ' + (score>=2 ? 'good':'bad');
+      var verdict = score===3 ? '三局全中——你的脸袋记忆，乌鸦自愧不如。'
+                  : score===2 ? '不错。你比大多数人类更像乌鸦。'
+                  : '没关系，乌鸦要记的可是"好几年"，你只有一眼。';
+      feedback.innerHTML = verdict + '（答对 ' + score + ' / ' + totalRounds + '）';
+      startBtn.textContent = '再来一次';
+      round = 0; score = 0;
+      startBtn.disabled = false;
+      return;
+    }
+    startRound();
+  });
+
+})();
+</script>
+</body>
+</html>
